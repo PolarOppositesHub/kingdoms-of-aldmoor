@@ -17,7 +17,8 @@ function levelOk(zone: string, tx: number, ty: number, level: number): boolean {
     return level >= 10 && level <= 18;
   }
   if (zone === 'eldenmoor') {
-    if (ty > 158) return false;
+    const inCity = tx >= 65 && tx <= 191 && ty >= 157 && ty <= 245;
+    if (inCity) return false;
     return level >= 1 && level <= 10;
   }
   if (zone === 'frostfang') {
@@ -209,10 +210,52 @@ describe('southern roads, coverage, and halflings', () => {
         }
       }
       expect(nearest, raceId).toBeLessThanOrEqual(8);
+      const lows = low.map((mob) => ({ x: Math.floor(mob.x / 16), y: Math.floor(mob.y / 16) }));
+      const goals = new Set(lows.map((mob) => mob.y * map.width + mob.x));
+      const seenWalk = new Uint8Array(map.width * map.height);
+      const queueWalk = [sx, sy, 0];
+      seenWalk[sy * map.width + sx] = 1;
+      let walked = 9999;
+      for (let i = 0; i < queueWalk.length; i += 3) {
+        const x = queueWalk[i];
+        const y = queueWalk[i + 1];
+        const dist = queueWalk[i + 2];
+        if (goals.has(y * map.width + x)) {
+          walked = dist;
+          break;
+        }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!walkable(map, nx, ny)) continue;
+          const index = ny * map.width + nx;
+          if (seenWalk[index]) continue;
+          seenWalk[index] = 1;
+          queueWalk.push(nx, ny, dist + 1);
+        }
+      }
+      expect(walked, `${raceId} walk to first level 1-5`).toBeLessThanOrEqual(40);
     }
     expect(content.mobs.lane_hare.aggroRange).toBe(0);
     expect(content.mobs.meadow_hare.aggroRange).toBe(0);
     expect(content.mobs.snow_hare.aggroRange).toBe(0);
+  });
+
+  it('spawns each named boss once', () => {
+    const counts = new Map<string, number>();
+    for (const map of maps.values()) {
+      for (const spawn of map.spawns) {
+        if (spawn.kind !== 'mob') continue;
+        const def = content.mobs[spawn.defId];
+        if (!def?.named && !def?.rare) continue;
+        counts.set(spawn.defId, (counts.get(spawn.defId) ?? 0) + 1);
+      }
+    }
+    const bosses = Object.values(content.mobs).filter((mob) => mob.named || mob.rare);
+    expect(bosses.length).toBeGreaterThan(30);
+    for (const mob of bosses) {
+      expect(counts.get(mob.id) ?? 0, mob.name).toBe(1);
+    }
   });
 
   it('gives every race a continuous road from 1 to the cap', () => {
@@ -233,6 +276,39 @@ describe('southern roads, coverage, and halflings', () => {
     }
     const routes: Record<string, string> = {};
     for (const [raceId, start] of Object.entries(STARTS)) {
+      const home = content.roster.races.find((race) => race.id === raceId)!;
+      const homeMap = maps.get(start)!;
+      const wake = homeMap.spawns.find((spawn) => spawn.kind === 'spawn')!;
+      const sx = Math.floor((home.homeX ?? wake.x) / homeMap.tileWidth);
+      const sy = Math.floor((home.homeY ?? wake.y) / homeMap.tileWidth);
+      const goals = new Set(
+        homeMap.spawns
+          .filter((spawn) => spawn.kind === 'mob' && content.mobs[spawn.defId].level <= 5)
+          .map((spawn) => Math.floor(spawn.y / 16) * homeMap.width + Math.floor(spawn.x / 16)),
+      );
+      const seenWalk = new Uint8Array(homeMap.width * homeMap.height);
+      const queueWalk = [sx, sy, 0];
+      seenWalk[sy * homeMap.width + sx] = 1;
+      let walked = 9999;
+      for (let n = 0; n < queueWalk.length; n += 3) {
+        const x = queueWalk[n];
+        const y = queueWalk[n + 1];
+        const dist = queueWalk[n + 2];
+        if (goals.has(y * homeMap.width + x)) {
+          walked = dist;
+          break;
+        }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!walkable(homeMap, nx, ny)) continue;
+          const index = ny * homeMap.width + nx;
+          if (seenWalk[index]) continue;
+          seenWalk[index] = 1;
+          queueWalk.push(nx, ny, dist + 1);
+        }
+      }
+      expect(walked, `${raceId} steps from the start to a level 1-5 mob`).toBeLessThanOrEqual(40);
       const queue = [{ zone: start, reached: band(start).hi, path: [start] }];
       const best = new Map<string, number>([[start, band(start).hi]]);
       let found: string[] | null = null;

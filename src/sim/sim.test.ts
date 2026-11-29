@@ -1291,7 +1291,16 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
       expect(level).toBeGreaterThanOrEqual(1);
       expect(level).toBeLessThanOrEqual(10);
     }
-    expect(levels('eldenmoor', (spawn) => spawn.y > 160 * 16)).toHaveLength(0);
+    const inEldenCity = (spawn: { x: number; y: number }) => {
+      const tx = Math.floor(spawn.x / 16);
+      const ty = Math.floor(spawn.y / 16);
+      return tx >= 65 && tx <= 191 && ty >= 157 && ty <= 245;
+    };
+    expect(maps.get('eldenmoor')!.spawns.filter((spawn) => spawn.kind === 'mob' && inEldenCity(spawn))).toHaveLength(0);
+    for (const level of levels('eldenmoor', (spawn) => spawn.y > 160 * 16)) {
+      expect(level).toBeGreaterThanOrEqual(1);
+      expect(level).toBeLessThanOrEqual(10);
+    }
     const lane = maps.get('thornhaven')!.spawns.filter((spawn) => spawn.kind === 'mob' && Math.abs(spawn.x / 16 - 128) < 24 && spawn.y / 16 > 98 && spawn.y / 16 < 230);
     expect(lane.length).toBeGreaterThanOrEqual(8);
     for (const spawn of maps.get('thornhaven')!.spawns.filter((entry) => entry.kind === 'mob')) {

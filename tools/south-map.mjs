@@ -727,6 +727,7 @@ function buildEldenmoor() {
   wallBox(g, solid, safe, 64, 156, 192, 246, T.STONE, T.PATH, [
     [120, 156, 16, 1],
     [192, 204, 1, 10],
+    [64, 200, 1, 12],
   ]);
   clearPatch(scenery, solid, 65, 157, 191, 245);
   // Second ring: trades and the guild.
@@ -738,6 +739,8 @@ function buildEldenmoor() {
   wallBox(g, solid, safe, 108, 190, 148, 218, T.STONE, T.PATH, [[120, 218, 12, 1]]);
   frameGate(g, solid, 120, 156, 16, 1);
   frameGate(g, solid, 192, 204, 1, 10);
+  frameGate(g, solid, 64, 200, 1, 12);
+  stroke(g, solid, road, scenery.grid, [[64, 206], [40, 206]], 1);
   frameGate(g, solid, 120, 176, 16, 1);
   frameGate(g, solid, 120, 230, 12, 1);
   frameGate(g, solid, 120, 218, 12, 1);
@@ -825,6 +828,10 @@ function buildEldenmoor() {
     sprite: 'sign_hall',
     text: 'Eldenmoor. The outer court holds the halls: Selne for clerics, Miris for enchanters, Adel for paladins, Quen for magicians, Maeriel for wizards. The castle at the center is the house of Queen Ellewynn XVI. Her steward, Halden, stands in the court. The north gate is the Eldenweald.',
   });
+  m.add('sign', 'Stair gate', 70, 198, {
+    sprite: 'sign_wilds',
+    text: 'A west postern by the Silver Stair. Hares and hedge spiders stand just outside. The long road of the Eldenweald is still the north gate.',
+  });
   m.add('sign', 'North gate', 144, 150, {
     sprite: 'sign_wilds',
     text: 'The Eldenweald. Hares and foxes near the wall. Wolves, then poachers, then the Amber Hart where the trees thicken. The woods end. They do not become Valdoria. Maerthun is across the water.',
@@ -841,6 +848,11 @@ function buildEldenmoor() {
   m.add('label', 'Eldenweald', 80, 60);
   // On the north trail. The old camps sat 14+ tiles off this wide road, so a walk out of the gate showed an empty wood.
   const mobs = placeMobs(m, g, solid, safe, road, scenery, [
+    ['meadow_hare', 'hare', 52, 204],
+    ['meadow_hare', 'hare', 48, 208],
+    ['gate_rat', 'rat', 50, 200],
+    ['gate_spider', 'spider', 56, 212],
+    ['glade_fox', 'fox', 44, 206],
     ['meadow_hare', 'hare', 125, 147],
     ['meadow_hare', 'hare', 132, 144],
     ['meadow_hare', 'hare', 124, 140],

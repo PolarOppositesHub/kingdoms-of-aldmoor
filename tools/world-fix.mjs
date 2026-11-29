@@ -226,7 +226,8 @@ export function levelOk(zone, tx, ty, level) {
     return level >= 10 && level <= 18;
   }
   if (zone === 'eldenmoor') {
-    if (ty > 158) return false;
+    const inCity = tx >= 65 && tx <= 191 && ty >= 157 && ty <= 245;
+    if (inCity) return false;
     return level >= 1 && level <= 10;
   }
   if (zone === 'frostfang') {
@@ -413,8 +414,12 @@ function covered(mobs, x, y, gap) {
 function fillCoverage(map, catalog) {
   if (!overland(map)) return 0;
   const { w, h } = sizeOf(map);
+  const generic = (id) => {
+    const def = catalog[id];
+    return Boolean(def) && !def.named && !def.rare;
+  };
   const present = map.objects.filter((obj) => obj.kind === 'mob').map((obj) => obj.defId);
-  const pool = [...new Set([...(EXTRA[map.id] ?? []), ...present])];
+  const pool = [...new Set([...(EXTRA[map.id] ?? []), ...present])].filter(generic);
   const mobs = map.objects
     .filter((obj) => obj.kind === 'mob')
     .map((obj) => [Math.floor(obj.x / TILE), Math.floor(obj.y / TILE)]);
@@ -482,6 +487,40 @@ function fillCoverage(map, catalog) {
   return placed;
 }
 
+/** Named and rare mobs are bosses. The filler must not copy them. Keep the lair closest to the planned spot. */
+function keepOneBoss(map, catalog) {
+  const groups = new Map();
+  for (const obj of map.objects) {
+    if (obj.kind !== 'mob') continue;
+    const def = catalog[obj.defId];
+    if (!def?.named && !def?.rare) continue;
+    const list = groups.get(obj.defId) ?? [];
+    list.push(obj);
+    groups.set(obj.defId, list);
+  }
+  const drop = new Set();
+  for (const [id, list] of groups) {
+    if (list.length <= 1) continue;
+    const want = NAMED.find((row) => row[0] === map.id && row[1] === id);
+    let keep = list[0];
+    if (want) {
+      let best = Infinity;
+      for (const obj of list) {
+        const tx = Math.floor(obj.x / TILE);
+        const ty = Math.floor(obj.y / TILE);
+        const dist = Math.abs(tx - want[2]) + Math.abs(ty - want[3]);
+        if (dist < best) {
+          best = dist;
+          keep = obj;
+        }
+      }
+    }
+    for (const obj of list) if (obj !== keep) drop.add(obj);
+  }
+  if (drop.size) map.objects = map.objects.filter((obj) => !drop.has(obj));
+  return drop.size;
+}
+
 function buryMobs(map) {
   map.objects = map.objects.filter((obj) => {
     if (obj.kind !== 'mob') return true;
@@ -535,17 +574,11 @@ export function fixWorld(maps) {
   const catalog = loadMobs();
   ensureLinks(maps);
   snapLandings(maps);
-  const elden = maps.find((map) => map.id === 'eldenmoor');
-  if (elden) {
-    const h = elden.ground.length;
-    const w = elden.ground[0].length;
-    for (let y = 159; y < h; y++) {
-      for (let x = 0; x < w; x++) if (!elden.solid[y][x]) elden.safe[y][x] = 1;
-    }
-  }
   let sealed = 0;
   for (const map of maps) sealed += sealUnreachable(map);
   for (const map of maps) buryMobs(map);
+  let bosses = 0;
+  for (const map of maps) bosses += keepOneBoss(map, catalog);
   let starters = 0;
   let named = 0;
   let filled = 0;
@@ -558,6 +591,6 @@ export function fixWorld(maps) {
     named += 1;
     filled += fillCoverage(map, catalog);
   }
-  console.log(`world-fix sealed ${sealed} starter camps ${starters} filled ${filled}`);
+  console.log(`world-fix sealed ${sealed} starter camps ${starters} filled ${filled} bosses trimmed ${bosses}`);
   return { sealed, starters, filled, named };
 }
