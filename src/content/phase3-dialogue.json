@@ -1,0 +1,309 @@
+{
+  "posy": {
+    "start": {
+      "text": "Mayor Posy Bramble. Bramblebrook is a farming town in the river valleys under Ironhollow Keep. We answer to King Aldric Valdor, the same as the keep and Saltmere. The rows outside the gate are young work: rats, spiders, then wolves. Bramblejack is the boar. Drills are bought in the burrows. Nothing arrives because you grew.",
+      "choices": [
+        {
+          "label": "I will clear the rats.",
+          "action": "acceptQuest",
+          "quest": "brook_rats"
+        },
+        {
+          "label": "The rats are done.",
+          "action": "turnIn",
+          "quest": "brook_rats"
+        },
+        {
+          "label": "I will look for Bramblejack.",
+          "action": "acceptQuest",
+          "quest": "bramblejack"
+        },
+        {
+          "label": "Bramblejack is met.",
+          "action": "turnIn",
+          "quest": "bramblejack"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "hob": {
+    "start": {
+      "text": "Hob Underbough. Warrior. The axe, the kick, the heavy swing. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "pip": {
+    "start": {
+      "text": "Pip Quickhedge. Rogue. Sneak, a knife, a step aside. Bought, not gifted. Through level fifty.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "burr": {
+    "start": {
+      "text": "Burr Greenrow. Warden. Fists or a staff, a wolf, a light mend. You buy the drills. The level on the line is the lock.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "daisy": {
+    "start": {
+      "text": "Daisy Millfen. Druid. A mend, a root, a rot, and bark you wear. Nothing is learned by growing. Buy it when the level says you may.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "milo": {
+    "start": {
+      "text": "Milo Lamplow. Cleric. Plate and a quiet mend. The dead take it worse. The list is for sale, and it runs to fifty.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "berry": {
+    "start": {
+      "text": "Berry Cooper. Bread, bandages, and the charts of the valleys, the coast, and the holds south of here. The burrows teach. I feed.",
+      "choices": [
+        {
+          "label": "Show me the stores.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "maren": {
+    "start": {
+      "text": "Lady Maren Saltmere. This castle is the south coast of the Kingdom of Valdoria. I keep the harbor. I answer to King Aldric Valdor, as Lord Edric does at Ironhollow. The beach below the wall belongs to wreckers until someone ends them. Wrecker Holt is their captain.",
+      "choices": [
+        {
+          "label": "I will clear the wreckers.",
+          "action": "acceptQuest",
+          "quest": "wreckers"
+        },
+        {
+          "label": "The wreckers are down.",
+          "action": "turnIn",
+          "quest": "wreckers"
+        },
+        {
+          "label": "I will look for Holt.",
+          "action": "acceptQuest",
+          "quest": "wrecker_holt"
+        },
+        {
+          "label": "Holt is met.",
+          "action": "turnIn",
+          "quest": "wrecker_holt"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Who rules the coast?",
+          "next": "king"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    },
+    "king": {
+      "text": "King Aldric Valdor, from Thornhaven. Ironhollow Keep and this castle are his. The halflings in Bramblebrook farm his river valleys. The Zorvath ogres in the badlands are not his, and they are not the Grokthul.",
+      "choices": [
+        {
+          "label": "Back.",
+          "next": "start"
+        }
+      ]
+    }
+  },
+  "pell": {
+    "start": {
+      "text": "Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. Bread and bandages are on the counter. The wreckers are not.",
+      "choices": [
+        {
+          "label": "Show me the stores.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "brom": {
+    "start": {
+      "text": "King Brom Darkbrune. Ashdeep is the deep forge, south of Brightforge. We are proud miners and friendly rivals of the Lightbrune. The Deeproad is open. Veilspire is further, in the mist. Ash bandits work our south slope. Grum Ashhand leads them.",
+      "choices": [
+        {
+          "label": "I will deal with the bandits.",
+          "action": "acceptQuest",
+          "quest": "ash_bandits"
+        },
+        {
+          "label": "The bandits are down.",
+          "action": "turnIn",
+          "quest": "ash_bandits"
+        },
+        {
+          "label": "I will look for Grum.",
+          "action": "acceptQuest",
+          "quest": "grum_ashhand"
+        },
+        {
+          "label": "Grum is met.",
+          "action": "turnIn",
+          "quest": "grum_ashhand"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "kell": {
+    "start": {
+      "text": "Kell Ashpan. Rations, bandages, and the charts of Ashdeep, the slopes, and the Deeproad. The forge is hot. The counter is not.",
+      "choices": [
+        {
+          "label": "Show me the stores.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "mistra": {
+    "start": {
+      "text": "Seer Mistra. Veilspire sits on the high peak of the Mistbrune. We cut runes and we watch. Vellum the Rune walks the mist and does not answer the hold. The road east climbs toward the Ashfall Moors. The Deeproad is the mine under us.",
+      "choices": [
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "dorr": {
+    "start": {
+      "text": "Foreman Dorr. The Deeproad joins Brightforge, Ashdeep, and Veilspire under the mountains. The waystation is safe. The tunnels are not. Cavegrinder is the bear that took a side shaft.",
+      "choices": [
+        {
+          "label": "Show me the stores.",
+          "action": "merchant"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "rukka": {
+    "start": {
+      "text": "Rukka Watch. This yard is Grokthul, set on the edge of the badlands so the young have somewhere to fall. The Zorvath clan rules the dry ground south of here. They are enemies of the Grokthul. They are not Vargan's highland ogres. Warlord Zorvath keeps the far camp and stays down a long while.",
+      "choices": [
+        {
+          "label": "I will hunt the raiders.",
+          "action": "acceptQuest",
+          "quest": "zorvath_raiders"
+        },
+        {
+          "label": "The raiders are down.",
+          "action": "turnIn",
+          "quest": "zorvath_raiders"
+        },
+        {
+          "label": "I will look for Zorvath.",
+          "action": "acceptQuest",
+          "quest": "warlord_zorvath"
+        },
+        {
+          "label": "Zorvath is met.",
+          "action": "turnIn",
+          "quest": "warlord_zorvath"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  }
+}

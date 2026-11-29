@@ -228,6 +228,12 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
             ironhollow: 'You bind at Ironhollow Keep. If you fall, you wake in the court.',
             grokthul: 'You bind at the Grokthul fire. If you fall, you wake in the yard.',
             grokthul_peaks: 'You bind at Tuskwatch. If you fall, you wake in the yard.',
+            bramblebrook: 'You bind at Bramblebrook. If you fall, you wake on the green.',
+            saltmere: 'You bind at Saltmere. If you fall, you wake in the yard.',
+            ashdeep: 'You bind at Ashdeep. If you fall, you wake in the court.',
+            veilspire: 'You bind at Veilspire. If you fall, you wake in the court.',
+            deeproad: 'You bind at the Deeproad station. If you fall, you wake under the stone.',
+            badlands: 'You bind at Grokthul Watch. If you fall, you wake in the yard.',
           };
           emit({ type: 'log', text: bindText[state.zoneId] ?? 'You bind here.' });
           state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };

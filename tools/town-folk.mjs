@@ -10,6 +10,7 @@ const LOOK = {
   wood_elf: ['folk_wood_guard', 'folk_wood_folk', 'folk_wood_merchant', 'folk_wood_elder'],
   dwarf: ['folk_dwarf_guard', 'folk_dwarf_folk', 'folk_dwarf_merchant', 'folk_dwarf_elder'],
   ogre: ['folk_ogre_guard', 'folk_ogre_folk', 'folk_ogre_merchant', 'folk_ogre_elder'],
+  halfling: ['folk_halfling_guard', 'folk_halfling_folk', 'folk_halfling_merchant', 'folk_halfling_elder'],
 };
 
 const ROLE = ['guard', 'townsfolk', 'merchant', 'elder'];
@@ -137,6 +138,42 @@ export const TOWN_FOLK = [
     ['ann_keel', 'Ann Keel', 'townsfolk', 130, 196, 'Ann Keel. A small yard and a long view. Orm scouts. I boil water. Between us the pass stays a pass.', 'Water is hot.', 'Do not block the fire.'],
     ['jor_hide', 'Jor Hide', 'hide mender', 124, 190, 'Jor Hide. I mend what the ridge tears. Kara sells the real goods. I complain about thread.', 'Thread is scarce.', 'The gate faces south.'],
     ['mav_old', 'Mav Old', 'elder', 116, 206, 'Mav Old. I came north when the line opened and I stayed because the walk back is the same walk. Sit if you bind here.', 'The fang is further.', 'This yard is the safe one.'],
+  ]),
+  ...pack('ashdeep', 'dwarf', [
+    ['ash_guard', 'Kern Flint', 'forge guard', 100, 70, 'Kern Flint. Ashdeep is Darkbrune ground. Brightforge is a rival, not an enemy. Keep the court clear.', 'The forge is hot.', 'South is the slope.'],
+    ['ash_folk', 'Nessa Coal', 'townsfolk', 140, 80, 'Nessa Coal. I walk the court because the slope is for bandits. Kell has the counter.', 'Mind the glow.', 'The Deeproad is west.'],
+    ['ash_merch', 'Pell Ash', 'ore counter', 150, 90, 'Pell Ash. I do not sell. Kell does. I count carts and complain about Brightforge.', 'Ore in, iron out.', 'The gate faces north.'],
+    ['ash_elder', 'Old Brenn', 'elder', 110, 96, 'Old Brenn. I remember when the mine door was shut. It is not shut. Sit the fire if you mean to fall here.', 'Stone remembers.', 'Veilspire is south.'],
+  ]),
+  ...pack('veilspire', 'dwarf', [
+    ['mist_guard', 'Venn Rune', 'peak guard', 110, 70, 'Venn Rune. Veilspire watches. The mist is not a welcome. The court is.', 'Runes on the stone.', 'East is the high road.'],
+    ['mist_folk', 'Salla Mist', 'townsfolk', 140, 80, 'Salla Mist. I walk because the peak is loud with wind. Mistra sees. I do not.', 'The wind is wet.', 'Ashdeep is north.'],
+    ['mist_merch', 'Torin Pale', 'rune counter', 150, 88, 'Torin Pale. No charts from me. The seer keeps the court. I keep a walk.', 'Ink fades up here.', 'The mine is west.'],
+    ['mist_elder', 'Old Haze', 'elder', 120, 96, 'Old Haze. I came up when the door opened and the mist did not stop me. Sit if you bind here.', 'The peak remembers.', 'South drops to the coast.'],
+  ]),
+  ...pack('bramblebrook', 'halfling', [
+    ['brook_guard', 'Ned Hedge', 'hedge guard', 112, 80, 'Ned Hedge. Bramblebrook keeps its own rows and King Aldric\'s peace. The green is safe. The rows are not.', 'Mind the round doors.', 'Rats like the south gate.'],
+    ['brook_folk', 'Lila Bean', 'townsfolk', 150, 80, 'Lila Bean. I walk the green because the burrows are full of drills and I am full of news, which is mostly beans.', 'Beans are up.', 'Saltmere is south.'],
+    ['brook_merch', 'Tam Cooper', 'basket counter', 112, 112, 'Tam Cooper. Berry has the real counter. I have a basket and a warning about Bramblejack.', 'The boar is south.', 'Ironhollow is north.'],
+    ['brook_elder', 'Aunt Moss', 'elder', 150, 100, 'Aunt Moss. I remember when the valley was only mud. Posy keeps it now. Sit the fire if you mean to fall here.', 'Small folk, long memory.', 'The wood is east.'],
+  ]),
+  ...pack('saltmere', 'human', [
+    ['salt_guard', 'Captain Renn', 'harbor guard', 100, 70, 'Captain Renn. Lady Maren keeps this castle for King Aldric. I keep the yard. The beach is not the yard.', 'The tide is in.', 'Wreckers like the sand.'],
+    ['salt_folk', 'Nia Shore', 'townsfolk', 140, 80, 'Nia Shore. I walk the cobbles because the dock smells of tar and the court smells of banners. I prefer banners.', 'Fair wind.', 'Valdoria is west.'],
+    ['salt_merch', 'Col Net', 'net mender', 160, 78, 'Col Net. Pell sells. I mend. The wreckers cut more nets than fish do.', 'Thread is salt.', 'The dock faces south.'],
+    ['salt_elder', 'Dessa Keel', 'elder', 110, 96, 'Dessa Keel. I have served this house since Maren was small. The king is Aldric. The coast knows it. Sit if you bind here.', 'The castle holds.', 'Bramblebrook is the river road.'],
+  ]),
+  ...pack('badlands', 'ogre', [
+    ['bad_guard', 'Gorr Watch', 'watch guard', 100, 50, 'Gorr Watch. This yard is Grokthul. The dry ground is Zorvath. Do not mix the names.', 'Tusks in.', 'South is not ours.'],
+    ['bad_folk', 'Ukk Ash', 'townsfolk', 150, 60, 'Ukk Ash. I walk the mud because the badlands are a bad place to stretch. Rukka has the watch.', 'The fire is the safe bit.', 'Hold is north.'],
+    ['bad_merch', 'Yag Dry', 'hide talker', 110, 80, 'Yag Dry. No counter. Rukka sells the little things. I complain about the Zorvath.', 'Hide cracks in the sun.', 'Peaks are east.'],
+    ['bad_elder', 'Old Marr', 'elder', 140, 78, 'Old Marr. I remember when this was only dust. The watch is new. The clan south is not. Sit if you mean to fall here.', 'The Grokthul chose.', 'Zorvath stays down a long while.'],
+  ]),
+  ...pack('deeproad', 'dwarf', [
+    ['deep_guard', 'Harn Lamp', 'tunnel guard', 118, 124, 'Harn Lamp. The station is safe. The tunnels are a mine, not a road for chatting. Dorr keeps the book.', 'Lamp oil.', 'Three holds, one tunnel.'],
+    ['deep_folk', 'Sella Deep', 'townsfolk', 136, 132, 'Sella Deep. I walk the station because the dark is for beetles. I have had enough beetles.', 'The glow is enough.', 'North is Brightforge.'],
+    ['deep_merch', 'Kern Cart', 'ore counter', 124, 136, 'Kern Cart. I count carts. Dorr sells. Cavegrinder does not pay a toll. It takes one.', 'Ore moves.', 'East is Ashdeep.'],
+    ['deep_elder', 'Old Shaft', 'elder', 140, 120, 'Old Shaft. I dug when the doors were shut. They are open. Sit the fire if a fall should bring you back under the stone.', 'Stone remembers.', 'South is Veilspire.'],
   ]),
   ...pack('tavern', 'human', [
     ['drinker_human_a', 'Nia Cup', 'drinker', 0, 0, 'Nia Cup. The mug is mine and the stool is borrowed. Sit if there is room, and do not block the door.', 'To the king.', 'This ale is honest.'],

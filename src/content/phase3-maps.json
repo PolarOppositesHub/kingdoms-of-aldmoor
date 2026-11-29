@@ -1,0 +1,57 @@
+[
+  {
+    "id": "ashdeep",
+    "name": "Ashdeep",
+    "blurb": "The Darkbrune forge city. The ink stops at the wall."
+  },
+  {
+    "id": "ashdeep_slopes",
+    "name": "Ashdeep Slopes",
+    "blurb": "The rock south of Ashdeep, from the gate to Grum Ashhand."
+  },
+  {
+    "id": "veilspire",
+    "name": "Veilspire",
+    "blurb": "The Mistbrune peak. The ink stops at the mist wall."
+  },
+  {
+    "id": "mist_peak",
+    "name": "The Mist Peak",
+    "blurb": "The high ground outside Veilspire, runes and wolves."
+  },
+  {
+    "id": "deeproad",
+    "name": "The Deeproad",
+    "blurb": "The mine tunnels under the Dwarven Mountains."
+  },
+  {
+    "id": "bramblebrook",
+    "name": "Bramblebrook",
+    "blurb": "The halfling town. The ink stops at the hedge."
+  },
+  {
+    "id": "brook_fields",
+    "name": "The Brook Fields",
+    "blurb": "The river rows outside Bramblebrook."
+  },
+  {
+    "id": "saltmere",
+    "name": "Saltmere",
+    "blurb": "Lady Maren's castle. The ink stops at the wall."
+  },
+  {
+    "id": "salt_coast",
+    "name": "The Salt Coast",
+    "blurb": "The south shore below Saltmere, and the wreckers."
+  },
+  {
+    "id": "badlands",
+    "name": "The Ogre Badlands",
+    "blurb": "Dry ground ruled by the Zorvath. Not the Grokthul."
+  },
+  {
+    "id": "zorvath_watch",
+    "name": "Grokthul Watch",
+    "blurb": "The safe yard the Grokthul keep on the badland edge."
+  }
+]

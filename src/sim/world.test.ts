@@ -1,0 +1,304 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { applyIntent } from './intents';
+import { applyHero, createWorld, getPlayer } from './state';
+import { bodyBlocked, parseTiledMap, type TiledJson } from './map';
+import { loadContent } from './content';
+
+const PHONE_GAP = 12;
+
+/** Keep this in step with tools/world-fix.mjs levelOk. */
+function levelOk(zone: string, tx: number, ty: number, level: number): boolean {
+  if (zone === 'thornhaven') {
+    const lane = Math.abs(tx - 128) < 24 && ty > 98 && ty < 230;
+    const haven = tx >= 22 && tx <= 86 && ty >= 102 && ty <= 176;
+    if (lane || haven) return level >= 1 && level <= 10;
+    return level >= 10 && level <= 18;
+  }
+  if (zone === 'eldenmoor') {
+    if (ty > 158) return false;
+    return level >= 1 && level <= 10;
+  }
+  if (zone === 'frostfang') {
+    if (ty > 210) return level >= 1 && level <= 12;
+    if (ty < 40) return level >= 18 && level <= 20;
+    return level >= 10 && level <= 20;
+  }
+  if (zone === 'badlands') {
+    if (ty < 110) return level >= 8 && level <= 14;
+    return level >= 14 && level <= 26;
+  }
+  if (zone === 'bramblebrook') {
+    if (ty < 150 && tx > 40 && tx < 220) return level >= 1 && level <= 8;
+    return level >= 6 && level <= 16;
+  }
+  if (zone === 'deeproad') return level >= 8 && level <= 18;
+  if (zone === 'ashdeep') return level >= 12 && level <= 22;
+  if (zone === 'veilspire') return level >= 22 && level <= 32;
+  if (zone === 'saltmere') return level >= 22 && level <= 32;
+  if (zone === 'wyrmrest') return level >= 30 && level <= 37;
+  const band: Record<string, [number, number]> = {
+    hoffender: [1, 10],
+    brightforge: [1, 10],
+    canipure: [1, 10],
+    grokthul: [1, 10],
+    ironhollow: [18, 28],
+    valdoria: [16, 26],
+    ashfall: [30, 37],
+    scalded: [36, 43],
+    spires: [42, 50],
+    grokthul_peaks: [28, 35],
+  };
+  const row = band[zone];
+  if (!row) return false;
+  return level >= row[0] && level <= row[1];
+}
+
+const content = loadContent();
+const zoneDir = join(process.cwd(), 'src', 'assets', 'zones');
+const maps = new Map<string, ReturnType<typeof parseTiledMap>>();
+maps.set('hoffender', parseTiledMap(JSON.parse(readFileSync(join(process.cwd(), 'src', 'assets', 'hoffender.tmj'), 'utf8')) as TiledJson));
+for (const file of readdirSync(zoneDir).filter((name) => name.endsWith('.tmj'))) {
+  const map = parseTiledMap(JSON.parse(readFileSync(join(zoneDir, file), 'utf8')) as TiledJson);
+  maps.set(map.zoneId, map);
+}
+
+const OUTDOOR = [...maps.values()].filter((map) => map.width >= 200 && map.height >= 200);
+
+function walkable(map: ReturnType<typeof parseTiledMap>, tx: number, ty: number): boolean {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+  return map.collision[ty * map.width + tx] === 0;
+}
+
+function expectsMob(zone: string, tx: number, ty: number): boolean {
+  return [1, 5, 8, 10, 12, 16, 18, 22, 26, 28, 31, 36, 42, 50].some((level) => levelOk(zone, tx, ty, level));
+}
+
+const STARTS: Record<string, string> = {
+  barbarian: 'hoffender',
+  human: 'thornhaven',
+  dwarf: 'brightforge',
+  high_elf: 'eldenmoor',
+  wood_elf: 'canipure',
+  ogre: 'grokthul',
+  halfling: 'bramblebrook',
+};
+
+describe('southern roads, coverage, and halflings', () => {
+  it('lands every overland exit on the opposite edge, on open ground', () => {
+    for (const map of OUTDOOR) {
+      for (const door of map.spawns) {
+        if (door.kind !== 'door' || !door.toZone || door.toX === undefined || door.toY === undefined) continue;
+        const dest = maps.get(door.toZone);
+        if (!dest || dest.width < 200 || dest.height < 200) continue;
+        const sx = Math.floor(door.x / map.tileWidth);
+        const sy = Math.floor(door.y / map.tileWidth);
+        const dist = { w: sx, e: map.width - 1 - sx, n: sy, s: map.height - 1 - sy };
+        const edge = (Object.entries(dist).sort((a, b) => a[1] - b[1])[0][0] ?? 'n') as 'n' | 's' | 'e' | 'w';
+        const want = { w: 'e', e: 'w', n: 's', s: 'n' }[edge];
+        const tx = Math.floor(door.toX / dest.tileWidth);
+        const ty = Math.floor(door.toY / dest.tileWidth);
+        const inset = want === 'w' ? tx : want === 'e' ? dest.width - 1 - tx : want === 'n' ? ty : dest.height - 1 - ty;
+        expect(inset, `${map.zoneId} ${door.name} -> ${door.toZone} ${want}`).toBeLessThanOrEqual(20);
+        expect(bodyBlocked(dest, door.toX, door.toY, 5, 3, false), `${door.name} landing`).toBe(false);
+      }
+    }
+  });
+
+  it('can reach every walkable outdoor tile from a door or a spawn', () => {
+    for (const map of OUTDOOR) {
+      const seen = new Uint8Array(map.width * map.height);
+      const queue: Array<[number, number]> = [];
+      const push = (tx: number, ty: number) => {
+        if (!walkable(map, tx, ty)) return;
+        const index = ty * map.width + tx;
+        if (seen[index]) return;
+        seen[index] = 1;
+        queue.push([tx, ty]);
+      };
+      for (const spawn of map.spawns) {
+        if (spawn.kind !== 'door' && spawn.kind !== 'spawn' && spawn.kind !== 'bind') continue;
+        push(Math.floor(spawn.x / map.tileWidth), Math.floor(spawn.y / map.tileWidth));
+      }
+      for (let i = 0; i < queue.length; i++) {
+        const [tx, ty] = queue[i];
+        push(tx + 1, ty);
+        push(tx - 1, ty);
+        push(tx, ty + 1);
+        push(tx, ty - 1);
+      }
+      let missed = 0;
+      for (let ty = 0; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          if (walkable(map, tx, ty) && !seen[ty * map.width + tx]) missed += 1;
+        }
+      }
+      expect(missed, map.zoneId).toBe(0);
+    }
+  });
+
+  it('keeps an attackable mob within a phone screen of open ground outside town', () => {
+    expect(PHONE_GAP).toBeLessThanOrEqual(14);
+    for (const map of OUTDOOR) {
+      const mobs = map.spawns.filter((spawn) => spawn.kind === 'mob').map((spawn) => ({
+        x: Math.floor(spawn.x / map.tileWidth),
+        y: Math.floor(spawn.y / map.tileWidth),
+      }));
+      expect(mobs.length, map.zoneId).toBeGreaterThan(0);
+      let worst = 0;
+      let worstAt = '';
+      for (let ty = 1; ty < map.height - 1; ty++) {
+        for (let tx = 1; tx < map.width - 1; tx++) {
+          if (!walkable(map, tx, ty) || map.safe[ty * map.width + tx]) continue;
+          if (!expectsMob(map.zoneId, tx, ty)) continue;
+          let best = 999;
+          for (const mob of mobs) {
+            const gap = Math.max(Math.abs(mob.x - tx), Math.abs(mob.y - ty));
+            if (gap < best) best = gap;
+            if (best <= PHONE_GAP) break;
+          }
+          if (best > worst) {
+            worst = best;
+            worstAt = `${tx},${ty}`;
+          }
+        }
+      }
+      expect(worst, `${map.zoneId} ${worstAt}`).toBeLessThanOrEqual(PHONE_GAP);
+    }
+  });
+
+  it('puts level 1–5 quarry just outside every starting gate', () => {
+    for (const [raceId, zone] of Object.entries(STARTS)) {
+      const map = maps.get(zone)!;
+      const home = content.roster.races.find((race) => race.id === raceId);
+      expect(home?.playable, raceId).toBe(true);
+      expect(home?.homeZone ?? zone).toBe(zone);
+      const spawn = map.spawns.find((entry) => entry.kind === 'spawn')!;
+      const sx = Math.floor((home?.homeX ?? spawn.x) / map.tileWidth);
+      const sy = Math.floor((home?.homeY ?? spawn.y) / map.tileWidth);
+      const seen = new Uint8Array(map.width * map.height);
+      const queue: Array<[number, number]> = [];
+      if (map.safe[sy * map.width + sx]) {
+        seen[sy * map.width + sx] = 1;
+        queue.push([sx, sy]);
+      }
+      const gates: Array<[number, number]> = [];
+      for (let i = 0; i < queue.length; i++) {
+        const [tx, ty] = queue[i];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = tx + dx;
+          const ny = ty + dy;
+          if (nx < 0 || ny < 0 || nx >= map.width || ny >= map.height) continue;
+          if (map.safe[ny * map.width + nx]) {
+            const index = ny * map.width + nx;
+            if (!seen[index]) {
+              seen[index] = 1;
+              queue.push([nx, ny]);
+            }
+          } else if (walkable(map, nx, ny)) gates.push([nx, ny]);
+        }
+      }
+      expect(gates.length, raceId).toBeGreaterThan(0);
+      const low = map.spawns.filter((entry) => entry.kind === 'mob' && content.mobs[entry.defId].level <= 5);
+      let nearest = 999;
+      for (const [gx, gy] of gates) {
+        for (const mob of low) {
+          const gap = Math.max(Math.abs(Math.floor(mob.x / 16) - gx), Math.abs(Math.floor(mob.y / 16) - gy));
+          if (gap < nearest) nearest = gap;
+        }
+      }
+      expect(nearest, raceId).toBeLessThanOrEqual(8);
+    }
+    expect(content.mobs.lane_hare.aggroRange).toBe(0);
+    expect(content.mobs.meadow_hare.aggroRange).toBe(0);
+    expect(content.mobs.snow_hare.aggroRange).toBe(0);
+  });
+
+  it('gives every race a continuous road from 1 to the cap', () => {
+    const band = (zone: string) => {
+      const levels = maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob').map((spawn) => content.mobs[spawn.defId].level);
+      return { lo: Math.min(...levels), hi: Math.max(...levels) };
+    };
+    const neighbors = new Map<string, Set<string>>();
+    for (const map of maps.values()) {
+      if (!map.spawns.some((spawn) => spawn.kind === 'mob') && !STARTS[map.zoneId]) continue;
+      for (const door of map.spawns) {
+        if (door.kind !== 'door' || !door.toZone) continue;
+        const dest = maps.get(door.toZone);
+        if (!dest?.spawns.some((spawn) => spawn.kind === 'mob')) continue;
+        if (!neighbors.has(map.zoneId)) neighbors.set(map.zoneId, new Set());
+        neighbors.get(map.zoneId)!.add(door.toZone);
+      }
+    }
+    const routes: Record<string, string> = {};
+    for (const [raceId, start] of Object.entries(STARTS)) {
+      const queue = [{ zone: start, reached: band(start).hi, path: [start] }];
+      const best = new Map<string, number>([[start, band(start).hi]]);
+      let found: string[] | null = null;
+      for (let i = 0; i < queue.length; i++) {
+        const cur = queue[i];
+        if (cur.reached >= 50) {
+          found = cur.path;
+          break;
+        }
+        for (const next of neighbors.get(cur.zone) ?? []) {
+          const nextBand = band(next);
+          if (nextBand.lo > cur.reached + 8) continue;
+          const reached = Math.max(cur.reached, nextBand.hi);
+          if ((best.get(next) ?? -1) >= reached) continue;
+          best.set(next, reached);
+          queue.push({ zone: next, reached, path: [...cur.path, next] });
+        }
+      }
+      expect(found, raceId).toBeTruthy();
+      const lines = found!.map((zone) => {
+        const row = band(zone);
+        return `${maps.get(zone)!.townName}/${maps.get(zone)!.wildsName} ${row.lo}-${row.hi}`;
+      });
+      routes[raceId] = lines.join(' → ');
+      let reached = 0;
+      for (const zone of found!) {
+        const row = band(zone);
+        expect(row.lo, `${raceId} ${zone}`).toBeLessThanOrEqual(Math.max(reached, row.hi) + 8);
+        reached = Math.max(reached, row.hi);
+      }
+      expect(reached, raceId).toBeGreaterThanOrEqual(50);
+    }
+    console.log(JSON.stringify(routes, null, 2));
+  });
+
+  it('opens Bramblebrook to halflings and sells drills instead of granting them', () => {
+    const race = content.roster.races.find((entry) => entry.id === 'halfling');
+    expect(race?.playable).toBe(true);
+    expect(race?.homeZone).toBe('bramblebrook');
+    const bonus = { str: 0, sta: 0, agi: 0, dex: 0, wis: 0, int: 0, cha: 0 };
+    for (const id of ['rogue', 'warden', 'druid', 'cleric', 'warrior']) {
+      expect(applyHero(createWorld(content, maps.get('bramblebrook')!, 2), content, 'halfling', id, bonus), id).toBe(true);
+    }
+    expect(applyHero(createWorld(content, maps.get('bramblebrook')!, 3), content, 'halfling', 'wizard', bonus)).toBe(false);
+    const born = createWorld(content, maps.get('hoffender')!, 4);
+    const events = applyIntent(born, { type: 'createHero', raceId: 'halfling', classId: 'druid', bonus }, content, maps.get('hoffender')!);
+    expect(born.bindZone).toBe('bramblebrook');
+    expect(events.find((event) => event.type === 'zone')).toMatchObject({ zoneId: 'bramblebrook' });
+    expect(born.learned).not.toContain('briar_mend');
+    expect(getPlayer(born).sprite).toBe('body_halfling_m');
+    expect(getPlayer(born).scale).toBeLessThan(0.8);
+    const hall = maps.get('bram_druid')!;
+    const buyer = createWorld(content, hall, 5);
+    applyHero(buyer, content, 'halfling', 'druid', bonus);
+    const trainer = buyer.actors.find((actor) => actor.defId === 'daisy')!;
+    getPlayer(buyer).x = trainer.x;
+    getPlayer(buyer).y = trainer.y + 8;
+    buyer.copper = 5000;
+    applyIntent(buyer, { type: 'talkTo', id: trainer.id }, content, hall);
+    applyIntent(buyer, { type: 'choice', index: 0 }, content, hall);
+    expect(buyer.ui.panel).toBe('merchant');
+    expect(content.mobs.zorvath.named).toBe(true);
+    expect(content.mobs.zorvath.rare).toBe(true);
+    expect(content.mobs.grum_ashhand.named).toBe(true);
+    expect(content.mobs.vellum_rune.named).toBe(true);
+    expect(content.dialogue.maren.start.text).toMatch(/King Aldric/);
+    expect(content.dialogue.brom.start.text).toMatch(/Brightforge/);
+  });
+});

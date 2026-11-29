@@ -424,7 +424,6 @@ function paintCliffs(g, solid) {
       const shoulder = y < 80 && (x < 78 || x > 156);
       const wall = y < 16;
       if (!shoulder && !wall) continue;
-      if (hash(x, y, 11) > 0.55 && !wall) continue;
       g[y][x] = T.CLIFF;
       solid[y][x] = 1;
     }

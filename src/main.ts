@@ -156,6 +156,11 @@ onGameReady((api) => {
   window.addEventListener('pagehide', () => {
     if (started && apiRef) writeSave(apiRef.getState());
   });
+  window.addEventListener('aldmoor-leave', () => {
+    if (!started || !apiRef) return;
+    writeSave(apiRef.getState());
+    window.location.reload();
+  });
 });
 
 enter.disabled = true;

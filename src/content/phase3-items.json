@@ -1,0 +1,123 @@
+[
+  {
+    "id": "chart_ashdeep",
+    "name": "chart of Ashdeep",
+    "kind": "chart",
+    "chart": "ashdeep",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Ashdeep. The Darkbrune forge city. The ink stops at the wall.",
+    "effects": "Adds Ashdeep to your map case."
+  },
+  {
+    "id": "chart_ashdeep_slopes",
+    "name": "chart of Ashdeep Slopes",
+    "kind": "chart",
+    "chart": "ashdeep_slopes",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Ashdeep Slopes. The rock south of Ashdeep, from the gate to Grum Ashhand.",
+    "effects": "Adds Ashdeep Slopes to your map case."
+  },
+  {
+    "id": "chart_veilspire",
+    "name": "chart of Veilspire",
+    "kind": "chart",
+    "chart": "veilspire",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Veilspire. The Mistbrune peak. The ink stops at the mist wall.",
+    "effects": "Adds Veilspire to your map case."
+  },
+  {
+    "id": "chart_mist_peak",
+    "name": "chart of The Mist Peak",
+    "kind": "chart",
+    "chart": "mist_peak",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of The Mist Peak. The high ground outside Veilspire, runes and wolves.",
+    "effects": "Adds The Mist Peak to your map case."
+  },
+  {
+    "id": "chart_deeproad",
+    "name": "chart of The Deeproad",
+    "kind": "chart",
+    "chart": "deeproad",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of The Deeproad. The mine tunnels under the Dwarven Mountains.",
+    "effects": "Adds The Deeproad to your map case."
+  },
+  {
+    "id": "chart_bramblebrook",
+    "name": "chart of Bramblebrook",
+    "kind": "chart",
+    "chart": "bramblebrook",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Bramblebrook. The halfling town. The ink stops at the hedge.",
+    "effects": "Adds Bramblebrook to your map case."
+  },
+  {
+    "id": "chart_brook_fields",
+    "name": "chart of The Brook Fields",
+    "kind": "chart",
+    "chart": "brook_fields",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of The Brook Fields. The river rows outside Bramblebrook.",
+    "effects": "Adds The Brook Fields to your map case."
+  },
+  {
+    "id": "chart_saltmere",
+    "name": "chart of Saltmere",
+    "kind": "chart",
+    "chart": "saltmere",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Saltmere. Lady Maren's castle. The ink stops at the wall.",
+    "effects": "Adds Saltmere to your map case."
+  },
+  {
+    "id": "chart_salt_coast",
+    "name": "chart of The Salt Coast",
+    "kind": "chart",
+    "chart": "salt_coast",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of The Salt Coast. The south shore below Saltmere, and the wreckers.",
+    "effects": "Adds The Salt Coast to your map case."
+  },
+  {
+    "id": "chart_badlands",
+    "name": "chart of The Ogre Badlands",
+    "kind": "chart",
+    "chart": "badlands",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of The Ogre Badlands. Dry ground ruled by the Zorvath. Not the Grokthul.",
+    "effects": "Adds The Ogre Badlands to your map case."
+  },
+  {
+    "id": "chart_zorvath_watch",
+    "name": "chart of Grokthul Watch",
+    "kind": "chart",
+    "chart": "zorvath_watch",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Grokthul Watch. The safe yard the Grokthul keep on the badland edge.",
+    "effects": "Adds Grokthul Watch to your map case."
+  }
+]

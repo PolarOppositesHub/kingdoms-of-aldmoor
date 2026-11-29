@@ -1,0 +1,1569 @@
+[
+  {
+    "id": "snow_rat",
+    "name": "snow rat",
+    "level": 1,
+    "hp": 40,
+    "ac": 5,
+    "attack": 7,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 32,
+    "coinMin": 2,
+    "coinMax": 10,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "rat",
+    "speed": 46,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "rat"
+  },
+  {
+    "id": "gate_rat",
+    "name": "hedge rat",
+    "level": 1,
+    "hp": 40,
+    "ac": 5,
+    "attack": 7,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 32,
+    "coinMin": 2,
+    "coinMax": 10,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "rat",
+    "speed": 46,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "rat"
+  },
+  {
+    "id": "brook_rat",
+    "name": "brook rat",
+    "level": 1,
+    "hp": 40,
+    "ac": 5,
+    "attack": 7,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 32,
+    "coinMin": 2,
+    "coinMax": 10,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "rat",
+    "speed": 44,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "rat"
+  },
+  {
+    "id": "gate_beetle",
+    "name": "gate beetle",
+    "level": 2,
+    "hp": 56,
+    "ac": 5,
+    "attack": 8,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 46,
+    "coinMin": 4,
+    "coinMax": 20,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "beetle",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "beetle"
+  },
+  {
+    "id": "brook_beetle",
+    "name": "row beetle",
+    "level": 2,
+    "hp": 56,
+    "ac": 5,
+    "attack": 8,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 46,
+    "coinMin": 4,
+    "coinMax": 20,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "beetle",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "beetle"
+  },
+  {
+    "id": "gate_spider",
+    "name": "hedge spider",
+    "level": 3,
+    "hp": 72,
+    "ac": 6,
+    "attack": 9,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 60,
+    "coinMin": 6,
+    "coinMax": 30,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "spider",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.35,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "spider"
+  },
+  {
+    "id": "brook_spider",
+    "name": "brook spider",
+    "level": 4,
+    "hp": 88,
+    "ac": 7,
+    "attack": 10,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 74,
+    "coinMin": 8,
+    "coinMax": 40,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "spider",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.35,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "spider"
+  },
+  {
+    "id": "brook_hare",
+    "name": "brook hare",
+    "level": 1,
+    "hp": 40,
+    "ac": 5,
+    "attack": 7,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 32,
+    "coinMin": 2,
+    "coinMax": 10,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "hare",
+    "speed": 48,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "hare"
+  },
+  {
+    "id": "field_deer",
+    "name": "field deer",
+    "level": 12,
+    "hp": 216,
+    "ac": 12,
+    "attack": 19,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 186,
+    "coinMin": 24,
+    "coinMax": 120,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "deer",
+    "speed": 56,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "stag"
+  },
+  {
+    "id": "pine_deer",
+    "name": "pine deer",
+    "level": 16,
+    "hp": 288,
+    "ac": 14,
+    "attack": 24,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 242,
+    "coinMin": 32,
+    "coinMax": 160,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "deer",
+    "speed": 56,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "stag"
+  },
+  {
+    "id": "mist_deer",
+    "name": "mist deer",
+    "level": 22,
+    "hp": 432,
+    "ac": 18,
+    "attack": 30,
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 4
+    },
+    "xp": 326,
+    "coinMin": 44,
+    "coinMax": 220,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "deer",
+    "speed": 54,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "stag"
+  },
+  {
+    "id": "coast_deer",
+    "name": "coast deer",
+    "level": 22,
+    "hp": 432,
+    "ac": 18,
+    "attack": 30,
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 4
+    },
+    "xp": 326,
+    "coinMin": 44,
+    "coinMax": 220,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "deer",
+    "speed": 54,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "stag"
+  },
+  {
+    "id": "hill_deer",
+    "name": "hill deer",
+    "level": 18,
+    "hp": 336,
+    "ac": 16,
+    "attack": 26,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 4
+    },
+    "xp": 270,
+    "coinMin": 36,
+    "coinMax": 180,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "deer",
+    "speed": 54,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "stag"
+  },
+  {
+    "id": "moor_deer",
+    "name": "moor deer",
+    "level": 31,
+    "hp": 648,
+    "ac": 24,
+    "attack": 40,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 6
+    },
+    "xp": 452,
+    "coinMin": 62,
+    "coinMax": 310,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "deer",
+    "speed": 54,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "itemId": "cinder_chip",
+        "chance": 0.2,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "stag"
+  },
+  {
+    "id": "vale_ram",
+    "name": "vale ram",
+    "level": 36,
+    "hp": 768,
+    "ac": 27,
+    "attack": 46,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 7
+    },
+    "xp": 522,
+    "coinMin": 72,
+    "coinMax": 360,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "ram",
+    "speed": 50,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "butts",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "ram"
+  },
+  {
+    "id": "spire_ram",
+    "name": "spire ram",
+    "level": 42,
+    "hp": 912,
+    "ac": 31,
+    "attack": 52,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 8
+    },
+    "xp": 606,
+    "coinMin": 84,
+    "coinMax": 420,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "ram",
+    "speed": 50,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "butts",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "ram"
+  },
+  {
+    "id": "peak_ram",
+    "name": "peak ram",
+    "level": 28,
+    "hp": 576,
+    "ac": 22,
+    "attack": 37,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 410,
+    "coinMin": 56,
+    "coinMax": 280,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "ram",
+    "speed": 50,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "butts",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "ram"
+  },
+  {
+    "id": "high_ram",
+    "name": "high ram",
+    "level": 18,
+    "hp": 336,
+    "ac": 16,
+    "attack": 26,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 4
+    },
+    "xp": 270,
+    "coinMin": 36,
+    "coinMax": 180,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "ram",
+    "speed": 50,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "butts",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "ram"
+  },
+  {
+    "id": "ash_beetle",
+    "name": "ash beetle",
+    "level": 2,
+    "hp": 56,
+    "ac": 5,
+    "attack": 8,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 46,
+    "coinMin": 4,
+    "coinMax": 20,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "beetle",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "tusk_chip",
+        "chance": 0.35,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "beetle"
+  },
+  {
+    "id": "mine_beetle",
+    "name": "mine beetle",
+    "level": 9,
+    "hp": 168,
+    "ac": 10,
+    "attack": 16,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "xp": 144,
+    "coinMin": 18,
+    "coinMax": 90,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "beetle",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "tusk_chip",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "beetle"
+  },
+  {
+    "id": "mine_spider",
+    "name": "mine spider",
+    "level": 12,
+    "hp": 216,
+    "ac": 12,
+    "attack": 19,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 186,
+    "coinMin": 24,
+    "coinMax": 120,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "spider",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "spider"
+  },
+  {
+    "id": "mine_rat",
+    "name": "mine rat",
+    "level": 8,
+    "hp": 152,
+    "ac": 9,
+    "attack": 15,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "xp": 130,
+    "coinMin": 16,
+    "coinMax": 80,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "rat",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "rat"
+  },
+  {
+    "id": "deep_wolf",
+    "name": "deep wolf",
+    "level": 16,
+    "hp": 288,
+    "ac": 14,
+    "attack": 24,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 242,
+    "coinMin": 32,
+    "coinMax": 160,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "wolf",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "hill_pelt",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "wolf"
+  },
+  {
+    "id": "ash_bandit",
+    "name": "ash bandit",
+    "level": 18,
+    "hp": 336,
+    "ac": 16,
+    "attack": 26,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 4
+    },
+    "xp": 270,
+    "coinMin": 36,
+    "coinMax": 180,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "bandit",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "cuts",
+    "loot": [
+      {
+        "itemId": "hill_token",
+        "chance": 0.35,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "bandit"
+  },
+  {
+    "id": "grum_ashhand",
+    "name": "Grum Ashhand",
+    "level": 22,
+    "hp": 950,
+    "ac": 23,
+    "attack": 36,
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 4
+    },
+    "xp": 717,
+    "coinMin": 44,
+    "coinMax": 220,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.07,
+    "verb": "clubs",
+    "loot": [
+      {
+        "itemId": "hill_token",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "itemId": "stringy_meat",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "named": true,
+    "sprite": "leader"
+  },
+  {
+    "id": "mist_wolf",
+    "name": "mist wolf",
+    "level": 24,
+    "hp": 480,
+    "ac": 20,
+    "attack": 32,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 354,
+    "coinMin": 48,
+    "coinMax": 240,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "wolf",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "hill_pelt",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "wolf"
+  },
+  {
+    "id": "rune_spider",
+    "name": "rune spider",
+    "level": 26,
+    "hp": 528,
+    "ac": 21,
+    "attack": 35,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 382,
+    "coinMin": 52,
+    "coinMax": 260,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "spider",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "spider"
+  },
+  {
+    "id": "mist_seer",
+    "name": "mist seer",
+    "level": 28,
+    "hp": 576,
+    "ac": 22,
+    "attack": 37,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 410,
+    "coinMin": 56,
+    "coinMax": 280,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "cult",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "cuts",
+    "loot": [
+      {
+        "itemId": "cult_token",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "cultist"
+  },
+  {
+    "id": "vellum_rune",
+    "name": "Vellum the Rune",
+    "level": 31,
+    "hp": 1555,
+    "ac": 29,
+    "attack": 46,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 10
+    },
+    "xp": 994,
+    "coinMin": 62,
+    "coinMax": 310,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.07,
+    "verb": "burns",
+    "loot": [
+      {
+        "itemId": "cult_token",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "named": true,
+    "rare": true,
+    "sprite": "witch"
+  },
+  {
+    "id": "cavegrinder",
+    "name": "Cavegrinder",
+    "level": 17,
+    "hp": 686,
+    "ac": 20,
+    "attack": 31,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 563,
+    "coinMin": 34,
+    "coinMax": 170,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.07,
+    "verb": "clubs",
+    "loot": [
+      {
+        "itemId": "tusk_chip",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "itemId": "stringy_meat",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "named": true,
+    "scale": 1.15,
+    "sprite": "bear"
+  },
+  {
+    "id": "brook_boar",
+    "name": "brook boar",
+    "level": 8,
+    "hp": 152,
+    "ac": 9,
+    "attack": 15,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "xp": 130,
+    "coinMin": 16,
+    "coinMax": 80,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "boar",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "gores",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "boar"
+  },
+  {
+    "id": "brook_wolf",
+    "name": "brook wolf",
+    "level": 6,
+    "hp": 120,
+    "ac": 8,
+    "attack": 13,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "xp": 102,
+    "coinMin": 12,
+    "coinMax": 60,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "wolf",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "green_pelt",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "wolf"
+  },
+  {
+    "id": "brook_fox",
+    "name": "brook fox",
+    "level": 3,
+    "hp": 72,
+    "ac": 6,
+    "attack": 9,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "xp": 60,
+    "coinMin": 6,
+    "coinMax": 30,
+    "delayMs": 2000,
+    "aggroRange": 60,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "fox",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "nips",
+    "loot": [
+      {
+        "itemId": "green_sap",
+        "chance": 0.25,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "fox"
+  },
+  {
+    "id": "row_bandit",
+    "name": "row bandit",
+    "level": 14,
+    "hp": 248,
+    "ac": 13,
+    "attack": 21,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 214,
+    "coinMin": 28,
+    "coinMax": 140,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "bandit",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "cuts",
+    "loot": [
+      {
+        "itemId": "hill_token",
+        "chance": 0.3,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "bandit"
+  },
+  {
+    "id": "bramblejack",
+    "name": "Bramblejack",
+    "level": 15,
+    "hp": 554,
+    "ac": 19,
+    "attack": 29,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 479,
+    "coinMin": 30,
+    "coinMax": 150,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.07,
+    "verb": "gores",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "named": true,
+    "scale": 1.2,
+    "sprite": "boar"
+  },
+  {
+    "id": "coast_crab",
+    "name": "coast crab",
+    "level": 22,
+    "hp": 432,
+    "ac": 18,
+    "attack": 30,
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 4
+    },
+    "xp": 326,
+    "coinMin": 44,
+    "coinMax": 220,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "crab",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "pinches",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "scale": 1.15,
+    "sprite": "beetle"
+  },
+  {
+    "id": "wrecker",
+    "name": "wrecker",
+    "level": 26,
+    "hp": 528,
+    "ac": 21,
+    "attack": 35,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 382,
+    "coinMin": 52,
+    "coinMax": 260,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "bandit",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "cuts",
+    "loot": [
+      {
+        "itemId": "hill_token",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "bandit"
+  },
+  {
+    "id": "salt_wolf",
+    "name": "salt wolf",
+    "level": 24,
+    "hp": 480,
+    "ac": 20,
+    "attack": 32,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 354,
+    "coinMin": 48,
+    "coinMax": 240,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "wolf",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "hill_pelt",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "wolf"
+  },
+  {
+    "id": "wrecker_holt",
+    "name": "Wrecker Holt",
+    "level": 30,
+    "hp": 1435,
+    "ac": 29,
+    "attack": 45,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 10
+    },
+    "xp": 964,
+    "coinMin": 60,
+    "coinMax": 300,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.07,
+    "verb": "cuts",
+    "loot": [
+      {
+        "itemId": "hill_token",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "named": true,
+    "sprite": "leader"
+  },
+  {
+    "id": "badland_hare",
+    "name": "badland hare",
+    "level": 8,
+    "hp": 152,
+    "ac": 9,
+    "attack": 15,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "xp": 130,
+    "coinMin": 16,
+    "coinMax": 80,
+    "delayMs": 2000,
+    "aggroRange": 0,
+    "assistRange": 0,
+    "leash": 190,
+    "social": "hare",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "kicks",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "hare"
+  },
+  {
+    "id": "badland_boar",
+    "name": "badland boar",
+    "level": 12,
+    "hp": 216,
+    "ac": 12,
+    "attack": 19,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 186,
+    "coinMin": 24,
+    "coinMax": 120,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "boar",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "gores",
+    "loot": [
+      {
+        "itemId": "stringy_meat",
+        "chance": 0.45,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "boar"
+  },
+  {
+    "id": "badland_wolf",
+    "name": "badland wolf",
+    "level": 16,
+    "hp": 288,
+    "ac": 14,
+    "attack": 24,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "xp": 242,
+    "coinMin": 32,
+    "coinMax": 160,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "wolf",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "bites",
+    "loot": [
+      {
+        "itemId": "tusk_chip",
+        "chance": 0.4,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "wolf"
+  },
+  {
+    "id": "zorvath_raider",
+    "name": "Zorvath raider",
+    "level": 20,
+    "hp": 384,
+    "ac": 17,
+    "attack": 28,
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 4
+    },
+    "xp": 298,
+    "coinMin": 40,
+    "coinMax": 200,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "ogre",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "clubs",
+    "loot": [
+      {
+        "itemId": "tusk_chip",
+        "chance": 0.5,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "sprite": "ogre"
+  },
+  {
+    "id": "zorvath_brute",
+    "name": "Zorvath brute",
+    "level": 24,
+    "hp": 480,
+    "ac": 20,
+    "attack": 32,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "xp": 354,
+    "coinMin": 48,
+    "coinMax": 240,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "ogre",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.04,
+    "verb": "clubs",
+    "loot": [
+      {
+        "itemId": "tusk_chip",
+        "chance": 0.55,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "scale": 1.15,
+    "sprite": "ogre_brute"
+  },
+  {
+    "id": "zorvath",
+    "name": "Warlord Zorvath",
+    "level": 26,
+    "hp": 1373,
+    "ac": 26,
+    "attack": 41,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 9
+    },
+    "xp": 840,
+    "coinMin": 52,
+    "coinMax": 260,
+    "delayMs": 2000,
+    "aggroRange": 100,
+    "assistRange": 120,
+    "leash": 190,
+    "social": "",
+    "speed": 52,
+    "wanderSpeed": 22,
+    "crit": 0.07,
+    "verb": "clubs",
+    "loot": [
+      {
+        "itemId": "toll_tooth",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      },
+      {
+        "itemId": "tusk_chip",
+        "chance": 1,
+        "min": 1,
+        "max": 1
+      }
+    ],
+    "named": true,
+    "rare": true,
+    "scale": 1.45,
+    "sprite": "ogre_brute"
+  }
+]

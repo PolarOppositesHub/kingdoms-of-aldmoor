@@ -1296,8 +1296,11 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
     expect(lane.length).toBeGreaterThanOrEqual(8);
     for (const spawn of maps.get('thornhaven')!.spawns.filter((entry) => entry.kind === 'mob')) {
       const level = content.mobs[spawn.defId].level;
-      const onLane = Math.abs(spawn.x / 16 - 128) < 24 && spawn.y / 16 > 98 && spawn.y / 16 < 230;
-      if (onLane) {
+      const tx = spawn.x / 16;
+      const ty = spawn.y / 16;
+      const onLane = Math.abs(tx - 128) < 24 && ty > 98 && ty < 230;
+      const nearHaven = tx >= 22 && tx <= 86 && ty >= 102 && ty <= 176;
+      if (onLane || nearHaven) {
         expect(level).toBeGreaterThanOrEqual(1);
         expect(level).toBeLessThanOrEqual(10);
       } else {
@@ -1452,10 +1455,10 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
       ['magician', 'quen', 'scroll_cinder_bolt', 'scroll_ember_star'],
     ] as const;
     expect(content.roster.classes.find((entry) => entry.id === 'shaman')?.races).toEqual(['barbarian', 'ogre']);
-    expect(content.roster.classes.find((entry) => entry.id === 'warden')?.races).toEqual(['barbarian', 'wood_elf']);
-    expect(content.roster.classes.find((entry) => entry.id === 'warrior')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human']);
+    expect(content.roster.classes.find((entry) => entry.id === 'warden')?.races).toEqual(['barbarian', 'wood_elf', 'halfling']);
+    expect(content.roster.classes.find((entry) => entry.id === 'warrior')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human', 'halfling']);
     expect(content.roster.classes.find((entry) => entry.id === 'berserker')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human']);
-    expect(content.roster.classes.find((entry) => entry.id === 'rogue')?.races).toEqual(['barbarian', 'dwarf', 'wood_elf', 'human']);
+    expect(content.roster.classes.find((entry) => entry.id === 'rogue')?.races).toEqual(['barbarian', 'dwarf', 'wood_elf', 'human', 'halfling']);
     for (const closed of ['warrior', 'shaman', 'rogue', 'warden', 'berserker']) {
       expect(applyHero(createWorld(content, arena(), 1), content, 'high_elf', closed, bonus)).toBe(false);
     }
@@ -1508,7 +1511,7 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
     const city = maps.get('eldenmoor');
     expect(city).toBeTruthy();
     for (const [classId, trainerId, starterScroll, laterScroll] of open) {
-      const races = classId === 'enchanter' ? ['high_elf'] : classId === 'cleric' || classId === 'paladin' ? ['high_elf', 'dwarf', 'human'] : ['high_elf', 'human'];
+      const races = classId === 'enchanter' ? ['high_elf'] : classId === 'cleric' ? ['high_elf', 'dwarf', 'human', 'halfling'] : classId === 'paladin' ? ['high_elf', 'dwarf', 'human'] : ['high_elf', 'human'];
       expect(content.roster.classes.find((entry) => entry.id === classId)?.races).toEqual(races);
       const door = city!.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone === `elden_${classId}`);
       expect(door?.toX, classId).toBeTypeOf('number');
@@ -1675,8 +1678,8 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     }
     expect(content.mobs.kragg.named).toBe(true);
     expect(content.mobs.old_slate.rare).toBe(true);
-    expect(maps.get('brightforge')!.spawns.some((spawn) => spawn.kind === 'seam' && spawn.name === 'Ashdeep')).toBe(true);
-    expect(maps.get('brightforge')!.spawns.some((spawn) => spawn.kind === 'seam' && spawn.name === 'Veilspire')).toBe(true);
+    expect(maps.get('brightforge')!.spawns.some((spawn) => spawn.kind === 'door' && spawn.toZone === 'ashdeep')).toBe(true);
+    expect(maps.get('brightforge')!.spawns.some((spawn) => spawn.kind === 'door' && spawn.toZone === 'deeproad')).toBe(true);
   });
 
   it('sails to Eldenmoor and climbs from Wyrmrest to Vyrmathax', () => {
@@ -2024,13 +2027,15 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
   });
 
   it('sets every hall door on the tile the player walks through', () => {
-    const doorSteps = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125]);
+    const doorSteps = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 156, 157, 168, 169, 180, 181]);
     const halls = new Set([
       'inn', 'shop', 'needles', 'forge', 'smithy', 'mead', 'warrior', 'warden', 'wizard', 'shaman', 'rogue', 'berserker',
       'elden_inn', 'elden_wizard', 'elden_cleric', 'elden_enchanter', 'elden_paladin', 'elden_magician', 'elden_shop',
       'bright_warrior', 'bright_cleric', 'bright_paladin', 'bright_rogue', 'bright_berserker', 'bright_shop',
       'can_warden', 'can_rogue', 'can_druid', 'can_ranger', 'can_shop',
       'grok_warrior', 'grok_shaman', 'grok_berserker', 'grok_shop',
+      'bram_warrior', 'bram_rogue', 'bram_warden', 'bram_druid', 'bram_cleric', 'bram_shop',
+      'ash_shop', 'salt_shop',
     ]);
     const hoffender = parseTiledMap(JSON.parse(hoffenderRaw) as TiledJson);
     const all = new Map(maps);
@@ -2055,8 +2060,9 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
       72, 73, 74, 75, 76, 77, 84, 85, 86, 87, 88, 89,
       96, 97, 98, 99, 100, 101, 108, 109, 110, 111, 112, 113,
       120, 121, 122, 123, 124, 125, 132, 133, 135, 136,
+      152, 153, 154, 155, 156, 157, 164, 165, 166, 167, 168, 169, 176, 177, 178, 179, 180, 181,
     ]);
-    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 132, 133]);
+    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 132, 133, 156, 157, 168, 169, 180, 181]);
     const hoffender = parseTiledMap(JSON.parse(hoffenderRaw) as TiledJson);
     const all = new Map(maps);
     all.set('hoffender', hoffender);
@@ -2101,8 +2107,8 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
 });
 
 describe('town doors, wanderers, and stable horses', () => {
-  const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125]);
-  const towns = ['hoffender', 'thornhaven', 'valdoria', 'wyrmrest', 'ironhollow', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'ashfall', 'scalded', 'spires', 'grokthul_peaks', 'frostfang'];
+    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 156, 157, 168, 169, 180, 181]);
+  const towns = ['hoffender', 'thornhaven', 'valdoria', 'wyrmrest', 'ironhollow', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'ashfall', 'scalded', 'spires', 'grokthul_peaks', 'frostfang', 'ashdeep', 'veilspire', 'bramblebrook', 'saltmere', 'badlands', 'deeproad'];
   const maps = new Map<string, ReturnType<typeof parseTiledMap>>();
   maps.set('hoffender', parseTiledMap(JSON.parse(hoffenderRaw) as TiledJson));
   for (const file of readdirSync(join(process.cwd(), 'src', 'assets', 'zones')).filter((name) => name.endsWith('.tmj'))) {
@@ -2119,7 +2125,7 @@ describe('town doors, wanderers, and stable horses', () => {
         for (let tx = 0; tx < map!.width; tx++) {
           const gid = map!.ground[ty * map!.width + tx];
           const right = tx + 1 < map!.width ? map!.ground[ty * map!.width + tx + 1] : 0;
-          const pair = (gid === 37 && right === 38) || (gid === 43 && right === 44) || (gid === 76 && right === 77) || (gid === 88 && right === 89) || (gid === 100 && right === 101) || (gid === 112 && right === 113) || (gid === 124 && right === 125);
+          const pair = (gid === 37 && right === 38) || (gid === 43 && right === 44) || (gid === 76 && right === 77) || (gid === 88 && right === 89) || (gid === 100 && right === 101) || (gid === 112 && right === 113) || (gid === 124 && right === 125) || (gid === 156 && right === 157) || (gid === 168 && right === 169) || (gid === 180 && right === 181);
           if (!pair || !bottoms.has(gid)) continue;
           const spawn = map!.spawns.find((entry) => entry.kind === 'door' && entry.toZone && Math.hypot(entry.x - (tx * 16 + 8), entry.y - (ty * 16 + 8)) < 28);
           expect(spawn, `${id} door ${tx},${ty}`).toBeTruthy();

@@ -1,0 +1,100 @@
+[
+  {
+    "id": "posy",
+    "name": "Mayor Posy Bramble",
+    "title": "mayor of Bramblebrook",
+    "dialogue": "posy",
+    "race": "halfling"
+  },
+  {
+    "id": "hob",
+    "name": "Hob Underbough",
+    "title": "warrior trainer",
+    "dialogue": "hob",
+    "race": "halfling"
+  },
+  {
+    "id": "pip",
+    "name": "Pip Quickhedge",
+    "title": "rogue trainer",
+    "dialogue": "pip",
+    "race": "halfling"
+  },
+  {
+    "id": "burr",
+    "name": "Burr Greenrow",
+    "title": "warden trainer",
+    "dialogue": "burr",
+    "race": "halfling"
+  },
+  {
+    "id": "daisy",
+    "name": "Daisy Millfen",
+    "title": "druid trainer",
+    "dialogue": "daisy",
+    "race": "halfling"
+  },
+  {
+    "id": "milo",
+    "name": "Milo Lamplow",
+    "title": "cleric trainer",
+    "dialogue": "milo",
+    "race": "halfling"
+  },
+  {
+    "id": "berry",
+    "name": "Berry Cooper",
+    "title": "provisioner",
+    "dialogue": "berry",
+    "race": "halfling"
+  },
+  {
+    "id": "maren",
+    "name": "Lady Maren Saltmere",
+    "title": "lady of Saltmere",
+    "dialogue": "maren",
+    "race": "human"
+  },
+  {
+    "id": "pell",
+    "name": "Captain Pell",
+    "title": "harbor master",
+    "dialogue": "pell",
+    "race": "human"
+  },
+  {
+    "id": "brom",
+    "name": "King Brom Darkbrune",
+    "title": "king of Ashdeep",
+    "dialogue": "brom",
+    "race": "dwarf"
+  },
+  {
+    "id": "kell",
+    "name": "Kell Ashpan",
+    "title": "forge provisioner",
+    "dialogue": "kell",
+    "race": "dwarf"
+  },
+  {
+    "id": "mistra",
+    "name": "Seer Mistra",
+    "title": "seer of Veilspire",
+    "dialogue": "mistra",
+    "race": "dwarf"
+  },
+  {
+    "id": "dorr",
+    "name": "Foreman Dorr",
+    "title": "keeper of the Deeproad",
+    "dialogue": "dorr",
+    "race": "dwarf"
+  },
+  {
+    "id": "rukka",
+    "name": "Rukka Watch",
+    "title": "Grokthul scout",
+    "dialogue": "rukka",
+    "race": "ogre"
+  }
+]
