@@ -241,6 +241,41 @@ const RAW_RACES = {
     plate: ['#6a5840', '#c4a878'],
     fur: ['#4a3828', '#7a6848'],
   },
+  halfling: {
+    id: 'halfling',
+    shoulder: 6,
+    chestTop: 20,
+    chestH: 6,
+    hip: 30,
+    foot: 38,
+    headY: 13,
+    headHalf: 5,
+    ears: 'round',
+    beardKind: 'none',
+    brow: 0,
+    bigFeet: true,
+    curly: true,
+    skin: '#f0c090',
+    skinHi: '#ffd8b0',
+    skinSh: '#c08058',
+    hair: '#6a3a18',
+    hairHi: '#e0a060',
+    beard: '#6a3a18',
+    band: '#2f6b3a',
+    bandHi: '#e6d3a1',
+    leaf: '#2f6b3a',
+    leafHi: '#c5d98a',
+    browColor: '#5a3018',
+    wart: '#e0a070',
+    belt: '#3a2414',
+    boot: '#6a3a18',
+    eye: '#2a2418',
+    cloth: ['#2f6b3a', '#e6d3a1'],
+    leather: ['#6a4428', '#c4a574'],
+    chain: ['#8a8070', '#e6d8c0'],
+    plate: ['#8a6840', '#f0ddb0'],
+    fur: ['#6a5030', '#c4a574'],
+  },
   ogre: {
     id: 'ogre',
     shoulder: 10,
@@ -330,8 +365,12 @@ function pointedEars(img, cx, hy, s, hh, skin, hi, inner, dir) {
 }
 
 function roundEars(img, cx, hy, s, hh, skin, hi) {
-  img.set(cx - hh - s, hy + 2 * s, skin);
-  img.set(cx + hh, hy + 2 * s, hi);
+  for (let dy = 0; dy < 3; dy++) {
+    img.set(cx - hh - s, hy + (1 + dy) * s, skin);
+    img.set(cx - hh - 2 * s, hy + (2 + dy) * s, skin);
+    img.set(cx + hh, hy + (1 + dy) * s, hi);
+    img.set(cx + hh + s, hy + (2 + dy) * s, hi);
+  }
 }
 
 function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
@@ -363,8 +402,10 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
   if (part === 'body') {
     box(img, cx - legW - Math.max(0, step), hip, legW, Math.max(s, foot - hip - 2 * s), skinSh);
     box(img, cx + s + Math.max(0, -step), hip, legW, Math.max(s, foot - hip - 2 * s), skin);
-    box(img, cx - legW - s - Math.max(0, step), foot - 3 * s, legW + s, 3 * s, race.boot);
-    box(img, cx + Math.max(0, -step), foot - 3 * s, legW + s, 3 * s, race.boot);
+    const bootH = race.bigFeet ? 5 * s : 3 * s;
+    const bootExtra = race.bigFeet ? 2 * s : 0;
+    box(img, cx - legW - s - bootExtra - Math.max(0, step), foot - bootH, legW + s + bootExtra, bootH, race.boot);
+    box(img, cx + Math.max(0, -step), foot - bootH, legW + s + bootExtra, bootH, race.boot);
     box(img, cx - sh, chestTop, sh * 2, chestH, skinSh);
     box(img, cx - sh + s, chestTop + s, Math.max(s, sh * 2 - 2 * s), Math.max(s, chestH - 2 * s), skin);
     if (race.id === 'ogre') {
@@ -444,6 +485,16 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       img.set(cx, hy, hex('#1d4e89'));
       box(img, cx - sh, chestTop - s, sh * 2, s, hex('#1d4e89'));
       img.set(cx, chestTop - s, hex('#e6c15a'));
+    }
+    if (race.curly) {
+      img.set(cx - hh, hy - 2 * s, hairHi);
+      img.set(cx + hh - s, hy - 2 * s, hairHi);
+      img.set(cx - s, hy - 3 * s, hair);
+      img.set(cx + s, hy - 3 * s, hair);
+    }
+    if (race.id === 'halfling') {
+      box(img, cx - sh, chestTop, sh * 2, s, hex('#2f6b3a'));
+      box(img, cx - sh, chestTop + s, sh * 2, s, hex('#e6d3a1'));
     }
     if (race.ears === 'point') pointedEars(img, cx, hy, s, hh, skin, skinHi, EAR_INNER, dir);
     else if (race.ears === 'round') roundEars(img, cx, hy, s, hh, skin, skinHi);
@@ -702,6 +753,25 @@ export const PEOPLE = [
   { id: 'drinker_wood_elf', race: 'wood_elf', sex: 'female', hair: '#6a5030', hairHi: '#c4a060', chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe', mug: true },
   { id: 'drinker_dwarf', race: 'dwarf', sex: 'male', hair: '#8a6840', beard: '#5c4020', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', mug: true },
   { id: 'drinker_ogre', race: 'ogre', sex: 'male', hair: '#242820', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', mug: true },
+  { id: 'folk_halfling_guard', race: 'halfling', sex: 'male', hair: '#6a3a18', hairHi: '#e0a060', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_blade' },
+  { id: 'folk_halfling_folk', race: 'halfling', sex: 'female', hair: '#a06030', hairHi: '#e8c080', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe' },
+  { id: 'folk_halfling_merchant', race: 'halfling', sex: 'male', hair: '#8a6840', hairHi: '#e0c080', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe' },
+  { id: 'folk_halfling_elder', race: 'halfling', sex: 'female', hair: '#e0c080', hairHi: '#fff0d0', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe' },
+  { id: 'drinker_halfling', race: 'halfling', sex: 'male', hair: '#6a3a18', hairHi: '#e0a060', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe', mug: true },
+  { id: 'posy', race: 'halfling', sex: 'female', hair: '#c4783a', hairHi: '#f0d090', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe' },
+  { id: 'hob', race: 'halfling', sex: 'male', hair: '#4a2810', hairHi: '#a06030', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_axe' },
+  { id: 'pip', race: 'halfling', sex: 'female', hair: '#2a2018', hairHi: '#6a5038', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_shoe', weapon: 'weapon_blade' },
+  { id: 'burr', race: 'halfling', sex: 'male', hair: '#3e6b40', hairHi: '#8aaa58', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'daisy', race: 'halfling', sex: 'female', hair: '#e0a060', hairHi: '#f4e0b0', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe', weapon: 'weapon_staff' },
+  { id: 'milo', race: 'halfling', sex: 'male', hair: '#d8d0c4', hairHi: '#f4f0e6', beard: false, chest: 'chest_chain', legs: 'legs_chain', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'berry', race: 'halfling', sex: 'female', hair: '#8a3030', hairHi: '#d07060', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_shoe' },
+  { id: 'maren', race: 'human', sex: 'female', hair: '#1a2840', hairHi: '#6a88b0', chest: 'chest_plate', legs: 'legs_plate', feet: 'feet_boot', weapon: 'weapon_blade' },
+  { id: 'pell', race: 'human', sex: 'male', hair: '#5a4030', hairHi: '#c4a080', beard: '#3a2820', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot' },
+  { id: 'brom', race: 'dwarf', sex: 'male', hair: '#2a1814', beard: '#1a100c', chest: 'chest_plate', legs: 'legs_plate', feet: 'feet_boot', helm: 'helm_plate', weapon: 'weapon_axe' },
+  { id: 'kell', race: 'dwarf', sex: 'female', hair: '#a84820', hairHi: '#e07030', beard: '#6a3010', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot' },
+  { id: 'mistra', race: 'dwarf', sex: 'female', hair: '#d5dde6', hairHi: '#f7fbff', beard: '#b7c4d4', chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'dorr', race: 'dwarf', sex: 'male', hair: '#6a5030', beard: '#4a3018', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', helm: 'helm_cap' },
+  { id: 'rukka', race: 'ogre', sex: 'female', hair: '#3a4030', hairHi: '#6a7460', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_axe' },
 ];
 
 function compositePerson(w, h, person, dir, pose) {

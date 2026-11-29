@@ -165,8 +165,8 @@
       "bonus": 0
     },
     "delayMs": 1800,
-    "aggroRange": 40,
-    "assistRange": 60,
+    "aggroRange": 0,
+    "assistRange": 0,
     "leash": 180,
     "social": "",
     "xp": 12,

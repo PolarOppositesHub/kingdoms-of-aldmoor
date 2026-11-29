@@ -193,10 +193,18 @@ export function mountHud(api: GameApi): void {
     <button type="button" id="hud-lock" class="lock-btn" aria-pressed="true" aria-label="Layout locked. Unlock to move or resize windows."><span class="lock-glyph" aria-hidden="true"></span></button>
     <button type="button" id="help" class="help-btn" aria-label="Help">?</button>
     <div class="menu-row hud-widget" data-hud="menu">
-      ${dragHandle('Move journal and settings')}
-      <button type="button" id="journal">Journal</button>
-      <button type="button" id="book">Spells</button>
-      <button type="button" id="settings">Settings</button>
+      ${dragHandle('Move menu')}
+      <button type="button" id="menu-open" aria-expanded="false" aria-haspopup="menu" aria-label="Menu">Menu</button>
+    </div>
+    <div id="game-menu" class="game-menu" hidden>
+      <div class="game-menu-card" role="menu" aria-label="Menu">
+        <button type="button" id="journal">Journal</button>
+        <button type="button" id="book">Spells</button>
+        <button type="button" id="settings">Settings</button>
+        <button type="button" id="menu-characters">Character Select</button>
+        <button type="button" id="menu-logout">Log Out</button>
+        <p id="menu-confirm" hidden></p>
+      </div>
     </div>
     <div id="death" class="death" hidden>The cold takes you.</div>
   `;
@@ -270,12 +278,64 @@ export function mountHud(api: GameApi): void {
   root.querySelector('#book')!.addEventListener('click', () => {
     bookPick = '';
     pushIntent({ type: 'openBook' });
+    root.querySelector<HTMLElement>('#game-menu')?.setAttribute('hidden', '');
+    root.querySelector('#menu-open')?.setAttribute('aria-expanded', 'false');
   });
   root.querySelector('#journal')!.addEventListener('click', () => {
     abandonArmed = false;
     pushIntent({ type: 'openJournal' });
   });
-  root.querySelector('#settings')!.addEventListener('click', () => pushIntent({ type: 'openSettings' }));
+  root.querySelector('#settings')!.addEventListener('click', () => {
+    closeGameMenu();
+    pushIntent({ type: 'openSettings' });
+  });
+  const menuOpen = root.querySelector<HTMLButtonElement>('#menu-open')!;
+  const gameMenu = root.querySelector<HTMLElement>('#game-menu')!;
+  const menuConfirm = root.querySelector<HTMLElement>('#menu-confirm')!;
+  const closeGameMenu = () => {
+    gameMenu.hidden = true;
+    menuOpen.setAttribute('aria-expanded', 'false');
+    menuConfirm.hidden = true;
+    menuConfirm.replaceChildren();
+  };
+  menuOpen.addEventListener('click', () => {
+    const open = gameMenu.hidden;
+    if (!open) closeGameMenu();
+    else {
+      gameMenu.hidden = false;
+      menuOpen.setAttribute('aria-expanded', 'true');
+      const book = root.querySelector<HTMLButtonElement>('#book');
+      if (book) book.textContent = api.getState().maxMana > 0 ? 'Spells' : 'Abilities';
+    }
+  });
+  root.querySelector('#journal')!.addEventListener('click', () => {
+    closeGameMenu();
+  });
+  const askLeave = (label: string, prompt: string) => {
+    menuConfirm.hidden = false;
+    menuConfirm.replaceChildren();
+    menuConfirm.append(prompt, document.createTextNode(' '));
+    const yes = document.createElement('button');
+    yes.type = 'button';
+    yes.textContent = label;
+    const no = document.createElement('button');
+    no.type = 'button';
+    no.textContent = 'Stay';
+    yes.addEventListener('click', () => {
+      window.dispatchEvent(new CustomEvent('aldmoor-leave'));
+    });
+    no.addEventListener('click', () => {
+      menuConfirm.hidden = true;
+      menuConfirm.replaceChildren();
+    });
+    menuConfirm.append(yes, document.createTextNode(' '), no);
+  };
+  root.querySelector('#menu-characters')!.addEventListener('click', () => {
+    askLeave('Save and return', 'Save and return to character select?');
+  });
+  root.querySelector('#menu-logout')!.addEventListener('click', () => {
+    askLeave('Save and log out', 'Save and log out?');
+  });
   root.querySelector('#item')!.addEventListener('click', () => {
     const loc = firstConsumable(api.getState(), api.content);
     if (loc) pushIntent({ type: 'use', bag: loc.bag, slot: loc.slot });
@@ -788,10 +848,11 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
     const color = conColor(state.level, target.level);
     const pct = Math.round(Math.max(0, Math.min(100, (target.hp / Math.max(1, target.maxHp)) * 100)));
     const hex = conHex(color);
+    const passive = (api.content.mobs[target.defId]?.aggroRange ?? 1) === 0;
     targetName.textContent = target.name;
-    targetName.style.color = hex;
-    targetMeta.textContent = `Lv ${target.level} · ${conLabel(color)}`;
-    targetMeta.style.color = hex;
+    targetName.style.color = passive ? '#8fd18f' : hex;
+    targetMeta.textContent = `Lv ${target.level} · ${conLabel(color)} · ${passive ? 'passive' : 'hostile'}`;
+    targetMeta.style.color = passive ? '#8fd18f' : hex;
     targetFill.style.width = `${pct}%`;
     targetNum.textContent = `${pct}%`;
     targetBar?.setAttribute('aria-label', `Target health ${pct} percent`);

@@ -558,5 +558,133 @@
     "purpose": "a meat store",
     "interior": "room_grokthul_4",
     "style": "ogre"
+  },
+  {
+    "town": "Ashdeep",
+    "zone": "ashdeep",
+    "building": "Ashdeep Tavern",
+    "purpose": "a tavern",
+    "interior": "room_ashdeep_1",
+    "style": "darkbrune"
+  },
+  {
+    "town": "Ashdeep",
+    "zone": "ashdeep",
+    "building": "Ashdeep Smith annex",
+    "purpose": "a smith annex",
+    "interior": "room_ashdeep_2",
+    "style": "darkbrune"
+  },
+  {
+    "town": "Ashdeep",
+    "zone": "ashdeep",
+    "building": "Ashdeep Stable",
+    "purpose": "a stable",
+    "interior": "room_ashdeep_3",
+    "style": "darkbrune"
+  },
+  {
+    "town": "Ashdeep",
+    "zone": "ashdeep",
+    "building": "Ashdeep Lamp store",
+    "purpose": "a lamp store",
+    "interior": "room_ashdeep_4",
+    "style": "darkbrune"
+  },
+  {
+    "town": "Ashdeep",
+    "zone": "ashdeep",
+    "building": "Ashdeep Shrine",
+    "purpose": "a shrine",
+    "interior": "room_ashdeep_5",
+    "style": "darkbrune"
+  },
+  {
+    "town": "Veilspire",
+    "zone": "veilspire",
+    "building": "Veilspire Tavern",
+    "purpose": "a tavern",
+    "interior": "room_veilspire_1",
+    "style": "mistbrune"
+  },
+  {
+    "town": "Veilspire",
+    "zone": "veilspire",
+    "building": "Veilspire Rune loft",
+    "purpose": "a rune loft",
+    "interior": "room_veilspire_2",
+    "style": "mistbrune"
+  },
+  {
+    "town": "Veilspire",
+    "zone": "veilspire",
+    "building": "Veilspire Stable",
+    "purpose": "a stable",
+    "interior": "room_veilspire_3",
+    "style": "mistbrune"
+  },
+  {
+    "town": "Veilspire",
+    "zone": "veilspire",
+    "building": "Veilspire Mist store",
+    "purpose": "a mist store",
+    "interior": "room_veilspire_4",
+    "style": "mistbrune"
+  },
+  {
+    "town": "Bramblebrook",
+    "zone": "bramblebrook",
+    "building": "Bramblebrook Tavern",
+    "purpose": "a tavern",
+    "interior": "room_bramblebrook_1",
+    "style": "halfling"
+  },
+  {
+    "town": "Bramblebrook",
+    "zone": "bramblebrook",
+    "building": "Bramblebrook Pantry",
+    "purpose": "a pantry",
+    "interior": "room_bramblebrook_2",
+    "style": "halfling"
+  },
+  {
+    "town": "Saltmere",
+    "zone": "saltmere",
+    "building": "Saltmere Tavern",
+    "purpose": "a tavern",
+    "interior": "room_saltmere_1",
+    "style": "human"
+  },
+  {
+    "town": "Saltmere",
+    "zone": "saltmere",
+    "building": "Saltmere Smith annex",
+    "purpose": "a smith annex",
+    "interior": "room_saltmere_2",
+    "style": "human"
+  },
+  {
+    "town": "Grokthul Watch",
+    "zone": "badlands",
+    "building": "Grokthul Watch Tavern",
+    "purpose": "a tavern",
+    "interior": "room_badlands_1",
+    "style": "ogre"
+  },
+  {
+    "town": "Grokthul Watch",
+    "zone": "badlands",
+    "building": "Grokthul Watch Smith pit",
+    "purpose": "a smith pit",
+    "interior": "room_badlands_2",
+    "style": "ogre"
+  },
+  {
+    "town": "Grokthul Watch",
+    "zone": "badlands",
+    "building": "Grokthul Watch Stable",
+    "purpose": "a stable",
+    "interior": "room_badlands_3",
+    "style": "ogre"
   }
 ]

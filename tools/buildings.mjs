@@ -10,6 +10,9 @@ const STYLE = {
   wood: ['WOOD_WALL', 'WOOD_FRONT', 'WOOD_WIN', 'WOOD_ROOF', 'WOOD_EAVE', 'WOOD_ROOFN', 'WOOD_DTL', 'WOOD_DTR', 'WOOD_DML', 'WOOD_DMR', 'WOOD_DBL', 'WOOD_DBR'],
   dwarf: ['DWARF_WALL', 'DWARF_FRONT', 'DWARF_WIN', 'DWARF_ROOF', 'DWARF_EAVE', 'DWARF_ROOFN', 'DWARF_DTL', 'DWARF_DTR', 'DWARF_DML', 'DWARF_DMR', 'DWARF_DBL', 'DWARF_DBR'],
   ogre: ['OGRE_WALL', 'OGRE_FRONT', 'OGRE_WIN', 'OGRE_ROOF', 'OGRE_EAVE', 'OGRE_ROOFN', 'OGRE_DTL', 'OGRE_DTR', 'OGRE_DML', 'OGRE_DMR', 'OGRE_DBL', 'OGRE_DBR'],
+  halfling: ['HALFLING_WALL', 'HALFLING_FRONT', 'HALFLING_WIN', 'HALFLING_ROOF', 'HALFLING_EAVE', 'HALFLING_ROOFN', 'HALFLING_DTL', 'HALFLING_DTR', 'HALFLING_DML', 'HALFLING_DMR', 'HALFLING_DBL', 'HALFLING_DBR'],
+  darkbrune: ['DARKBRUNE_WALL', 'DARKBRUNE_FRONT', 'DARKBRUNE_WIN', 'DARKBRUNE_ROOF', 'DARKBRUNE_EAVE', 'DARKBRUNE_ROOFN', 'DARKBRUNE_DTL', 'DARKBRUNE_DTR', 'DARKBRUNE_DML', 'DARKBRUNE_DMR', 'DARKBRUNE_DBL', 'DARKBRUNE_DBR'],
+  mistbrune: ['MISTBRUNE_WALL', 'MISTBRUNE_FRONT', 'MISTBRUNE_WIN', 'MISTBRUNE_ROOF', 'MISTBRUNE_EAVE', 'MISTBRUNE_ROOFN', 'MISTBRUNE_DTL', 'MISTBRUNE_DTR', 'MISTBRUNE_DML', 'MISTBRUNE_DMR', 'MISTBRUNE_DBL', 'MISTBRUNE_DBR'],
 };
 
 function tilesOf(style) {
@@ -177,7 +180,37 @@ function stampOgre(g, solid, grid, x, y, w, h, look, opts) {
   return { x, y, w, h, doorX, doorY, enter };
 }
 
-const STAMP = { human: stampHuman, elf: stampElf, wood: stampWood, dwarf: stampDwarf, ogre: stampOgre };
+function stampHalfling(g, solid, grid, x, y, w, h, look, opts) {
+  const { doorX, doorY, enter } = resolve(x, y, w, h, opts);
+  const mid = Math.floor(w / 2);
+  for (let yy = 0; yy < h; yy++) {
+    for (let xx = 0; xx < w; xx++) {
+      const onDoor = xx >= doorX - x && xx <= doorX - x + 1 && y + yy >= doorY - 2;
+      if (onDoor) continue;
+      const dx = xx - mid;
+      const mound = yy < 3 && Math.abs(dx) > mid - yy;
+      const round = xx === 0 || xx === w - 1;
+      const tile = mound ? (yy === 0 ? look.roofN : look.roof) : round ? look.eave : yy > h - 3 ? look.front : look.wall;
+      put(g, solid, grid, x + xx, y + yy, tile, true);
+    }
+  }
+  put(g, solid, grid, x + 1, y + h - 3, look.win, true);
+  put(g, solid, grid, x + w - 2, y + h - 3, look.win, true);
+  stampDoor(g, solid, grid, doorX, doorY, look, ['t', 'm', 'b'], enter);
+  porch(g, solid, grid, doorX, doorY);
+  return { x, y, w, h, doorX, doorY, enter };
+}
+
+const STAMP = {
+  human: stampHuman,
+  elf: stampElf,
+  wood: stampWood,
+  dwarf: stampDwarf,
+  ogre: stampOgre,
+  halfling: stampHalfling,
+  darkbrune: stampDwarf,
+  mistbrune: stampDwarf,
+};
 
 export function stampBuilding(g, solid, scenery, x, y, w, h, style, opts = {}) {
   const look = tilesOf(style);

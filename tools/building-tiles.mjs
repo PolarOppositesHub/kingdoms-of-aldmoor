@@ -74,6 +74,51 @@ const STYLES = {
     doorPlank: '#4a2818',
     kind: 'dwarf',
   },
+  halfling: {
+    wall: '#c4a574',
+    wallDk: '#6a4a28',
+    wallHi: '#f0ddb0',
+    timber: '#3e6b40',
+    roof: '#6a8f45',
+    roofHi: '#c5d98a',
+    roofDk: '#2c4a22',
+    glass: '#f4e2a8',
+    glassHi: '#fff6d0',
+    trim: '#2f6b3a',
+    door: '#3a2414',
+    doorPlank: '#e6c98a',
+    kind: 'halfling',
+  },
+  darkbrune: {
+    wall: '#2a2428',
+    wallDk: '#100c10',
+    wallHi: '#5a4038',
+    timber: '#e07030',
+    roof: '#1c1418',
+    roofHi: '#c45a28',
+    roofDk: '#0a0808',
+    glass: '#ff9a3c',
+    glassHi: '#ffe0a0',
+    trim: '#e07030',
+    door: '#1a0c08',
+    doorPlank: '#4a2010',
+    kind: 'dark',
+  },
+  mistbrune: {
+    wall: '#d5dde6',
+    wallDk: '#7a8a9a',
+    wallHi: '#f7fbff',
+    timber: '#8eb4d4',
+    roof: '#8aa0b8',
+    roofHi: '#e8eef6',
+    roofDk: '#3a4a5c',
+    glass: '#b7e0ff',
+    glassHi: '#f4fbff',
+    trim: '#d5c6f0',
+    door: '#1c2838',
+    doorPlank: '#c5d0dc',
+    kind: 'mist',
+  },
   ogre: {
     wall: '#6a6458',
     wallDk: '#2e2a24',
@@ -123,6 +168,30 @@ function paintWall(pal, front) {
     }
     img.set(4, 4, hex('#e6c15a'));
     img.set(11, 10, hex('#e6c15a'));
+  } else if (kind === 'halfling') {
+    fill(img, hex(pal.wall));
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const round = (x - 8) * (x - 8) + (y - 10) * (y - 10);
+        if (round > 70) img.set(x, y, hex(pal.roof));
+        else if ((x + y) % 5 === 0) img.set(x, y, hex(pal.timber));
+      }
+    }
+  } else if (kind === 'dark') {
+    fill(img, hex(pal.wall));
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        if (y % 8 === 0 || x % 8 === 0) img.set(x, y, hex(pal.wallDk));
+        else if ((x + y) % 11 === 0) img.set(x, y, hex(pal.timber));
+      }
+    }
+  } else if (kind === 'mist') {
+    fill(img, hex(pal.wall));
+    for (let y = 0; y < 16; y++) {
+      img.set(0, y, hex(pal.wallDk));
+      img.set(15, y, hex(pal.trim));
+      if (y % 5 === 0) for (let x = 0; x < 16; x++) img.set(x, y, hex(pal.roof));
+    }
   } else if (kind === 'ogre') {
     fill(img, hex('#5a564c'));
     for (let y = 0; y < 16; y++) {
@@ -179,6 +248,17 @@ function paintRoof(pal, part) {
   } else if (kind === 'dwarf') {
     fill(img, hex('#4a4038'));
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (y % 5 === 0 || x % 7 === 0) img.set(x, y, hex('#2a2420'));
+  } else if (kind === 'halfling') {
+    fill(img, hex(pal.roof));
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((x - 8) * (x - 8) + (y - 8) * (y - 8) < 40 && (x + y) % 3 === 0) img.set(x, y, hex(pal.roofHi));
+    }
+  } else if (kind === 'dark') {
+    fill(img, hex(pal.roof));
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x + y) % 6 === 0) img.set(x, y, hex(pal.roofHi));
+  } else if (kind === 'mist') {
+    fill(img, hex(pal.roof));
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (y % 3 === 0) img.set(x, y, hex(pal.roofHi));
   } else if (kind === 'ogre') {
     fill(img, hex('#6a4030'));
     for (let x = 0; x < 16; x++) {
@@ -265,6 +345,18 @@ function paintDoor(pal, part) {
       } else if (kind === 'ogre') {
         const flap = Math.hypot(wx - 16, wy - 28) < 12 + (x % 3);
         img.set(x, y, flap ? hole : (x + y) % 5 === 0 ? hex('#e6dcc4') : hex('#6a4030'));
+      } else if (kind === 'halfling') {
+        const round = Math.hypot(wx - 16, wy - 30) < 11;
+        img.set(x, y, round ? hole : hex(pal.roof));
+        if (round && x % 4 === 1) img.set(x, y, hex(pal.doorPlank));
+      } else if (kind === 'dark') {
+        const inside = wx > 6 && wx < 26 && wy > 6 && wy < 46;
+        img.set(x, y, inside ? hole : hex(pal.wallDk));
+        if (top && y === 5 && x % 3 === 0) img.set(x, y, hex(pal.timber));
+      } else if (kind === 'mist') {
+        const arch = wy < 20 ? Math.abs(wx - 16) < (wy - 2) * 0.65 : Math.abs(wx - 16) < 9;
+        img.set(x, y, arch ? hole : hex(pal.wall));
+        if (!arch && (x < 2 || x > 13)) img.set(x, y, hex(pal.trim));
       } else {
         const post = left ? x <= 3 : x >= 12;
         const beam = top && y <= 4;

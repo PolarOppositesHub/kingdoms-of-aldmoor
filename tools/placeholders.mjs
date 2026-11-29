@@ -12,6 +12,9 @@ const PAIRS = [
   [T.WOOD_DBL, T.WOOD_DBR, 'wood'],
   [T.DWARF_DBL, T.DWARF_DBR, 'dwarf'],
   [T.OGRE_DBL, T.OGRE_DBR, 'ogre'],
+  [T.HALFLING_DBL, T.HALFLING_DBR, 'halfling'],
+  [T.DARKBRUNE_DBL, T.DARKBRUNE_DBR, 'darkbrune'],
+  [T.MISTBRUNE_DBL, T.MISTBRUNE_DBR, 'mistbrune'],
 ];
 
 const LEFT = new Map(PAIRS.map(([left, right, style]) => [left, { right, style }]));
@@ -22,6 +25,9 @@ const PURPOSE = {
   wood: ['a tavern', 'a seed store', 'a stable', 'a shrine', 'a guild nest', 'a bough house'],
   dwarf: ['a tavern', 'a smith annex', 'a stable', 'a lamp store', 'a shrine', 'a guild loft', 'a stone dwelling'],
   ogre: ['a tavern', 'a smith pit', 'a stable', 'a meat store', 'a shrine', 'a guild pit', 'a hide lodge'],
+  halfling: ['a tavern', 'a pantry', 'a stable', 'a seed store', 'a shrine', 'a guild burrow', 'a round house'],
+  darkbrune: ['a tavern', 'a smith annex', 'a stable', 'a lamp store', 'a shrine', 'a guild loft', 'a stone dwelling'],
+  mistbrune: ['a tavern', 'a rune loft', 'a stable', 'a mist store', 'a shrine', 'a guild solar', 'a stone dwelling'],
   timber: ['a tavern', 'a smith shed', 'a stable', 'a smoke store', 'a guild bench', 'a longhouse room'],
   stone: ['a tavern', 'a smith room', 'a stable', 'a gate store', 'a shrine', 'a guild closet'],
 };
@@ -32,6 +38,9 @@ const FLOOR = {
   wood: T.MOSS,
   dwarf: T.ROCK_GROUND,
   ogre: T.MUD,
+  halfling: T.FARM,
+  darkbrune: T.ROCK_GROUND,
+  mistbrune: T.SNOW,
   timber: T.FLOOR,
   stone: T.FLOOR,
 };
@@ -42,6 +51,9 @@ const WALL = {
   wood: T.WOOD_WALL,
   dwarf: T.DWARF_WALL,
   ogre: T.OGRE_WALL,
+  halfling: T.HALFLING_WALL,
+  darkbrune: T.DARKBRUNE_WALL,
+  mistbrune: T.MISTBRUNE_WALL,
   timber: T.WALL,
   stone: T.STONE,
 };
@@ -52,6 +64,9 @@ const DOOR = {
   wood: [T.WOOD_DTL, T.WOOD_DTR, T.WOOD_DML, T.WOOD_DMR, T.WOOD_DBL, T.WOOD_DBR],
   dwarf: [T.DWARF_DTL, T.DWARF_DTR, T.DWARF_DML, T.DWARF_DMR, T.DWARF_DBL, T.DWARF_DBR],
   ogre: [T.OGRE_DTL, T.OGRE_DTR, T.OGRE_DML, T.OGRE_DMR, T.OGRE_DBL, T.OGRE_DBR],
+  halfling: [T.HALFLING_DTL, T.HALFLING_DTR, T.HALFLING_DML, T.HALFLING_DMR, T.HALFLING_DBL, T.HALFLING_DBR],
+  darkbrune: [T.DARKBRUNE_DTL, T.DARKBRUNE_DTR, T.DARKBRUNE_DML, T.DARKBRUNE_DMR, T.DARKBRUNE_DBL, T.DARKBRUNE_DBR],
+  mistbrune: [T.MISTBRUNE_DTL, T.MISTBRUNE_DTR, T.MISTBRUNE_DML, T.MISTBRUNE_DMR, T.MISTBRUNE_DBL, T.MISTBRUNE_DBR],
   timber: [T.DOOR_TL, T.DOOR_TR, T.DOOR_ML, T.DOOR_MR, T.DOOR_BL, T.DOOR_BR],
   stone: [T.SDOOR_TL, T.SDOOR_TR, T.SDOOR_ML, T.SDOOR_MR, T.SDOOR_BL, T.SDOOR_BR],
 };

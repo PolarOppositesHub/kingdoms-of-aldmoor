@@ -147,8 +147,8 @@
     {
       "id": "halfling",
       "name": "Halfling",
-      "playable": false,
-      "blurb": "Coming soon.",
+      "playable": true,
+      "blurb": "Bramblebrook's own. Small, round-eared, and hard to miss in a bean row.",
       "mods": {
         "str": -2,
         "sta": 0,
@@ -158,7 +158,10 @@
         "int": 0,
         "cha": 1
       },
-      "scale": 0.72
+      "scale": 0.72,
+      "homeZone": "bramblebrook",
+      "homeX": 2056,
+      "homeY": 1422
     }
   ],
   "classes": [
@@ -170,7 +173,8 @@
         "barbarian",
         "dwarf",
         "ogre",
-        "human"
+        "human",
+        "halfling"
       ],
       "blurb": "An axe, a kick, and a heavy swing."
     },
@@ -192,7 +196,8 @@
         "barbarian",
         "dwarf",
         "wood_elf",
-        "human"
+        "human",
+        "halfling"
       ],
       "blurb": "Guile. Sneak, a knife in the back, and a step aside."
     },
@@ -214,7 +219,8 @@
       "playable": true,
       "races": [
         "barbarian",
-        "wood_elf"
+        "wood_elf",
+        "halfling"
       ],
       "blurb": "Fists, wraps, or a staff, a snow wolf, and a light mend."
     },
@@ -235,7 +241,8 @@
       "races": [
         "high_elf",
         "dwarf",
-        "human"
+        "human",
+        "halfling"
       ],
       "blurb": "Plate and a quiet mend. The dead take it worse."
     },
@@ -275,7 +282,8 @@
       "playable": true,
       "races": [
         "wood_elf",
-        "human"
+        "human",
+        "halfling"
       ],
       "blurb": "A mend, a root, a rot, and bark you wear."
     },

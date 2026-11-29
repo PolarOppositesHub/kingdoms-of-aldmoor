@@ -26,6 +26,8 @@ import { buildCanon, clearCrossings } from './canon-map.mjs';
 import { linkPlaceholders } from './placeholders.mjs';
 import { dressInteriors } from './decor.mjs';
 import { buildPhase2, linkPhase2 } from './phase2-map.mjs';
+import { buildPhase3 } from './phase3-map.mjs';
+import { fixWorld } from './world-fix.mjs';
 import { paintAbilityIcon, scrollIcon } from './ability-icons.mjs';
 import { paintArchitectureTiles } from './building-tiles.mjs';
 
@@ -1886,6 +1888,7 @@ function buildActors() {
     cultist: 72,
     dragonkin: 73,
     ash_wolf: 74,
+    rat: 75,
   };
   const sheet = createImage(cols * fw, Object.keys(rowOf).length * fh);
 
@@ -2041,7 +2044,16 @@ function buildActors() {
     const blob = (x, y, w, h, c) => {
       for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) img.set(x + xx, y + yy, c);
     };
-    if (kind === 'hare') {
+    if (kind === 'rat') {
+      blob(4, 10, 8, 4, hex('#8a6848'));
+      blob(11, 11, 4, 2, hex('#c4a070'));
+      blob(3, 8, 2, 2, hex('#6a4830'));
+      blob(6, 8, 2, 2, hex('#6a4830'));
+      blob(5, 14, 2, 3, hex('#5a3828'));
+      blob(9, 14, 2, 3, hex('#5a3828'));
+      img.set(5, 11, hex('#1c1418'));
+      img.set(8, 11, hex('#1c1418'));
+    } else if (kind === 'hare') {
       blob(6, 4, 2, 6, hex('#e8eef2'));
       blob(9, 4, 2, 6, hex('#e8eef2'));
       blob(5, 10, 6, 5, hex('#f4f7fb'));
@@ -2253,6 +2265,7 @@ function buildActors() {
     ['kobold', 71],
     ['cultist', 72],
     ['dragonkin', 73],
+    ['rat', 75],
   ]) {
     const img = critter(name);
     for (let dir = 0; dir < 4; dir++) {
@@ -3080,7 +3093,10 @@ function drawItemIcons() {
   const abilities = JSON.parse(readFileSync(join(root, 'src', 'content', 'abilities.json'), 'utf8'));
   for (const ability of abilities) frames[ability.id] = paintAbilityIcon(ability.id);
   Object.assign(frames, drawArmorIcons(), drawGearIcons());
-  const catalog = JSON.parse(readFileSync(join(root, 'src', 'content', 'items.json'), 'utf8'));
+  const catalog = [
+    ...JSON.parse(readFileSync(join(root, 'src', 'content', 'items.json'), 'utf8')),
+    ...JSON.parse(readFileSync(join(root, 'src', 'content', 'phase3-items.json'), 'utf8')),
+  ];
   const inks = ['#3e6b40', '#1a4d66', '#7a2430', '#5c3a28', '#2c2458', '#8d5a38', '#4a4038', '#6a3030'];
   for (const item of catalog) {
     if (frames[item.id]) continue;
@@ -3102,6 +3118,7 @@ function drawItemIcons() {
 }
 
 async function main() {
+  const mapsOnly = process.argv.includes('--maps');
   mkdirSync(assetDir, { recursive: true });
   mkdirSync(join(publicDir, 'icons'), { recursive: true });
   const tileset = buildTileset();
@@ -3123,24 +3140,30 @@ async function main() {
   world.maps.push(...phase2.maps);
   Object.assign(world.charts, phase2.charts);
   linkPhase2(world.maps);
+  const phase3 = buildPhase3();
+  world.maps.push(...phase3.maps);
+  Object.assign(world.charts, phase3.charts);
   clearCrossings(world.maps);
   const backlog = linkPlaceholders(world.maps);
   dressInteriors(world.maps, backlog);
   clearCrossings(world.maps);
+  fixWorld(world.maps);
   writeFileSync(join(root, 'src/content/placeholder-rooms.json'), `${JSON.stringify(backlog, null, 2)}\n`);
   console.log(`placeholder rooms ${backlog.length}`);
   const map = world.maps.find((zone) => zone.id === 'hoffender');
   const atlas = { actors: actors.meta, props: props.meta, hero: hero.field.meta, portrait: hero.portrait.meta, people: people.meta };
-  const itemIcons = drawItemIcons();
+  const itemIcons = mapsOnly ? null : drawItemIcons();
 
-  await writePng(join(assetDir, 'tiles.png'), tileset.sheet);
-  await writePng(join(assetDir, 'icons.png'), itemIcons.sheet);
-  writeFileSync(join(assetDir, 'icons.json'), JSON.stringify(itemIcons.meta, null, 2));
-  await writePng(join(assetDir, 'actors.png'), actors.sheet);
-  await writePng(join(assetDir, 'hero.png'), hero.field.sheet);
-  await writePng(join(assetDir, 'portrait.png'), hero.portrait.sheet);
-  await writePng(join(assetDir, 'people.png'), people.sheet);
-  await writePng(join(assetDir, 'props.png'), props.sheet);
+  if (!mapsOnly) await writePng(join(assetDir, 'tiles.png'), tileset.sheet);
+  if (!mapsOnly && itemIcons) {
+    await writePng(join(assetDir, 'icons.png'), itemIcons.sheet);
+    writeFileSync(join(assetDir, 'icons.json'), JSON.stringify(itemIcons.meta, null, 2));
+    await writePng(join(assetDir, 'actors.png'), actors.sheet);
+    await writePng(join(assetDir, 'hero.png'), hero.field.sheet);
+    await writePng(join(assetDir, 'portrait.png'), hero.portrait.sheet);
+    await writePng(join(assetDir, 'people.png'), people.sheet);
+    await writePng(join(assetDir, 'props.png'), props.sheet);
+  }
   const zoneDir = join(assetDir, 'zones');
   mkdirSync(zoneDir, { recursive: true });
   for (const zone of world.maps) {
@@ -3149,7 +3172,11 @@ async function main() {
     writeFileSync(file, JSON.stringify(tmj));
   }
   writeFileSync(join(assetDir, 'chart-bounds.json'), JSON.stringify(world.charts, null, 2));
-  writeFileSync(join(assetDir, 'atlas.json'), JSON.stringify(atlas, null, 2));
+  if (!mapsOnly) writeFileSync(join(assetDir, 'atlas.json'), JSON.stringify(atlas, null, 2));
+  if (mapsOnly) {
+    console.log(`maps only, zones ${world.maps.length}`);
+    return;
+  }
   await writePng(join(publicDir, 'favicon.png'), scale(drawIcon(32), 1));
   await writePng(join(publicDir, 'icons', 'apple-touch-icon.png'), drawIcon(180));
   await writePng(join(publicDir, 'icons', 'icon-192.png'), drawIcon(192));

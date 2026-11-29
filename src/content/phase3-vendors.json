@@ -1,0 +1,166 @@
+[
+  {
+    "npcId": "hob",
+    "title": "Burrow Drills",
+    "copyFrom": "eirik",
+    "stock": []
+  },
+  {
+    "npcId": "pip",
+    "title": "Hedge Drills",
+    "copyFrom": "sable",
+    "stock": []
+  },
+  {
+    "npcId": "burr",
+    "title": "Row Drills",
+    "copyFrom": "bjorn",
+    "stock": []
+  },
+  {
+    "npcId": "daisy",
+    "title": "Mill Drills",
+    "copyFrom": "briar",
+    "stock": []
+  },
+  {
+    "npcId": "milo",
+    "title": "Lamp Drills",
+    "copyFrom": "selne",
+    "stock": []
+  },
+  {
+    "npcId": "berry",
+    "title": "Bramble Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_bramblebrook",
+        "price": 40
+      },
+      {
+        "itemId": "chart_brook_fields",
+        "price": 45
+      },
+      {
+        "itemId": "chart_saltmere",
+        "price": 50
+      },
+      {
+        "itemId": "chart_salt_coast",
+        "price": 55
+      }
+    ]
+  },
+  {
+    "npcId": "pell",
+    "title": "Harbor Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_saltmere",
+        "price": 50
+      },
+      {
+        "itemId": "chart_salt_coast",
+        "price": 55
+      },
+      {
+        "itemId": "chart_bramblebrook",
+        "price": 40
+      }
+    ]
+  },
+  {
+    "npcId": "kell",
+    "title": "Ash Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_ashdeep",
+        "price": 40
+      },
+      {
+        "itemId": "chart_ashdeep_slopes",
+        "price": 45
+      },
+      {
+        "itemId": "chart_deeproad",
+        "price": 50
+      },
+      {
+        "itemId": "chart_veilspire",
+        "price": 55
+      }
+    ]
+  },
+  {
+    "npcId": "dorr",
+    "title": "Deeproad Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_deeproad",
+        "price": 50
+      },
+      {
+        "itemId": "chart_ashdeep",
+        "price": 40
+      },
+      {
+        "itemId": "chart_veilspire",
+        "price": 55
+      }
+    ]
+  },
+  {
+    "npcId": "rukka",
+    "title": "Watch Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_badlands",
+        "price": 45
+      },
+      {
+        "itemId": "chart_zorvath_watch",
+        "price": 40
+      }
+    ]
+  }
+]

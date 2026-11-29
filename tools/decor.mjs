@@ -37,6 +37,8 @@ function styleRace(style, town) {
   if (style === 'wood') return 'wood_elf';
   if (style === 'dwarf') return 'dwarf';
   if (style === 'ogre') return 'ogre';
+  if (style === 'halfling') return 'halfling';
+  if (style === 'darkbrune' || style === 'mistbrune') return 'dwarf';
   if (style === 'timber' || /hoffender|hearth|frost/i.test(town)) return 'barbarian';
   return 'human';
 }

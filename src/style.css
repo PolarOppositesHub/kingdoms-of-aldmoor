@@ -557,13 +557,44 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   border-radius: 6px;
 }
 .menu-row button {
-  flex: 1 1 64px;
-  min-height: 0;
+  flex: 1 1 44px;
+  min-width: 44px;
+  min-height: 44px;
   font-size: 13px;
   font-weight: 700;
   padding: 4px 6px;
   white-space: nowrap;
 }
+.game-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(8, 6, 6, 0.45);
+  pointer-events: auto;
+}
+.game-menu:not([hidden]) { display: flex; }
+.game-menu-card {
+  width: min(360px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(28, 20, 24, 0.96);
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+}
+.game-menu-card button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 16px;
+  font-weight: 700;
+}
+#menu-confirm { margin: 0; color: var(--gold); font-size: 14px; }
+#menu-confirm button { min-height: 44px; margin-top: 8px; }
 .menu-row.is-fit { overflow: hidden; z-index: 5; }
 .sheet.is-sized {
   max-height: none;
@@ -1075,7 +1106,9 @@ html[data-slot-names="1"] .spell.slot { height: 56px; }
 #app[data-layout="portrait"] .pet-panel,
 #app[data-layout="portrait"] .combat-dock button,
 #app[data-layout="portrait"] .menu-row,
-#app[data-layout="portrait"] .menu-row button {
+#app[data-layout="portrait"] .menu-row button,
+#app[data-layout="portrait"] .game-menu,
+#app[data-layout="portrait"] .game-menu button {
   pointer-events: auto;
 }
 #app[data-layout="portrait"] .target-box,

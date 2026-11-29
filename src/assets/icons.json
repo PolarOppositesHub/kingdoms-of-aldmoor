@@ -1,5 +1,5 @@
 {
-  "sheetW": 8544,
+  "sheetW": 8720,
   "sheetH": 16,
   "frames": {
     "wolf_pelt": {
@@ -3202,6 +3202,72 @@
     },
     "chart_grokthul_peaks": {
       "x": 8528,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_ashdeep": {
+      "x": 8544,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_ashdeep_slopes": {
+      "x": 8560,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_veilspire": {
+      "x": 8576,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_mist_peak": {
+      "x": 8592,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_deeproad": {
+      "x": 8608,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_bramblebrook": {
+      "x": 8624,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_brook_fields": {
+      "x": 8640,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_saltmere": {
+      "x": 8656,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_salt_coast": {
+      "x": 8672,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_badlands": {
+      "x": 8688,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_zorvath_watch": {
+      "x": 8704,
       "y": 0,
       "w": 16,
       "h": 16
