@@ -146,7 +146,7 @@ const dialogue = {
     ]),
   },
   isk: {
-    start: say('Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. West pier, Eldenmoor, on Vaelmoor. Both come back to this fort. The country south of the wall is the Dread March. Do not take it for a dock.', [
+    start: say('Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. The west road is the Scalebreak. South of the fort is the Dread March, and Morzul is the far end of that road.', [
       { label: 'Bind me in the fort.', action: 'bind' },
       close,
     ]),
@@ -159,7 +159,7 @@ const dialogue = {
     ]),
   },
   cinder: {
-    start: say('Cinder. This fire is Cinder Rest, the one safe yard on the Dread March. South is the landing. North is Morzul. The Pale Cantor walks the ash and stays down a long while. Sit if you mean to wake here.', [
+    start: say('Cinder. This fire is Cinder Rest, the one safe yard on the Dread March. North returns to Sunder Landing. South is Morzul. The Pale Cantor walks the ash and stays down a long while. Sit if you mean to wake here.', [
       { label: 'Bind me to this fire.', action: 'bind' },
       close,
     ]),

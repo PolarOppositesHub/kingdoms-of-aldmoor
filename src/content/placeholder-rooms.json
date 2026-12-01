@@ -50,7 +50,7 @@
   {
     "town": "Graymoor Hold",
     "zone": "thornhaven",
-    "building": "Graymoor Hold Cloth store",
+    "building": "Graymoor Hold Cloth Store",
     "purpose": "a cloth store",
     "interior": "room_thornhaven_4",
     "style": "human"
@@ -106,7 +106,7 @@
   {
     "town": "Graymoor Hold",
     "zone": "thornhaven",
-    "building": "Graymoor Hold Cloth store",
+    "building": "Graymoor Hold Cloth Store",
     "purpose": "a cloth store",
     "interior": "room_thornhaven_11",
     "style": "human"
@@ -178,7 +178,7 @@
   {
     "town": "Blackpine Tower",
     "zone": "valdoria",
-    "building": "Blackpine Tower Cloth store",
+    "building": "Blackpine Tower Cloth Store",
     "purpose": "a cloth store",
     "interior": "room_valdoria_4",
     "style": "human"
@@ -250,7 +250,7 @@
   {
     "town": "Eldenmoor",
     "zone": "eldenmoor",
-    "building": "Eldenmoor Silk store",
+    "building": "Eldenmoor Silk Store",
     "purpose": "a silk store",
     "interior": "room_eldenmoor_4",
     "style": "elf"
@@ -298,7 +298,7 @@
   {
     "town": "Brightforge",
     "zone": "brightforge",
-    "building": "Brightforge Lamp store",
+    "building": "Brightforge Lamp Store",
     "purpose": "a lamp store",
     "interior": "room_brightforge_4",
     "style": "dwarf"
@@ -338,7 +338,7 @@
   {
     "town": "Wyrmrest",
     "zone": "wyrmrest",
-    "building": "Wyrmrest Cloth store",
+    "building": "Wyrmrest Cloth Store",
     "purpose": "a cloth store",
     "interior": "room_wyrmrest_4",
     "style": "human"
@@ -394,7 +394,7 @@
   {
     "town": "Wyrmrest",
     "zone": "wyrmrest",
-    "building": "Wyrmrest Cloth store",
+    "building": "Wyrmrest Cloth Store",
     "purpose": "a cloth store",
     "interior": "room_wyrmrest_11",
     "style": "human"
@@ -442,7 +442,7 @@
   {
     "town": "Ironhollow Keep",
     "zone": "ironhollow",
-    "building": "Ironhollow Keep Cloth store",
+    "building": "Ironhollow Keep Cloth Store",
     "purpose": "a cloth store",
     "interior": "room_ironhollow_4",
     "style": "human"
@@ -506,7 +506,7 @@
   {
     "town": "Canipure",
     "zone": "canipure",
-    "building": "Canipure Seed store",
+    "building": "Canipure Seed Store",
     "purpose": "a seed store",
     "interior": "room_canipure_2",
     "style": "wood"
@@ -554,7 +554,7 @@
   {
     "town": "Grokthul Hold",
     "zone": "grokthul",
-    "building": "Grokthul Hold Meat store",
+    "building": "Grokthul Hold Meat Store",
     "purpose": "a meat store",
     "interior": "room_grokthul_4",
     "style": "ogre"
@@ -586,7 +586,7 @@
   {
     "town": "Ashdeep",
     "zone": "ashdeep",
-    "building": "Ashdeep Lamp store",
+    "building": "Ashdeep Lamp Store",
     "purpose": "a lamp store",
     "interior": "room_ashdeep_4",
     "style": "darkbrune"
@@ -626,7 +626,7 @@
   {
     "town": "Veilspire",
     "zone": "veilspire",
-    "building": "Veilspire Mist store",
+    "building": "Veilspire Mist Store",
     "purpose": "a mist store",
     "interior": "room_veilspire_4",
     "style": "mistbrune"
@@ -786,7 +786,7 @@
   {
     "town": "Morzul",
     "zone": "morzul",
-    "building": "Morzul Silk store",
+    "building": "Morzul Silk Store",
     "purpose": "a silk store",
     "interior": "room_morzul_2",
     "style": "darkelf"

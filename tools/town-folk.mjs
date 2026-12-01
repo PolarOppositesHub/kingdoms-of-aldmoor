@@ -219,7 +219,7 @@ export const TOWN_FOLK = [
     ['zas_elder', 'Old Ssk', 'elder', 156, 214, 'Old Ssk. I remember when the circle was a fire and a story about the thing under Morzul. The story is still true. The ferry is new.', 'The vault stays shut.', 'Sit if you bind here.'],
   ]),
   ...pack('sunder', 'zasarizian', [
-    ['sun_guard', 'Vekk', 'fort guard', 120, 140, 'Vekk. The fort is safe. The harbor road is not. North pier is Saltmere. West pier is Eldenmoor.', 'The ships are in.', 'Do not block a pier.'],
+    ['sun_guard', 'Vekk', 'fort guard', 120, 140, 'Vekk. The fort is safe. The harbor road is not. North pier is Saltmere. The southwest pier is Eldenmoor. The west road is the Scalebreak.', 'The ships are in.', 'Do not block a pier.'],
     ['sun_folk', 'Liss', 'townsfolk', 150, 160, 'Liss. I came down from Zasar to count ropes. Isk counts the ships. I count the people who miss them.', 'Salt on the stone.', 'South is the march.'],
     ['sun_merch', 'Drek', 'chandler', 100, 156, 'Drek. Brask sells from the counter. I sell rumors, and the rumor is that Morzul does not stay dead.', 'Wax is dear.', 'The west road is the Scalebreak.'],
     ['sun_elder', 'Amm', 'elder', 160, 150, 'Amm. I have watched both ferries long enough to know they come back. The Dread March does not get kinder because you waited.', 'Bind in the fort.', 'Crabs on the sand, not on the pier.'],

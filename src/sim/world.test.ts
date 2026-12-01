@@ -449,4 +449,43 @@ describe('southern roads, coverage, and halflings', () => {
     expect(forge?.races).toEqual(['zasarizian']);
     expect(forge?.stock.length).toBe(scale.length);
   });
+
+  it('lands Vescara crossings beside the door that leads back', () => {
+    const tileGap = (door: { toX?: number; toY?: number }, other: { x: number; y: number }) => {
+      const tx = Math.floor((door.toX ?? 0) / 16);
+      const ty = Math.floor((door.toY ?? 0) / 16);
+      return Math.max(Math.abs(tx - Math.floor(other.x / 16)), Math.abs(ty - Math.floor(other.y / 16)));
+    };
+    const pairs = [
+      ['sunder_landing', 'dread_march'],
+      ['dread_march', 'morzul'],
+      ['scalebreak', 'sunder_landing'],
+      ['eldenmoor', 'sunder_landing'],
+      ['saltmere', 'sunder_landing'],
+    ] as const;
+    for (const [from, to] of pairs) {
+      const outbound = maps.get(from)!.spawns.find((door) => door.kind === 'door' && door.toZone === to);
+      const inbound = maps.get(to)!.spawns.find((door) => door.kind === 'door' && door.toZone === from);
+      expect(outbound, `${from} -> ${to}`).toBeTruthy();
+      expect(inbound, `${to} -> ${from}`).toBeTruthy();
+      expect(tileGap(outbound!, inbound!), `${from} arrives beside ${to}`).toBeLessThanOrEqual(15);
+      expect(tileGap(inbound!, outbound!), `${to} arrives beside ${from}`).toBeLessThanOrEqual(15);
+    }
+    const dread = maps.get('dread_march')!;
+    const dreadNorth = dread.spawns.find((door) => door.kind === 'door' && door.toZone === 'sunder_landing')!;
+    const dreadSouth = dread.spawns.find((door) => door.kind === 'door' && door.toZone === 'morzul')!;
+    expect(Math.floor(dreadNorth.y / 16)).toBeLessThan(20);
+    expect(Math.floor(dreadSouth.y / 16)).toBeGreaterThan(230);
+    const morzulNorth = maps.get('morzul')!.spawns.find((door) => door.kind === 'door' && door.toZone === 'dread_march')!;
+    expect(Math.floor(morzulNorth.y / 16)).toBeLessThan(20);
+    const marchSign = dread.spawns.find((sign) => sign.kind === 'sign' && sign.name === 'The Dread March');
+    expect(marchSign?.text).toMatch(/North returns to Sunder Landing/);
+    expect(marchSign?.text).toMatch(/South is Morzul/);
+    const harborSign = maps.get('sunder_landing')!.spawns.find((sign) => sign.kind === 'sign' && sign.name === 'Sunder Landing');
+    expect(harborSign?.text).toMatch(/southwest pier is the ferry to Eldenmoor/);
+    expect(harborSign?.text).toMatch(/South is the north end of the Dread March/);
+    const silk = JSON.parse(readFileSync(join(process.cwd(), 'src', 'content', 'placeholder-rooms.json'), 'utf8')) as { building: string }[];
+    expect(silk.some((room) => room.building === 'Morzul Silk Store')).toBe(true);
+    expect(silk.some((room) => room.building === 'Morzul Silk store')).toBe(false);
+  });
 });

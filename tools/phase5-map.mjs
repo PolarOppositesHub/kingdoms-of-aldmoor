@@ -129,7 +129,7 @@ function buildScalebreak() {
     return null;
   });
   stroke(g, solid, road, scenery.grid, [[128, 8], [128, 128], [128, 248]], 2);
-  stroke(g, solid, road, scenery.grid, [[128, 120], [200, 120], [246, 120]], 2);
+  stroke(g, solid, road, scenery.grid, [[128, 140], [200, 140], [246, 140]], 2);
   for (let y = 28; y <= 52; y++) {
     for (let x = 28; x <= 52; x++) {
       safe[y][x] = 1;
@@ -140,7 +140,7 @@ function buildScalebreak() {
   }
   const m = maker('scalebreak', 'Scale Watch', 'The Scalebreak');
   m.add('door', 'To Zasar', 128, 246, { toZone: 'zasar', toX: feet(128, 16).x, toY: feet(128, 16).y, sprite: 'sign_wilds' });
-  m.add('door', 'To Sunder Landing', 246, 120, { toZone: 'sunder_landing', toX: feet(16, 180).x, toY: feet(16, 180).y, sprite: 'sign_wilds' });
+  m.add('door', 'To Sunder Landing', 246, 140, { toZone: 'sunder_landing', toX: feet(16, 140).x, toY: feet(16, 140).y, sprite: 'sign_wilds' });
   m.add('sign', 'Scale Watch', 36, 32, {
     sprite: 'sign_wilds',
     text: 'Scale Watch. A fire in the ridges, safe enough to sit. Stags keep to the grass around it. The road itself does not.',
@@ -173,8 +173,8 @@ function buildLanding() {
       safe[y][x] = 1;
     }
   }
-  for (let y = 36; y <= 64; y++) {
-    for (let x = 4; x <= 24; x++) {
+  for (let y = 196; y <= 222; y++) {
+    for (let x = 4; x <= 28; x++) {
       g[y][x] = T.DOCK;
       solid[y][x] = 0;
       safe[y][x] = 1;
@@ -186,8 +186,8 @@ function buildLanding() {
     return null;
   });
   stroke(g, solid, road, scenery.grid, [[160, 30], [160, 90], [128, 120], [128, 248]], 2);
-  stroke(g, solid, road, scenery.grid, [[16, 180], [80, 160], [128, 150]], 2);
-  stroke(g, solid, road, scenery.grid, [[16, 48], [80, 80], [128, 110]], 1);
+  stroke(g, solid, road, scenery.grid, [[16, 140], [80, 140], [128, 148]], 2);
+  stroke(g, solid, road, scenery.grid, [[128, 176], [80, 196], [16, 209]], 2);
   yard(g, solid, safe, scenery, 88, 112, 176, 176, T.STONE, T.COBBLE, [
     [120, 112, 16, 1],
     [120, 176, 16, 1],
@@ -199,7 +199,7 @@ function buildLanding() {
     name: 'Sunder Landing',
     style: 'human',
     min: 0,
-    reserved: [[128, 148], [108, 134], [160, 20], [12, 48]],
+    reserved: [[128, 148], [108, 134], [160, 20], [12, 209], [16, 140]],
     houses: [{ x: 128, y: 150, w: 7, h: 6 }],
     streets: [[96, 146, 168, 147]],
     lamps: [[100, 120], [164, 120]],
@@ -210,8 +210,8 @@ function buildLanding() {
   hall(halls, 'sunder_shop', 'Harbor Stores', 'sunder_landing', 108, 134, 'brask', 'brask', 'Brask keeps rations and the landing charts. The door returns to the fort.');
   m.add('door', 'Harbor Stores', 108, 134, { toZone: 'sunder_shop', toX: feet(8, 8).x, toY: feet(8, 8).y, sprite: 'sign_inn' });
   m.add('door', 'Ferry to Saltmere', 160, 10, { toZone: 'saltmere', toX: feet(128, 240).x, toY: feet(128, 240).y, sprite: 'sign_wilds' });
-  m.add('door', 'Ferry to Eldenmoor', 10, 48, { toZone: 'eldenmoor', toX: feet(230, 210).x, toY: feet(230, 210).y, sprite: 'sign_wilds' });
-  m.add('door', 'To the Scalebreak', 10, 180, { toZone: 'scalebreak', toX: feet(236, 120).x, toY: feet(236, 120).y, sprite: 'sign_wilds' });
+  m.add('door', 'Ferry to Eldenmoor', 10, 209, { toZone: 'eldenmoor', toX: feet(240, 209).x, toY: feet(240, 209).y, sprite: 'sign_wilds' });
+  m.add('door', 'To the Scalebreak', 10, 140, { toZone: 'scalebreak', toX: feet(236, 140).x, toY: feet(236, 140).y, sprite: 'sign_wilds' });
   m.add('door', 'To the Dread March', 128, 246, { toZone: 'dread_march', toX: feet(128, 16).x, toY: feet(128, 16).y, sprite: 'sign_wilds' });
   m.add('spawn', 'fort', 128, 148);
   m.add('bind', 'sunder-fort', 140, 156);
@@ -219,15 +219,15 @@ function buildLanding() {
   m.add('prop', 'banner', 128, 124, { sprite: 'banner' });
   m.add('sign', 'Sunder Landing', 96, 118, {
     sprite: 'sign_hall',
-    text: 'Sunder Landing, fortified port of Vescara. The north pier is the ferry to Saltmere. The west pier is the ferry to Eldenmoor. Both ships come back. West inland is the Scalebreak and Zasar. South is the Dread March, and beyond it Morzul. The fort is safe. The road is not.',
+    text: 'Sunder Landing, fortified port of Vescara. The north pier is the ferry to Saltmere. The west road, level with the fort, is the Scalebreak and Zasar. The southwest pier is the ferry to Eldenmoor. Both ships come back to the pier they left. South is the north end of the Dread March. Morzul is the far, south end of that march. The fort is safe. The road is not.',
   });
   m.add('sign', 'North pier', 168, 16, {
     sprite: 'sign_wilds',
     text: 'Sundering ferry to Saltmere, on the south coast of Maerthun. Step on the ship when you mean to go. It returns to this pier.',
   });
-  m.add('sign', 'West pier', 18, 40, {
+  m.add('sign', 'Southwest pier', 22, 200, {
     sprite: 'sign_wilds',
-    text: 'Sundering ferry to Eldenmoor, on Vaelmoor. This is not the golden trade route. That ship still ties at Valdoria. This one returns here.',
+    text: 'Sundering ferry to Eldenmoor, on Vaelmoor. This is not the golden trade route. That ship still ties at Valdoria. This one returns to this pier. The Scalebreak road is the west track further north.',
   });
   m.add('label', 'Sunder Landing', 128, 100);
   return { map: finishTown(m, g, solid, safe, scenery, 'sunder'), halls };
@@ -245,16 +245,19 @@ function buildDread() {
     return null;
   });
   stroke(g, solid, road, scenery.grid, [[128, 8], [128, 128], [128, 248]], 2);
-  yard(g, solid, safe, scenery, 96, 40, 160, 88, T.PALISADE, T.MUD, [[120, 88, 16, 1]]);
+  yard(g, solid, safe, scenery, 96, 40, 160, 88, T.PALISADE, T.MUD, [
+    [120, 40, 16, 1],
+    [120, 88, 16, 1],
+  ]);
   const m = maker('dread_march', 'Cinder Rest', 'The Dread March');
-  m.add('door', 'To Sunder Landing', 128, 246, { toZone: 'sunder_landing', toX: feet(128, 236).x, toY: feet(128, 236).y, sprite: 'sign_wilds' });
-  m.add('door', 'To Morzul', 128, 8, { toZone: 'morzul', toX: feet(128, 240).x, toY: feet(128, 240).y, sprite: 'sign_wilds' });
+  m.add('door', 'To Sunder Landing', 128, 8, { toZone: 'sunder_landing', toX: feet(128, 236).x, toY: feet(128, 236).y, sprite: 'sign_wilds' });
+  m.add('door', 'To Morzul', 128, 246, { toZone: 'morzul', toX: feet(128, 16).x, toY: feet(128, 16).y, sprite: 'sign_wilds' });
   m.add('bind', 'cinder-rest', 128, 60);
   m.add('npc', 'cinder', 140, 56, { defId: 'cinder', sprite: 'cinder' });
   m.add('prop', 'fire', 116, 64, { sprite: 'firepit' });
   m.add('sign', 'The Dread March', 104, 44, {
     sprite: 'sign_wilds',
-    text: 'The Dread March. Ash, and the road to Morzul. Cinder Rest is the safe fire. The Pale Cantor walks the middle of the march and does not hurry back. South is Sunder Landing. North is the Shadow King\'s city.',
+    text: 'The Dread March. Ash between the harbor and the Shadow King. Cinder Rest is the safe fire. North returns to Sunder Landing. South is Morzul. The Pale Cantor walks the middle of the march and does not hurry back.',
   });
   m.add('label', 'The Dread March', 70, 160);
   m.add('label', 'Cinder Rest', 128, 36);
@@ -286,7 +289,7 @@ function buildMorzul() {
     if (roll < 0.03) return { frame: SC.ROCK, solid: true, kind: 'rock' };
     return null;
   });
-  stroke(g, solid, road, scenery.grid, [[128, 248], [128, 180], [128, 48]], 2);
+  stroke(g, solid, road, scenery.grid, [[128, 8], [128, 48], [128, 180], [128, 248]], 2);
   chasm(g, solid, scenery, 196, 64, 28, 18);
   yard(g, solid, safe, scenery, 72, 184, 184, 240, T.STONE, T.COBBLE, [[120, 184, 16, 1]]);
   stampBuilding(g, solid, scenery, 96, 200, 8, 7, 'darkelf', { enter: true, doorX: 100 });
@@ -305,7 +308,11 @@ function buildMorzul() {
   const halls = [];
   hall(halls, 'morzul_shop', 'Camp Stores', 'morzul', 100, 206, 'nim', 'nim', 'Nim sells rations and the Morzul chart. The door returns to the camp.');
   m.add('door', 'Camp Stores', 100, 206, { toZone: 'morzul_shop', toX: feet(8, 8).x, toY: feet(8, 8).y, sprite: 'sign_inn' });
-  m.add('door', 'To the Dread March', 128, 246, { toZone: 'dread_march', toX: feet(128, 16).x, toY: feet(128, 16).y, sprite: 'sign_wilds' });
+  m.add('door', 'To the Dread March', 128, 8, { toZone: 'dread_march', toX: feet(128, 236).x, toY: feet(128, 236).y, sprite: 'sign_wilds' });
+  m.add('sign', 'North gate', 112, 16, {
+    sprite: 'sign_wilds',
+    text: 'North gate of Morzul. The door is the south end of the Dread March. The throne is south of this gate. The camp is further south. The sealed vault is east of the throne road.',
+  });
   m.add('spawn', 'camp', 128, 214);
   m.add('bind', 'morzul-camp', 140, 220);
   m.add('npc', 'vel', 116, 208, { defId: 'vel', sprite: 'vel' });
