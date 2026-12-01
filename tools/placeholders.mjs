@@ -169,7 +169,8 @@ function townAt(map, tx, ty) {
 
 function buildingName(town, purpose) {
   const kind = purpose.replace(/^(a|an) /, '');
-  return `${town} ${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
+  const titled = (kind.charAt(0).toUpperCase() + kind.slice(1)).replace(/\bstore\b/g, 'Store');
+  return `${town} ${titled}`;
 }
 
 function makeRoom(id, title, town, style, exit) {

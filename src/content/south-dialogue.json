@@ -84,7 +84,7 @@
       ]
     },
     "south": {
-      "text": "South, the pines go on toward Saltmere, and that coast is shut. Eldenmoor is not south. It is across the water. The ship at the east dock is the golden trade route, by the Wood Elf coast, to Vaelmoor. North is Thornhaven, then snow. Wyrmrest is the castle northeast of Hoffender, under the peaks.",
+      "text": "South, the pines go on to Saltmere. Eldenmoor is not south. The ship at the east dock is the golden trade route, by the Wood Elf coast, to Vaelmoor. Saltmere keeps a second ship, to Vescara. North is Thornhaven, then snow. Wyrmrest is the castle northeast of Hoffender, under the peaks.",
       "choices": [
         { "label": "Show me your goods.", "action": "merchant" },
         { "label": "Back.", "action": "close" }

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "dust_lizards",
+    "name": "Lizards at the gate",
+    "giver": "Chieftain Vessk",
+    "description": "Dust lizards nose the north gate of Zasar. Vessk wants eight of them moved off.",
+    "objective": "Dust lizards",
+    "itemId": "",
+    "need": 8,
+    "killId": "dust_lizard",
+    "rewardCopper": 12,
+    "rewardXp": 40,
+    "reward": "12 copper and 40 experience"
+  },
+  {
+    "id": "scalemaw",
+    "name": "Scalemaw",
+    "giver": "Chieftain Vessk",
+    "description": "Scalemaw dens in the Scalebreak and stays down longer than the other serpents. Vessk wants it met.",
+    "objective": "Scalemaw",
+    "itemId": "",
+    "need": 1,
+    "killId": "scalemaw",
+    "rewardCopper": 50,
+    "rewardXp": 140,
+    "reward": "50 copper and 140 experience"
+  },
+  {
+    "id": "vaelen",
+    "name": "The Shadow King",
+    "giver": "Archivist Vel",
+    "description": "King Vaelen the Undying sits the throne of Morzul. He is not the sleeper under the vault. Vel wants him met, and the seal left shut.",
+    "objective": "King Vaelen the Undying",
+    "itemId": "",
+    "need": 1,
+    "killId": "vaelen",
+    "rewardCopper": 400,
+    "rewardXp": 1200,
+    "reward": "400 copper and 1200 experience"
+  }
+]

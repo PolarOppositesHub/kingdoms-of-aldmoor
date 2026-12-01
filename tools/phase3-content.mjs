@@ -194,7 +194,7 @@ const dialogue = {
     ]),
   },
   maren: {
-    start: say('Lady Maren Saltmere. This castle is the south coast of the Kingdom of Valdoria. I keep the harbor. I answer to King Aldric Valdor, as Lord Edric does at Ironhollow. The beach below the wall belongs to wreckers until someone ends them. Wrecker Holt is their captain.', [
+    start: say('Lady Maren Saltmere. This castle is the south coast of the Kingdom of Valdoria. I keep the harbor. I answer to King Aldric Valdor, as Lord Edric does at Ironhollow. The south pier is the Sundering ferry, to Sunder Landing on Vescara. The beach below the wall belongs to wreckers until someone ends them. Wrecker Holt is their captain.', [
       { label: 'I will clear the wreckers.', action: 'acceptQuest', quest: 'wreckers' },
       { label: 'The wreckers are down.', action: 'turnIn', quest: 'wreckers' },
       { label: 'I will look for Holt.', action: 'acceptQuest', quest: 'wrecker_holt' },
@@ -206,7 +206,7 @@ const dialogue = {
     king: say('King Aldric Valdor, from Thornhaven. Ironhollow Keep and this castle are his. The halflings in Bramblebrook farm his river valleys. The Zorvath ogres in the badlands are not his, and they are not the Grokthul.', [back]),
   },
   pell: {
-    start: say('Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. Bread and bandages are on the counter. The wreckers are not.', [
+    start: say('Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. The south pier ship crosses to Vescara. Bread and bandages are on the counter. The wreckers are not.', [
       { label: 'Show me the stores.', action: 'merchant' },
       close,
     ]),

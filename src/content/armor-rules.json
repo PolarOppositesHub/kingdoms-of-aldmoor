@@ -46,7 +46,7 @@
       "id": "zasariz",
       "rank": 1
     },
-    "stocked": false
+    "stocked": true
   },
   "craftedBy": "Unset on Hoffender stock. Later race-made tiers set this to a race id: dwarf for plate, high_elf for chain, human for leather."
 }

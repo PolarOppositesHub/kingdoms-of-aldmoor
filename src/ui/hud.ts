@@ -466,17 +466,19 @@ export function mountHud(api: GameApi): void {
     applyTheme(state.uiPrefs ?? defaultUi(state.raceId), state.raceId);
     if (!hintedStart && state.tick > 0) {
       hintedStart = true;
-      showToast(
-        state.raceId === 'high_elf'
-          ? 'Tap the ground to walk, or use the pad. North of the wall is the Eldenweald.'
-          : state.raceId === 'dark_elf'
-            ? 'Tap the ground to walk, or use the pad. You are in Illindral. Hares and moths stand just outside the north gate.'
-            : state.raceId === 'troll'
-              ? 'Tap the ground to walk, or use the pad. You are in Rotmaw. Toads and rats are just outside the gate.'
-              : state.raceId === 'human'
-                ? 'Tap the ground to walk, or use the pad. You are in Thornhaven. The east gate leads to the south lane, levels 1 to 10.'
-                : 'Tap the ground to walk, or use the pad. North of the gate is the Frostmere Wilds.',
-      );
+      const hints: Record<string, string> = {
+        barbarian: 'Tap the ground to walk, or use the pad. North of the gate is the Frostmere Wilds.',
+        human: 'Tap the ground to walk, or use the pad. You are in Thornhaven. The east gate leads to the south lane.',
+        dwarf: 'Tap the ground to walk, or use the pad. You are in Brightforge. The slopes start at the south gate.',
+        high_elf: 'Tap the ground to walk, or use the pad. North of the wall is the Eldenweald.',
+        wood_elf: 'Tap the ground to walk, or use the pad. You are in Canipure. The Greenreach is west.',
+        ogre: 'Tap the ground to walk, or use the pad. You are in Grokthul Hold. The valley is outside the fire.',
+        halfling: 'Tap the ground to walk, or use the pad. You are in Bramblebrook. The rows start outside the green.',
+        dark_elf: 'Tap the ground to walk, or use the pad. You are in Illindral. Hares and moths stand just outside the north gate.',
+        troll: 'Tap the ground to walk, or use the pad. You are in Rotmaw. Toads and rats are just outside the gate.',
+        zasarizian: 'Tap the ground to walk, or use the pad. You are in Zasar. Dust lizards stand just outside the north gate.',
+      };
+      showToast(hints[state.raceId] ?? 'Tap the ground to walk, or use the pad.');
     }
     paintVitals(root, state, api);
     const key = `${panelSignature(state)}|${detail && 'itemId' in detail ? detail.itemId : ''}|${detail && 'emptySlot' in detail ? detail.emptySlot : ''}|${abandonArmed ? 1 : 0}|${bookPick}|${openBag}`;
@@ -1493,10 +1495,10 @@ function helpHtml(state: GameState, api: GameApi): string {
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Fill is off until you turn it on, so the black side bars stay. On a larger screen it scales the game to the edges, and enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
-      <li>Inside the palisade is Hoffender. North of the gate is the Frostmere Wilds, then Frostfang Reach for levels 10 to 20, then the Black Ice. East of the wilds is Wyrmrest, the castle under the peaks, and the road up to level 50. South is Thornhaven, a west-coast port, and Graymoor Hold. Valdoria and Blackpine Tower are south of that. Eldenmoor is on Vaelmoor, reached by the ship at Valdoria's east dock, not by walking. Dwarves begin in Brightforge, east of Graymoor. Fall in combat and you wake at your bind: Hilda's yard, unless you have bound elsewhere. The climb goes on to 50. Spells and drills are bought, and they say the level they ask.</li>
+      <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Zasar is the Zasarizian circle. Morzul, past the Dread March, holds King Vaelen. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
-    <button type="button" data-action="reload">Start a new warrior</button>`;
-  return windowHtml('How to move through Hoffender', '', body);
+    <button type="button" data-action="reload">Return to the title</button>`;
+  return windowHtml('How to move', '', body);
 }
 
 function settingsHtml(state: GameState, api: GameApi): string {

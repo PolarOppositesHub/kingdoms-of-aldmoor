@@ -1,0 +1,235 @@
+{
+  "vessk": {
+    "start": {
+      "text": "Chieftain Vessk. Zasar is the circle of the Zasarizians. We are scale, and we are not the Shadow King's. North of the gate the work is young: dust lizards, scrub hares, then the Scalebreak. Drills are bought in the halls. Scale armor is Skarn's forge, and he does not sell it to outsiders. The ferry east is Sunder Landing, if the sea is your road. Morzul is further, and it is not a neighbor.",
+      "choices": [
+        {
+          "label": "I will clear the lizards.",
+          "action": "acceptQuest",
+          "quest": "dust_lizards"
+        },
+        {
+          "label": "The lizards are done.",
+          "action": "turnIn",
+          "quest": "dust_lizards"
+        },
+        {
+          "label": "I will look for Scalemaw.",
+          "action": "acceptQuest",
+          "quest": "scalemaw"
+        },
+        {
+          "label": "Scalemaw is met.",
+          "action": "turnIn",
+          "quest": "scalemaw"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "sszar": {
+    "start": {
+      "text": "Sszar. Warrior.. An axe, a kick, a heavy swing. Zasarizians buy them here. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "rassk": {
+    "start": {
+      "text": "Rassk. Berserker.. Rage from the blows you land. Two hatchets. Bought, not gifted. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "issha": {
+    "start": {
+      "text": "Issha. Shaman.. A slow, a mend, and a burn that stays. Mana. You buy the rites. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "caliss": {
+    "start": {
+      "text": "Caliss. Cleric.. A quiet mend and a harder word for bones. The pages are for sale. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "syla": {
+    "start": {
+      "text": "Syla Thornscale. Warden.. A staff or fists, a wolf, a light mend. The level on the line is the lock. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "kesh": {
+    "start": {
+      "text": "Kesh. Rations, bandages, and the charts of Zasar, the Scalebreak, the landing, the march, and Morzul.",
+      "choices": [
+        {
+          "label": "Show me your goods.",
+          "action": "merchant"
+        },
+        {
+          "label": "Bind me to this circle.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "skarn": {
+    "start": {
+      "text": "Skarn. I forge scale. Plate-thick, and ours. Warriors and berserkers can wear it. I do not sell it off the island, and I do not sell it to a people who did not hatch here.",
+      "choices": [
+        {
+          "label": "Show me the scale.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "isk": {
+    "start": {
+      "text": "Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. The west road is the Scalebreak. South of the fort is the Dread March, and Morzul is the far end of that road.",
+      "choices": [
+        {
+          "label": "Bind me in the fort.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "brask": {
+    "start": {
+      "text": "Brask. Rations, bandages, and the charts of the landing and the roads inland. Isk has the ships. I have the counter.",
+      "choices": [
+        {
+          "label": "Show me your goods.",
+          "action": "merchant"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "cinder": {
+    "start": {
+      "text": "Cinder. This fire is Cinder Rest, the one safe yard on the Dread March. North returns to Sunder Landing. South is Morzul. The Pale Cantor walks the ash and stays down a long while. Sit if you mean to wake here.",
+      "choices": [
+        {
+          "label": "Bind me to this fire.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "vel": {
+    "start": {
+      "text": "Archivist Vel. I read what the Kharn already feared. Under Morzul a dragon-serpent older than the gods sleeps, bound, not dead. King Vaelen the Undying sits the throne above that seal. He is the Shadow King. He is not the sleeper. The vault has no door a sword can open. Meet him if you must. Leave the chasm shut.",
+      "choices": [
+        {
+          "label": "I will meet Vaelen.",
+          "action": "acceptQuest",
+          "quest": "vaelen"
+        },
+        {
+          "label": "Vaelen is met.",
+          "action": "turnIn",
+          "quest": "vaelen"
+        },
+        {
+          "label": "Bind me in the camp.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "nim": {
+    "start": {
+      "text": "Nim. Rations and the Morzul chart. The camp is as far as bread goes. The throne is north, and the seal is east of that road.",
+      "choices": [
+        {
+          "label": "Show me your goods.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  }
+}

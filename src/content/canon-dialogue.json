@@ -339,7 +339,7 @@
   },
   "cress": {
     "start": {
-      "text": "Cress Rowan. South is not Eldenmoor. South is pines, and Saltmere is shut. The ship is east.",
+      "text": "Cress Rowan. South is not Eldenmoor. South is pines, then Saltmere. The ship east is Eldenmoor. Saltmere's own ship crosses to Vescara.",
       "choices": [
         {
           "label": "Another time.",

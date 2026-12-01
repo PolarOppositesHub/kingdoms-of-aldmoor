@@ -4,8 +4,10 @@ import { controls } from './game/controls';
 import { onGameReady } from './game/WorldScene';
 import { mountCreate } from './ui/create';
 import { mountHud } from './ui/hud';
+import { mountTitle } from './ui/title';
 import { commitZone } from './sim/state';
-import { clearSave, readSave, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import { beginNewSlot, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import type { CharacterSave } from './sim/save';
 
 const app = document.querySelector<HTMLElement>('#app');
 const mapSlot = document.querySelector<HTMLElement>('#map-slot');
@@ -80,36 +82,8 @@ onGameReady((api) => {
   apiRef = api;
   mountHud(api);
   const creator = mountCreate(api);
-  const form = document.getElementById('create-form');
-  const saveRow = document.getElementById('save-row');
-  const summary = document.getElementById('save-summary');
-  const confirmNew = document.getElementById('confirm-new');
-  const existing = readSave();
-  if (existing && saveRow && form && summary) {
-    saveRow.hidden = false;
-    form.hidden = true;
-    const cls = api.content.classes[existing.classId]?.name ?? existing.classId;
-    summary.textContent = `Saved ${cls}, level ${existing.level}. ${existing.note ?? ''}`.trim();
-  }
-  const begin = () => {
+  const enterWorld = (save: CharacterSave) => {
     if (started) return;
-    started = true;
-    const hero = creator.read();
-    creator.save();
-    clearSave();
-    api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex });
-    api.audio.unlock();
-    api.audio.play('ui');
-    api.setRunning(true);
-    gate.hidden = true;
-    window.setTimeout(() => writeSave(api.getState()), 400);
-  };
-  enter.disabled = false;
-  enter.addEventListener('click', begin);
-  document.getElementById('continue-btn')?.addEventListener('click', () => {
-    if (started) return;
-    const save = readSave();
-    if (!save) return;
     started = true;
     const dest = !save.relocated && api.zones[save.zoneId] ? api.zones[save.zoneId] : api.zones.hoffender ?? api.map;
     const note = restoreSave(api.getState(), api.content, dest, save);
@@ -128,19 +102,26 @@ onGameReady((api) => {
       }
     }
     writeSave(api.getState());
+  };
+  mountTitle(api, {
+    play: enterWorld,
+    openCreate: () => beginNewSlot(),
   });
-  document.getElementById('new-char')?.addEventListener('click', () => {
-    if (confirmNew) confirmNew.hidden = false;
-  });
-  document.getElementById('confirm-new-no')?.addEventListener('click', () => {
-    if (confirmNew) confirmNew.hidden = true;
-  });
-  document.getElementById('confirm-new-yes')?.addEventListener('click', () => {
-    clearSave();
-    if (confirmNew) confirmNew.hidden = true;
-    if (saveRow) saveRow.hidden = true;
-    if (form) form.hidden = false;
-  });
+  const begin = () => {
+    if (started) return;
+    started = true;
+    const hero = creator.read();
+    creator.save();
+    beginNewSlot();
+    api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex });
+    api.audio.unlock();
+    api.audio.play('ui');
+    api.setRunning(true);
+    gate.hidden = true;
+    window.setTimeout(() => writeSave(api.getState()), 400);
+  };
+  enter.disabled = false;
+  enter.addEventListener('click', begin);
   let savedAt = 0;
   const autosave = () => {
     if (!started || !apiRef) return;

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "zasar",
+    "name": "Zasar",
+    "blurb": "The Zasarizian circle. The ink stops at the wall."
+  },
+  {
+    "id": "tribal_lands",
+    "name": "the Tribal Lands",
+    "blurb": "The scrub outside Zasar's north gate."
+  },
+  {
+    "id": "scalebreak",
+    "name": "the Scalebreak",
+    "blurb": "The hunting ridges between Zasar and the sea."
+  },
+  {
+    "id": "sunder_landing",
+    "name": "Sunder Landing",
+    "blurb": "The fortified port. Ferries to Saltmere and Eldenmoor."
+  },
+  {
+    "id": "sunder_fort",
+    "name": "the Landing Fort",
+    "blurb": "The safe yard of Sunder Landing."
+  },
+  {
+    "id": "dread_march",
+    "name": "the Dread March",
+    "blurb": "The ash road from the landing to Morzul."
+  },
+  {
+    "id": "cinder_rest",
+    "name": "Cinder Rest",
+    "blurb": "The safe fire on the Dread March."
+  },
+  {
+    "id": "morzul",
+    "name": "Morzul",
+    "blurb": "City of the Shadow King. The throne is north. The vault is sealed."
+  },
+  {
+    "id": "morzul_camp",
+    "name": "the Morzul camp",
+    "blurb": "The safe yard under the walls of Morzul."
+  }
+]

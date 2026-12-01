@@ -196,7 +196,7 @@ function buildKharn() {
   });
   m.add('sign', 'Inscription of Morzul', 144, 160, {
     sprite: 'sign_hall',
-    text: 'An inscription under a cracked rune. "Do not dig for pride. Under Morzul, across the Sundering Sea, an older thing turns in its sleep. The dark elves wanted our halls. The thing under Morzul wants no halls at all. If Vescara stirs, this warning was the first."',
+    text: 'An inscription under a cracked rune. "Do not dig for pride. Under Morzul, across the Sundering Sea, a dragon-serpent older than the gods turns in its sleep. The dark elves wanted our halls. The thing under Morzul wants no halls at all. The crossing may open. The vault must not."',
   });
   m.add('sign', 'Floor carving', 128, 70, {
     sprite: 'sign_hall',

@@ -292,7 +292,7 @@ const dialogue = {
   harl: { start: node('Harl Smith. I work the castle forge. Plate and chain, at the price on the slate. Ivar in Hoffender is a cousin of the trade, not of the blood.', [{ label: 'Show me the steel.', action: 'merchant' }, close()]) },
   tova: { start: node('Tova Quay. This is the west harbor of Thornhaven. The golden trade route is not this water. That ship leaves the east dock of Valdoria and crosses to Eldenmoor, on Vaelmoor, by way of the Wood Elf coast.', [close()]) },
   pike: { start: node('Pike Rowan. Blackpine Tower is the castle in the central pines. The court is safe. The ring of free passage is the wood elves\' word, and it is not a wall you can see.', [close()]) },
-  cress: { start: node('Cress Rowan. South is not Eldenmoor. South is pines, and Saltmere is shut. The ship is east.', [close()]) },
+  cress: { start: node('Cress Rowan. South is not Eldenmoor. South is pines, then Saltmere. The ship east is Eldenmoor. Saltmere\'s own ship crosses to Vescara.', [close()]) },
   wynn: { start: node('Wynn Linden. Cloth and leather for the castle. Osric keeps the charts and the yard. I keep the needle.', [{ label: 'Show me the cloth.', action: 'merchant' }, close()]) },
   joren: { start: node('Joren Quill. The ship at this dock is the golden trade route. It crosses to Vaelmoor and lands at Eldenmoor. Step on it when you mean to go. It comes back the same way.', [close()]) },
   brynn: {

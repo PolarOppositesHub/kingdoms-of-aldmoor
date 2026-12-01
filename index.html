@@ -21,17 +21,70 @@
       <p id="toast" hidden></p>
       <div id="panel" hidden></div>
       <div id="gate">
-        <div class="gate-card create-card">
-          <p class="eyebrow">Kingdoms of Aldmoor</p>
-          <h1>Create</h1>
-          <p class="lede">Barbarians start in Hoffender. High elves start in Eldenmoor. Dwarves start in Brightforge. Wood elves start in Canipure. Ogres start in Grokthul Hold. Halflings start in Bramblebrook. Dark elves start in Illindral. Trolls start in Rotmaw.</p>
-          <div id="race-preview" class="race-preview"></div>
-          <div id="save-row" hidden>
-            <p id="save-summary"></p>
-            <button id="continue-btn" type="button">Continue</button>
-            <button id="new-char" type="button">New character</button>
+        <div class="title-sky" aria-hidden="true">
+          <div class="peak peak-l"></div>
+          <div class="peak peak-r"></div>
+          <div class="gatehouse">
+            <div class="battlement"></div>
+            <div class="portcullis"></div>
+            <div class="torch torch-l"></div>
+            <div class="torch torch-r"></div>
           </div>
-          <p id="confirm-new" hidden>Erase the saved hero and begin again? <button id="confirm-new-yes" type="button">Erase and begin</button> <button id="confirm-new-no" type="button">Keep the save</button></p>
+        </div>
+        <section id="title-screen" class="title-screen">
+          <header class="brand">
+            <svg class="emblem" viewBox="0 0 120 132" aria-hidden="true">
+              <path d="M60 6 L104 24 V68 C104 96 82 116 60 126 C38 116 16 96 16 68 V24 Z" fill="#1a1714" stroke="#c4923a" stroke-width="4"/>
+              <path d="M60 16 L94 30 V66 C94 88 76 104 60 112 C44 104 26 88 26 66 V30 Z" fill="#241e18" stroke="#8a6840" stroke-width="2"/>
+              <path d="M34 78 L48 58 L60 70 L78 40 L90 78 Z" fill="#3a342c" stroke="#e8a24a" stroke-width="2"/>
+              <path d="M60 28 V86 M48 40 H72 M52 52 H68" stroke="#f0c56a" stroke-width="3" fill="none"/>
+              <path d="M22 58 L10 70 L22 66 Z M98 58 L110 70 L98 66 Z" fill="#8a8f98"/>
+            </svg>
+            <h1><span>Kingdoms</span> of Aldmoor</h1>
+          </header>
+          <nav class="title-menu" aria-label="Start">
+            <button id="play-btn" type="button">Play</button>
+            <button id="roster-btn" type="button">Character Select</button>
+            <button id="new-btn" type="button">New Character</button>
+            <button id="title-settings-btn" type="button">Settings</button>
+          </nav>
+        </section>
+        <section id="roster-screen" class="roster-screen" hidden>
+          <header class="brand brand-compact">
+            <svg class="emblem" viewBox="0 0 120 132" aria-hidden="true">
+              <path d="M60 6 L104 24 V68 C104 96 82 116 60 126 C38 116 16 96 16 68 V24 Z" fill="#1a1714" stroke="#c4923a" stroke-width="4"/>
+              <path d="M60 28 V86 M48 40 H72" stroke="#f0c56a" stroke-width="4" fill="none"/>
+            </svg>
+            <h1><span>Kingdoms</span> of Aldmoor</h1>
+          </header>
+          <div class="roster-layout">
+            <ol id="roster-list" class="roster-list"></ol>
+            <div id="roster-preview" class="roster-preview"></div>
+          </div>
+          <p id="delete-confirm" hidden>Delete this hero? This cannot be undone. <button id="delete-yes" type="button">Delete</button> <button id="delete-no" type="button">Keep</button></p>
+          <div class="roster-actions">
+            <button id="enter-world" type="button">Enter World</button>
+            <button id="roster-create" type="button">Create Character</button>
+            <button id="roster-delete" type="button">Delete</button>
+            <button id="roster-back" type="button">Back</button>
+          </div>
+        </section>
+        <section id="settings-screen" class="settings-screen" hidden>
+          <header class="brand brand-compact"><h1>Settings</h1></header>
+          <div class="title-menu">
+            <button type="button" data-title-move="stick">Stick</button>
+            <button type="button" data-title-move="dpad">D-pad</button>
+            <button id="title-fill" type="button">Fill the screen</button>
+            <button id="title-sound" type="button">Sound on</button>
+            <button id="settings-back" type="button">Back</button>
+          </div>
+          <p class="lede">Window colors are chosen per hero, inside the game. Layout stays on this device.</p>
+        </section>
+        <div id="create-screen" class="gate-card create-card" hidden>
+          <button id="create-back" type="button">Back</button>
+          <p class="eyebrow">New character</p>
+          <h1>Who walks out</h1>
+          <div id="race-preview" class="race-preview"></div>
           <p id="wizard-note" hidden></p>
           <div id="create-form">
           <h2>Body</h2>

@@ -51,6 +51,8 @@ export const UI_PRESETS: Preset[] = [
   { id: 'burrow', name: 'Halfling burrow', accent: '#e6d3a1', window: '#2f4a28', bg: '#1c3018', texture: 'burrow' },
   { id: 'dusk', name: 'Dark elf dusk', accent: '#e7b6df', window: '#1a1024', bg: '#100818', texture: 'dusk' },
   { id: 'fen', name: 'Troll fen', accent: '#d8c48a', window: '#1c2a16', bg: '#10180e', texture: 'fen' },
+  { id: 'scale', name: 'Zasar scale', accent: '#e8a24a', window: '#1a2218', bg: '#10160e', texture: 'scale' },
+  { id: 'obsidian', name: 'Obsidian torchlight', accent: '#e8a24a', window: '#1c1916', bg: '#0e0c0a', texture: 'obsidian' },
 ];
 
 export const RACE_THEME: Record<string, string> = {
@@ -63,6 +65,7 @@ export const RACE_THEME: Record<string, string> = {
   halfling: 'burrow',
   dark_elf: 'dusk',
   troll: 'fen',
+  zasarizian: 'scale',
 };
 
 const TEXTURE: Record<string, string> = {
@@ -84,7 +87,15 @@ const TEXTURE: Record<string, string> = {
     'linear-gradient(90deg, transparent 0 10px, rgba(201,160,224,0.35) 10px 11px), radial-gradient(circle at 30% 40%, rgba(224,112,192,0.35) 0 2px, transparent 3px)',
   fen:
     'radial-gradient(circle at 18% 30%, rgba(80,110,50,0.55) 0 5px, transparent 6px), radial-gradient(circle at 70% 68%, rgba(40,60,24,0.7) 0 7px, transparent 8px), radial-gradient(circle at 46% 20%, rgba(216,196,138,0.28) 0 2px, transparent 3px)',
+  scale:
+    'radial-gradient(circle at 16% 28%, rgba(232,162,74,0.45) 0 2px, transparent 3px), radial-gradient(circle at 48% 62%, rgba(196,146,58,0.4) 0 3px, transparent 4px), radial-gradient(circle at 74% 22%, rgba(157,204,120,0.28) 0 2px, transparent 3px)',
+  obsidian:
+    'linear-gradient(180deg, rgba(232,162,74,0.16), transparent 42%), repeating-linear-gradient(90deg, transparent 0 18px, rgba(90,78,62,0.45) 18px 19px)',
 };
+
+export function obsidianUi(): UiPrefs {
+  return { mode: 'custom', preset: 'obsidian', accent: '', window: '', opacity: 1, scale: 1, windows: {} };
+}
 
 export function racePresetId(raceId: string): string {
   return RACE_THEME[raceId] ?? 'frost';

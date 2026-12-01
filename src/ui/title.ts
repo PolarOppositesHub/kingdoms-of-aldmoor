@@ -1,0 +1,242 @@
+import type { GameApi } from '../game/api';
+import { canCreate, cancelNewSlot, deleteSlot, listSlots, loadRoster, selectSlot } from '../game/storage';
+import type { CharacterSave } from '../sim/save';
+import { bodySprite, raceGearRow, raceScale } from '../sim/appearance';
+import { obsidianUi, applyTheme } from './theme';
+import atlas from '../assets/atlas.json';
+import portraitUrl from '../assets/portrait.png?url';
+
+const STATS = ['str', 'sta', 'agi', 'dex', 'wis', 'int', 'cha'] as const;
+const KIT: Record<string, string[]> = {
+  warrior: ['chest_plate', 'weapon_axe'],
+  shaman: ['chest_fur', 'weapon_staff'],
+  rogue: ['chest_leather', 'weapon_blade'],
+  berserker: ['chest_leather', 'weapon_axe'],
+  warden: ['chest_cloth', 'hands_wrap'],
+  wizard: ['chest_cloth', 'weapon_staff'],
+  cleric: ['chest_plate', 'weapon_staff'],
+  enchanter: ['chest_cloth', 'weapon_staff'],
+  paladin: ['chest_plate', 'weapon_blade'],
+  magician: ['chest_cloth', 'weapon_staff'],
+  druid: ['chest_cloth', 'weapon_staff'],
+  ranger: ['chest_leather', 'weapon_bow'],
+};
+
+function layerStyle(rowName: string): string {
+  const portrait = atlas.portrait;
+  const rows = portrait?.rows as Record<string, number> | undefined;
+  const row = rows?.[rowName] ?? 0;
+  const frameW = (portrait?.frameW ?? 48) * 2;
+  const frameH = (portrait?.frameH ?? 80) * 2;
+  const cols = (portrait?.dirs.length ?? 1) * (portrait?.framesPerDir ?? 2);
+  const sheetW = cols * frameW;
+  const sheetH = Object.keys(rows ?? { x: 0 }).length * frameH;
+  return `--frame-y:-${row * frameH}px;--step:${frameW}px;width:${frameW}px;height:${frameH}px;background-image:url(${portraitUrl});background-size:${sheetW}px ${sheetH}px;`;
+}
+
+function doll(save: CharacterSave, scale: number): string {
+  const layers = (KIT[save.classId] ?? [])
+    .map((part) => `<span class="doll-layer" style="${layerStyle(raceGearRow(save.raceId, part))}"></span>`)
+    .join('');
+  return `<div class="pedestal"><div class="doll-stage" style="transform:scale(${scale});transform-origin:bottom center">
+    <span class="doll-shadow"></span>
+    <span class="doll-layer doll-body" style="${layerStyle(bodySprite(save.raceId, save.sex))}"></span>
+    ${layers}
+  </div></div>`;
+}
+
+function show(id: string): void {
+  for (const screen of ['title-screen', 'roster-screen', 'settings-screen', 'create-screen']) {
+    const node = document.getElementById(screen);
+    if (node) node.hidden = screen !== id;
+  }
+}
+
+export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) => void; openCreate: () => void }): void {
+  const playBtn = document.getElementById('play-btn');
+  const rosterBtn = document.getElementById('roster-btn');
+  const newBtn = document.getElementById('new-btn') as HTMLButtonElement | null;
+  const settingsBtn = document.getElementById('title-settings-btn');
+  const list = document.getElementById('roster-list');
+  const preview = document.getElementById('roster-preview');
+  const enter = document.getElementById('enter-world') as HTMLButtonElement | null;
+  const create = document.getElementById('roster-create') as HTMLButtonElement | null;
+  const remove = document.getElementById('roster-delete') as HTMLButtonElement | null;
+  const confirm = document.getElementById('delete-confirm');
+  let selected = loadRoster().activeId;
+
+  const paintPlay = () => {
+    const slots = listSlots();
+    if (playBtn) playBtn.textContent = slots.length ? 'Continue' : 'Play';
+    if (newBtn) newBtn.disabled = !canCreate();
+    if (create) create.disabled = !canCreate();
+  };
+
+  const paintRoster = () => {
+    const slots = listSlots();
+    if (!slots.some((slot) => slot.id === selected)) selected = slots[0]?.id ?? null;
+    if (list) {
+      const rows = slots.map((slot, index) => {
+        const race = api.content.roster.races.find((entry) => entry.id === slot.save.raceId)?.name ?? slot.save.raceId;
+        const cls = api.content.classes[slot.save.classId]?.name ?? slot.save.classId;
+        const zone = api.zones[slot.save.zoneId]?.townName ?? slot.save.zoneId;
+        const pressed = slot.id === selected;
+        return `<li><button type="button" data-slot="${slot.id}" aria-pressed="${pressed ? 'true' : 'false'}">
+          <span class="slot-index">${index + 1}</span>
+          <span class="slot-copy"><strong>${race}</strong><small>${cls}</small><small>Lv ${slot.save.level}</small><small>${zone}</small></span>
+        </button></li>`;
+      });
+      if (canCreate()) rows.push('<li><button type="button" data-slot="new">+ Create New Character</button></li>');
+      list.innerHTML = rows.join('');
+    }
+    const slot = slots.find((entry) => entry.id === selected);
+    if (preview) {
+      if (!slot) {
+        preview.innerHTML = '<p class="empty">No hero stands here yet.</p>';
+      } else {
+        const race = api.content.roster.races.find((entry) => entry.id === slot.save.raceId)?.name ?? slot.save.raceId;
+        const cls = api.content.classes[slot.save.classId]?.name ?? slot.save.classId;
+        const zone = api.zones[slot.save.zoneId]?.townName ?? slot.save.zoneId;
+        const stats = STATS.map((key) => `<li><span>${key.toUpperCase()}</span><strong>${slot.save.baseStats[key]}</strong></li>`).join('');
+        const gear = (['head', 'chest', 'hands', 'legs', 'feet', 'primary', 'secondary'] as const)
+          .map((id) => slot.save.equipment[id])
+          .filter((id): id is string => Boolean(id))
+          .map((id) => api.content.items[id]?.name ?? id);
+        preview.innerHTML = `${doll(slot.save, raceScale(api.content, slot.save.raceId))}
+          <div class="preview-copy">
+            <h2>${race} ${cls}</h2>
+            <p>Level ${slot.save.level} · ${zone}</p>
+            <ul class="preview-stats">${stats}</ul>
+            <ul class="preview-gear">${gear.length ? gear.map((name) => `<li>+ ${name}</li>`).join('') : '<li>Traveling light</li>'}</ul>
+          </div>`;
+      }
+    }
+    if (enter) enter.disabled = !slot;
+    if (remove) remove.disabled = !slot;
+    if (confirm) confirm.hidden = true;
+    paintPlay();
+  };
+
+  const paintSettings = () => {
+    const move = document.querySelector<HTMLButtonElement>('[data-title-move="stick"]');
+    const dpad = document.querySelector<HTMLButtonElement>('[data-title-move="dpad"]');
+    const fill = document.getElementById('title-fill');
+    const sound = document.getElementById('title-sound');
+    let stored = 'stick';
+    let filled = false;
+    try {
+      stored = localStorage.getItem('aldmoor-move') === 'dpad' ? 'dpad' : 'stick';
+      filled = localStorage.getItem('aldmoor-fill') === '1';
+    } catch {
+      /* private mode */
+    }
+    move?.setAttribute('aria-pressed', stored === 'stick' ? 'true' : 'false');
+    dpad?.setAttribute('aria-pressed', stored === 'dpad' ? 'true' : 'false');
+    fill?.setAttribute('aria-pressed', filled ? 'true' : 'false');
+    sound?.setAttribute('aria-pressed', api.audio.muted ? 'true' : 'false');
+    if (sound) sound.textContent = api.audio.muted ? 'Sound off' : 'Sound on';
+  };
+
+  const title = () => {
+    cancelNewSlot();
+    applyTheme(obsidianUi(), 'barbarian');
+    show('title-screen');
+    paintPlay();
+  };
+
+  playBtn?.addEventListener('click', () => {
+    const file = loadRoster();
+    const slot = file.slots.find((entry) => entry.id === file.activeId) ?? file.slots[0];
+    if (!slot) {
+      hooks.openCreate();
+      show('create-screen');
+      return;
+    }
+    selectSlot(slot.id);
+    hooks.play(slot.save);
+  });
+  rosterBtn?.addEventListener('click', () => {
+    paintRoster();
+    show('roster-screen');
+  });
+  newBtn?.addEventListener('click', () => {
+    if (!canCreate()) return;
+    hooks.openCreate();
+    show('create-screen');
+  });
+  settingsBtn?.addEventListener('click', () => {
+    paintSettings();
+    show('settings-screen');
+  });
+  document.getElementById('roster-back')?.addEventListener('click', title);
+  document.getElementById('settings-back')?.addEventListener('click', title);
+  document.getElementById('create-back')?.addEventListener('click', title);
+  list?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest('button');
+    const id = button?.dataset.slot;
+    if (id === 'new') {
+      if (!canCreate()) return;
+      hooks.openCreate();
+      show('create-screen');
+      return;
+    }
+    if (!id) return;
+    selected = id;
+    selectSlot(id);
+    paintRoster();
+  });
+  enter?.addEventListener('click', () => {
+    if (!selected) return;
+    const slot = listSlots().find((entry) => entry.id === selected);
+    if (!slot) return;
+    selectSlot(slot.id);
+    hooks.play(slot.save);
+  });
+  create?.addEventListener('click', () => {
+    if (!canCreate()) return;
+    hooks.openCreate();
+    show('create-screen');
+  });
+  remove?.addEventListener('click', () => {
+    if (confirm) confirm.hidden = false;
+  });
+  document.getElementById('delete-no')?.addEventListener('click', () => {
+    if (confirm) confirm.hidden = true;
+  });
+  document.getElementById('delete-yes')?.addEventListener('click', () => {
+    if (!selected) return;
+    deleteSlot(selected);
+    selected = loadRoster().activeId;
+    paintRoster();
+  });
+  document.getElementById('settings-screen')?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest('button');
+    const move = button?.dataset.titleMove;
+    if (move === 'stick' || move === 'dpad') {
+      try {
+        localStorage.setItem('aldmoor-move', move);
+      } catch {
+        /* private mode */
+      }
+      paintSettings();
+      return;
+    }
+    if (button?.id === 'title-fill') {
+      const on = button.getAttribute('aria-pressed') !== 'true';
+      try {
+        localStorage.setItem('aldmoor-fill', on ? '1' : '0');
+      } catch {
+        /* private mode */
+      }
+      document.documentElement.dataset.fill = on ? '1' : '0';
+      paintSettings();
+      return;
+    }
+    if (button?.id === 'title-sound') {
+      api.audio.toggleMute();
+      paintSettings();
+    }
+  });
+
+  title();
+}

@@ -116,7 +116,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
     }
     if (sexes) {
       sexes.innerHTML = (['male', 'female'] as const)
-        .map((id) => `<button type="button" data-sex="${id}" aria-pressed="${sex === id ? 'true' : 'false'}">${id === 'male' ? 'Male' : 'Female'}<small>${id === 'male' ? 'Beard and a heavier shoulder.' : 'Braids and a leaner shoulder.'}</small></button>`)
+        .map((id) => `<button type="button" data-sex="${id}" aria-pressed="${sex === id ? 'true' : 'false'}">${id === 'male' ? 'Male' : 'Female'}<small>${id === 'male' ? 'Heavier shoulder.' : 'Leaner shoulder.'}</small></button>`)
         .join('');
     }
     if (wizardNote) {
@@ -152,6 +152,10 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
       wood_elf: 'Enter Canipure',
       ogre: 'Enter Grokthul Hold',
       human: 'Enter Thornhaven',
+      halfling: 'Enter Bramblebrook',
+      dark_elf: 'Enter Illindral',
+      troll: 'Enter Rotmaw',
+      zasarizian: 'Enter Zasar',
     };
     applyTheme(defaultUi(raceId), raceId);
     if (enter) enter.textContent = gates[raceId] ?? 'Enter Hoffender';

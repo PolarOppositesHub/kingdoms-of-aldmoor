@@ -1,0 +1,230 @@
+[
+  {
+    "npcId": "sszar",
+    "title": "Scale Drills",
+    "copyFrom": "eirik",
+    "races": [
+      "zasarizian"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "rassk",
+    "title": "Rage Drills",
+    "copyFrom": "hroth",
+    "races": [
+      "zasarizian"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "issha",
+    "title": "Circle Rites",
+    "copyFrom": "torunn",
+    "races": [
+      "zasarizian"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "caliss",
+    "title": "Amber Pages",
+    "copyFrom": "selne",
+    "races": [
+      "zasarizian"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "syla",
+    "title": "Thorn Drills",
+    "copyFrom": "burr",
+    "races": [
+      "zasarizian"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "skarn",
+    "title": "Scale Forge",
+    "races": [
+      "zasarizian"
+    ],
+    "stock": [
+      {
+        "itemId": "scale_t1_head",
+        "price": 58
+      },
+      {
+        "itemId": "scale_t2_head",
+        "price": 164
+      },
+      {
+        "itemId": "scale_t3_head",
+        "price": 355
+      },
+      {
+        "itemId": "scale_t1_chest",
+        "price": 112
+      },
+      {
+        "itemId": "scale_t2_chest",
+        "price": 318
+      },
+      {
+        "itemId": "scale_t3_chest",
+        "price": 690
+      },
+      {
+        "itemId": "scale_t1_hands",
+        "price": 34
+      },
+      {
+        "itemId": "scale_t2_hands",
+        "price": 96
+      },
+      {
+        "itemId": "scale_t3_hands",
+        "price": 214
+      },
+      {
+        "itemId": "scale_t1_legs",
+        "price": 73
+      },
+      {
+        "itemId": "scale_t2_legs",
+        "price": 207
+      },
+      {
+        "itemId": "scale_t3_legs",
+        "price": 448
+      },
+      {
+        "itemId": "scale_t1_feet",
+        "price": 41
+      },
+      {
+        "itemId": "scale_t2_feet",
+        "price": 118
+      },
+      {
+        "itemId": "scale_t3_feet",
+        "price": 262
+      },
+      {
+        "itemId": "scale_t4_head",
+        "price": 852
+      },
+      {
+        "itemId": "scale_t4_chest",
+        "price": 1656
+      },
+      {
+        "itemId": "scale_t4_hands",
+        "price": 514
+      },
+      {
+        "itemId": "scale_t4_legs",
+        "price": 1075
+      },
+      {
+        "itemId": "scale_t4_feet",
+        "price": 629
+      }
+    ]
+  },
+  {
+    "npcId": "kesh",
+    "title": "Circle Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_zasar",
+        "price": 40
+      },
+      {
+        "itemId": "chart_tribal_lands",
+        "price": 40
+      },
+      {
+        "itemId": "chart_scalebreak",
+        "price": 50
+      },
+      {
+        "itemId": "chart_sunder_landing",
+        "price": 55
+      },
+      {
+        "itemId": "chart_dread_march",
+        "price": 65
+      },
+      {
+        "itemId": "chart_morzul",
+        "price": 80
+      }
+    ]
+  },
+  {
+    "npcId": "brask",
+    "title": "Harbor Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_sunder_landing",
+        "price": 45
+      },
+      {
+        "itemId": "chart_sunder_fort",
+        "price": 40
+      },
+      {
+        "itemId": "chart_scalebreak",
+        "price": 50
+      },
+      {
+        "itemId": "chart_dread_march",
+        "price": 60
+      }
+    ]
+  },
+  {
+    "npcId": "nim",
+    "title": "Camp Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_morzul",
+        "price": 70
+      },
+      {
+        "itemId": "chart_morzul_camp",
+        "price": 40
+      },
+      {
+        "itemId": "chart_dread_march",
+        "price": 55
+      }
+    ]
+  }
+]
