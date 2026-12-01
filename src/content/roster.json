@@ -168,6 +168,25 @@
       "homeZone": "bramblebrook",
       "homeX": 2056,
       "homeY": 1422
+    },
+    {
+      "id": "zasarizian",
+      "name": "Zasarizian",
+      "playable": true,
+      "blurb": "Zasar's own. Scaled, crested, and tailed. Hard to mistake on a small screen.",
+      "homeZone": "zasar",
+      "homeX": 2056,
+      "homeY": 3214,
+      "mods": {
+        "str": 2,
+        "sta": 1,
+        "agi": 1,
+        "dex": 0,
+        "wis": 1,
+        "int": -1,
+        "cha": -2
+      },
+      "scale": 1.15
     }
   ],
   "classes": [
@@ -182,7 +201,8 @@
         "human",
         "halfling",
         "dark_elf",
-        "troll"
+        "troll",
+        "zasarizian"
       ],
       "blurb": "An axe, a kick, and a heavy swing."
     },
@@ -193,7 +213,8 @@
       "races": [
         "barbarian",
         "ogre",
-        "troll"
+        "troll",
+        "zasarizian"
       ],
       "blurb": "Mana. A slow, a mend, and a burn that stays."
     },
@@ -221,7 +242,8 @@
         "dwarf",
         "ogre",
         "human",
-        "troll"
+        "troll",
+        "zasarizian"
       ],
       "blurb": "Rage from the blows you land. Two hatchets. A kill feeds you."
     },
@@ -232,7 +254,8 @@
       "races": [
         "barbarian",
         "wood_elf",
-        "halfling"
+        "halfling",
+        "zasarizian"
       ],
       "blurb": "Fists, wraps, or a staff, a snow wolf, and a light mend."
     },
@@ -256,7 +279,8 @@
         "dwarf",
         "human",
         "halfling",
-        "dark_elf"
+        "dark_elf",
+        "zasarizian"
       ],
       "blurb": "Plate and a quiet mend. The dead take it worse."
     },

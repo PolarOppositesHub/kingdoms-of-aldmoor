@@ -636,7 +636,7 @@ function buildValdoria() {
   solid[136][176] = 1;
   m.add('sign', 'Blackpine Tower', 164, 150, {
     sprite: 'sign_hall',
-    text: 'Blackpine Tower, castle in the central pines, inside the wood-elf free-passage ring. Osric Blackpine is warden. The court is safe. North is Thornhaven. The east dock is the golden trade route: a ship to Vaelmoor, and to Eldenmoor. You do not walk to the elves. South, the pines go on toward Saltmere. That coast is not open.',
+    text: 'Blackpine Tower, castle in the central pines, inside the wood-elf free-passage ring. Osric Blackpine is warden. The court is safe. North is Thornhaven. The east dock is the golden trade route: a ship to Vaelmoor, and to Eldenmoor. You do not walk to the elves. South, the pines go on to Saltmere.',
   });
   m.add('sign', 'North road', 136, 14, {
     sprite: 'sign_wilds',
@@ -644,7 +644,7 @@ function buildValdoria() {
   });
   m.add('sign', 'South road', 136, 230, {
     sprite: 'sign_wilds',
-    text: 'The pines continue. Saltmere Castle is on the south coast, and that road is not open. Eldenmoor is not this way. The ship is at the east dock.',
+    text: 'The pines continue to Saltmere, on the south coast. Eldenmoor is not this way. The ship to Eldenmoor is at the east dock. Saltmere\'s harbor ship crosses to Vescara.',
   });
   m.add('sign', 'Golden route', 224, 104, {
     sprite: 'sign_wilds',
@@ -842,7 +842,7 @@ function buildEldenmoor() {
   });
   m.add('sign', 'Vaelmoor dock', 210, 208, {
     sprite: 'sign_wilds',
-    text: 'Eldenmoor dock, on Vaelmoor. The ship is the golden trade route. It crosses to the Wood Elf coast of Maerthun and lands at the east dock of Valdoria. You do not walk to Blackpine Tower.',
+    text: 'Eldenmoor dock, on Vaelmoor. One ship is the golden trade route. It crosses to the Wood Elf coast of Maerthun and lands at the east dock of Valdoria. A second ship, further along the dock, crosses the Sundering Sea to Vescara. You do not walk either water.',
   });
   m.add('label', 'Eldenmoor', 128, 222);
   m.add('label', 'Eldenweald', 80, 60);

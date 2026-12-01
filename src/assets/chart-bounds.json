@@ -404,5 +404,68 @@
     "y": 88,
     "w": 80,
     "h": 80
+  },
+  "zasar": {
+    "zone": "zasar",
+    "x": 72,
+    "y": 168,
+    "w": 112,
+    "h": 68
+  },
+  "tribal_lands": {
+    "zone": "zasar",
+    "x": 16,
+    "y": 16,
+    "w": 224,
+    "h": 150
+  },
+  "scalebreak": {
+    "zone": "scalebreak",
+    "x": 16,
+    "y": 16,
+    "w": 224,
+    "h": 224
+  },
+  "sunder_landing": {
+    "zone": "sunder_landing",
+    "x": 16,
+    "y": 16,
+    "w": 224,
+    "h": 224
+  },
+  "sunder_fort": {
+    "zone": "sunder_landing",
+    "x": 88,
+    "y": 112,
+    "w": 88,
+    "h": 64
+  },
+  "dread_march": {
+    "zone": "dread_march",
+    "x": 16,
+    "y": 16,
+    "w": 224,
+    "h": 224
+  },
+  "cinder_rest": {
+    "zone": "dread_march",
+    "x": 96,
+    "y": 40,
+    "w": 64,
+    "h": 48
+  },
+  "morzul": {
+    "zone": "morzul",
+    "x": 16,
+    "y": 16,
+    "w": 224,
+    "h": 170
+  },
+  "morzul_camp": {
+    "zone": "morzul",
+    "x": 72,
+    "y": 184,
+    "w": 112,
+    "h": 56
   }
 }

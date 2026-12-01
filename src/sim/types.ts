@@ -83,7 +83,7 @@ export interface ItemDef {
   teaches?: string;
   /** Warden may equip fist or staff only. */
   grip?: 'axe' | 'blade' | 'staff' | 'fist' | 'bow' | 'thrown' | 'sling';
-  /** Plate, chain, leather, cloth, or scale. Scale is in the schema and not stocked yet. */
+  /** Plate, chain, leather, cloth, or scale. Scale is plate-thick and sold only in Zasar. */
   armorType?: ArmorType;
   /** 1 rusty/tattered, 2 worked, 3 bronze/hardened/wool, 4 ashforged and the peak sets. */
   tier?: 1 | 2 | 3 | 4;

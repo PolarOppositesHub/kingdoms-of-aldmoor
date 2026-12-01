@@ -398,7 +398,7 @@ function buildSaltmere() {
   m.add('prop', 'banner', 128, 48, { sprite: 'banner' });
   m.add('sign', 'Saltmere', 96, 44, {
     sprite: 'sign_hall',
-    text: 'Saltmere Castle, on the south coast. Lady Maren Saltmere keeps the harbor and answers to King Aldric Valdor, as Ironhollow Keep does. North is the mist road to Veilspire, and the river road to Bramblebrook. West is Valdoria. The beach below the dock is wrecker ground. The yard is safe.',
+    text: 'Saltmere Castle, on the south coast. Lady Maren Saltmere keeps the harbor and answers to King Aldric Valdor, as Ironhollow Keep does. North is the mist road to Veilspire, and the river road to Bramblebrook. West is Valdoria. The south pier is the ferry to Vescara. The beach below the dock is wrecker ground. The yard is safe.',
   });
   m.add('label', 'Saltmere', 128, 90);
   m.add('label', 'The Salt Coast', 70, 160);

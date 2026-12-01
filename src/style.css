@@ -17,7 +17,7 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   color-scheme: dark;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: Palatino, "Palatino Linotype", Georgia, serif;
 }
 
 * { box-sizing: border-box; }
@@ -37,12 +37,14 @@ button, .pad { touch-action: none; }
 button {
   font: inherit;
   color: var(--text);
-  background: var(--panel-2);
+  background: linear-gradient(180deg, rgba(255, 220, 160, 0.08), transparent 42%), var(--panel-2);
   border: 2px solid var(--line);
-  border-radius: 6px;
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
   min-height: 48px;
   padding: 8px 10px;
   cursor: pointer;
+  letter-spacing: 0.04em;
 }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: 0.45; }
@@ -432,7 +434,8 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
 }
 .book-row { height: auto; max-width: 100%; }
 .sheet, .vitals, .target-box, .pet-panel, .hotbar, .menu-row, .pad, #log, .corner-btn {
-  background-image: var(--ui-texture, none);
+  background-image: linear-gradient(180deg, rgba(255, 220, 160, 0.07), transparent 36%), var(--ui-texture, none);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.4);
 }
 #hud, #panel, .corner-tools, .pet-panel, .sit-dock { zoom: var(--ui-scale, 1); }
 .trade li.is-locked { opacity: 0.5; }
@@ -786,8 +789,9 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   justify-content: center;
   padding: 12px;
   padding-bottom: calc(12px + env(safe-area-inset-bottom));
-  background: rgba(12, 8, 10, 0.72);
+  background: #070b16;
   pointer-events: none;
+  overflow: auto;
 }
 #gate[hidden] { display: none; }
 .gate-card { pointer-events: auto; width: min(440px, 100%); }
@@ -1216,3 +1220,53 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   width: 150px;
 }
 .hotbar-b .drag-handle { right: auto; left: 2px; top: 2px; }
+
+.title-sky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; background: radial-gradient(circle at 50% 18%, #1c2744 0, #070b16 58%); }
+.peak { position: absolute; bottom: 18%; width: 46%; height: 42%; background: linear-gradient(#9eb4c8, #243044); clip-path: polygon(50% 0, 100% 100%, 0 100%); opacity: 0.9; }
+.peak-l { left: -6%; }
+.peak-r { right: -6%; }
+.gatehouse { position: absolute; left: 50%; bottom: 0; width: min(520px, 92vw); height: 46%; transform: translateX(-50%); background: linear-gradient(#2a261f, #14110e); border: 3px solid #6a5434; box-shadow: inset 0 0 0 2px #1a1612; }
+.battlement { position: absolute; top: -14px; left: 0; right: 0; height: 18px; background: repeating-linear-gradient(90deg, #3a342c 0 28px, transparent 28px 40px); }
+.portcullis { position: absolute; left: 50%; bottom: 0; width: 28%; height: 62%; transform: translateX(-50%); background: repeating-linear-gradient(90deg, #1a120c 0 6px, #3a2a1c 6px 8px), repeating-linear-gradient(#1a120c 0 6px, transparent 6px 10px); border: 3px solid #8a6840; }
+.torch { position: absolute; bottom: 28%; width: 18px; height: 28px; border-radius: 40% 40% 20% 20%; background: radial-gradient(circle, #fff1c2, #e8a24a 40%, #a33b32 70%, transparent 72%); filter: blur(0.2px); animation: flicker 1.4s infinite steps(2); }
+.torch-l { left: 12%; }
+.torch-r { right: 12%; }
+@keyframes flicker { 50% { transform: scaleY(0.92); opacity: 0.85; } }
+.title-screen, .roster-screen, .settings-screen, .create-card { position: relative; z-index: 1; pointer-events: auto; width: min(920px, 100%); color: #f4efe6; }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.emblem { width: 92px; height: 100px; filter: drop-shadow(0 0 12px rgba(232, 162, 74, 0.45)); }
+.brand-compact .emblem { width: 54px; height: 60px; }
+.brand h1 { margin: 0; font-size: clamp(28px, 6vw, 54px); line-height: 0.9; letter-spacing: 0.08em; text-transform: uppercase; color: #f0d090; text-shadow: 0 2px 0 #1a120c, 0 0 16px rgba(232, 162, 74, 0.35); }
+.brand h1 span { display: block; font-size: 0.72em; }
+.title-menu, .roster-actions { display: flex; flex-direction: column; gap: 8px; width: min(420px, 100%); margin: 12px auto 0; }
+.title-menu button, .roster-actions button, .roster-list button {
+  min-height: 48px;
+  background: linear-gradient(180deg, #3a342c, #1c1916);
+  color: #f4efe6;
+  border: 2px solid #8a6840;
+  box-shadow: inset 0 1px 0 rgba(240, 197, 106, 0.35), inset 0 -2px 0 #0a0908;
+}
+.title-menu button[aria-pressed="true"], .roster-list button[aria-pressed="true"] { border-color: #f0c56a; color: #f0c56a; }
+.roster-layout { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.roster-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 42vh; overflow: auto; }
+.roster-list button { display: flex; gap: 8px; align-items: center; text-align: left; width: 100%; }
+.slot-index { width: 28px; color: #f0c56a; font-weight: 700; }
+.slot-copy { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.slot-copy small { color: #cbbba8; }
+.roster-preview { display: flex; gap: 12px; align-items: flex-end; min-height: 180px; padding: 8px; border: 2px solid #8a6840; background: rgba(12, 10, 8, 0.72); }
+.pedestal { width: 120px; height: 160px; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(circle at 50% 80%, #3a342c, transparent 60%); }
+.preview-copy h2 { margin: 0 0 4px; font-size: 20px; color: #f0c56a; }
+.preview-copy p { margin: 0 0 8px; color: #cbbba8; }
+.preview-stats, .preview-gear { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.preview-stats li { min-width: 64px; }
+.preview-gear { flex-direction: column; color: #f4efe6; }
+.settings-screen .lede, .title-screen .lede { color: #cbbba8; text-align: center; }
+#delete-confirm { color: #f4efe6; }
+@media (min-width: 800px) {
+  .roster-layout { flex-direction: row; align-items: stretch; }
+  .roster-list { flex: 0 0 280px; max-height: 62vh; }
+  .roster-preview { flex: 1; }
+  .roster-actions { flex-direction: row; width: 100%; }
+  .roster-actions button { flex: 1; }
+  .emblem { width: 120px; height: 132px; }
+}

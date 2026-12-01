@@ -126,7 +126,7 @@
   },
   "maren": {
     "start": {
-      "text": "Lady Maren Saltmere. This castle is the south coast of the Kingdom of Valdoria. I keep the harbor. I answer to King Aldric Valdor, as Lord Edric does at Ironhollow. The beach below the wall belongs to wreckers until someone ends them. Wrecker Holt is their captain.",
+      "text": "Lady Maren Saltmere. This castle is the south coast of the Kingdom of Valdoria. I keep the harbor. I answer to King Aldric Valdor, as Lord Edric does at Ironhollow. The south pier is the Sundering ferry, to Sunder Landing on Vescara. The beach below the wall belongs to wreckers until someone ends them. Wrecker Holt is their captain.",
       "choices": [
         {
           "label": "I will clear the wreckers.",
@@ -174,7 +174,7 @@
   },
   "pell": {
     "start": {
-      "text": "Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. Bread and bandages are on the counter. The wreckers are not.",
+      "text": "Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. The south pier ship crosses to Vescara. Bread and bandages are on the counter. The wreckers are not.",
       "choices": [
         {
           "label": "Show me the stores.",

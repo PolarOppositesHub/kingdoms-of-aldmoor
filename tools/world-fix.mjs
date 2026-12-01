@@ -16,7 +16,7 @@ export const PHONE_GAP = 12;
 const root = join(import.meta.dirname, '..');
 
 function loadMobs() {
-  const files = ['mobs.json', 'south-mobs.json', 'canon-mobs.json', 'phase2-mobs.json', 'phase3-mobs.json', 'phase4-mobs.json'];
+  const files = ['mobs.json', 'south-mobs.json', 'canon-mobs.json', 'phase2-mobs.json', 'phase3-mobs.json', 'phase4-mobs.json', 'phase5-mobs.json'];
   const all = {};
   for (const file of files) {
     for (const row of JSON.parse(readFileSync(join(root, 'src/content', file), 'utf8'))) all[row.id] = row;
@@ -276,6 +276,17 @@ export function levelOk(zone, tx, ty, level) {
     if (tx < 150) return level >= 1 && level <= 10;
     return level >= 10 && level <= 20;
   }
+  if (zone === 'zasar') {
+    if (ty > 150) return level >= 1 && level <= 8;
+    return level >= 6 && level <= 12;
+  }
+  if (zone === 'scalebreak') return level >= 8 && level <= 18;
+  if (zone === 'sunder_landing') return level >= 16 && level <= 28;
+  if (zone === 'dread_march') return level >= 24 && level <= 40;
+  if (zone === 'morzul') {
+    if (ty > 170) return level >= 36 && level <= 44;
+    return level >= 42 && level <= 50;
+  }
   const band = {
     hoffender: [1, 10],
     brightforge: [1, 10],
@@ -320,6 +331,11 @@ const EXTRA = {
   dark_lands: ['night_deer', 'gloom_wolf', 'house_sentry', 'shadow_spider'],
   illindral: ['dusk_hare', 'dusk_rat', 'veil_moth', 'silk_spider', 'house_hound', 'night_blade'],
   gloomreach: ['fen_toad', 'fen_rat', 'bog_hare', 'fen_leech', 'mire_wolf', 'fen_reaver', 'bog_lurker'],
+  zasar: ['dust_lizard', 'scrub_hare', 'scale_newt', 'thorn_beetle', 'bone_jackal', 'scrub_wolf', 'dust_boar', 'scale_scout'],
+  scalebreak: ['ridge_stag', 'scale_elk', 'ridge_jackal', 'warband_scout', 'scrub_serpent', 'ridge_reaver'],
+  sunder_landing: ['harbor_crab', 'salt_beetle', 'dock_wolf', 'landing_corsair'],
+  dread_march: ['ash_stag', 'cinder_fox', 'march_wraith', 'shade_hound'],
+  morzul: ['crypt_moth', 'grave_beetle', 'seal_wight', 'shadow_knight'],
 };
 
 const NAMED = [
@@ -337,6 +353,11 @@ const NAMED = [
   ['dark_lands', 'vexis', 80, 80],
   ['illindral', 'silkmaw', 128, 40],
   ['gloomreach', 'miregullet', 200, 150],
+  ['scalebreak', 'scalemaw', 128, 80],
+  ['sunder_landing', 'captain_veth', 160, 70],
+  ['dread_march', 'pale_cantor', 128, 140],
+  ['morzul', 'seal_warden', 128, 110],
+  ['morzul', 'vaelen', 128, 48],
 ];
 
 function addMob(map, tx, ty, def) {
@@ -628,7 +649,7 @@ export function fixWorld(maps) {
   let filled = 0;
   for (const map of maps) {
     if (!overland(map)) continue;
-    if (EXTRA[map.id] && ['hoffender', 'thornhaven', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'bramblebrook', 'illindral', 'gloomreach'].includes(map.id)) {
+    if (EXTRA[map.id] && ['hoffender', 'thornhaven', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'bramblebrook', 'illindral', 'gloomreach', 'zasar'].includes(map.id)) {
       starters += starterCamps(map, catalog);
     }
     placeNamed(map, catalog);

@@ -113,6 +113,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         const made = applyHero(state, content, intent.raceId, intent.classId, intent.bonus, intent.sex ?? state.sex);
         if (!made) return;
         const race = content.roster.races.find((entry) => entry.id === intent.raceId);
+        if (intent.raceId === 'zasarizian') state.factions.zasariz = Math.max(1, state.factions.zasariz ?? 0);
         state.uiPrefs = defaultUi(intent.raceId);
         if (race?.homeZone && race.homeX !== undefined && race.homeY !== undefined && race.homeZone !== state.zoneId) {
           state.bindZone = race.homeZone;
@@ -123,6 +124,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
             wood_elf: 'Canipure is at your back. The Greenreach, and whatever keeps to the trees, waits past the west boughs.',
             ogre: 'Grokthul Hold is at your back. The valley is young. The peaks, and the dragons, are north.',
             human: 'Thornhaven is at your back. King Aldric is in the castle yard. The east gate leads to the south lane, where the young start.',
+            zasarizian: 'Zasar is at your back. Dust lizards wait past the north gate. The sea, and Morzul, are a long road east.',
           };
           state.uiPrefs = defaultUi(race.id);
           state.log = [arrived[race.id] ?? 'You wake at home.'];

@@ -397,7 +397,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     input: { x: 0, y: 0, dest: null, pendingInteract: null, pendingSign: null },
     ui: { panel: 'none', npcId: null, nodeId: null, title: null, body: null },
     quests: emptyQuests(content),
-    log: ['The gate of Hoffender is north. The Frostmere Wilds, and the wolves on their road, wait beyond it.'],
+    log: ['You wake.'],
     bind: { ...map.bind },
     bindZone: 'hoffender',
     dead: false,

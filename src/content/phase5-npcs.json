@@ -1,0 +1,93 @@
+[
+  {
+    "id": "vessk",
+    "name": "Chieftain Vessk",
+    "title": "chieftain of Zasar",
+    "dialogue": "vessk",
+    "race": "zasarizian"
+  },
+  {
+    "id": "sszar",
+    "name": "Sszar",
+    "title": "warrior trainer",
+    "dialogue": "sszar",
+    "race": "zasarizian"
+  },
+  {
+    "id": "rassk",
+    "name": "Rassk",
+    "title": "berserker trainer",
+    "dialogue": "rassk",
+    "race": "zasarizian"
+  },
+  {
+    "id": "issha",
+    "name": "Issha",
+    "title": "shaman trainer",
+    "dialogue": "issha",
+    "race": "zasarizian"
+  },
+  {
+    "id": "caliss",
+    "name": "Caliss",
+    "title": "cleric trainer",
+    "dialogue": "caliss",
+    "race": "zasarizian"
+  },
+  {
+    "id": "syla",
+    "name": "Syla Thornscale",
+    "title": "warden trainer",
+    "dialogue": "syla",
+    "race": "zasarizian"
+  },
+  {
+    "id": "kesh",
+    "name": "Kesh",
+    "title": "provisioner",
+    "dialogue": "kesh",
+    "race": "zasarizian"
+  },
+  {
+    "id": "skarn",
+    "name": "Skarn",
+    "title": "scale armorer",
+    "dialogue": "skarn",
+    "race": "zasarizian"
+  },
+  {
+    "id": "isk",
+    "name": "Captain Isk",
+    "title": "harbormaster",
+    "dialogue": "isk",
+    "race": "zasarizian"
+  },
+  {
+    "id": "brask",
+    "name": "Brask",
+    "title": "harbor provisioner",
+    "dialogue": "brask",
+    "race": "zasarizian"
+  },
+  {
+    "id": "cinder",
+    "name": "Cinder",
+    "title": "keeper of the rest",
+    "dialogue": "cinder",
+    "race": "zasarizian"
+  },
+  {
+    "id": "vel",
+    "name": "Archivist Vel",
+    "title": "reader of the stones",
+    "dialogue": "vel",
+    "race": "zasarizian"
+  },
+  {
+    "id": "nim",
+    "name": "Nim",
+    "title": "camp provisioner",
+    "dialogue": "nim",
+    "race": "zasarizian"
+  }
+]

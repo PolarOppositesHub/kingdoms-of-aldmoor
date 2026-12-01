@@ -181,7 +181,7 @@ const dialogue = {
     ]),
   },
   brann: {
-    start: say('Brann Kharn. I am what is left of the fourth clan that can still read. Brightforge, Ashdeep, and Veilspire kept their doors. The Kharn did not. Dark elves drove us out, with trolls behind them. The stones in the yard and on the north floor say the same warning: under Morzul, across the Sundering Sea, an older thing sleeps. Vescara is not open. The Rune Wight walks the deep of this hold. Torvak Stoneking is rarer still.', [
+    start: say('Brann Kharn. I am what is left of the fourth clan that can still read. Brightforge, Ashdeep, and Veilspire kept their doors. The Kharn did not. Dark elves drove us out, with trolls behind them. The stones name what sleeps under Morzul: a dragon-serpent older than the gods. The ferry from Saltmere and from Eldenmoor can take you across the Sundering Sea. The vault under the city is still sealed. The Rune Wight walks the deep of this hold. Torvak Stoneking is rarer still.', [
       { label: 'I will meet the Rune Wight.', action: 'acceptQuest', quest: 'rune_wight' },
       { label: 'The Rune Wight is met.', action: 'turnIn', quest: 'rune_wight' },
       { label: 'Bind me in the yard.', action: 'bind' },

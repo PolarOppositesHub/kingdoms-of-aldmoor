@@ -377,6 +377,39 @@ const RAW_RACES = {
     plate: ['#3a4034', '#8a9078'],
     fur: ['#3a3020', '#6a5840'],
   },
+  zasarizian: {
+    id: 'zasarizian',
+    shoulder: 8,
+    chestTop: 14,
+    chestH: 9,
+    hip: 25,
+    foot: 40,
+    headY: 6,
+    headHalf: 4,
+    ears: 'none',
+    beardKind: 'none',
+    brow: 1,
+    skin: '#3d6b42',
+    skinHi: '#9dcc78',
+    skinSh: '#1c3820',
+    hair: '#c4923a',
+    hairHi: '#f0c56a',
+    beard: '#1c3820',
+    band: '#c4923a',
+    bandHi: '#f0c56a',
+    leaf: '#c4923a',
+    leafHi: '#f0c56a',
+    browColor: '#142818',
+    wart: '#2a5030',
+    belt: '#3a2814',
+    boot: '#24180e',
+    eye: '#ffb020',
+    cloth: ['#243028', '#c4a060'],
+    leather: ['#3a2818', '#6a4830'],
+    chain: ['#5a6840', '#d4b06a'],
+    plate: ['#3a4030', '#c8ccd0'],
+    fur: ['#3a3020', '#6a5840'],
+  },
 };
 
 export const RACE_LOOK = Object.fromEntries(Object.entries(RAW_RACES).map(([id, spec]) => [id, tone(spec)]));
@@ -474,6 +507,7 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       box(img, 1 * s, ground - 4 * s, 5 * s, 4 * s, hair);
       img.set(2 * s, ground - 2 * s, race.eye);
       img.set(4 * s, ground - 2 * s, race.eye);
+      if (race.id === 'zasarizian') box(img, 16 * s, ground, 6 * s, 2 * s, skinSh);
       if (race.ears === 'point') pointedEars(img, 3 * s, ground - 5 * s, s, 2 * s, skin, skinHi, EAR_INNER, 'e');
     } else if (part.startsWith('chest_') || part.startsWith('legs_')) {
       const key = part.startsWith('chest_') ? part.slice('chest_'.length) : part.slice('legs_'.length);
@@ -535,9 +569,11 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       img.set(cx + s, hy - hairRise - 2 * s, hair);
       img.set(cx + 3 * s, hy - hairRise - s, hairHi);
     }
-    box(img, cx - hh - s, hy, s, 4 * s, hair);
-    box(img, cx + hh, hy, s, 4 * s, hair);
-    if (female && race.beardKind !== 'huge') {
+    if (race.id !== 'zasarizian') {
+      box(img, cx - hh - s, hy, s, 4 * s, hair);
+      box(img, cx + hh, hy, s, 4 * s, hair);
+    }
+    if (female && race.beardKind !== 'huge' && race.id !== 'zasarizian') {
       box(img, cx - hh - s, hy + 2 * s, s, 7 * s, hair);
       box(img, cx + hh, hy + 2 * s, s, 7 * s, hairHi);
     }
@@ -603,6 +639,21 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       img.set(cx, hy, race.bandHi);
       img.set(cx - gap, eyeY, hex('#ff5088'));
       img.set(cx + gap, eyeY, hex('#ff5088'));
+    }
+    if (race.id === 'zasarizian') {
+      img.set(cx, hy - hairRise - 2 * s, race.bandHi);
+      img.set(cx - s, hy - hairRise - s, race.band);
+      img.set(cx + s, hy - hairRise - s, race.band);
+      box(img, cx - 2 * s, hy + 5 * s, 5 * s, 3 * s, skinHi);
+      img.set(cx, hy + 7 * s, skinSh);
+      img.set(cx - gap, eyeY, hex('#ffb020'));
+      img.set(cx + gap, eyeY, hex('#ffb020'));
+      img.set(cx - 3 * s, chestTop + 2 * s, race.band);
+      img.set(cx + 2 * s, chestTop + 4 * s, race.bandHi);
+      img.set(cx, chestTop + chestH - 3 * s, race.band);
+      box(img, cx - sh - 4 * s, hip, 4 * s, 2 * s, skinSh);
+      box(img, cx - sh - 6 * s, hip + 2 * s, 3 * s, 2 * s, skin);
+      if (pose === 'sit') box(img, cx - sh - 2 * s, hip + 2 * s, 5 * s, 2 * s, skinSh);
     }
     if (race.ugly) {
       img.set(cx - hh + s, hy + 3 * s, race.wart);
@@ -925,6 +976,23 @@ export const PEOPLE = [
   { id: 'gnat', race: 'troll', sex: 'female', hair: '#3a4428', hairHi: '#6a7458', chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot' },
   { id: 'gul', race: 'troll', sex: 'male', hair: '#10140c', chest: 'chest_fur', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_axe' },
   { id: 'brann', race: 'dwarf', sex: 'male', hair: '#8a6840', beard: '#5c4020', chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', helm: 'helm_cap' },
+  { id: 'folk_zasarizian_guard', race: 'zasarizian', sex: 'male', hair: '#c4923a', hairHi: '#f0c56a', beard: false, chest: 'chest_chain', legs: 'legs_chain', feet: 'feet_boot', weapon: 'weapon_axe' },
+  { id: 'folk_zasarizian_folk', race: 'zasarizian', sex: 'female', hair: '#e0b060', hairHi: '#f6d898', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot' },
+  { id: 'folk_zasarizian_merchant', race: 'zasarizian', sex: 'male', hair: '#a87830', hairHi: '#e0b060', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot' },
+  { id: 'folk_zasarizian_elder', race: 'zasarizian', sex: 'female', hair: '#f0c56a', hairHi: '#fff0c8', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'vessk', race: 'zasarizian', sex: 'male', hair: '#f0c56a', hairHi: '#fff0c8', beard: false, chest: 'chest_chain', legs: 'legs_chain', feet: 'feet_boot', weapon: 'weapon_axe' },
+  { id: 'sszar', race: 'zasarizian', sex: 'male', hair: '#c4923a', hairHi: '#f0c56a', beard: false, chest: 'chest_chain', legs: 'legs_chain', feet: 'feet_boot', weapon: 'weapon_axe' },
+  { id: 'rassk', race: 'zasarizian', sex: 'female', hair: '#a87830', hairHi: '#e0b060', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_axe' },
+  { id: 'issha', race: 'zasarizian', sex: 'female', hair: '#f0c56a', hairHi: '#fff0c8', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'caliss', race: 'zasarizian', sex: 'male', hair: '#e0b060', hairHi: '#f6d898', beard: false, chest: 'chest_plate', legs: 'legs_plate', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'syla', race: 'zasarizian', sex: 'female', hair: '#c4923a', hairHi: '#f0c56a', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'kesh', race: 'zasarizian', sex: 'male', hair: '#a87830', hairHi: '#e0b060', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot' },
+  { id: 'skarn', race: 'zasarizian', sex: 'male', hair: '#8a6828', hairHi: '#c4923a', beard: false, chest: 'chest_chain', legs: 'legs_chain', feet: 'feet_boot' },
+  { id: 'isk', race: 'zasarizian', sex: 'female', hair: '#f0c56a', hairHi: '#fff0c8', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot' },
+  { id: 'brask', race: 'zasarizian', sex: 'male', hair: '#c4923a', hairHi: '#f0c56a', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot' },
+  { id: 'cinder', race: 'zasarizian', sex: 'female', hair: '#a87830', hairHi: '#e0b060', beard: false, chest: 'chest_leather', legs: 'legs_leather', feet: 'feet_boot' },
+  { id: 'vel', race: 'zasarizian', sex: 'male', hair: '#f0c56a', hairHi: '#fff0c8', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot', weapon: 'weapon_staff' },
+  { id: 'nim', race: 'zasarizian', sex: 'female', hair: '#e0b060', hairHi: '#f6d898', beard: false, chest: 'chest_cloth', legs: 'legs_cloth', feet: 'feet_boot' },
 ];
 
 function compositePerson(w, h, person, dir, pose) {

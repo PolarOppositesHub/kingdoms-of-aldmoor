@@ -758,5 +758,37 @@
     "purpose": "a tavern",
     "interior": "room_gloomreach_1",
     "style": "troll"
+  },
+  {
+    "town": "Zasar",
+    "zone": "zasar",
+    "building": "Zasar Tavern",
+    "purpose": "a tavern",
+    "interior": "room_zasar_1",
+    "style": "ogre"
+  },
+  {
+    "town": "Sunder Landing",
+    "zone": "sunder_landing",
+    "building": "Sunder Landing Tavern",
+    "purpose": "a tavern",
+    "interior": "room_sunder_landing_1",
+    "style": "ogre"
+  },
+  {
+    "town": "Morzul",
+    "zone": "morzul",
+    "building": "Morzul Tavern",
+    "purpose": "a tavern",
+    "interior": "room_morzul_1",
+    "style": "darkelf"
+  },
+  {
+    "town": "Morzul",
+    "zone": "morzul",
+    "building": "Morzul Silk store",
+    "purpose": "a silk store",
+    "interior": "room_morzul_2",
+    "style": "darkelf"
   }
 ]

@@ -13,6 +13,7 @@ const LOOK = {
   halfling: ['folk_halfling_guard', 'folk_halfling_folk', 'folk_halfling_merchant', 'folk_halfling_elder'],
   dark_elf: ['folk_dark_elf_guard', 'folk_dark_elf_folk', 'folk_dark_elf_merchant', 'folk_dark_elf_elder'],
   troll: ['folk_troll_guard', 'folk_troll_folk', 'folk_troll_merchant', 'folk_troll_elder'],
+  zasarizian: ['folk_zasarizian_guard', 'folk_zasarizian_folk', 'folk_zasarizian_merchant', 'folk_zasarizian_elder'],
 };
 
 const ROLE = ['guard', 'townsfolk', 'merchant', 'elder'];
@@ -210,6 +211,24 @@ export const TOWN_FOLK = [
     ['rot_folk', 'Nig Bog', 'townsfolk', 80, 130, 'Nig Bog. I live by the fire because the water has teeth. Miregullet is the big one. It stays down.', 'The pot is on.', 'Toads at the south gate.'],
     ['rot_merch', 'Pud Net', 'hide scraper', 90, 140, 'Pud Net. Gnat sells. I scrape. The dark elves pay for trolls who can stand in a street.', 'Hide stinks less when dry.', 'Quarter is west.'],
     ['rot_elder', 'Old Maw', 'elder', 70, 112, 'Old Maw. I remember when Rotmaw was a pile of sticks. The council in Illindral pays us and does not rule us. Sit if you bind here.', 'The fen remembers.', 'North climbs out of the mud.'],
+  ]),
+  ...pack('zasar', 'zasarizian', [
+    ['zas_guard', 'Hessk', 'circle guard', 108, 190, 'Hessk. I walk the circle so the gate is not the only pair of eyes. Lizards start the moment the wall stops.', 'The sand is warm.', 'Vessk wants the gate clear.'],
+    ['zas_folk', 'Sessra', 'townsfolk', 150, 198, 'Sessra. I live between the halls. If you are lost, the fire is the circle, and the Scalebreak is north.', 'Mind the forge.', 'Skarn does not sell to outsiders.'],
+    ['zas_merch', 'Tikk', 'hide scraper', 120, 214, 'Tikk. Kesh has the counter. I scrape hides and listen. The ferry is not in this yard. It is east, at Sunder Landing.', 'Scales dull if you ignore them.', 'North is young work.'],
+    ['zas_elder', 'Old Ssk', 'elder', 156, 214, 'Old Ssk. I remember when the circle was a fire and a story about the thing under Morzul. The story is still true. The ferry is new.', 'The vault stays shut.', 'Sit if you bind here.'],
+  ]),
+  ...pack('sunder', 'zasarizian', [
+    ['sun_guard', 'Vekk', 'fort guard', 120, 140, 'Vekk. The fort is safe. The harbor road is not. North pier is Saltmere. West pier is Eldenmoor.', 'The ships are in.', 'Do not block a pier.'],
+    ['sun_folk', 'Liss', 'townsfolk', 150, 160, 'Liss. I came down from Zasar to count ropes. Isk counts the ships. I count the people who miss them.', 'Salt on the stone.', 'South is the march.'],
+    ['sun_merch', 'Drek', 'chandler', 100, 156, 'Drek. Brask sells from the counter. I sell rumors, and the rumor is that Morzul does not stay dead.', 'Wax is dear.', 'The west road is the Scalebreak.'],
+    ['sun_elder', 'Amm', 'elder', 160, 150, 'Amm. I have watched both ferries long enough to know they come back. The Dread March does not get kinder because you waited.', 'Bind in the fort.', 'Crabs on the sand, not on the pier.'],
+  ]),
+  ...pack('morzul', 'zasarizian', [
+    ['mor_guard', 'Korr', 'camp guard', 100, 220, 'Korr. The camp is safe. The throne road is not. Vaelen sits the north, and he is a long time returning.', 'The lamps stay lit.', 'Read the stones.'],
+    ['mor_folk', 'Sill', 'townsfolk', 150, 218, 'Sill. I sleep in the camp because the city above does not sleep. The seal to the east of the road is not a door.', 'Ash on the bread.', 'Vel can read it. I cannot.'],
+    ['mor_merch', 'Pekk', 'water carrier', 124, 228, 'Pekk. Nim has the counter. I carry water and do not carry anyone to the throne.', 'The well is south.', 'Knights on the climb.'],
+    ['mor_elder', 'Old Vess', 'elder', 160, 226, 'Old Vess. I came to see if the Kharn were right. They were. Something older than the gods is under the seal. Vaelen is only the king on top of it.', 'The chasm stays shut.', 'Sit if a fall should bring you here.'],
   ]),
   ...pack('tavern', 'ogre', [
     ['drinker_ogre_a', 'Gug Cup', 'drinker', 0, 0, 'Gug Cup. The mug is small. I make do. The fire is the point.', 'Big swallow.', 'Leave the pit door.'],

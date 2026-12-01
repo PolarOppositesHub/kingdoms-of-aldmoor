@@ -1,0 +1,481 @@
+[
+  {
+    "id": "scale_t1_head",
+    "name": "pitted scale helm",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 1,
+    "slot": "head",
+    "ac": 5,
+    "weight": 3.4,
+    "value": 58,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "pitted scale helm. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the head."
+  },
+  {
+    "id": "scale_t2_head",
+    "name": "riveted scale helm",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 2,
+    "slot": "head",
+    "ac": 8,
+    "weight": 4.8,
+    "value": 164,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "riveted scale helm. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the head."
+  },
+  {
+    "id": "scale_t3_head",
+    "name": "bright scale helm",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 3,
+    "slot": "head",
+    "ac": 11,
+    "weight": 5.6,
+    "value": 355,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "bright scale helm. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the head."
+  },
+  {
+    "id": "scale_t1_chest",
+    "name": "pitted scale hauberk",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 1,
+    "slot": "chest",
+    "ac": 9,
+    "weight": 12,
+    "value": 112,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "pitted scale hauberk. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the chest."
+  },
+  {
+    "id": "scale_t2_chest",
+    "name": "riveted scale hauberk",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 2,
+    "slot": "chest",
+    "ac": 14,
+    "weight": 16.5,
+    "value": 318,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "riveted scale hauberk. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the chest."
+  },
+  {
+    "id": "scale_t3_chest",
+    "name": "bright scale hauberk",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 3,
+    "slot": "chest",
+    "ac": 18,
+    "weight": 19,
+    "value": 690,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "bright scale hauberk. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the chest."
+  },
+  {
+    "id": "scale_t1_hands",
+    "name": "pitted scale gauntlets",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 1,
+    "slot": "hands",
+    "ac": 3,
+    "weight": 2.2,
+    "value": 34,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "pitted scale gauntlets. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the hands."
+  },
+  {
+    "id": "scale_t2_hands",
+    "name": "riveted scale gauntlets",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 2,
+    "slot": "hands",
+    "ac": 5,
+    "weight": 3.1,
+    "value": 96,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "riveted scale gauntlets. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the hands."
+  },
+  {
+    "id": "scale_t3_hands",
+    "name": "bright scale gauntlets",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 3,
+    "slot": "hands",
+    "ac": 8,
+    "weight": 3.8,
+    "value": 214,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "bright scale gauntlets. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the hands."
+  },
+  {
+    "id": "scale_t1_legs",
+    "name": "pitted scale leggings",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 1,
+    "slot": "legs",
+    "ac": 6,
+    "weight": 7,
+    "value": 73,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "pitted scale leggings. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the legs."
+  },
+  {
+    "id": "scale_t2_legs",
+    "name": "riveted scale leggings",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 2,
+    "slot": "legs",
+    "ac": 10,
+    "weight": 9.6,
+    "value": 207,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "riveted scale leggings. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the legs."
+  },
+  {
+    "id": "scale_t3_legs",
+    "name": "bright scale leggings",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 3,
+    "slot": "legs",
+    "ac": 13,
+    "weight": 11.5,
+    "value": 448,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "bright scale leggings. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the legs."
+  },
+  {
+    "id": "scale_t1_feet",
+    "name": "pitted scale boots",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 1,
+    "slot": "feet",
+    "ac": 3,
+    "weight": 3.6,
+    "value": 41,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "pitted scale boots. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the feet."
+  },
+  {
+    "id": "scale_t2_feet",
+    "name": "riveted scale boots",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 2,
+    "slot": "feet",
+    "ac": 6,
+    "weight": 5,
+    "value": 118,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "riveted scale boots. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the feet."
+  },
+  {
+    "id": "scale_t3_feet",
+    "name": "bright scale boots",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 3,
+    "slot": "feet",
+    "ac": 8,
+    "weight": 5.8,
+    "value": 262,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "bright scale boots. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the feet."
+  },
+  {
+    "id": "scale_t4_head",
+    "name": "royal scale helm",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 4,
+    "slot": "head",
+    "ac": 14,
+    "weight": 6.2,
+    "value": 852,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "royal scale helm. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the head."
+  },
+  {
+    "id": "scale_t4_chest",
+    "name": "royal scale hauberk",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 4,
+    "slot": "chest",
+    "ac": 24,
+    "weight": 19.6,
+    "value": 1656,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "royal scale hauberk. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the chest."
+  },
+  {
+    "id": "scale_t4_hands",
+    "name": "royal scale gauntlets",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 4,
+    "slot": "hands",
+    "ac": 10,
+    "weight": 4.4,
+    "value": 514,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "royal scale gauntlets. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the hands."
+  },
+  {
+    "id": "scale_t4_legs",
+    "name": "royal scale leggings",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 4,
+    "slot": "legs",
+    "ac": 16,
+    "weight": 12.1,
+    "value": 1075,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "royal scale leggings. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the legs."
+  },
+  {
+    "id": "scale_t4_feet",
+    "name": "royal scale boots",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 4,
+    "slot": "feet",
+    "ac": 10,
+    "weight": 6.4,
+    "value": 629,
+    "stack": 1,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "blurb": "royal scale boots. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the feet."
+  },
+  {
+    "id": "chart_zasar",
+    "name": "chart of Zasar",
+    "kind": "chart",
+    "chart": "zasar",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Zasar. The Zasarizian circle. The ink stops at the wall.",
+    "effects": "Adds Zasar to your map case."
+  },
+  {
+    "id": "chart_tribal_lands",
+    "name": "chart of the Tribal Lands",
+    "kind": "chart",
+    "chart": "tribal_lands",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Tribal Lands. The scrub outside Zasar's north gate.",
+    "effects": "Adds the Tribal Lands to your map case."
+  },
+  {
+    "id": "chart_scalebreak",
+    "name": "chart of the Scalebreak",
+    "kind": "chart",
+    "chart": "scalebreak",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Scalebreak. The hunting ridges between Zasar and the sea.",
+    "effects": "Adds the Scalebreak to your map case."
+  },
+  {
+    "id": "chart_sunder_landing",
+    "name": "chart of Sunder Landing",
+    "kind": "chart",
+    "chart": "sunder_landing",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Sunder Landing. The fortified port. Ferries to Saltmere and Eldenmoor.",
+    "effects": "Adds Sunder Landing to your map case."
+  },
+  {
+    "id": "chart_sunder_fort",
+    "name": "chart of the Landing Fort",
+    "kind": "chart",
+    "chart": "sunder_fort",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Landing Fort. The safe yard of Sunder Landing.",
+    "effects": "Adds the Landing Fort to your map case."
+  },
+  {
+    "id": "chart_dread_march",
+    "name": "chart of the Dread March",
+    "kind": "chart",
+    "chart": "dread_march",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Dread March. The ash road from the landing to Morzul.",
+    "effects": "Adds the Dread March to your map case."
+  },
+  {
+    "id": "chart_cinder_rest",
+    "name": "chart of Cinder Rest",
+    "kind": "chart",
+    "chart": "cinder_rest",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Cinder Rest. The safe fire on the Dread March.",
+    "effects": "Adds Cinder Rest to your map case."
+  },
+  {
+    "id": "chart_morzul",
+    "name": "chart of Morzul",
+    "kind": "chart",
+    "chart": "morzul",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Morzul. City of the Shadow King. The throne is north. The vault is sealed.",
+    "effects": "Adds Morzul to your map case."
+  },
+  {
+    "id": "chart_morzul_camp",
+    "name": "chart of the Morzul camp",
+    "kind": "chart",
+    "chart": "morzul_camp",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Morzul camp. The safe yard under the walls of Morzul.",
+    "effects": "Adds the Morzul camp to your map case."
+  }
+]

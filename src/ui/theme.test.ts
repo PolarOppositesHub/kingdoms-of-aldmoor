@@ -3,7 +3,7 @@ import { defaultUi, luminance, normalizeUi, resolveTheme } from './theme';
 
 describe('race themes', () => {
   it('gives each playable race a readable default', () => {
-    for (const race of ['human', 'high_elf', 'wood_elf', 'dwarf', 'ogre', 'barbarian', 'halfling', 'dark_elf', 'troll']) {
+    for (const race of ['human', 'high_elf', 'wood_elf', 'dwarf', 'ogre', 'barbarian', 'halfling', 'dark_elf', 'troll', 'zasarizian']) {
       const theme = resolveTheme(defaultUi(race), race);
       const ink = luminance(theme.text);
       const ground = luminance(theme.window);
@@ -15,6 +15,7 @@ describe('race themes', () => {
     expect(resolveTheme(defaultUi('halfling'), 'halfling').preset).toBe('burrow');
     expect(resolveTheme(defaultUi('dark_elf'), 'dark_elf').preset).toBe('dusk');
     expect(resolveTheme(defaultUi('troll'), 'troll').preset).toBe('fen');
+    expect(resolveTheme(defaultUi('zasarizian'), 'zasarizian').preset).toBe('scale');
   });
 
   it('keeps an old save on the race default and a custom accent', () => {

@@ -67,6 +67,17 @@ function levelOk(zone: string, tx: number, ty: number, level: number): boolean {
     if (tx < 150) return level >= 1 && level <= 10;
     return level >= 10 && level <= 20;
   }
+  if (zone === 'zasar') {
+    if (ty > 150) return level >= 1 && level <= 8;
+    return level >= 6 && level <= 12;
+  }
+  if (zone === 'scalebreak') return level >= 8 && level <= 18;
+  if (zone === 'sunder_landing') return level >= 16 && level <= 28;
+  if (zone === 'dread_march') return level >= 24 && level <= 40;
+  if (zone === 'morzul') {
+    if (ty > 170) return level >= 36 && level <= 44;
+    return level >= 42 && level <= 50;
+  }
   const band: Record<string, [number, number]> = {
     hoffender: [1, 10],
     brightforge: [1, 10],
@@ -114,6 +125,7 @@ const STARTS: Record<string, string> = {
   halfling: 'bramblebrook',
   dark_elf: 'illindral',
   troll: 'gloomreach',
+  zasarizian: 'zasar',
 };
 
 describe('southern roads, coverage, and halflings', () => {
@@ -407,5 +419,34 @@ describe('southern roads, coverage, and halflings', () => {
     expect(content.mobs.vellum_rune.named).toBe(true);
     expect(content.dialogue.maren.start.text).toMatch(/King Aldric/);
     expect(content.dialogue.brom.start.text).toMatch(/Brightforge/);
+  });
+
+  it('opens Zasar to Zasarizians and keeps Vaelen a single rare', () => {
+    const race = content.roster.races.find((entry) => entry.id === 'zasarizian');
+    expect(race?.playable).toBe(true);
+    expect(race?.homeZone).toBe('zasar');
+    const bonus = { str: 0, sta: 0, agi: 0, dex: 0, wis: 0, int: 0, cha: 0 };
+    for (const id of ['warrior', 'berserker', 'shaman', 'cleric', 'warden']) {
+      expect(applyHero(createWorld(content, maps.get('zasar')!, 2), content, 'zasarizian', id, bonus), id).toBe(true);
+    }
+    expect(applyHero(createWorld(content, maps.get('zasar')!, 3), content, 'zasarizian', 'wizard', bonus)).toBe(false);
+    const born = createWorld(content, maps.get('hoffender')!, 4);
+    const events = applyIntent(born, { type: 'createHero', raceId: 'zasarizian', classId: 'shaman', bonus }, content, maps.get('hoffender')!);
+    expect(born.bindZone).toBe('zasar');
+    expect(events.find((event) => event.type === 'zone')).toMatchObject({ zoneId: 'zasar' });
+    expect(born.learned.length).toBeGreaterThan(0);
+    expect(born.factions.zasariz).toBe(1);
+    expect(getPlayer(born).sprite).toBe('body_zasarizian_m');
+    expect(getPlayer(born).scale).toBeGreaterThan(1);
+    expect(content.mobs.vaelen.named).toBe(true);
+    expect(content.mobs.vaelen.rare).toBe(true);
+    expect(content.mobs.vaelen.level).toBe(50);
+    expect(content.dialogue.vel.start.text).toMatch(/older than the gods/);
+    expect(content.dialogue.brann.start.text).not.toMatch(/not open/);
+    const scale = Object.values(content.items).filter((item) => item.armorType === 'scale');
+    expect(scale.length).toBeGreaterThanOrEqual(20);
+    const forge = content.merchant.vendors.find((vendor) => vendor.npcId === 'skarn');
+    expect(forge?.races).toEqual(['zasarizian']);
+    expect(forge?.stock.length).toBe(scale.length);
   });
 });
