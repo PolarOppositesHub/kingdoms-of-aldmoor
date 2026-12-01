@@ -15,6 +15,9 @@ const PAIRS = [
   [T.HALFLING_DBL, T.HALFLING_DBR, 'halfling'],
   [T.DARKBRUNE_DBL, T.DARKBRUNE_DBR, 'darkbrune'],
   [T.MISTBRUNE_DBL, T.MISTBRUNE_DBR, 'mistbrune'],
+  [T.DARKELF_DBL, T.DARKELF_DBR, 'darkelf'],
+  [T.TROLL_DBL, T.TROLL_DBR, 'troll'],
+  [T.KHARN_DBL, T.KHARN_DBR, 'kharn'],
 ];
 
 const LEFT = new Map(PAIRS.map(([left, right, style]) => [left, { right, style }]));
@@ -28,6 +31,9 @@ const PURPOSE = {
   halfling: ['a tavern', 'a pantry', 'a stable', 'a seed store', 'a shrine', 'a guild burrow', 'a round house'],
   darkbrune: ['a tavern', 'a smith annex', 'a stable', 'a lamp store', 'a shrine', 'a guild loft', 'a stone dwelling'],
   mistbrune: ['a tavern', 'a rune loft', 'a stable', 'a mist store', 'a shrine', 'a guild solar', 'a stone dwelling'],
+  darkelf: ['a tavern', 'a silk store', 'a stable', 'a shrine', 'a guild solar', 'a house of a noble House', 'a guest residence'],
+  troll: ['a tavern', 'a meat store', 'a hide lodge', 'a shrine', 'a guild pit', 'a mercenary bunk'],
+  kharn: ['a collapsed hall', 'a rune chamber', 'a smith annex', 'a stone dwelling'],
   timber: ['a tavern', 'a smith shed', 'a stable', 'a smoke store', 'a guild bench', 'a longhouse room'],
   stone: ['a tavern', 'a smith room', 'a stable', 'a gate store', 'a shrine', 'a guild closet'],
 };
@@ -41,6 +47,9 @@ const FLOOR = {
   halfling: T.FARM,
   darkbrune: T.ROCK_GROUND,
   mistbrune: T.SNOW,
+  darkelf: T.ROCK_GROUND,
+  troll: T.MUD,
+  kharn: T.ROCK_GROUND,
   timber: T.FLOOR,
   stone: T.FLOOR,
 };
@@ -54,6 +63,9 @@ const WALL = {
   halfling: T.HALFLING_WALL,
   darkbrune: T.DARKBRUNE_WALL,
   mistbrune: T.MISTBRUNE_WALL,
+  darkelf: T.DARKELF_WALL,
+  troll: T.TROLL_WALL,
+  kharn: T.KHARN_WALL,
   timber: T.WALL,
   stone: T.STONE,
 };
@@ -67,6 +79,9 @@ const DOOR = {
   halfling: [T.HALFLING_DTL, T.HALFLING_DTR, T.HALFLING_DML, T.HALFLING_DMR, T.HALFLING_DBL, T.HALFLING_DBR],
   darkbrune: [T.DARKBRUNE_DTL, T.DARKBRUNE_DTR, T.DARKBRUNE_DML, T.DARKBRUNE_DMR, T.DARKBRUNE_DBL, T.DARKBRUNE_DBR],
   mistbrune: [T.MISTBRUNE_DTL, T.MISTBRUNE_DTR, T.MISTBRUNE_DML, T.MISTBRUNE_DMR, T.MISTBRUNE_DBL, T.MISTBRUNE_DBR],
+  darkelf: [T.DARKELF_DTL, T.DARKELF_DTR, T.DARKELF_DML, T.DARKELF_DMR, T.DARKELF_DBL, T.DARKELF_DBR],
+  troll: [T.TROLL_DTL, T.TROLL_DTR, T.TROLL_DML, T.TROLL_DMR, T.TROLL_DBL, T.TROLL_DBR],
+  kharn: [T.KHARN_DTL, T.KHARN_DTR, T.KHARN_DML, T.KHARN_DMR, T.KHARN_DBL, T.KHARN_DBR],
   timber: [T.DOOR_TL, T.DOOR_TR, T.DOOR_ML, T.DOOR_MR, T.DOOR_BL, T.DOOR_BR],
   stone: [T.SDOOR_TL, T.SDOOR_TR, T.SDOOR_ML, T.SDOOR_MR, T.SDOOR_BL, T.SDOOR_BR],
 };

@@ -1,5 +1,5 @@
 import { LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldBag, type ItemStack, type MapData, type PetOrder } from './types';
-import { emptyQuests, refreshGear, syncCompanion } from './state';
+import { emptyQuests, grantLevelOne, levelOneAbilityIds, refreshGear, syncCompanion } from './state';
 import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
 import { bodyBlocked, nearestStand } from './map';
@@ -198,7 +198,15 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   for (const [id, quest] of Object.entries(save.quests)) state.quests[id] = { ...quest };
   state.nodeReady = { ...(save.nodeReady ?? {}) };
   state.learned = [...save.learned];
-  state.loadout = normalizeLoadout(save.loadout, content, save.classId, save.learned);
+  grantLevelOne(state, content);
+  const blankBar = !save.loadout || save.loadout.every((id) => !id);
+  if (blankBar) {
+    const ones = levelOneAbilityIds(content, save.classId).slice(0, LOADOUT_CAP);
+    while (ones.length < LOADOUT_CAP) ones.push('');
+    state.loadout = ones;
+  } else {
+    state.loadout = normalizeLoadout(save.loadout, content, save.classId, state.learned);
+  }
   state.charts = [...save.charts];
   state.petOrder = save.petOrder;
   state.petAway = save.petAway === true;

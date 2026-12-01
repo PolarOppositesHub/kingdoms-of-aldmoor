@@ -1,0 +1,123 @@
+[
+  {
+    "id": "chart_waystation",
+    "name": "chart of the Waystation",
+    "kind": "chart",
+    "chart": "waystation",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Waystation. The safe yard on the north edge of Eldenmoor.",
+    "effects": "Adds the Waystation to your map case."
+  },
+  {
+    "id": "chart_elden_outskirts",
+    "name": "chart of Eldenmoor Outskirts",
+    "kind": "chart",
+    "chart": "elden_outskirts",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Eldenmoor Outskirts. The grass between Eldenmoor and Mistwood Road.",
+    "effects": "Adds Eldenmoor Outskirts to your map case."
+  },
+  {
+    "id": "chart_mistwood",
+    "name": "chart of Mistwood Road",
+    "kind": "chart",
+    "chart": "mistwood",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Mistwood Road. The pine track from the outskirts to the Ashen Fields.",
+    "effects": "Adds Mistwood Road to your map case."
+  },
+  {
+    "id": "chart_ashen_fields",
+    "name": "chart of the Ashen Fields",
+    "kind": "chart",
+    "chart": "ashen_fields",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Ashen Fields. Ash between Mistwood, Kharn Dolum, and the Dark Elf Lands.",
+    "effects": "Adds the Ashen Fields to your map case."
+  },
+  {
+    "id": "chart_kharn_dolum",
+    "name": "chart of Kharn Dolum",
+    "kind": "chart",
+    "chart": "kharn_dolum",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Kharn Dolum. The broken hold of the Kharn, the lost fourth dwarf clan.",
+    "effects": "Adds Kharn Dolum to your map case."
+  },
+  {
+    "id": "chart_broken_hold",
+    "name": "chart of the Broken Hold",
+    "kind": "chart",
+    "chart": "broken_hold",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Broken Hold. The safe yard at the south gate of Kharn Dolum.",
+    "effects": "Adds the Broken Hold to your map case."
+  },
+  {
+    "id": "chart_dark_lands",
+    "name": "chart of the Dark Elf Lands",
+    "kind": "chart",
+    "chart": "dark_lands",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Dark Elf Lands. The night country between Illindral, the ash, and the fens.",
+    "effects": "Adds the Dark Elf Lands to your map case."
+  },
+  {
+    "id": "chart_illindral",
+    "name": "chart of Illindral",
+    "kind": "chart",
+    "chart": "illindral",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Illindral. The dark elf city. The ink stops at the wall.",
+    "effects": "Adds Illindral to your map case."
+  },
+  {
+    "id": "chart_night_gate",
+    "name": "chart of the Night Gate",
+    "kind": "chart",
+    "chart": "night_gate",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of the Night Gate. The country outside Illindral's north gate.",
+    "effects": "Adds the Night Gate to your map case."
+  },
+  {
+    "id": "chart_gloomreach",
+    "name": "chart of Gloomreach Fens",
+    "kind": "chart",
+    "chart": "gloomreach",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Gloomreach Fens. The troll fens. Rotmaw keeps a fire on the west side.",
+    "effects": "Adds Gloomreach Fens to your map case."
+  },
+  {
+    "id": "chart_rotmaw",
+    "name": "chart of Rotmaw",
+    "kind": "chart",
+    "chart": "rotmaw",
+    "value": 20,
+    "weight": 0.1,
+    "stack": 1,
+    "blurb": "Ink of Rotmaw. The troll camp. The ink stops at the palisade.",
+    "effects": "Adds Rotmaw to your map case."
+  }
+]

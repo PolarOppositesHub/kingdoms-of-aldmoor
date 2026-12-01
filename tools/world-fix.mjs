@@ -16,7 +16,7 @@ export const PHONE_GAP = 12;
 const root = join(import.meta.dirname, '..');
 
 function loadMobs() {
-  const files = ['mobs.json', 'south-mobs.json', 'canon-mobs.json', 'phase2-mobs.json', 'phase3-mobs.json'];
+  const files = ['mobs.json', 'south-mobs.json', 'canon-mobs.json', 'phase2-mobs.json', 'phase3-mobs.json', 'phase4-mobs.json'];
   const all = {};
   for (const file of files) {
     for (const row of JSON.parse(readFileSync(join(root, 'src/content', file), 'utf8'))) all[row.id] = row;
@@ -248,6 +248,34 @@ export function levelOk(zone, tx, ty, level) {
   if (zone === 'veilspire') return level >= 22 && level <= 32;
   if (zone === 'saltmere') return level >= 22 && level <= 32;
   if (zone === 'wyrmrest') return level >= 30 && level <= 37;
+  if (zone === 'elden_outskirts') {
+    if (ty > 160) return level >= 6 && level <= 12;
+    return level >= 10 && level <= 18;
+  }
+  if (zone === 'mistwood') {
+    if (tx < 120) return level >= 14 && level <= 22;
+    return level >= 20 && level <= 28;
+  }
+  if (zone === 'ashen_fields') {
+    if (tx < 100) return level >= 22 && level <= 30;
+    return level >= 28 && level <= 36;
+  }
+  if (zone === 'kharn_dolum') {
+    if (ty > 150) return level >= 32 && level <= 42;
+    return level >= 42 && level <= 50;
+  }
+  if (zone === 'dark_lands') {
+    if (ty > 170) return level >= 10 && level <= 18;
+    return level >= 16 && level <= 26;
+  }
+  if (zone === 'illindral') {
+    if (ty < 70) return level >= 6 && level <= 14;
+    return level >= 1 && level <= 8;
+  }
+  if (zone === 'gloomreach') {
+    if (tx < 150) return level >= 1 && level <= 10;
+    return level >= 10 && level <= 20;
+  }
   const band = {
     hoffender: [1, 10],
     brightforge: [1, 10],
@@ -285,6 +313,13 @@ const EXTRA = {
   scalded: ['vale_ram'],
   spires: ['spire_ram'],
   grokthul_peaks: ['peak_ram'],
+  elden_outskirts: ['verge_hare', 'verge_fox', 'verge_deer', 'outskirt_wolf', 'outskirt_poacher'],
+  mistwood: ['mist_fox', 'road_deer', 'thorn_wolf', 'mist_spider', 'mist_brigand'],
+  ashen_fields: ['cinder_beetle_ash', 'ash_doe', 'ashen_wolf', 'field_wraith'],
+  kharn_dolum: ['ruin_rat', 'stone_beetle', 'crypt_spider', 'hold_wight'],
+  dark_lands: ['night_deer', 'gloom_wolf', 'house_sentry', 'shadow_spider'],
+  illindral: ['dusk_hare', 'dusk_rat', 'veil_moth', 'silk_spider', 'house_hound', 'night_blade'],
+  gloomreach: ['fen_toad', 'fen_rat', 'bog_hare', 'fen_leech', 'mire_wolf', 'fen_reaver', 'bog_lurker'],
 };
 
 const NAMED = [
@@ -294,6 +329,14 @@ const NAMED = [
   ['bramblebrook', 'bramblejack', 180, 210],
   ['saltmere', 'wrecker_holt', 90, 150],
   ['badlands', 'zorvath', 150, 210],
+  ['elden_outskirts', 'vesper_outrider', 128, 40],
+  ['mistwood', 'thornmaw', 180, 128],
+  ['ashen_fields', 'cindrel', 180, 128],
+  ['kharn_dolum', 'rune_wight', 128, 90],
+  ['kharn_dolum', 'torvak', 128, 40],
+  ['dark_lands', 'vexis', 80, 80],
+  ['illindral', 'silkmaw', 128, 40],
+  ['gloomreach', 'miregullet', 200, 150],
 ];
 
 function addMob(map, tx, ty, def) {
@@ -539,6 +582,7 @@ const LINKS = [
   ['grokthul', 'To the Badlands', 128, 246, 'badlands'],
   ['grokthul_peaks', 'To the Badlands', 16, 140, 'badlands'],
   ['ashfall', 'To Veilspire', 16, 128, 'veilspire'],
+  ['eldenmoor', 'To the Outskirts', 128, 8, 'elden_outskirts'],
 ];
 
 function ensureLinks(maps) {
@@ -584,7 +628,7 @@ export function fixWorld(maps) {
   let filled = 0;
   for (const map of maps) {
     if (!overland(map)) continue;
-    if (EXTRA[map.id] && ['hoffender', 'thornhaven', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'bramblebrook'].includes(map.id)) {
+    if (EXTRA[map.id] && ['hoffender', 'thornhaven', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'bramblebrook', 'illindral', 'gloomreach'].includes(map.id)) {
       starters += starterCamps(map, catalog);
     }
     placeNamed(map, catalog);

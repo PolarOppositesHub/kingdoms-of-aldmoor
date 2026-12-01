@@ -686,5 +686,77 @@
     "purpose": "a stable",
     "interior": "room_badlands_3",
     "style": "ogre"
+  },
+  {
+    "town": "The Waystation",
+    "zone": "elden_outskirts",
+    "building": "The Waystation Tavern",
+    "purpose": "a tavern",
+    "interior": "room_elden_outskirts_1",
+    "style": "elf"
+  },
+  {
+    "town": "The Waystation",
+    "zone": "elden_outskirts",
+    "building": "The Waystation Pearl smith",
+    "purpose": "a pearl smith",
+    "interior": "room_elden_outskirts_2",
+    "style": "elf"
+  },
+  {
+    "town": "Mistwood Camp",
+    "zone": "mistwood",
+    "building": "Mistwood Camp Tavern",
+    "purpose": "a tavern",
+    "interior": "room_mistwood_1",
+    "style": "wood"
+  },
+  {
+    "town": "Ash Camp",
+    "zone": "ashen_fields",
+    "building": "Ash Camp Tavern",
+    "purpose": "a tavern",
+    "interior": "room_ashen_fields_1",
+    "style": "dwarf"
+  },
+  {
+    "town": "Kharn Dolum",
+    "zone": "kharn_dolum",
+    "building": "Kharn Dolum Collapsed hall",
+    "purpose": "a collapsed hall",
+    "interior": "room_kharn_dolum_1",
+    "style": "kharn"
+  },
+  {
+    "town": "Kharn Dolum",
+    "zone": "kharn_dolum",
+    "building": "Kharn Dolum Rune chamber",
+    "purpose": "a rune chamber",
+    "interior": "room_kharn_dolum_2",
+    "style": "kharn"
+  },
+  {
+    "town": "Night March",
+    "zone": "dark_lands",
+    "building": "Night March Tavern",
+    "purpose": "a tavern",
+    "interior": "room_dark_lands_1",
+    "style": "darkelf"
+  },
+  {
+    "town": "Illindral",
+    "zone": "illindral",
+    "building": "Illindral Tavern",
+    "purpose": "a tavern",
+    "interior": "room_illindral_1",
+    "style": "darkelf"
+  },
+  {
+    "town": "Rotmaw",
+    "zone": "gloomreach",
+    "building": "Rotmaw Tavern",
+    "purpose": "a tavern",
+    "interior": "room_gloomreach_1",
+    "style": "troll"
   }
 ]

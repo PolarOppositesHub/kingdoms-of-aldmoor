@@ -1,9 +1,29 @@
-import type { Actor, ContentDb, Equipment, GameState, MapData, Stats } from './types';
+import type { AbilityDef, Actor, ContentDb, Equipment, GameState, MapData, Stats } from './types';
 import { LOADOUT_CAP } from './types';
 import { maxFocus, maxHp, maxMana } from './formulas';
 import { addItem, emptyBags } from './bags';
 import { bodySprite, raceScale } from './appearance';
 import { defaultUi } from '../ui/theme';
+
+function classesOf(ability: AbilityDef): string[] {
+  if (ability.classes?.length) return ability.classes;
+  return ability.classId ? [ability.classId] : [];
+}
+
+/** Level 1 spells and drills for a class, starters first. Higher levels stay with the trainer. */
+export function levelOneAbilityIds(content: ContentDb, classId: string): string[] {
+  const ids = Object.values(content.abilities)
+    .filter((ability) => ability.level === 1 && classesOf(ability).includes(classId))
+    .map((ability) => ability.id);
+  const starters = content.classes[classId]?.abilities ?? [];
+  return [...starters.filter((id) => ids.includes(id)), ...ids.filter((id) => !starters.includes(id))];
+}
+
+export function grantLevelOne(state: GameState, content: ContentDb): void {
+  for (const id of levelOneAbilityIds(content, state.classId)) {
+    if (!state.learned.includes(id)) state.learned.push(id);
+  }
+}
 
 export function getPlayer(state: GameState): Actor {
   const player = state.actors.find((actor) => actor.id === state.playerId);
@@ -82,9 +102,10 @@ export function configurePlayer(state: GameState, content: ContentDb, classId: s
   state.mana = state.maxMana;
   state.manaRegenBank = 0;
   state.cooldowns = {};
-  for (const abilityId of cls.abilities) state.cooldowns[abilityId] = 0;
-  state.learned = [];
-  state.loadout = cls.abilities.slice(0, LOADOUT_CAP);
+  const ones = levelOneAbilityIds(content, cls.id);
+  for (const abilityId of ones) state.cooldowns[abilityId] = 0;
+  state.learned = [...ones];
+  state.loadout = ones.slice(0, LOADOUT_CAP);
   while (state.loadout.length < LOADOUT_CAP) state.loadout.push('');
   state.charts = [];
   state.petOrder = 'follow';

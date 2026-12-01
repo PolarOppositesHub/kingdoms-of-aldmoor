@@ -1,0 +1,165 @@
+[
+  {
+    "npcId": "nyx",
+    "title": "Violet Pages",
+    "copyFrom": "maeriel",
+    "races": [
+      "dark_elf"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "quill",
+    "title": "Sable Drills",
+    "copyFrom": "sable",
+    "races": [
+      "dark_elf"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "cala",
+    "title": "Quiet Pages",
+    "copyFrom": "selne",
+    "races": [
+      "dark_elf"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "whisper",
+    "title": "Hush Pages",
+    "copyFrom": "miris",
+    "races": [
+      "dark_elf"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "kael",
+    "title": "Dusk Drills",
+    "copyFrom": "eirik",
+    "races": [
+      "dark_elf"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "bog",
+    "title": "Quarter Axes",
+    "copyFrom": "eirik",
+    "races": [
+      "troll"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "yawk",
+    "title": "Quarter Knives",
+    "copyFrom": "sable",
+    "races": [
+      "troll"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "gruk",
+    "title": "Fen Axes",
+    "copyFrom": "eirik",
+    "races": [
+      "troll"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "mudd",
+    "title": "Fen Rites",
+    "copyFrom": "torunn",
+    "races": [
+      "troll"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "ragg",
+    "title": "Fen Rage",
+    "copyFrom": "hroth",
+    "races": [
+      "troll"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "snik",
+    "title": "Fen Knives",
+    "copyFrom": "sable",
+    "races": [
+      "troll"
+    ],
+    "stock": []
+  },
+  {
+    "npcId": "vell",
+    "title": "Night Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_illindral",
+        "price": 40
+      },
+      {
+        "itemId": "chart_night_gate",
+        "price": 45
+      },
+      {
+        "itemId": "chart_dark_lands",
+        "price": 50
+      },
+      {
+        "itemId": "chart_kharn_dolum",
+        "price": 70
+      },
+      {
+        "itemId": "chart_gloomreach",
+        "price": 55
+      }
+    ]
+  },
+  {
+    "npcId": "gnat",
+    "title": "Rot Stores",
+    "stock": [
+      {
+        "itemId": "trail_ration",
+        "price": 1
+      },
+      {
+        "itemId": "wool_bandage",
+        "price": 4
+      },
+      {
+        "itemId": "chart_rotmaw",
+        "price": 40
+      },
+      {
+        "itemId": "chart_gloomreach",
+        "price": 45
+      },
+      {
+        "itemId": "chart_illindral",
+        "price": 50
+      },
+      {
+        "itemId": "chart_dark_lands",
+        "price": 55
+      }
+    ]
+  }
+]

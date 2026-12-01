@@ -1,0 +1,300 @@
+{
+  "veyra": {
+    "start": {
+      "text": "Speaker Veyra Nocturne. Illindral is not a queen's city. The noble Houses sit a council, and I speak for the sitting. Nocturne, Vire, and Sable keep the old names. North of the gate the work is young: hares, moths, then Silkmaw. Drills are bought in the Houses. Nothing arrives because you grew. The east quarter is trolls. We hire them. We do not crown them.",
+      "choices": [
+        {
+          "label": "I will clear the hares.",
+          "action": "acceptQuest",
+          "quest": "dusk_hares"
+        },
+        {
+          "label": "The hares are done.",
+          "action": "turnIn",
+          "quest": "dusk_hares"
+        },
+        {
+          "label": "I will look for Silkmaw.",
+          "action": "acceptQuest",
+          "quest": "silkmaw"
+        },
+        {
+          "label": "Silkmaw is met.",
+          "action": "turnIn",
+          "quest": "silkmaw"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "nyx": {
+    "start": {
+      "text": "Nyx Vire. Wizard.. A staff and a pool of mana. The same pages Eldenmoor teaches, bought here if you are a dark elf and a wizard. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "quill": {
+    "start": {
+      "text": "Quill Sable. Rogue.. Sneak, a knife, a step aside. Bought, not gifted. Through level fifty. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "cala": {
+    "start": {
+      "text": "Cala Nocturne. Cleric.. A quiet mend and a harder word for bones. You buy the pages. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "whisper": {
+    "start": {
+      "text": "Whisper Vire. Enchanter.. A hush, a slow, and a voice that borrows a foe. The level on the line is the lock. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "kael": {
+    "start": {
+      "text": "Kael Dusk. Warrior.. A blade, a kick, a heavy swing. Dark elves buy them here. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "vell": {
+    "start": {
+      "text": "Vell Lantern. Rations, bandages, and the charts of Vaelmoor. Illindral, the night gate, the dark lands, Kharn Dolum, the fens, and the roads back toward Eldenmoor.",
+      "choices": [
+        {
+          "label": "Show me your goods.",
+          "action": "merchant"
+        },
+        {
+          "label": "Bind me to this court.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "bog": {
+    "start": {
+      "text": "Bog. Warrior, for trolls who take the quarter's coin.. The axe drills. A dark elf does not buy them from me. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "yawk": {
+    "start": {
+      "text": "Yawk. Rogue, in the mercenary quarter.. Knives. Bought. The road west of here is Rotmaw if you want the fen instead of the street. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "gruk": {
+    "start": {
+      "text": "Gruk. Warrior.. The same axe drills, sold at the Rotmaw fire. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "mudd": {
+    "start": {
+      "text": "Mudd. Shaman.. A slow, a mend, and a burn that stays. Mana. You buy the rites. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "ragg": {
+    "start": {
+      "text": "Ragg. Berserker.. Rage from the blows you land. Two hatchets. Bought, not gifted. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "snik": {
+    "start": {
+      "text": "Snik. Rogue.. Sneak and a knife. The fen does not hand them to you. You buy them. The list says Requires level N until you are that old. Leveling does not hand them over.",
+      "choices": [
+        {
+          "label": "Show me the drills.",
+          "action": "merchant"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "gnat": {
+    "start": {
+      "text": "Gnat. Rations, bandages, and the charts of Rotmaw and the fens. Illindral is west, if you want a street.",
+      "choices": [
+        {
+          "label": "Show me your goods.",
+          "action": "merchant"
+        },
+        {
+          "label": "Bind me to this fire.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "gul": {
+    "start": {
+      "text": "Chief Gul. Rotmaw is a camp, not a city. The fen is ours to hunt. Illindral hires us and does not rule the fire. West is their troll quarter. North climbs into the dark elf woods. Toads at the gate. Miregullet in the deep water, and it stays down a long while. Drills are bought in the pits.",
+      "choices": [
+        {
+          "label": "I will clear the toads.",
+          "action": "acceptQuest",
+          "quest": "fen_toads"
+        },
+        {
+          "label": "The toads are done.",
+          "action": "turnIn",
+          "quest": "fen_toads"
+        },
+        {
+          "label": "I will look for Miregullet.",
+          "action": "acceptQuest",
+          "quest": "miregullet"
+        },
+        {
+          "label": "Miregullet is met.",
+          "action": "turnIn",
+          "quest": "miregullet"
+        },
+        {
+          "label": "Bind me here.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  },
+  "brann": {
+    "start": {
+      "text": "Brann Kharn. I am what is left of the fourth clan that can still read. Brightforge, Ashdeep, and Veilspire kept their doors. The Kharn did not. Dark elves drove us out, with trolls behind them. The stones in the yard and on the north floor say the same warning: under Morzul, across the Sundering Sea, an older thing sleeps. Vescara is not open. The Rune Wight walks the deep of this hold. Torvak Stoneking is rarer still.",
+      "choices": [
+        {
+          "label": "I will meet the Rune Wight.",
+          "action": "acceptQuest",
+          "quest": "rune_wight"
+        },
+        {
+          "label": "The Rune Wight is met.",
+          "action": "turnIn",
+          "quest": "rune_wight"
+        },
+        {
+          "label": "Bind me in the yard.",
+          "action": "bind"
+        },
+        {
+          "label": "Another time.",
+          "action": "close"
+        }
+      ]
+    }
+  }
+}

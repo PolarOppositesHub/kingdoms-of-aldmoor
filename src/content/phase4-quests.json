@@ -1,0 +1,67 @@
+[
+  {
+    "id": "dusk_hares",
+    "name": "Hares at the gate",
+    "giver": "Speaker Veyra Nocturne",
+    "description": "Dusk hares nose the north gate of Illindral. Veyra wants eight of them moved off.",
+    "objective": "Dusk hares",
+    "itemId": "",
+    "need": 8,
+    "killId": "dusk_hare",
+    "rewardCopper": 12,
+    "rewardXp": 40,
+    "reward": "12 copper and 40 experience"
+  },
+  {
+    "id": "silkmaw",
+    "name": "Silkmaw",
+    "giver": "Speaker Veyra Nocturne",
+    "description": "Silkmaw nests just north of the gate and stays down longer than the other spiders. Veyra wants it met.",
+    "objective": "Silkmaw",
+    "itemId": "",
+    "need": 1,
+    "killId": "silkmaw",
+    "rewardCopper": 40,
+    "rewardXp": 120,
+    "reward": "40 copper and 120 experience"
+  },
+  {
+    "id": "fen_toads",
+    "name": "Toads at Rotmaw",
+    "giver": "Chief Gul",
+    "description": "Fen toads sit on the south road out of Rotmaw. Gul wants eight of them cleared.",
+    "objective": "Fen toads",
+    "itemId": "",
+    "need": 8,
+    "killId": "fen_toad",
+    "rewardCopper": 12,
+    "rewardXp": 40,
+    "reward": "12 copper and 40 experience"
+  },
+  {
+    "id": "miregullet",
+    "name": "Miregullet",
+    "giver": "Chief Gul",
+    "description": "Miregullet keeps a pool in the deep fen and does not come back quickly. Gul wants it met.",
+    "objective": "Miregullet",
+    "itemId": "",
+    "need": 1,
+    "killId": "miregullet",
+    "rewardCopper": 80,
+    "rewardXp": 200,
+    "reward": "80 copper and 200 experience"
+  },
+  {
+    "id": "rune_wight",
+    "name": "The Rune Wight",
+    "giver": "Brann Kharn",
+    "description": "The Rune Wight walks the north of Kharn Dolum. Brann wants the carving left alone and the wight met.",
+    "objective": "The Rune Wight",
+    "itemId": "",
+    "need": 1,
+    "killId": "rune_wight",
+    "rewardCopper": 120,
+    "rewardXp": 320,
+    "reward": "120 copper and 320 experience"
+  }
+]

@@ -39,6 +39,34 @@ function levelOk(zone: string, tx: number, ty: number, level: number): boolean {
   if (zone === 'veilspire') return level >= 22 && level <= 32;
   if (zone === 'saltmere') return level >= 22 && level <= 32;
   if (zone === 'wyrmrest') return level >= 30 && level <= 37;
+  if (zone === 'elden_outskirts') {
+    if (ty > 160) return level >= 6 && level <= 12;
+    return level >= 10 && level <= 18;
+  }
+  if (zone === 'mistwood') {
+    if (tx < 120) return level >= 14 && level <= 22;
+    return level >= 20 && level <= 28;
+  }
+  if (zone === 'ashen_fields') {
+    if (tx < 100) return level >= 22 && level <= 30;
+    return level >= 28 && level <= 36;
+  }
+  if (zone === 'kharn_dolum') {
+    if (ty > 150) return level >= 32 && level <= 42;
+    return level >= 42 && level <= 50;
+  }
+  if (zone === 'dark_lands') {
+    if (ty > 170) return level >= 10 && level <= 18;
+    return level >= 16 && level <= 26;
+  }
+  if (zone === 'illindral') {
+    if (ty < 70) return level >= 6 && level <= 14;
+    return level >= 1 && level <= 8;
+  }
+  if (zone === 'gloomreach') {
+    if (tx < 150) return level >= 1 && level <= 10;
+    return level >= 10 && level <= 20;
+  }
   const band: Record<string, [number, number]> = {
     hoffender: [1, 10],
     brightforge: [1, 10],
@@ -84,6 +112,8 @@ const STARTS: Record<string, string> = {
   wood_elf: 'canipure',
   ogre: 'grokthul',
   halfling: 'bramblebrook',
+  dark_elf: 'illindral',
+  troll: 'gloomreach',
 };
 
 describe('southern roads, coverage, and halflings', () => {
@@ -357,7 +387,8 @@ describe('southern roads, coverage, and halflings', () => {
     const events = applyIntent(born, { type: 'createHero', raceId: 'halfling', classId: 'druid', bonus }, content, maps.get('hoffender')!);
     expect(born.bindZone).toBe('bramblebrook');
     expect(events.find((event) => event.type === 'zone')).toMatchObject({ zoneId: 'bramblebrook' });
-    expect(born.learned).not.toContain('briar_mend');
+    expect(born.learned).toContain('briar_mend');
+    expect(born.learned).not.toContain('green_crown');
     expect(getPlayer(born).sprite).toBe('body_halfling_m');
     expect(getPlayer(born).scale).toBeLessThan(0.8);
     const hall = maps.get('bram_druid')!;

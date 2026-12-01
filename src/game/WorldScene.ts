@@ -39,6 +39,7 @@ interface Atlas {
     frameW: number;
     frameH: number;
     dirs: string[];
+    poses?: string[];
     framesPerDir: number;
     rows: Record<string, number>;
   };
@@ -81,6 +82,11 @@ interface ActorView {
   flash: number;
   lunge: number;
   layers: Phaser.GameObjects.Sprite[];
+  sitAt: number;
+  standAt: number;
+  dieAt: number;
+  wasDown: boolean;
+  wasDead: boolean;
 }
 
 interface Floater {
@@ -118,7 +124,7 @@ export class WorldScene extends Phaser.Scene {
   private zoom = 3;
   private zoomTouched = false;
   private pinch: { dist: number; zoom: number } | null = null;
-  private bolts: { dot: Phaser.GameObjects.Arc; x: number; y: number; tx: number; ty: number; t: number }[] = [];
+  private bolts: { dot: Phaser.GameObjects.Arc; x: number; y: number; tx: number; ty: number; t: number; speed: number }[] = [];
   private fields: { g: Phaser.GameObjects.Graphics; life: number }[] = [];
   private floaters: Floater[] = [];
   private bracket!: Phaser.GameObjects.Graphics;
@@ -570,10 +576,17 @@ export class WorldScene extends Phaser.Scene {
         this.audio.play('aggro');
       } else if (event.type === 'playerDeath') {
         this.audio.play('death');
-      } else if (event.type === 'bolt') {
-        this.audio.play('cast');
-        const dot = this.add.circle(event.fromX, event.fromY, 3, 0xb7e3ff).setDepth(5000);
-        this.bolts.push({ dot, x: event.fromX, y: event.fromY, tx: event.toX, ty: event.toY, t: 0 });
+      } else if (event.type === 'bolt' || event.type === 'shot') {
+        this.audio.play(event.type === 'shot' ? 'hit' : 'cast');
+        const shot = event.type === 'shot';
+        const dot = this.add.circle(event.fromX, event.fromY, shot ? 3 : 3, shot ? 0xe6c15a : 0xb7e3ff).setDepth(5000);
+        this.bolts.push({ dot, x: event.fromX, y: event.fromY, tx: event.toX, ty: event.toY, t: 0, speed: shot ? 260 : 180 });
+        if (shot) {
+          const trail = this.add.graphics().setDepth(4990);
+          trail.lineStyle(2, 0xe6c15a, 0.9);
+          trail.lineBetween(event.fromX, event.fromY, event.toX, event.toY);
+          this.fields.push({ g: trail, life: 360 });
+        }
       } else if (event.type === 'field') {
         this.audio.play('snare');
         const g = this.add.graphics().setDepth(4500);
@@ -632,7 +645,7 @@ export class WorldScene extends Phaser.Scene {
 
   private animateBolts(delta: number): void {
     for (const bolt of this.bolts) {
-      bolt.t += delta / 180;
+      bolt.t += delta / bolt.speed;
       const k = Math.min(1, bolt.t);
       bolt.dot.setPosition(bolt.x + (bolt.tx - bolt.x) * k, bolt.y + (bolt.ty - bolt.y) * k);
     }
@@ -689,8 +702,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private animateSnow(delta: number): void {
-    const calm = new Set(['eldenmoor', 'elden_inn', 'elden_wizard', 'elden_shop', 'valdoria', 'blackice1', 'blackice2', 'blackice3']);
-    if (calm.has(this.mapData.zoneId)) {
+    const calm = new Set(['eldenmoor', 'elden_inn', 'elden_wizard', 'elden_shop', 'valdoria', 'blackice1', 'blackice2', 'blackice3', 'elden_outskirts', 'mistwood', 'ashen_fields', 'kharn_dolum', 'dark_lands', 'illindral', 'gloomreach']);
+    const vaelRoom = this.mapData.zoneId.startsWith('room_elden_outskirts') || this.mapData.zoneId.startsWith('room_mistwood') || this.mapData.zoneId.startsWith('room_ashen') || this.mapData.zoneId.startsWith('room_kharn') || this.mapData.zoneId.startsWith('room_dark') || this.mapData.zoneId.startsWith('room_illindral') || this.mapData.zoneId.startsWith('room_gloom') || this.mapData.zoneId.startsWith('ill_') || this.mapData.zoneId.startsWith('rot_') || this.mapData.zoneId.startsWith('kharn_');
+    if (calm.has(this.mapData.zoneId) || vaelRoom) {
       this.snow.clear();
       return;
     }
@@ -767,7 +781,7 @@ export class WorldScene extends Phaser.Scene {
           resolution: 2,
         });
         label.setOrigin(0.5, 1);
-        view = { sprite, shadow, label, prevX: actor.x, prevY: actor.y, flash: 0, lunge: 0, layers };
+        view = { sprite, shadow, label, prevX: actor.x, prevY: actor.y, flash: 0, lunge: 0, layers, sitAt: 0, standAt: 0, dieAt: 0, wasDown: false, wasDead: false };
         this.views.set(actor.id, view);
       }
       if (actor.dormant) {
@@ -801,11 +815,29 @@ export class WorldScene extends Phaser.Scene {
       const personSheet = actor.kind === 'npc' && atlas.people?.rows[actor.sprite] !== undefined ? atlas.people : undefined;
       const detailed = heroSheet ?? personSheet;
       const dirIndex = Math.max(0, (detailed ?? atlas.actors).dirs.indexOf(facing));
-      const pose = detailed
-        ? moving
-          ? 2 + (Math.floor(state.timeMs / 180) % 2)
-          : Math.floor(state.timeMs / 700) % 2
-        : 0;
+      const now = this.time.now;
+      let pose = 0;
+      if (detailed && actor.kind === 'player') {
+        const dead = state.dead || !actor.alive;
+        const down = state.sitting && !dead;
+        if (dead && !view.wasDead) view.dieAt = now;
+        if (down && !view.wasDown) view.sitAt = now;
+        if (!down && !dead && view.wasDown) view.standAt = now;
+        view.wasDead = dead;
+        view.wasDown = down;
+        const poses = atlas.hero?.poses ?? [];
+        const at = (name: string, fallback: number) => {
+          const index = poses.indexOf(name);
+          return index >= 0 ? index : fallback;
+        };
+        if (dead) pose = now - view.dieAt < 280 ? at('fall', 0) : at('dead', 0);
+        else if (down) pose = now - view.sitAt < 220 ? at('crouch', 0) : at('sit', 0);
+        else if (now - view.standAt < 220) pose = at('crouch', 0);
+        else if (moving) pose = 2 + (Math.floor(state.timeMs / 180) % 2);
+        else pose = Math.floor(state.timeMs / 700) % 2;
+      } else if (detailed) {
+        pose = moving ? 2 + (Math.floor(state.timeMs / 180) % 2) : Math.floor(state.timeMs / 700) % 2;
+      }
       const frame = detailed ? pose : moving ? Math.floor(state.timeMs / 160) % 2 : 0;
       const sheet = detailed ?? atlas.actors;
       const row = sheet.rows[actor.sprite] ?? 0;
@@ -861,22 +893,13 @@ export class WorldScene extends Phaser.Scene {
       const view = this.views.get(target.id);
       const x = view ? view.sprite.x : target.x;
       const y = view ? view.sprite.y : target.y;
-      this.bracket.lineStyle(1, 0xf4f0e6, 0.95);
-      const w = 14;
-      const h = target.kind === 'mob' ? 16 : 20;
-      const corners = [
-        [x - w, y - h, 4, 0, 0, 4],
-        [x + w, y - h, -4, 0, 0, 4],
-        [x - w, y, 4, 0, 0, -4],
-        [x + w, y, -4, 0, 0, -4],
-      ];
-      for (const [cx, cy, dx, , , dy] of corners) {
-        this.bracket.beginPath();
-        this.bracket.moveTo(cx, cy + dy);
-        this.bracket.lineTo(cx, cy);
-        this.bracket.lineTo(cx + dx, cy);
-        this.bracket.strokePath();
-      }
+      const gap = target.kind === 'mob' ? target.level - state.level : 0;
+      const color = gap <= -4 ? 0x9aa3ad : gap === -3 ? 0x6dba74 : gap === -2 ? 0x7ec8e3 : gap === -1 ? 0x6ea0e0 : gap === 0 ? 0xf4f0e6 : gap <= 2 ? 0xe6c15a : 0xe15d4c;
+      const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 160);
+      this.bracket.lineStyle(5, color, 0.28 * pulse);
+      this.bracket.strokeEllipse(x, y - 2, 28, 12);
+      this.bracket.lineStyle(2, color, 0.95);
+      this.bracket.strokeEllipse(x, y - 2, 18, 8);
     }
 
     const player = state.actors.find((actor) => actor.id === state.playerId);

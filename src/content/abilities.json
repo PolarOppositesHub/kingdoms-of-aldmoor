@@ -15,7 +15,7 @@
     "verb": "kick",
     "short": "Kick",
     "classId": "warrior",
-    "blurb": "A short, mean kick. No mana. It just arrives."
+    "blurb": "Deals 1d4+3 with a blow at melee (range 28). Costs nothing. Cooldown 8s. Level 1."
   },
   {
     "id": "heavy_swing",
@@ -33,7 +33,7 @@
     "kind": "strike",
     "verb": "swing",
     "classId": "warrior",
-    "blurb": "Put the shoulder into it. Slower than a kick, and it shows."
+    "blurb": "Deals 1d8+2 with a blow at melee (range 28). Costs nothing. Cooldown 6s. Level 1."
   },
   {
     "id": "sundering_chop",
@@ -51,7 +51,7 @@
     "kind": "strike",
     "verb": "chop",
     "classId": "warrior",
-    "blurb": "A chop that hates armor. Eirik sells the drill."
+    "blurb": "Deals 1d10+4 with a blow at melee (range 28). Costs nothing. Cooldown 9s. Level 4."
   },
   {
     "id": "breaker_swing",
@@ -69,7 +69,7 @@
     "kind": "strike",
     "verb": "break",
     "classId": "warrior",
-    "blurb": "Two beats in one motion. For when one axe-fall is not enough."
+    "blurb": "Deals 2d6+4 with a blow at melee (range 28). Costs nothing. Cooldown 12s. Level 8."
   },
   {
     "id": "shardbolt",
@@ -88,7 +88,7 @@
     "verb": "pierce",
     "mana": 6,
     "classId": "wizard",
-    "blurb": "A splinter of ice. Costs mana and strikes one foe at a distance."
+    "blurb": "Deals 1d8+4 with a ranged spell at range 200. Needs a clear line. Costs 6 mana. Cooldown 1.6s. Level 1."
   },
   {
     "id": "rimefield",
@@ -110,7 +110,7 @@
     "slowMs": 5000,
     "slowFactor": 0.45,
     "classId": "wizard",
-    "blurb": "Cold that clings. Slows every foe near your target."
+    "blurb": "Hits every foe within 64 of your target that you can see. for 1d3 damage. Slows the target to 45% speed for 5s. Needs a clear line. Costs 14 mana. Cooldown 9s. Level 1."
   },
   {
     "id": "glacier_spike",
@@ -129,7 +129,7 @@
     "verb": "spike",
     "mana": 12,
     "classId": "wizard",
-    "blurb": "A thicker spear of ice. It costs more and it means it."
+    "blurb": "Deals 2d6+2 with a ranged spell at range 200. Needs a clear line. Costs 12 mana. Cooldown 4s. Level 4."
   },
   {
     "id": "whiteout",
@@ -151,7 +151,7 @@
     "slowMs": 6000,
     "slowFactor": 0.4,
     "classId": "wizard",
-    "blurb": "The air turns to snow. Everything nearby slows and stings."
+    "blurb": "Hits every foe within 80 of your target that you can see. for 1d6+2 damage. Slows the target to 40% speed for 6s. Needs a clear line. Costs 22 mana. Cooldown 14s. Level 8."
   },
   {
     "id": "frostbind",
@@ -172,7 +172,7 @@
     "slowMs": 4000,
     "slowFactor": 0.5,
     "classId": "shaman",
-    "blurb": "Ice on the joints of one foe. They keep coming, slower."
+    "blurb": "Deals 1d4+1 with a ranged spell at range 180. Slows the target to 50% speed for 4s. Needs a clear line. Costs 8 mana. Cooldown 5s. Level 1."
   },
   {
     "id": "kindle",
@@ -191,7 +191,7 @@
     "heal": 14,
     "mana": 8,
     "classId": "shaman",
-    "blurb": "A small fire under the ribs. It puts a little health back."
+    "blurb": "Heals you for 14. Costs 8 mana. Cooldown 8s. Level 1."
   },
   {
     "id": "ember_rot",
@@ -212,7 +212,7 @@
     "dotMs": 6000,
     "dotAmount": 3,
     "classId": "shaman",
-    "blurb": "A coal under the hide. It keeps burning after the cast."
+    "blurb": "Deals 1d4 damage at range 160. then 3 more damage over 6s. Costs 10 mana. Cooldown 7s. Level 1."
   },
   {
     "id": "gale_hex",
@@ -234,7 +234,7 @@
     "slowMs": 5000,
     "slowFactor": 0.45,
     "classId": "shaman",
-    "blurb": "A mean wind. Everyone near the target has to lean into it."
+    "blurb": "Hits every foe within 70 of your target that you can see. for 1d4 damage. Slows the target to 45% speed for 5s. Needs a clear line. Costs 16 mana. Cooldown 12s. Level 5."
   },
   {
     "id": "ancestor_ward",
@@ -254,7 +254,7 @@
     "buffMs": 12000,
     "mana": 18,
     "classId": "shaman",
-    "blurb": "The old blood stands up in your arms. Your next blows hit harder."
+    "blurb": "Your hits deal 3 more damage. for 12s. Costs 18 mana. Cooldown 18s. Level 8."
   },
   {
     "id": "sneak",
@@ -274,7 +274,7 @@
     "buffMs": 10000,
     "mana": 12,
     "classId": "rogue",
-    "blurb": "Spend guile and go quiet. Eyes lose you until you are close, or you strike."
+    "blurb": "Enemies lose sight of you past a few steps, and current hate drops. for 10s. Costs 12 guile. Cooldown 12s. Level 1."
   },
   {
     "id": "backstab",
@@ -293,7 +293,7 @@
     "verb": "stab",
     "mana": 16,
     "classId": "rogue",
-    "blurb": "The knife only likes a turned back. From the front it refuses."
+    "blurb": "From behind only, deals 1d10+6 damage at melee (range 26). Costs 16 guile. Cooldown 6s. Level 1."
   },
   {
     "id": "evade",
@@ -313,7 +313,7 @@
     "buffMs": 6000,
     "mana": 14,
     "classId": "rogue",
-    "blurb": "A loose stance. The next blows are likely to find air."
+    "blurb": "You have a chance to slip the next blows. for 6s. Costs 14 guile. Cooldown 10s. Level 1."
   },
   {
     "id": "poisoned_blade",
@@ -334,7 +334,7 @@
     "dotMs": 8000,
     "dotAmount": 3,
     "classId": "rogue",
-    "blurb": "A dirty edge. The cut is small. The sick that follows is not."
+    "blurb": "Deals 1d4+1 damage at melee (range 26). then 3 more damage over 8s. Costs 14 guile. Cooldown 8s. Level 5."
   },
   {
     "id": "vanish",
@@ -354,7 +354,7 @@
     "buffMs": 8000,
     "mana": 24,
     "classId": "rogue",
-    "blurb": "Drop the fight and the sight of you together. Guile, not courage."
+    "blurb": "Enemies lose sight of you past a few steps, and current hate drops. for 8s. Costs 24 guile. Cooldown 20s. Level 8."
   },
   {
     "id": "frenzy",
@@ -373,7 +373,7 @@
     "verb": "frenzy",
     "mana": 20,
     "classId": "berserker",
-    "blurb": "Spend rage on one ugly hit. Rage climbs when your blows land, and a kill feeds you."
+    "blurb": "Deals 1d12+4 with a blow at melee (range 28). Costs 20 rage. Cooldown 5s. Level 1."
   },
   {
     "id": "cleave",
@@ -392,7 +392,7 @@
     "verb": "cleave",
     "mana": 12,
     "classId": "berserker",
-    "blurb": "Both hatchets, one motion. It spends less rage than Frenzy."
+    "blurb": "Deals 1d8+2 with a blow at melee (range 28). Costs 12 rage. Cooldown 4s. Level 1."
   },
   {
     "id": "execution",
@@ -411,7 +411,7 @@
     "verb": "execute",
     "mana": 35,
     "classId": "berserker",
-    "blurb": "The last chop. It wants a full belly of rage."
+    "blurb": "Deals 2d8+6 with a blow at melee (range 28). Costs 35 rage. Cooldown 10s. Level 6."
   },
   {
     "id": "blood_feast",
@@ -430,7 +430,7 @@
     "heal": 28,
     "mana": 30,
     "classId": "berserker",
-    "blurb": "Bite the rage and turn it into blood. A big mend, if you have the fury."
+    "blurb": "Heals you for 28. Costs 30 rage. Cooldown 16s. Level 9."
   },
   {
     "id": "fist",
@@ -448,7 +448,7 @@
     "kind": "strike",
     "verb": "strike",
     "classId": "warden",
-    "blurb": "The hand, not the axe. Quick, and it does not ask for mana."
+    "blurb": "Deals 1d6+2 with a blow at melee (range 26). Costs nothing. Cooldown 2.5s. Level 1."
   },
   {
     "id": "mend",
@@ -467,7 +467,7 @@
     "heal": 12,
     "mana": 8,
     "classId": "warden",
-    "blurb": "A light mend. Enough to stay standing, not enough to feel proud."
+    "blurb": "Heals you for 12. Costs 8 mana. Cooldown 8s. Level 1."
   },
   {
     "id": "snare",
@@ -488,7 +488,7 @@
     "slowMs": 4500,
     "slowFactor": 0.5,
     "classId": "warden",
-    "blurb": "A root of cold around one pair of feet."
+    "blurb": "Deals 1d4 with a ranged spell at range 160. Slows the target to 50% speed for 4.5s. Needs a clear line. Costs 8 mana. Cooldown 6s. Level 1."
   },
   {
     "id": "bear_heart",
@@ -508,7 +508,7 @@
     "buffMs": 10000,
     "mana": 14,
     "classId": "warden",
-    "blurb": "The snow bear's nerve, borrowed. Your blows land heavier for a while."
+    "blurb": "Your hits deal 3 more damage. for 10s. Costs 14 mana. Cooldown 16s. Level 5."
   },
   {
     "id": "deep_mend",
@@ -527,7 +527,7 @@
     "heal": 26,
     "mana": 16,
     "classId": "warden",
-    "blurb": "A slower, deeper knit. It costs more mana and it shows."
+    "blurb": "Heals you for 26. Costs 16 mana. Cooldown 14s. Level 8."
   },
   {
     "id": "shoulder_rush",
@@ -545,7 +545,7 @@
     "kind": "strike",
     "verb": "rush",
     "classId": "warrior",
-    "blurb": "A step and a shoulder. It puts you in their face and keeps you there."
+    "blurb": "Deals 2d6+6 with a blow at melee (range 28). Costs nothing. Cooldown 10s. Level 12."
   },
   {
     "id": "second_wind",
@@ -563,7 +563,7 @@
     "kind": "heal",
     "heal": 42,
     "classId": "warrior",
-    "blurb": "You catch a breath. The worst of the blood stops."
+    "blurb": "Heals you for 42. Costs nothing. Cooldown 40s. Level 18."
   },
   {
     "id": "oath_axe",
@@ -581,7 +581,7 @@
     "kind": "strike",
     "verb": "cleave",
     "classId": "warrior",
-    "blurb": "The last promise of the axe. Slow, and it means the promise."
+    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs nothing. Cooldown 14s. Level 24."
   },
   {
     "id": "peat_bind",
@@ -602,7 +602,7 @@
     "slowMs": 5000,
     "slowFactor": 0.4,
     "classId": "shaman",
-    "blurb": "Bog-roots on one pair of feet. They keep coming, poorly."
+    "blurb": "Deals 1d6+2 with a ranged spell at range 180. Slows the target to 40% speed for 5s. Needs a clear line. Costs 14 mana. Cooldown 8s. Level 12."
   },
   {
     "id": "cinder_mend",
@@ -621,7 +621,7 @@
     "heal": 36,
     "mana": 18,
     "classId": "shaman",
-    "blurb": "A hotter knit than Kindle. It spends more of the fire."
+    "blurb": "Heals you for 36. Costs 18 mana. Cooldown 12s. Level 18."
   },
   {
     "id": "ashen_circle",
@@ -643,7 +643,7 @@
     "slowMs": 5000,
     "slowFactor": 0.45,
     "classId": "shaman",
-    "blurb": "A ring of spent coals. Everything near the target has to stand in it."
+    "blurb": "Hits every foe within 72 of your target that you can see. for 2d6+2 damage. Slows the target to 45% speed for 5s. Needs a clear line. Costs 28 mana. Cooldown 16s. Level 24."
   },
   {
     "id": "hamstring",
@@ -664,7 +664,7 @@
     "dotMs": 8000,
     "dotAmount": 4,
     "classId": "rogue",
-    "blurb": "A low cut. The limp stays after the knife is gone."
+    "blurb": "Deals 1d6+2 damage at melee (range 26). then 4 more damage over 8s. Costs 14 guile. Cooldown 9s. Level 12."
   },
   {
     "id": "night_step",
@@ -684,7 +684,7 @@
     "buffMs": 12000,
     "mana": 20,
     "classId": "rogue",
-    "blurb": "A longer quiet than Sneak. Eyes lose you until you strike."
+    "blurb": "Enemies lose sight of you past a few steps, and current hate drops. for 12s. Costs 20 guile. Cooldown 18s. Level 18."
   },
   {
     "id": "kingsbane",
@@ -703,7 +703,7 @@
     "verb": "pierce",
     "mana": 28,
     "classId": "rogue",
-    "blurb": "The knife for a turned back that matters. From the front it still refuses."
+    "blurb": "From behind only, deals 2d10+8 damage at melee (range 26). Costs 28 guile. Cooldown 12s. Level 24."
   },
   {
     "id": "red_sweep",
@@ -722,7 +722,7 @@
     "verb": "sweep",
     "mana": 18,
     "classId": "berserker",
-    "blurb": "A wide cut that spends rage and does not apologize."
+    "blurb": "Deals 2d6+4 with a blow at melee (range 28). Costs 18 rage. Cooldown 8s. Level 12."
   },
   {
     "id": "war_blood",
@@ -741,7 +741,7 @@
     "heal": 36,
     "mana": 28,
     "classId": "berserker",
-    "blurb": "Turn a belly of rage back into blood. Smaller than a feast, sooner ready."
+    "blurb": "Heals you for 36. Costs 28 rage. Cooldown 18s. Level 18."
   },
   {
     "id": "last_howl",
@@ -760,7 +760,7 @@
     "verb": "howl",
     "mana": 40,
     "classId": "berserker",
-    "blurb": "The ugly one. It wants the rage you have been saving."
+    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs 40 rage. Cooldown 16s. Level 24."
   },
   {
     "id": "pack_call",
@@ -780,7 +780,7 @@
     "buffMs": 12000,
     "mana": 16,
     "classId": "warden",
-    "blurb": "The snow wolves answer. Your blows land heavier for a while."
+    "blurb": "Your hits deal 3 more damage. for 12s. Costs 16 mana. Cooldown 18s. Level 12."
   },
   {
     "id": "deep_root",
@@ -801,7 +801,7 @@
     "slowMs": 5500,
     "slowFactor": 0.4,
     "classId": "warden",
-    "blurb": "A thicker root than Snare. One foe, and the ground keeps them."
+    "blurb": "Deals 1d8+2 with a ranged spell at range 170. Slows the target to 40% speed for 5.5s. Needs a clear line. Costs 14 mana. Cooldown 10s. Level 18."
   },
   {
     "id": "elder_mend",
@@ -820,7 +820,7 @@
     "heal": 48,
     "mana": 24,
     "classId": "warden",
-    "blurb": "The old knit. Slow to come back, and it shows."
+    "blurb": "Heals you for 48. Costs 24 mana. Cooldown 16s. Level 24."
   },
   {
     "id": "ice_needle",
@@ -839,7 +839,7 @@
     "verb": "pierce",
     "mana": 10,
     "classId": "wizard",
-    "blurb": "A thin, mean spear. Quicker than Glacier Spike, and it still costs."
+    "blurb": "Deals 2d6+3 with a ranged spell at range 210. Needs a clear line. Costs 10 mana. Cooldown 2.5s. Level 12."
   },
   {
     "id": "rime_wall",
@@ -861,7 +861,7 @@
     "slowMs": 6000,
     "slowFactor": 0.4,
     "classId": "wizard",
-    "blurb": "A standing sheet of rime. Everyone near the target has to push through it."
+    "blurb": "Hits every foe within 70 of your target that you can see. for 2d4+2 damage. Slows the target to 40% speed for 6s. Needs a clear line. Costs 24 mana. Cooldown 14s. Level 18."
   },
   {
     "id": "starfall",
@@ -880,7 +880,7 @@
     "verb": "strike",
     "mana": 36,
     "classId": "wizard",
-    "blurb": "One cold star, thrown. It is the expensive one."
+    "blurb": "Deals 3d8+6 with a ranged spell at range 220. Needs a clear line. Costs 36 mana. Cooldown 9s. Level 24."
   },
   {
     "id": "iron_guard",
@@ -897,7 +897,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "warrior",
-    "blurb": "A braced guard. Blows land heavier for a while.",
+    "blurb": "Your hits deal 3 more damage. for 12s. Costs nothing. Cooldown 20s. Level 27.",
     "buff": "power",
     "buffMs": 12000
   },
@@ -916,7 +916,7 @@
     "hate": 14,
     "kind": "strike",
     "classId": "warrior",
-    "blurb": "The oath after the axe. Slow, and it means the last of it.",
+    "blurb": "Deals 3d10+8 with a blow at melee (range 28). Costs nothing. Cooldown 16s. Level 30.",
     "verb": "cleave"
   },
   {
@@ -934,7 +934,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "shaman",
-    "blurb": "A heavier peat. One foe, and the feet stay slow.",
+    "blurb": "Deals 2d6+3 with a ranged spell at range 180. Slows the target to 35% speed for 5.5s. Needs a clear line. Costs 18 mana. Cooldown 7s. Level 27.",
     "verb": "bind",
     "mana": 18,
     "slowMs": 5500,
@@ -955,7 +955,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "shaman",
-    "blurb": "The deep knit, paid for in mana. It shows.",
+    "blurb": "Heals you for 64. Costs 28 mana. Cooldown 14s. Level 30.",
     "heal": 64,
     "mana": 28
   },
@@ -974,7 +974,7 @@
     "hate": 6,
     "kind": "dot",
     "classId": "rogue",
-    "blurb": "A cut that keeps paying after the knife is gone.",
+    "blurb": "Deals 1d8+2 damage at melee (range 26). then 6 more damage over 9s. Costs 18 guile. Cooldown 10s. Level 27.",
     "verb": "cut",
     "mana": 18,
     "dotMs": 9000,
@@ -995,7 +995,7 @@
     "hate": 12,
     "kind": "backstab",
     "classId": "rogue",
-    "blurb": "The quiet knife for a turned back. From the front it still refuses.",
+    "blurb": "From behind only, deals 3d10+8 damage at melee (range 26). Costs 32 guile. Cooldown 14s. Level 30.",
     "verb": "end",
     "mana": 32
   },
@@ -1014,7 +1014,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "berserker",
-    "blurb": "Turn a belly of rage into blood. Smaller than a kill, sooner ready.",
+    "blurb": "Heals you for 48. Costs 36 rage. Cooldown 20s. Level 27.",
     "heal": 48,
     "mana": 36
   },
@@ -1033,7 +1033,7 @@
     "hate": 14,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "The howl that spends what you have been saving.",
+    "blurb": "Deals 3d10+10 with a blow at melee (range 28). Costs 48 rage. Cooldown 18s. Level 30.",
     "verb": "howl",
     "mana": 48
   },
@@ -1052,7 +1052,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "warden",
-    "blurb": "The pack lends a knit. It costs more than a light mend.",
+    "blurb": "Heals you for 58. Costs 26 mana. Cooldown 16s. Level 27.",
     "heal": 58,
     "mana": 26
   },
@@ -1071,7 +1071,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "warden",
-    "blurb": "The old root. One foe, and the ground keeps them longer.",
+    "blurb": "Deals 2d8+4 with a ranged spell at range 180. Slows the target to 35% speed for 6.5s. Needs a clear line. Costs 20 mana. Cooldown 12s. Level 30.",
     "verb": "root",
     "mana": 20,
     "slowMs": 6500,
@@ -1092,7 +1092,7 @@
     "hate": 7,
     "kind": "bolt",
     "classId": "wizard",
-    "blurb": "A longer spear of ice. It still costs.",
+    "blurb": "Deals 3d6+4 with a ranged spell at range 220. Needs a clear line. Costs 22 mana. Cooldown 4s. Level 27.",
     "verb": "lance",
     "mana": 22
   },
@@ -1111,7 +1111,7 @@
     "hate": 10,
     "kind": "field",
     "classId": "wizard",
-    "blurb": "The cold Ysolde would recognize. Everyone near the target stands in it.",
+    "blurb": "Hits every foe within 76 of your target that you can see. for 3d6+4 damage. Slows the target to 35% speed for 6s. Needs a clear line. Costs 40 mana. Cooldown 16s. Level 30.",
     "verb": "rime",
     "mana": 40,
     "radius": 76,
@@ -1133,7 +1133,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "cleric",
-    "blurb": "A small, clean mend. The chapel sells it first.",
+    "blurb": "Heals you for 16. Costs 8 mana. Cooldown 6s. Level 1.",
     "heal": 16,
     "mana": 8
   },
@@ -1152,7 +1152,7 @@
     "hate": 3,
     "kind": "bolt",
     "classId": "cleric",
-    "blurb": "A thin spark. Bones take it worse than the living.",
+    "blurb": "Deals 1d6+2 with a ranged spell at range 180. Deals 8 extra damage to undead. Needs a clear line. Costs 6 mana. Cooldown 2.5s. Level 1.",
     "mana": 6,
     "verb": "spark",
     "vsUndead": 8
@@ -1172,7 +1172,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "cleric",
-    "blurb": "A mend that keeps working after the word is done.",
+    "blurb": "Heals you for 6. then 4 more health over 8s. Costs 12 mana. Cooldown 12s. Level 4.",
     "heal": 6,
     "hotMs": 8000,
     "hotAmount": 4,
@@ -1193,7 +1193,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "cleric",
-    "blurb": "A pale ward. Blows land lighter for a while.",
+    "blurb": "You take about 30% less damage. for 12s. Costs 14 mana. Cooldown 20s. Level 8.",
     "buff": "aegis",
     "buffMs": 12000,
     "mana": 14
@@ -1213,7 +1213,7 @@
     "hate": 5,
     "kind": "bolt",
     "classId": "cleric",
-    "blurb": "A harder spark, and crueler to bones.",
+    "blurb": "Deals 2d6+3 with a ranged spell at range 190. Deals 14 extra damage to undead. Needs a clear line. Costs 14 mana. Cooldown 4s. Level 12.",
     "mana": 14,
     "verb": "lamp",
     "vsUndead": 14
@@ -1233,7 +1233,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "cleric",
-    "blurb": "The deep mend. It spends more of the light.",
+    "blurb": "Heals you for 36. Costs 20 mana. Cooldown 10s. Level 18.",
     "heal": 36,
     "mana": 20
   },
@@ -1252,7 +1252,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "cleric",
-    "blurb": "A light that waits. If you fall while it holds, it pulls you back.",
+    "blurb": "If you would die, you stay up with some health instead. for 60s. Costs 28 mana. Cooldown 90s. Level 24.",
     "buff": "anchor",
     "buffMs": 60000,
     "mana": 28
@@ -1272,7 +1272,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "cleric",
-    "blurb": "A mend and a lingering light together.",
+    "blurb": "Heals you for 22. then 6 more health over 10s. Costs 24 mana. Cooldown 14s. Level 27.",
     "heal": 22,
     "hotMs": 10000,
     "hotAmount": 6,
@@ -1293,7 +1293,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "cleric",
-    "blurb": "The last page. A large mend, and the light that pulls you back.",
+    "blurb": "If you would die, you stay up with some health instead. for 90s. Costs 40 mana. Cooldown 120s. Level 30.",
     "buff": "anchor",
     "buffMs": 90000,
     "heal": 0,
@@ -1314,7 +1314,7 @@
     "hate": 4,
     "kind": "stun",
     "classId": "enchanter",
-    "blurb": "A word that stops one foe where they stand.",
+    "blurb": "Deals 1d2 with a stunning blow at range 180. Stuns for 4s. Costs 8 mana. Cooldown 12s. Level 1.",
     "mana": 8,
     "stunMs": 4000,
     "verb": "hush"
@@ -1334,7 +1334,7 @@
     "hate": 3,
     "kind": "bolt",
     "classId": "enchanter",
-    "blurb": "Feet that forget their hurry.",
+    "blurb": "Deals 1d3 with a ranged spell at range 180. Slows the target to 40% speed for 6s. Needs a clear line. Costs 6 mana. Cooldown 8s. Level 1.",
     "mana": 6,
     "slowMs": 6000,
     "slowFactor": 0.4,
@@ -1355,7 +1355,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "enchanter",
-    "blurb": "Mana comes easier for a while.",
+    "blurb": "Your mana regenerates half again as fast. for 20s. Costs 10 mana. Cooldown 24s. Level 4.",
     "buff": "flow",
     "buffMs": 20000,
     "mana": 10
@@ -1375,7 +1375,7 @@
     "hate": 3,
     "kind": "bolt",
     "classId": "enchanter",
-    "blurb": "A thin, mean point of force. It is not the point of the hall.",
+    "blurb": "Deals 1d4+1 with a ranged spell at range 180. Needs a clear line. Costs 5 mana. Cooldown 2s. Level 8.",
     "mana": 5,
     "verb": "prick"
   },
@@ -1394,7 +1394,7 @@
     "hate": 5,
     "kind": "stun",
     "classId": "enchanter",
-    "blurb": "A longer hush. One foe, held.",
+    "blurb": "Deals 1d2 with a stunning blow at range 180. Stuns for 6s. Costs 14 mana. Cooldown 16s. Level 12.",
     "mana": 14,
     "stunMs": 6000,
     "verb": "still"
@@ -1414,7 +1414,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "enchanter",
-    "blurb": "A thicker tide of mana.",
+    "blurb": "Your mana regenerates half again as fast. for 30s. Costs 16 mana. Cooldown 28s. Level 18.",
     "buff": "flow",
     "buffMs": 30000,
     "mana": 16
@@ -1434,7 +1434,7 @@
     "hate": 2,
     "kind": "charm",
     "classId": "enchanter",
-    "blurb": "One foe follows you, for a while. Then they remember themselves.",
+    "blurb": "The targeted foe follows you for 18s. Costs 22 mana. Cooldown 30s. Level 24.",
     "buffMs": 18000,
     "mana": 22
   },
@@ -1453,7 +1453,7 @@
     "hate": 6,
     "kind": "field",
     "classId": "enchanter",
-    "blurb": "A short hush on everyone near the target.",
+    "blurb": "Hits every foe within 64 of your target that you can see. for 1d2 damage. Stuns for 3s. Needs a clear line. Costs 26 mana. Cooldown 24s. Level 27.",
     "mana": 26,
     "radius": 64,
     "stunMs": 3000,
@@ -1474,7 +1474,7 @@
     "hate": 2,
     "kind": "charm",
     "classId": "enchanter",
-    "blurb": "The long version. One foe stays yours longer.",
+    "blurb": "The targeted foe follows you for 30s. Costs 32 mana. Cooldown 40s. Level 30.",
     "buffMs": 30000,
     "mana": 32
   },
@@ -1493,7 +1493,7 @@
     "hate": 6,
     "kind": "strike",
     "classId": "paladin",
-    "blurb": "A cut with the oath blade. No mana. It just arrives.",
+    "blurb": "Deals 1d8+2 with a blow at melee (range 28). Costs nothing. Cooldown 6s. Level 1.",
     "verb": "cut",
     "mana": 0
   },
@@ -1512,7 +1512,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "paladin",
-    "blurb": "A small mend, for the one holding the shield.",
+    "blurb": "Heals you for 12. Costs 8 mana. Cooldown 8s. Level 1.",
     "heal": 12,
     "mana": 8
   },
@@ -1531,7 +1531,7 @@
     "hate": 8,
     "kind": "stun",
     "classId": "paladin",
-    "blurb": "A ring off the shield. One foe stops.",
+    "blurb": "Deals 1d4+1 with a stunning blow at melee (range 28). Stuns for 3s. Costs 10 mana. Cooldown 14s. Level 4.",
     "mana": 10,
     "stunMs": 3000,
     "verb": "bell"
@@ -1551,7 +1551,7 @@
     "hate": 40,
     "kind": "strike",
     "classId": "paladin",
-    "blurb": "Make them look at you. The cut is small. The hate is not.",
+    "blurb": "Deals 1d4 with a blow at melee (range 28). Costs 6 mana. Cooldown 10s. Level 8.",
     "mana": 6,
     "verb": "call"
   },
@@ -1570,7 +1570,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "paladin",
-    "blurb": "A larger mend than the first grace.",
+    "blurb": "Heals you for 22. Costs 14 mana. Cooldown 10s. Level 12.",
     "heal": 22,
     "mana": 14
   },
@@ -1589,7 +1589,7 @@
     "hate": 10,
     "kind": "stun",
     "classId": "paladin",
-    "blurb": "A brighter stop. One foe, held longer.",
+    "blurb": "Deals 1d6+2 with a stunning blow at melee (range 28). Stuns for 5s. Costs 16 mana. Cooldown 16s. Level 18.",
     "mana": 16,
     "stunMs": 5000,
     "verb": "stun"
@@ -1609,7 +1609,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "paladin",
-    "blurb": "The oath turned inward. A deep mend.",
+    "blurb": "Heals you for 34. Costs 18 mana. Cooldown 12s. Level 24.",
     "heal": 34,
     "mana": 18
   },
@@ -1628,7 +1628,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "paladin",
-    "blurb": "The shield remembers. Blows land lighter.",
+    "blurb": "You take about 30% less damage. for 12s. Costs 16 mana. Cooldown 22s. Level 27.",
     "buff": "aegis",
     "buffMs": 12000,
     "mana": 16
@@ -1648,7 +1648,7 @@
     "hate": 16,
     "kind": "stun",
     "classId": "paladin",
-    "blurb": "The last oath. A heavy cut, and the foe stops.",
+    "blurb": "Deals 2d8+6 with a stunning blow at melee (range 28). Stuns for 4s. Costs 22 mana. Cooldown 18s. Level 30.",
     "mana": 22,
     "stunMs": 4000,
     "verb": "oath"
@@ -1668,7 +1668,7 @@
     "hate": 4,
     "kind": "bolt",
     "classId": "magician",
-    "blurb": "A thrown cinder. It is the first page.",
+    "blurb": "Deals 1d8+3 with a ranged spell at range 190. Needs a clear line. Costs 6 mana. Cooldown 2s. Level 1.",
     "mana": 6,
     "verb": "burn"
   },
@@ -1687,7 +1687,7 @@
     "hate": 0,
     "kind": "summon",
     "classId": "magician",
-    "blurb": "Shape an ember beside you. It takes Attack, Follow, Stay, and Dismiss.",
+    "blurb": "Calls your companion to your side. Costs 14 mana. Cooldown 20s. Level 1.",
     "mana": 14
   },
   {
@@ -1705,7 +1705,7 @@
     "hate": 0,
     "kind": "conjure",
     "classId": "magician",
-    "blurb": "Two trail rations, from nothing you were carrying.",
+    "blurb": "Puts 2 trail ration in your pack. Costs 8 mana. Cooldown 20s. Level 4.",
     "conjure": {
       "itemId": "trail_ration",
       "qty": 2
@@ -1727,7 +1727,7 @@
     "hate": 5,
     "kind": "bolt",
     "classId": "magician",
-    "blurb": "A hotter cinder. It still costs.",
+    "blurb": "Deals 2d6+2 with a ranged spell at range 200. Needs a clear line. Costs 12 mana. Cooldown 3s. Level 8.",
     "mana": 12,
     "verb": "flare"
   },
@@ -1746,7 +1746,7 @@
     "hate": 7,
     "kind": "field",
     "classId": "magician",
-    "blurb": "Cinders on everyone near the target.",
+    "blurb": "Hits every foe within 64 of your target that you can see. for 2d4+1 damage. Needs a clear line. Costs 22 mana. Cooldown 14s. Level 18.",
     "mana": 22,
     "radius": 64,
     "verb": "scorch"
@@ -1766,7 +1766,7 @@
     "hate": 0,
     "kind": "conjure",
     "classId": "magician",
-    "blurb": "Four trail rations. The ember hall calls this practical.",
+    "blurb": "Puts 4 trail ration in your pack. Costs 14 mana. Cooldown 30s. Level 24.",
     "conjure": {
       "itemId": "trail_ration",
       "qty": 4
@@ -1788,7 +1788,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "magician",
-    "blurb": "A meaner bolt. One foe, and it shows.",
+    "blurb": "Deals 3d6+4 with a ranged spell at range 210. Needs a clear line. Costs 24 mana. Cooldown 4s. Level 27.",
     "mana": 24,
     "verb": "rain"
   },
@@ -1807,7 +1807,7 @@
     "hate": 8,
     "kind": "bolt",
     "classId": "magician",
-    "blurb": "The expensive one. One star of cinder.",
+    "blurb": "Deals 3d8+6 with a ranged spell at range 220. Needs a clear line. Costs 36 mana. Cooldown 8s. Level 30.",
     "mana": 36,
     "verb": "star"
   },
@@ -1826,7 +1826,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "warrior",
-    "blurb": "A longer cut. It asks for the room.",
+    "blurb": "Deals 3d8+7 with a blow at melee (range 28). Costs nothing. Cooldown 9s. Level 34.",
     "verb": "cut"
   },
   {
@@ -1844,7 +1844,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "warrior",
-    "blurb": "The blow that finds the gap in a guard.",
+    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs nothing. Cooldown 9s. Level 38.",
     "verb": "break"
   },
   {
@@ -1862,7 +1862,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "warrior",
-    "blurb": "You brace. Blows land heavier for a while.",
+    "blurb": "Your hits deal 3 more damage. for 14s. Costs nothing. Cooldown 16s. Level 42.",
     "buff": "power",
     "buffMs": 14000
   },
@@ -1881,7 +1881,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "warrior",
-    "blurb": "One step, and the axe is already there.",
+    "blurb": "Deals 4d10+11 with a blow at melee (range 28). Costs nothing. Cooldown 9s. Level 46.",
     "verb": "step"
   },
   {
@@ -1899,7 +1899,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "warrior",
-    "blurb": "The last of the guard. Slow, and it means it.",
+    "blurb": "Deals 4d10+12 with a blow at melee (range 28). Costs nothing. Cooldown 9s. Level 50.",
     "verb": "wall"
   },
   {
@@ -1917,7 +1917,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "shaman",
-    "blurb": "A heavier peat, thrown.",
+    "blurb": "Deals 3d8+7 with a ranged spell at range 200. Slows the target to 50% speed for 4s. Needs a clear line. Costs 22 mana. Cooldown 9s. Level 34.",
     "mana": 22,
     "verb": "lance",
     "slowMs": 4000,
@@ -1938,7 +1938,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "shaman",
-    "blurb": "The deep knit, paid in mana.",
+    "blurb": "Heals you for 80. Costs 30 mana. Cooldown 16s. Level 38.",
     "mana": 30,
     "heal": 80
   },
@@ -1957,7 +1957,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "shaman",
-    "blurb": "Ash on everyone near the target.",
+    "blurb": "Hits every foe within 70 of your target that you can see. for 3d10+10 damage. Needs a clear line. Costs 36 mana. Cooldown 9s. Level 42.",
     "mana": 36,
     "verb": "tide",
     "radius": 70
@@ -1977,7 +1977,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "shaman",
-    "blurb": "One foe, and the cold stays on the feet.",
+    "blurb": "Deals 4d10+11 with a ranged spell at range 200. Slows the target to 35% speed for 7s. Needs a clear line. Costs 28 mana. Cooldown 9s. Level 46.",
     "mana": 28,
     "verb": "hex",
     "slowMs": 7000,
@@ -1998,7 +1998,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "shaman",
-    "blurb": "The cold the peaks remember. Everyone near the target stands in it.",
+    "blurb": "Hits every foe within 80 of your target that you can see. for 4d10+12 damage. Slows the target to 40% speed for 6s. Needs a clear line. Costs 44 mana. Cooldown 9s. Level 50.",
     "mana": 44,
     "verb": "freeze",
     "radius": 80,
@@ -2020,7 +2020,7 @@
     "hate": 12,
     "kind": "dot",
     "classId": "rogue",
-    "blurb": "A cut that keeps paying.",
+    "blurb": "Deals 3d8+7 damage at melee (range 28). then 8 more damage over 10s. Costs 16 guile. Cooldown 9s. Level 34.",
     "mana": 16,
     "verb": "cut",
     "dotMs": 10000,
@@ -2041,7 +2041,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "rogue",
-    "blurb": "You are not where the blow lands.",
+    "blurb": "You have a chance to slip the next blows. for 8s. Costs 18 guile. Cooldown 16s. Level 38.",
     "mana": 18,
     "buff": "evade",
     "buffMs": 8000
@@ -2061,7 +2061,7 @@
     "hate": 12,
     "kind": "backstab",
     "classId": "rogue",
-    "blurb": "From behind, it ends more than it starts. From the front it still refuses.",
+    "blurb": "From behind only, deals 3d10+10 damage at melee (range 28). Costs 28 guile. Cooldown 12s. Level 42.",
     "mana": 28,
     "verb": "cut"
   },
@@ -2080,7 +2080,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "rogue",
-    "blurb": "You go quiet. The next step is not announced.",
+    "blurb": "Enemies lose sight of you past a few steps, and current hate drops. for 20s. Costs 16 guile. Cooldown 16s. Level 46.",
     "mana": 16,
     "buff": "sneak",
     "buffMs": 20000
@@ -2100,7 +2100,7 @@
     "hate": 12,
     "kind": "backstab",
     "classId": "rogue",
-    "blurb": "The quiet knife at the end of the list.",
+    "blurb": "From behind only, deals 4d10+12 damage at melee (range 28). Costs 36 guile. Cooldown 12s. Level 50.",
     "mana": 36,
     "verb": "end"
   },
@@ -2119,7 +2119,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "A cut that spends rage.",
+    "blurb": "Deals 3d8+7 with a blow at melee (range 28). Costs 24 rage. Cooldown 9s. Level 34.",
     "mana": 24,
     "verb": "cut"
   },
@@ -2138,7 +2138,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "The howl and the axe together.",
+    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs 30 rage. Cooldown 9s. Level 38.",
     "mana": 30,
     "verb": "howl"
   },
@@ -2157,7 +2157,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "berserker",
-    "blurb": "Turn rage into blood. It is not free.",
+    "blurb": "Heals you for 70. Costs 40 rage. Cooldown 16s. Level 42.",
     "mana": 40,
     "heal": 70
   },
@@ -2176,7 +2176,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "Both axes, one breath.",
+    "blurb": "Deals 4d10+11 with a blow at melee (range 28). Costs 36 rage. Cooldown 9s. Level 46.",
     "mana": 36,
     "verb": "ruin"
   },
@@ -2195,7 +2195,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "The last of the rage, spent on one foe.",
+    "blurb": "Deals 4d10+12 with a blow at melee (range 28). Costs 50 rage. Cooldown 9s. Level 50.",
     "mana": 50,
     "verb": "end"
   },
@@ -2214,7 +2214,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "warden",
-    "blurb": "The den lends a knit.",
+    "blurb": "Heals you for 78. Costs 28 mana. Cooldown 16s. Level 34.",
     "mana": 28,
     "heal": 78
   },
@@ -2233,7 +2233,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "warden",
-    "blurb": "The ground takes a foe's feet.",
+    "blurb": "Deals 3d8+8 with a ranged spell at range 200. Slows the target to 40% speed for 7s. Needs a clear line. Costs 20 mana. Cooldown 9s. Level 38.",
     "mana": 20,
     "verb": "snare",
     "slowMs": 7000,
@@ -2254,7 +2254,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "warden",
-    "blurb": "The pack stands in front of the next blow.",
+    "blurb": "You take about 30% less damage. for 12s. Costs 24 mana. Cooldown 16s. Level 42.",
     "mana": 24,
     "buff": "aegis",
     "buffMs": 12000
@@ -2274,7 +2274,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "warden",
-    "blurb": "One fang, thrown a long way.",
+    "blurb": "Deals 4d10+11 with a ranged spell at range 200. Needs a clear line. Costs 26 mana. Cooldown 9s. Level 46.",
     "mana": 26,
     "verb": "bite"
   },
@@ -2293,7 +2293,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "warden",
-    "blurb": "The deep mend, and it keeps mending.",
+    "blurb": "Heals you for 90. then 8 more health over 8s. Costs 36 mana. Cooldown 16s. Level 50.",
     "mana": 36,
     "heal": 90,
     "hotMs": 8000,
@@ -2314,7 +2314,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "wizard",
-    "blurb": "A spear of ice with no patience.",
+    "blurb": "Deals 3d8+7 with a ranged spell at range 200. Needs a clear line. Costs 24 mana. Cooldown 9s. Level 34.",
     "mana": 24,
     "verb": "spear"
   },
@@ -2333,7 +2333,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "wizard",
-    "blurb": "A crown of rime on everyone near the target.",
+    "blurb": "Hits every foe within 72 of your target that you can see. for 3d8+8 damage. Slows the target to 45% speed for 5s. Needs a clear line. Costs 36 mana. Cooldown 9s. Level 38.",
     "mana": 36,
     "verb": "crown",
     "radius": 72,
@@ -2355,7 +2355,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "wizard",
-    "blurb": "Thin, fast, and it still costs.",
+    "blurb": "Deals 3d10+10 with a ranged spell at range 200. Needs a clear line. Costs 22 mana. Cooldown 9s. Level 42.",
     "mana": 22,
     "verb": "pierce"
   },
@@ -2374,7 +2374,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "wizard",
-    "blurb": "Cold stars, and they land on the crowd.",
+    "blurb": "Hits every foe within 80 of your target that you can see. for 4d10+11 damage. Needs a clear line. Costs 42 mana. Cooldown 9s. Level 46.",
     "mana": 42,
     "verb": "fall",
     "radius": 80
@@ -2394,7 +2394,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "wizard",
-    "blurb": "The expensive cold. One foe, and it shows.",
+    "blurb": "Deals 4d10+12 with a ranged spell at range 200. Needs a clear line. Costs 48 mana. Cooldown 9s. Level 50.",
     "mana": 48,
     "verb": "freeze"
   },
@@ -2413,7 +2413,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "cleric",
-    "blurb": "A light that hates bones.",
+    "blurb": "Deals 3d8+7 with a ranged spell at range 200. Deals 12 extra damage to undead. Needs a clear line. Costs 22 mana. Cooldown 9s. Level 34.",
     "mana": 22,
     "verb": "sear",
     "vsUndead": 12
@@ -2433,7 +2433,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "cleric",
-    "blurb": "A ward, held quietly.",
+    "blurb": "You take about 30% less damage. for 14s. Costs 26 mana. Cooldown 16s. Level 38.",
     "mana": 26,
     "buff": "aegis",
     "buffMs": 14000
@@ -2453,7 +2453,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "cleric",
-    "blurb": "The mend you keep for when the first one was not enough.",
+    "blurb": "Heals you for 100. Costs 34 mana. Cooldown 16s. Level 42.",
     "mana": 34,
     "heal": 100
   },
@@ -2472,7 +2472,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "cleric",
-    "blurb": "Brighter than the grave light. Bones take it worse.",
+    "blurb": "Deals 4d10+11 with a ranged spell at range 200. Deals 18 extra damage to undead. Needs a clear line. Costs 28 mana. Cooldown 9s. Level 46.",
     "mana": 28,
     "verb": "burn",
     "vsUndead": 18
@@ -2492,7 +2492,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "cleric",
-    "blurb": "The last light. It pulls a great deal of you back.",
+    "blurb": "Heals you for 140. Costs 42 mana. Cooldown 16s. Level 50.",
     "mana": 42,
     "heal": 140
   },
@@ -2511,7 +2511,7 @@
     "hate": 12,
     "kind": "stun",
     "classId": "enchanter",
-    "blurb": "A word, and the foe stops.",
+    "blurb": "Deals 3d8+7 with a stunning blow at range 200. Stuns for 4s. Costs 22 mana. Cooldown 9s. Level 34.",
     "mana": 22,
     "verb": "hush",
     "stunMs": 4000
@@ -2531,7 +2531,7 @@
     "hate": 12,
     "kind": "stun",
     "classId": "enchanter",
-    "blurb": "A shorter stop, sooner ready.",
+    "blurb": "Deals 3d8+8 with a stunning blow at range 200. Stuns for 2.5s. Costs 18 mana. Cooldown 9s. Level 38.",
     "mana": 18,
     "verb": "hold",
     "stunMs": 2500
@@ -2551,7 +2551,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "enchanter",
-    "blurb": "The hush spreads. Feet slow.",
+    "blurb": "Hits every foe within 70 of your target that you can see. for 3d10+10 damage. Slows the target to 40% speed for 6s. Needs a clear line. Costs 34 mana. Cooldown 9s. Level 42.",
     "mana": 34,
     "verb": "hush",
     "radius": 70,
@@ -2573,7 +2573,7 @@
     "hate": 12,
     "kind": "stun",
     "classId": "enchanter",
-    "blurb": "You borrow the next moment. They do not get it.",
+    "blurb": "Deals 4d10+11 with a stunning blow at range 200. Stuns for 3.5s. Costs 26 mana. Cooldown 9s. Level 46.",
     "mana": 26,
     "verb": "take",
     "stunMs": 3500
@@ -2593,7 +2593,7 @@
     "hate": 12,
     "kind": "stun",
     "classId": "enchanter",
-    "blurb": "The last hush. It holds.",
+    "blurb": "Deals 4d10+12 with a stunning blow at range 200. Stuns for 6s. Costs 36 mana. Cooldown 9s. Level 50.",
     "mana": 36,
     "verb": "silence",
     "stunMs": 6000
@@ -2613,7 +2613,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "paladin",
-    "blurb": "The oath, in the blade.",
+    "blurb": "Deals 3d8+7 with a blow at melee (range 28). Costs 16 mana. Cooldown 9s. Level 34.",
     "mana": 16,
     "verb": "strike"
   },
@@ -2632,7 +2632,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "paladin",
-    "blurb": "A grace, larger than the first.",
+    "blurb": "Heals you for 70. Costs 24 mana. Cooldown 16s. Level 38.",
     "mana": 24,
     "heal": 70
   },
@@ -2651,7 +2651,7 @@
     "hate": 12,
     "kind": "stun",
     "classId": "paladin",
-    "blurb": "The bell. One foe stops.",
+    "blurb": "Deals 3d10+10 with a stunning blow at range 200. Stuns for 3.5s. Costs 22 mana. Cooldown 9s. Level 42.",
     "mana": 22,
     "verb": "stun",
     "stunMs": 3500
@@ -2671,7 +2671,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "paladin",
-    "blurb": "The vow stands up in front of you.",
+    "blurb": "You take about 30% less damage. for 14s. Costs 24 mana. Cooldown 16s. Level 46.",
     "mana": 24,
     "buff": "aegis",
     "buffMs": 14000
@@ -2691,7 +2691,7 @@
     "hate": 12,
     "kind": "strike",
     "classId": "paladin",
-    "blurb": "The oath you kept for the end of the list.",
+    "blurb": "Deals 4d10+12 with a blow at melee (range 28). Costs 28 mana. Cooldown 9s. Level 50.",
     "mana": 28,
     "verb": "cleave"
   },
@@ -2710,7 +2710,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "magician",
-    "blurb": "A longer cinder.",
+    "blurb": "Deals 3d8+7 with a ranged spell at range 200. Needs a clear line. Costs 22 mana. Cooldown 9s. Level 34.",
     "mana": 22,
     "verb": "lance"
   },
@@ -2729,7 +2729,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "magician",
-    "blurb": "Cinders on everyone near the target.",
+    "blurb": "Hits every foe within 70 of your target that you can see. for 3d8+8 damage. Needs a clear line. Costs 34 mana. Cooldown 9s. Level 38.",
     "mana": 34,
     "verb": "burst",
     "radius": 70
@@ -2749,7 +2749,7 @@
     "hate": 12,
     "kind": "conjure",
     "classId": "magician",
-    "blurb": "Trail rations, again, from nothing you carried.",
+    "blurb": "Puts 3 trail ration in your pack. Costs 12 mana. Cooldown 9s. Level 42.",
     "mana": 12,
     "conjure": {
       "itemId": "trail_ration",
@@ -2771,7 +2771,7 @@
     "hate": 12,
     "kind": "bolt",
     "classId": "magician",
-    "blurb": "One bright cinder. It costs.",
+    "blurb": "Deals 4d10+11 with a ranged spell at range 200. Needs a clear line. Costs 30 mana. Cooldown 9s. Level 46.",
     "mana": 30,
     "verb": "strike"
   },
@@ -2790,7 +2790,7 @@
     "hate": 12,
     "kind": "field",
     "classId": "magician",
-    "blurb": "The last of the ember hall. It lands on the crowd.",
+    "blurb": "Hits every foe within 80 of your target that you can see. for 4d10+12 damage. Needs a clear line. Costs 46 mana. Cooldown 9s. Level 50.",
     "mana": 46,
     "verb": "crown",
     "radius": 80
@@ -2810,7 +2810,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "druid",
-    "blurb": "A small mend from the green.",
+    "blurb": "Heals you for 14. Costs 8 mana. Cooldown 14s. Level 1.",
     "mana": 8,
     "heal": 14
   },
@@ -2829,7 +2829,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "druid",
-    "blurb": "One thorn, thrown.",
+    "blurb": "Deals 1d6+1 with a ranged spell at range 200. Needs a clear line. Costs 6 mana. Cooldown 5s. Level 1.",
     "mana": 6,
     "verb": "pierce"
   },
@@ -2848,7 +2848,7 @@
     "hate": 6,
     "kind": "dot",
     "classId": "druid",
-    "blurb": "A rot that keeps working.",
+    "blurb": "Deals 1d6+1 damage at range 200. then 3 more damage over 8s. Costs 10 mana. Cooldown 5s. Level 4.",
     "mana": 10,
     "verb": "rots",
     "dotMs": 8000,
@@ -2869,7 +2869,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "druid",
-    "blurb": "Roots take the feet. They do not let go quickly.",
+    "blurb": "Deals 1d6+1 with a ranged spell at range 200. Slows the target to 15% speed for 7s. Needs a clear line. Costs 14 mana. Cooldown 5s. Level 8.",
     "mana": 14,
     "verb": "root",
     "slowMs": 7000,
@@ -2890,7 +2890,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "druid",
-    "blurb": "You put the bark on yourself.",
+    "blurb": "You take about 30% less damage. for 12s. Costs 16 mana. Cooldown 14s. Level 12.",
     "mana": 16,
     "buff": "aegis",
     "buffMs": 12000
@@ -2910,7 +2910,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "druid",
-    "blurb": "A mend that keeps growing.",
+    "blurb": "Heals you for 20. then 4 more health over 8s. Costs 18 mana. Cooldown 14s. Level 16.",
     "mana": 18,
     "heal": 20,
     "hotMs": 8000,
@@ -2931,7 +2931,7 @@
     "hate": 6,
     "kind": "field",
     "classId": "druid",
-    "blurb": "Briars on everyone near the target.",
+    "blurb": "Hits every foe within 70 of your target that you can see. for 2d6+3 damage. Slows the target to 55% speed for 4s. Needs a clear line. Costs 24 mana. Cooldown 5s. Level 20.",
     "mana": 24,
     "verb": "rake",
     "slowMs": 4000,
@@ -2953,7 +2953,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "druid",
-    "blurb": "A longer vine.",
+    "blurb": "Deals 2d6+3 with a ranged spell at range 200. Needs a clear line. Costs 18 mana. Cooldown 5s. Level 24.",
     "mana": 18,
     "verb": "lash"
   },
@@ -2972,7 +2972,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "druid",
-    "blurb": "The grove lends a larger mend.",
+    "blurb": "Heals you for 70. Costs 28 mana. Cooldown 14s. Level 32.",
     "mana": 28,
     "heal": 70
   },
@@ -2991,7 +2991,7 @@
     "hate": 6,
     "kind": "field",
     "classId": "druid",
-    "blurb": "Spores on the crowd.",
+    "blurb": "Hits every foe within 74 of your target that you can see. for 2d8+5 damage. Needs a clear line. Costs 32 mana. Cooldown 5s. Level 36.",
     "mana": 32,
     "verb": "choke",
     "radius": 74
@@ -3011,7 +3011,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "druid",
-    "blurb": "The bark stays longer.",
+    "blurb": "You take about 30% less damage. for 18s. Costs 26 mana. Cooldown 14s. Level 40.",
     "mana": 26,
     "buff": "aegis",
     "buffMs": 18000
@@ -3031,7 +3031,7 @@
     "hate": 6,
     "kind": "field",
     "classId": "druid",
-    "blurb": "Thorns on everyone near the target.",
+    "blurb": "Hits every foe within 80 of your target that you can see. for 3d8+6 damage. Needs a clear line. Costs 36 mana. Cooldown 5s. Level 44.",
     "mana": 36,
     "verb": "rain",
     "radius": 80
@@ -3051,7 +3051,7 @@
     "hate": 6,
     "kind": "dot",
     "classId": "druid",
-    "blurb": "The old rot. It stays.",
+    "blurb": "Deals 3d8+6 damage at range 200. then 8 more damage over 12s. Costs 30 mana. Cooldown 5s. Level 48.",
     "mana": 30,
     "verb": "rots",
     "dotMs": 12000,
@@ -3072,7 +3072,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "druid",
-    "blurb": "The last mend of the grove, and it keeps mending.",
+    "blurb": "Heals you for 120. then 8 more health over 8s. Costs 40 mana. Cooldown 14s. Level 50.",
     "mana": 40,
     "heal": 120,
     "hotMs": 8000,
@@ -3093,7 +3093,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "One arrow. The bow is already in your hand.",
+    "blurb": "Deals 1d6+1 with a ranged spell at range 200. Needs a clear line. Costs 4 mana. Cooldown 5s. Level 1.",
     "mana": 4,
     "verb": "shoot"
   },
@@ -3112,7 +3112,7 @@
     "hate": 6,
     "kind": "strike",
     "classId": "ranger",
-    "blurb": "When they get close. Light, and mean.",
+    "blurb": "Deals 1d6+1 with a blow at melee (range 28). Costs nothing. Cooldown 7s. Level 1.",
     "verb": "jab"
   },
   {
@@ -3130,7 +3130,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "ranger",
-    "blurb": "You read the ground. Breath comes easier.",
+    "blurb": "Your mana regenerates half again as fast. for 20s. Costs 8 mana. Cooldown 14s. Level 4.",
     "mana": 8,
     "buff": "flow",
     "buffMs": 20000
@@ -3150,7 +3150,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "An arrow in the foot.",
+    "blurb": "Deals 1d6+1 with a ranged spell at range 200. Slows the target to 40% speed for 6s. Needs a clear line. Costs 12 mana. Cooldown 5s. Level 8.",
     "mana": 12,
     "verb": "pin",
     "slowMs": 6000,
@@ -3171,7 +3171,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "ranger",
-    "blurb": "You are not where the blow lands.",
+    "blurb": "You have a chance to slip the next blows. for 6s. Costs 10 mana. Cooldown 14s. Level 12.",
     "mana": 10,
     "buff": "evade",
     "buffMs": 6000
@@ -3191,7 +3191,7 @@
     "hate": 6,
     "kind": "field",
     "classId": "ranger",
-    "blurb": "Arrows on everyone near the target.",
+    "blurb": "Hits every foe within 68 of your target that you can see. for 2d6+2 damage. Needs a clear line. Costs 20 mana. Cooldown 5s. Level 16.",
     "mana": 20,
     "verb": "shoot",
     "radius": 68
@@ -3211,7 +3211,7 @@
     "hate": 6,
     "kind": "charm",
     "classId": "ranger",
-    "blurb": "A beast listens, for a while. It is not a promise about people.",
+    "blurb": "The targeted foe follows you for 16s. Costs 22 mana. Cooldown 24s. Level 20.",
     "mana": 22
   },
   {
@@ -3229,7 +3229,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "One careful shot.",
+    "blurb": "Deals 2d8+4 with a ranged spell at range 200. Needs a clear line. Costs 18 mana. Cooldown 5s. Level 28.",
     "mana": 18,
     "verb": "pierce"
   },
@@ -3248,7 +3248,7 @@
     "hate": 0,
     "kind": "ward",
     "classId": "ranger",
-    "blurb": "You go quiet. The trail hides you.",
+    "blurb": "Enemies lose sight of you past a few steps, and current hate drops. for 16s. Costs 12 mana. Cooldown 14s. Level 32.",
     "mana": 12,
     "buff": "sneak",
     "buffMs": 16000
@@ -3268,7 +3268,7 @@
     "hate": 6,
     "kind": "field",
     "classId": "ranger",
-    "blurb": "The expensive volley.",
+    "blurb": "Hits every foe within 76 of your target that you can see. for 2d8+5 damage. Needs a clear line. Costs 30 mana. Cooldown 5s. Level 36.",
     "mana": 30,
     "verb": "rain",
     "radius": 76
@@ -3288,7 +3288,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "You already know where it will land.",
+    "blurb": "Deals 3d8+5 with a ranged spell at range 200. Needs a clear line. Costs 22 mana. Cooldown 5s. Level 40.",
     "mana": 22,
     "verb": "shoot"
   },
@@ -3307,7 +3307,7 @@
     "hate": 0,
     "kind": "heal",
     "classId": "ranger",
-    "blurb": "The wild lends a small mend. Animal-friendly, which includes you.",
+    "blurb": "Heals you for 60. Costs 24 mana. Cooldown 14s. Level 44.",
     "mana": 24,
     "heal": 60
   },
@@ -3326,7 +3326,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "Far, and it costs.",
+    "blurb": "Deals 3d8+6 with a ranged spell at range 200. Needs a clear line. Costs 26 mana. Cooldown 5s. Level 48.",
     "mana": 26,
     "verb": "pierce"
   },
@@ -3345,7 +3345,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "The arrow at the end of the list.",
+    "blurb": "Deals 3d8+6 with a ranged spell at range 200. Needs a clear line. Costs 34 mana. Cooldown 5s. Level 50.",
     "mana": 34,
     "verb": "end"
   },
@@ -3364,7 +3364,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "druid",
-    "blurb": "The root that does not hurry.",
+    "blurb": "Deals 2d8+4 with a ranged spell at range 200. Slows the target to 12% speed for 9s. Needs a clear line. Costs 22 mana. Cooldown 5s. Level 28.",
     "mana": 22,
     "verb": "bind",
     "slowMs": 9000,
@@ -3385,7 +3385,7 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
-    "blurb": "A low shot. The feet slow.",
+    "blurb": "Deals 2d6+3 with a ranged spell at range 200. Slows the target to 35% speed for 7s. Needs a clear line. Costs 16 mana. Cooldown 5s. Level 24.",
     "mana": 16,
     "verb": "cut",
     "slowMs": 7000,

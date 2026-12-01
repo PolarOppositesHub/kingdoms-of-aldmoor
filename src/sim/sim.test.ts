@@ -724,7 +724,7 @@ describe('levels, rest, and ability icons', () => {
     expect(restored.level).toBe(10);
     expect(restored.xp).toBe(40);
     expect(restored.sitting).toBe(false);
-    expect(restored.learned).toEqual(['sundering_chop', 'shoulder_rush']);
+    expect(restored.learned).toEqual(['sundering_chop', 'shoulder_rush', 'kick', 'heavy_swing']);
   });
 
   it('sells later drills from the guild trainer at their value, locked until that level', () => {
@@ -1411,7 +1411,7 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
     expect(restored.xp).toBe(40);
     expect(restored.bindZone).toBe('hoffender');
     expect(restored.bind).toEqual({ x: 320, y: 480 });
-    expect(restored.learned).toEqual(['kick', 'shoulder_rush']);
+    expect(restored.learned).toEqual(['kick', 'shoulder_rush', 'heavy_swing']);
     expect(restored.quests.wolf_pelts.stage).toBe('done');
     expect(restored.quests.the_fang.stage).toBe('active');
     expect(restored.quests.cold_mouth.stage).toBe('none');
@@ -1463,11 +1463,11 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
       ['paladin', 'adel', 'scroll_small_grace', 'scroll_vow_mend'],
       ['magician', 'quen', 'scroll_cinder_bolt', 'scroll_ember_star'],
     ] as const;
-    expect(content.roster.classes.find((entry) => entry.id === 'shaman')?.races).toEqual(['barbarian', 'ogre']);
+    expect(content.roster.classes.find((entry) => entry.id === 'shaman')?.races).toEqual(['barbarian', 'ogre', 'troll']);
     expect(content.roster.classes.find((entry) => entry.id === 'warden')?.races).toEqual(['barbarian', 'wood_elf', 'halfling']);
-    expect(content.roster.classes.find((entry) => entry.id === 'warrior')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human', 'halfling']);
-    expect(content.roster.classes.find((entry) => entry.id === 'berserker')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human']);
-    expect(content.roster.classes.find((entry) => entry.id === 'rogue')?.races).toEqual(['barbarian', 'dwarf', 'wood_elf', 'human', 'halfling']);
+    expect(content.roster.classes.find((entry) => entry.id === 'warrior')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human', 'halfling', 'dark_elf', 'troll']);
+    expect(content.roster.classes.find((entry) => entry.id === 'berserker')?.races).toEqual(['barbarian', 'dwarf', 'ogre', 'human', 'troll']);
+    expect(content.roster.classes.find((entry) => entry.id === 'rogue')?.races).toEqual(['barbarian', 'dwarf', 'wood_elf', 'human', 'halfling', 'dark_elf', 'troll']);
     for (const closed of ['warrior', 'shaman', 'rogue', 'warden', 'berserker']) {
       expect(applyHero(createWorld(content, arena(), 1), content, 'high_elf', closed, bonus)).toBe(false);
     }
@@ -1520,7 +1520,7 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
     const city = maps.get('eldenmoor');
     expect(city).toBeTruthy();
     for (const [classId, trainerId, starterScroll, laterScroll] of open) {
-      const races = classId === 'enchanter' ? ['high_elf'] : classId === 'cleric' ? ['high_elf', 'dwarf', 'human', 'halfling'] : classId === 'paladin' ? ['high_elf', 'dwarf', 'human'] : ['high_elf', 'human'];
+      const races = classId === 'enchanter' ? ['high_elf', 'dark_elf'] : classId === 'cleric' ? ['high_elf', 'dwarf', 'human', 'halfling', 'dark_elf'] : classId === 'paladin' ? ['high_elf', 'dwarf', 'human'] : classId === 'wizard' ? ['high_elf', 'human', 'dark_elf'] : ['high_elf', 'human'];
       expect(content.roster.classes.find((entry) => entry.id === classId)?.races).toEqual(races);
       const door = city!.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone === `elden_${classId}`);
       expect(door?.toX, classId).toBeTypeOf('number');
@@ -1537,9 +1537,9 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
       expect(content.abilities[later.teaches!].level).toBeGreaterThan(1);
       if (starterScroll) {
         expect(content.abilities[content.items[starterScroll].teaches!].level).toBe(1);
-        expect(state.learned).not.toContain(content.items[starterScroll].teaches);
+        expect(state.learned).toContain(content.items[starterScroll].teaches);
       } else {
-        expect(state.learned).not.toContain('shardbolt');
+        expect(state.learned).toContain('shardbolt');
         expect(content.classes.wizard.abilities).toContain('shardbolt');
       }
       commitZone(state, content, hall!, door!.toX!, door!.toY!);
@@ -1924,7 +1924,7 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
     const events = applyIntent(born, { type: 'createHero', raceId: 'wood_elf', classId: 'druid', bonus }, content, arena());
     expect(born.bindZone).toBe('canipure');
     expect(events.find((event) => event.type === 'zone')).toMatchObject({ type: 'zone', zoneId: 'canipure' });
-    expect(born.learned).not.toContain('briar_mend');
+    expect(born.learned).toContain('briar_mend');
     expect(born.learned).not.toContain('quick_shot');
     expect(content.classes.druid.abilities).toEqual([]);
     expect(content.classes.ranger.abilities).toEqual([]);
@@ -2036,7 +2036,7 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
   });
 
   it('sets every hall door on the tile the player walks through', () => {
-    const doorSteps = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 156, 157, 168, 169, 180, 181]);
+    const doorSteps = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 156, 157, 168, 169, 180, 181, 192, 193, 204, 205, 216, 217]);
     const halls = new Set([
       'inn', 'shop', 'needles', 'forge', 'smithy', 'mead', 'warrior', 'warden', 'wizard', 'shaman', 'rogue', 'berserker',
       'elden_inn', 'elden_wizard', 'elden_cleric', 'elden_enchanter', 'elden_paladin', 'elden_magician', 'elden_shop',
@@ -2045,6 +2045,8 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
       'grok_warrior', 'grok_shaman', 'grok_berserker', 'grok_shop',
       'bram_warrior', 'bram_rogue', 'bram_warden', 'bram_druid', 'bram_cleric', 'bram_shop',
       'ash_shop', 'salt_shop',
+      'ill_wizard', 'ill_rogue', 'ill_cleric', 'ill_enchanter', 'ill_warrior', 'ill_shop', 'ill_quarter_warrior', 'ill_quarter_rogue',
+      'rot_warrior', 'rot_shaman', 'rot_berserker', 'rot_rogue', 'rot_shop', 'kharn_delve',
     ]);
     const hoffender = parseTiledMap(JSON.parse(hoffenderRaw) as TiledJson);
     const all = new Map(maps);
@@ -2070,8 +2072,9 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
       96, 97, 98, 99, 100, 101, 108, 109, 110, 111, 112, 113,
       120, 121, 122, 123, 124, 125, 132, 133, 135, 136,
       152, 153, 154, 155, 156, 157, 164, 165, 166, 167, 168, 169, 176, 177, 178, 179, 180, 181,
+      188, 189, 190, 191, 192, 193, 200, 201, 202, 203, 204, 205, 212, 213, 214, 215, 216, 217,
     ]);
-    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 132, 133, 156, 157, 168, 169, 180, 181]);
+    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 132, 133, 156, 157, 168, 169, 180, 181, 192, 193, 204, 205, 216, 217]);
     const hoffender = parseTiledMap(JSON.parse(hoffenderRaw) as TiledJson);
     const all = new Map(maps);
     all.set('hoffender', hoffender);
@@ -2113,11 +2116,43 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
     expect(atlas.people.rows.vaela).toBeGreaterThanOrEqual(0);
     expect(atlas.people.rows.durgan).toBeGreaterThanOrEqual(0);
   });
+
+  it('gives every playable body a crouch, a seat, a fall, and a death', () => {
+    const hero = atlas.hero as { poses?: string[]; rows: Record<string, number>; framesPerDir: number };
+    expect(hero.poses).toEqual(['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead']);
+    expect(hero.framesPerDir).toBe(8);
+    for (const race of ['barbarian', 'human', 'dwarf', 'high_elf', 'wood_elf', 'ogre', 'halfling', 'dark_elf', 'troll']) {
+      const male = race === 'barbarian' ? 'body_m' : `body_${race}_m`;
+      const female = race === 'barbarian' ? 'body_f' : `body_${race}_f`;
+      expect(hero.rows[male], male).toBeGreaterThanOrEqual(0);
+      expect(hero.rows[female], female).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('shoots a bow from outside melee', () => {
+    const map = arena();
+    const state = createWorld(content, map, 9);
+    applyHero(state, content, 'wood_elf', 'ranger', { str: 0, sta: 0, agi: 0, dex: 0, wis: 0, int: 0, cha: 0 });
+    const player = getPlayer(state);
+    player.x = 120;
+    player.y = 40;
+    state.equipment.primary = 'wood_bow';
+    state.autoAttack = true;
+    state.targetId = 'mob_far';
+    state.actors.push(blankActor({ id: 'mob_far', kind: 'mob', defId: 'young_wolf', name: 'young wolf', sprite: 'young_wolf', x: 240, y: 40, hp: 80, maxHp: 80, alive: true, level: 1 }));
+    let shot = false;
+    for (let i = 0; i < 40; i++) {
+      const events = step(state, content, map);
+      if (events.some((event) => event.type === 'shot')) shot = true;
+    }
+    expect(shot).toBe(true);
+    expect(Math.hypot(player.x - 240, player.y - 40)).toBeGreaterThan(content.tuning.meleeRange);
+  });
 });
 
 describe('town doors, wanderers, and stable horses', () => {
-    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 156, 157, 168, 169, 180, 181]);
-  const towns = ['hoffender', 'thornhaven', 'valdoria', 'wyrmrest', 'ironhollow', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'ashfall', 'scalded', 'spires', 'grokthul_peaks', 'frostfang', 'ashdeep', 'veilspire', 'bramblebrook', 'saltmere', 'badlands', 'deeproad'];
+    const bottoms = new Set([37, 38, 43, 44, 76, 77, 88, 89, 100, 101, 112, 113, 124, 125, 156, 157, 168, 169, 180, 181, 192, 193, 204, 205, 216, 217]);
+  const towns = ['hoffender', 'thornhaven', 'valdoria', 'wyrmrest', 'ironhollow', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'ashfall', 'scalded', 'spires', 'grokthul_peaks', 'frostfang', 'ashdeep', 'veilspire', 'bramblebrook', 'saltmere', 'badlands', 'deeproad', 'illindral', 'gloomreach'];
   const maps = new Map<string, ReturnType<typeof parseTiledMap>>();
   maps.set('hoffender', parseTiledMap(JSON.parse(hoffenderRaw) as TiledJson));
   for (const file of readdirSync(join(process.cwd(), 'src', 'assets', 'zones')).filter((name) => name.endsWith('.tmj'))) {
@@ -2134,7 +2169,7 @@ describe('town doors, wanderers, and stable horses', () => {
         for (let tx = 0; tx < map!.width; tx++) {
           const gid = map!.ground[ty * map!.width + tx];
           const right = tx + 1 < map!.width ? map!.ground[ty * map!.width + tx + 1] : 0;
-          const pair = (gid === 37 && right === 38) || (gid === 43 && right === 44) || (gid === 76 && right === 77) || (gid === 88 && right === 89) || (gid === 100 && right === 101) || (gid === 112 && right === 113) || (gid === 124 && right === 125) || (gid === 156 && right === 157) || (gid === 168 && right === 169) || (gid === 180 && right === 181);
+          const pair = (gid === 37 && right === 38) || (gid === 43 && right === 44) || (gid === 76 && right === 77) || (gid === 88 && right === 89) || (gid === 100 && right === 101) || (gid === 112 && right === 113) || (gid === 124 && right === 125) || (gid === 156 && right === 157) || (gid === 168 && right === 169) || (gid === 180 && right === 181) || (gid === 192 && right === 193) || (gid === 204 && right === 205) || (gid === 216 && right === 217);
           if (!pair || !bottoms.has(gid)) continue;
           const spawn = map!.spawns.find((entry) => entry.kind === 'door' && entry.toZone && Math.hypot(entry.x - (tx * 16 + 8), entry.y - (ty * 16 + 8)) < 28);
           expect(spawn, `${id} door ${tx},${ty}`).toBeTruthy();

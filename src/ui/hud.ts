@@ -188,9 +188,6 @@ export function mountHud(api: GameApi): void {
         <span class="sit-label">SIT</span>
       </button>
     </div>
-    <button type="button" id="mute" class="mute" aria-label="Mute">Sound</button>
-    <button type="button" id="scheme" class="help-btn scheme-btn" aria-label="Movement scheme">Pad</button>
-    <button type="button" id="hud-lock" class="lock-btn" aria-pressed="true" aria-label="Layout locked. Unlock to move or resize windows."><span class="lock-glyph" aria-hidden="true"></span></button>
     <button type="button" id="help" class="help-btn" aria-label="Help">?</button>
     <div class="menu-row hud-widget" data-hud="menu">
       ${dragHandle('Move menu')}
@@ -212,12 +209,10 @@ export function mountHud(api: GameApi): void {
   const pad = root.querySelector<HTMLElement>('#pad')!;
   bindPad(pad);
   bindDpad(pad);
-  const scheme = root.querySelector<HTMLButtonElement>('#scheme')!;
   const applyScheme = (next: 'stick' | 'dpad') => {
     pad.dataset.scheme = next;
     controls.padX = 0;
     controls.padY = 0;
-    scheme.textContent = next === 'dpad' ? 'D-pad' : 'Stick';
     try {
       localStorage.setItem('aldmoor-move', next);
     } catch {
@@ -231,7 +226,6 @@ export function mountHud(api: GameApi): void {
     stored = 'stick';
   }
   applyScheme(stored);
-  scheme.addEventListener('click', () => applyScheme(pad.dataset.scheme === 'dpad' ? 'stick' : 'dpad'));
   applyHotbar(readSetting('aldmoor-hotbar', 'bar') === 'arc' ? 'arc' : 'bar');
   applySlotNames(readSetting('aldmoor-slot-names', '0') === '1');
   if (fillEnabled() !== (readSetting(FILL_KEY, '0') === '1')) applyFill(readSetting(FILL_KEY, '0') === '1');
@@ -261,10 +255,6 @@ export function mountHud(api: GameApi): void {
   });
   root.querySelectorAll<HTMLButtonElement>('.sit-btn').forEach((button) => {
     button.addEventListener('click', () => pushIntent({ type: 'toggleSit' }));
-  });
-  root.querySelector('#hud-lock')?.addEventListener('click', () => {
-    layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
-    panelKey = '';
   });
   bindAbilitySlots(root, api);
   root.querySelectorAll<HTMLButtonElement>('[data-pet]').forEach((button) => {
@@ -341,17 +331,6 @@ export function mountHud(api: GameApi): void {
     if (loc) pushIntent({ type: 'use', bag: loc.bag, slot: loc.slot });
   });
   root.querySelector('#help')!.addEventListener('click', () => pushIntent({ type: 'openHelp' }));
-  const mute = root.querySelector<HTMLButtonElement>('#mute')!;
-  const paintMute = () => {
-    mute.textContent = api.audio.muted ? 'Muted' : 'Sound';
-    mute.setAttribute('aria-pressed', api.audio.muted ? 'true' : 'false');
-  };
-  mute.addEventListener('click', () => {
-    api.audio.toggleMute();
-    paintMute();
-  });
-  paintMute();
-
   let detail: { itemId: string } | { emptySlot: EquipSlot } | null = null;
   let abandonArmed = false;
   let bookPick = '';
@@ -428,6 +407,8 @@ export function mountHud(api: GameApi): void {
     else if (action === 'set-hotbar') applyHotbar(button.dataset.value === 'arc' ? 'arc' : 'bar');
     else if (action === 'set-names') applySlotNames(document.documentElement.dataset.slotNames !== '1');
     else if (action === 'set-fill') applyFill(!fillEnabled());
+    else if (action === 'set-move') applyScheme(button.dataset.value === 'dpad' ? 'dpad' : 'stick');
+    else if (action === 'toggle-mute') api.audio.toggleMute();
     else if (action === 'toggle-lock') layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
     else if (action === 'reset-layout') layoutCtl?.reset();
     else if (action === 'ui-preset') {
@@ -488,9 +469,13 @@ export function mountHud(api: GameApi): void {
       showToast(
         state.raceId === 'high_elf'
           ? 'Tap the ground to walk, or use the pad. North of the wall is the Eldenweald.'
-          : state.raceId === 'human'
-            ? 'Tap the ground to walk, or use the pad. You are in Thornhaven. The east gate leads to the south lane, levels 1 to 10.'
-            : 'Tap the ground to walk, or use the pad. North of the gate is the Frostmere Wilds.',
+          : state.raceId === 'dark_elf'
+            ? 'Tap the ground to walk, or use the pad. You are in Illindral. Hares and moths stand just outside the north gate.'
+            : state.raceId === 'troll'
+              ? 'Tap the ground to walk, or use the pad. You are in Rotmaw. Toads and rats are just outside the gate.'
+              : state.raceId === 'human'
+                ? 'Tap the ground to walk, or use the pad. You are in Thornhaven. The east gate leads to the south lane, levels 1 to 10.'
+                : 'Tap the ground to walk, or use the pad. North of the gate is the Frostmere Wilds.',
       );
     }
     paintVitals(root, state, api);
@@ -539,10 +524,14 @@ function paintAttack(root: HTMLElement, state: GameState, api: GameApi): void {
   const frac = delay > 0 ? Math.max(0, Math.min(1, remain / delay)) : 0;
   const weaponId = state.equipment.primary ?? '';
   const art = weaponId ? iconStyle(weaponId) : '';
+  const grip = weaponId ? api.content.items[weaponId]?.grip : undefined;
+  const ranged = grip === 'bow' || grip === 'thrown' || grip === 'sling';
   root.querySelectorAll<HTMLButtonElement>('.atk').forEach((button) => {
     button.style.setProperty('--cd', String(Math.round(frac * 100)));
     button.setAttribute('aria-pressed', state.autoAttack ? 'true' : 'false');
+    button.setAttribute('aria-label', ranged ? 'Shoot' : 'Attack');
     button.classList.toggle('is-selected', state.autoAttack);
+    if (button.classList.contains('util-atk')) button.textContent = ranged ? 'SHOT' : 'ATK';
     const icon = button.querySelector<HTMLElement>('.weapon-art');
     if (icon) icon.setAttribute('style', art ?? '');
     const timer = button.querySelector('.slot-timer');
@@ -975,7 +964,7 @@ function paintPanel(
   else if (state.ui.panel === 'journal') panel.innerHTML = journalHtml(state, api, confirmAbandon);
   else if (state.ui.panel === 'book') panel.innerHTML = bookHtml(state, api, bookPick);
   else if (state.ui.panel === 'inspect') panel.innerHTML = inspectHtml(state);
-  else if (state.ui.panel === 'settings') panel.innerHTML = settingsHtml(state);
+  else if (state.ui.panel === 'settings') panel.innerHTML = settingsHtml(state, api);
   else panel.innerHTML = helpHtml(state, api);
   const sheet = panel.querySelector<HTMLElement>('.sheet');
   if (sheet) layoutCtl?.mountSheet(sheet, state.ui.panel);
@@ -1498,11 +1487,11 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. The Pad button swaps them. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
+      <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds sound and the layout lock. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits above your health. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
-      <li>The action bar holds five abilities. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. Anything past what you start with is bought from your guild trainer, and the line names the classes that can use it. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
+      <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Fill is off until you turn it on, so the black side bars stay. On a larger screen it scales the game to the edges, and enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>Inside the palisade is Hoffender. North of the gate is the Frostmere Wilds, then Frostfang Reach for levels 10 to 20, then the Black Ice. East of the wilds is Wyrmrest, the castle under the peaks, and the road up to level 50. South is Thornhaven, a west-coast port, and Graymoor Hold. Valdoria and Blackpine Tower are south of that. Eldenmoor is on Vaelmoor, reached by the ship at Valdoria's east dock, not by walking. Dwarves begin in Brightforge, east of Graymoor. Fall in combat and you wake at your bind: Hilda's yard, unless you have bound elsewhere. The climb goes on to 50. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
@@ -1510,11 +1499,13 @@ function helpHtml(state: GameState, api: GameApi): string {
   return windowHtml('How to move through Hoffender', '', body);
 }
 
-function settingsHtml(state: GameState): string {
+function settingsHtml(state: GameState, api: GameApi): string {
   const hotbar = readSetting('aldmoor-hotbar', 'bar') === 'arc' ? 'arc' : 'bar';
   const names = readSetting('aldmoor-slot-names', '0') === '1';
   const locked = layoutCtl?.isLocked() ?? true;
   const fill = fillEnabled();
+  const move = readSetting('aldmoor-move', 'stick') === 'dpad' ? 'dpad' : 'stick';
+  const muted = api.audio.muted;
   const prefs = state.uiPrefs ?? defaultUi(state.raceId);
   const raceDefault = racePresetId(state.raceId);
   const presets = UI_PRESETS.map((preset) => `<button type="button" data-action="ui-preset" data-value="${preset.id}" aria-pressed="${prefs.mode === 'custom' && prefs.preset === preset.id ? 'true' : 'false'}">${preset.name}</button>`).join('');
@@ -1531,6 +1522,9 @@ function settingsHtml(state: GameState): string {
       <button type="button" data-action="toggle-lock" aria-pressed="${locked ? 'true' : 'false'}">${locked ? 'Unlock layout' : 'Lock layout'}</button>
       <button type="button" data-action="reset-layout">Reset layout</button>
       <button type="button" data-action="set-fill" aria-pressed="${fill ? 'true' : 'false'}">Fill the screen</button>
+      <button type="button" data-action="set-move" data-value="stick" aria-pressed="${move === 'stick' ? 'true' : 'false'}">Stick</button>
+      <button type="button" data-action="set-move" data-value="dpad" aria-pressed="${move === 'dpad' ? 'true' : 'false'}">D-pad</button>
+      <button type="button" data-action="toggle-mute" aria-pressed="${muted ? 'true' : 'false'}">${muted ? 'Sound off' : 'Sound on'}</button>
       ${presets}
       <button type="button" data-action="ui-race" aria-pressed="${prefs.mode === 'race' ? 'true' : 'false'}">Reset to race default (${raceDefault})</button>
     </div>

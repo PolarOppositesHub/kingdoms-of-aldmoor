@@ -1,0 +1,114 @@
+[
+  {
+    "id": "veyra",
+    "name": "Speaker Veyra Nocturne",
+    "title": "speaker of the council",
+    "dialogue": "veyra",
+    "race": "dark_elf"
+  },
+  {
+    "id": "nyx",
+    "name": "Nyx Vire",
+    "title": "wizard trainer",
+    "dialogue": "nyx",
+    "race": "dark_elf"
+  },
+  {
+    "id": "quill",
+    "name": "Quill Sable",
+    "title": "rogue trainer",
+    "dialogue": "quill",
+    "race": "dark_elf"
+  },
+  {
+    "id": "cala",
+    "name": "Cala Nocturne",
+    "title": "cleric trainer",
+    "dialogue": "cala",
+    "race": "dark_elf"
+  },
+  {
+    "id": "whisper",
+    "name": "Whisper Vire",
+    "title": "enchanter trainer",
+    "dialogue": "whisper",
+    "race": "dark_elf"
+  },
+  {
+    "id": "kael",
+    "name": "Kael Dusk",
+    "title": "warrior trainer",
+    "dialogue": "kael",
+    "race": "dark_elf"
+  },
+  {
+    "id": "vell",
+    "name": "Vell Lantern",
+    "title": "provisioner",
+    "dialogue": "vell",
+    "race": "dark_elf"
+  },
+  {
+    "id": "bog",
+    "name": "Bog",
+    "title": "mercenary trainer",
+    "dialogue": "bog",
+    "race": "troll"
+  },
+  {
+    "id": "yawk",
+    "name": "Yawk",
+    "title": "mercenary trainer",
+    "dialogue": "yawk",
+    "race": "troll"
+  },
+  {
+    "id": "gruk",
+    "name": "Gruk",
+    "title": "warrior trainer",
+    "dialogue": "gruk",
+    "race": "troll"
+  },
+  {
+    "id": "mudd",
+    "name": "Mudd",
+    "title": "shaman trainer",
+    "dialogue": "mudd",
+    "race": "troll"
+  },
+  {
+    "id": "ragg",
+    "name": "Ragg",
+    "title": "berserker trainer",
+    "dialogue": "ragg",
+    "race": "troll"
+  },
+  {
+    "id": "snik",
+    "name": "Snik",
+    "title": "rogue trainer",
+    "dialogue": "snik",
+    "race": "troll"
+  },
+  {
+    "id": "gnat",
+    "name": "Gnat",
+    "title": "camp provisioner",
+    "dialogue": "gnat",
+    "race": "troll"
+  },
+  {
+    "id": "gul",
+    "name": "Chief Gul",
+    "title": "chief of Rotmaw",
+    "dialogue": "gul",
+    "race": "troll"
+  },
+  {
+    "id": "brann",
+    "name": "Brann Kharn",
+    "title": "delver of Kharn Dolum",
+    "dialogue": "brann",
+    "race": "dwarf"
+  }
+]

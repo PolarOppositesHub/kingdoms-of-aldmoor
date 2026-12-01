@@ -49,6 +49,8 @@ export const UI_PRESETS: Preset[] = [
   { id: 'mud', name: 'Grokthul mud', accent: '#d4c48a', window: '#3e4a32', bg: '#24301c', texture: 'mud' },
   { id: 'frost', name: 'Hoffender frost', accent: '#e6c15a', window: '#2a211c', bg: '#1c1418', texture: 'frost' },
   { id: 'burrow', name: 'Halfling burrow', accent: '#e6d3a1', window: '#2f4a28', bg: '#1c3018', texture: 'burrow' },
+  { id: 'dusk', name: 'Dark elf dusk', accent: '#e7b6df', window: '#1a1024', bg: '#100818', texture: 'dusk' },
+  { id: 'fen', name: 'Troll fen', accent: '#d8c48a', window: '#1c2a16', bg: '#10180e', texture: 'fen' },
 ];
 
 export const RACE_THEME: Record<string, string> = {
@@ -59,6 +61,8 @@ export const RACE_THEME: Record<string, string> = {
   ogre: 'mud',
   barbarian: 'frost',
   halfling: 'burrow',
+  dark_elf: 'dusk',
+  troll: 'fen',
 };
 
 const TEXTURE: Record<string, string> = {
@@ -76,6 +80,10 @@ const TEXTURE: Record<string, string> = {
     'repeating-linear-gradient(128deg, transparent 0 7px, rgba(255,255,255,0.14) 7px 8px)',
   burrow:
     'radial-gradient(circle at 20% 30%, rgba(198,168,90,0.35) 0 3px, transparent 4px), radial-gradient(circle at 70% 60%, rgba(47,107,58,0.55) 0 5px, transparent 6px), radial-gradient(circle at 40% 80%, rgba(230,211,161,0.28) 0 2px, transparent 3px)',
+  dusk:
+    'linear-gradient(90deg, transparent 0 10px, rgba(201,160,224,0.35) 10px 11px), radial-gradient(circle at 30% 40%, rgba(224,112,192,0.35) 0 2px, transparent 3px)',
+  fen:
+    'radial-gradient(circle at 18% 30%, rgba(80,110,50,0.55) 0 5px, transparent 6px), radial-gradient(circle at 70% 68%, rgba(40,60,24,0.7) 0 7px, transparent 8px), radial-gradient(circle at 46% 20%, rgba(216,196,138,0.28) 0 2px, transparent 3px)',
 };
 
 export function racePresetId(raceId: string): string {
