@@ -27,6 +27,7 @@ import { linkPlaceholders } from './placeholders.mjs';
 import { dressInteriors } from './decor.mjs';
 import { buildPhase2, linkPhase2 } from './phase2-map.mjs';
 import { buildPhase3 } from './phase3-map.mjs';
+import { buildPhase4 } from './phase4-map.mjs';
 import { fixWorld } from './world-fix.mjs';
 import { paintAbilityIcon, scrollIcon } from './ability-icons.mjs';
 import { paintArchitectureTiles } from './building-tiles.mjs';
@@ -3096,6 +3097,7 @@ function drawItemIcons() {
   const catalog = [
     ...JSON.parse(readFileSync(join(root, 'src', 'content', 'items.json'), 'utf8')),
     ...JSON.parse(readFileSync(join(root, 'src', 'content', 'phase3-items.json'), 'utf8')),
+    ...JSON.parse(readFileSync(join(root, 'src', 'content', 'phase4-items.json'), 'utf8')),
   ];
   const inks = ['#3e6b40', '#1a4d66', '#7a2430', '#5c3a28', '#2c2458', '#8d5a38', '#4a4038', '#6a3030'];
   for (const item of catalog) {
@@ -3143,6 +3145,9 @@ async function main() {
   const phase3 = buildPhase3();
   world.maps.push(...phase3.maps);
   Object.assign(world.charts, phase3.charts);
+  const phase4 = buildPhase4();
+  world.maps.push(...phase4.maps);
+  Object.assign(world.charts, phase4.charts);
   clearCrossings(world.maps);
   const backlog = linkPlaceholders(world.maps);
   dressInteriors(world.maps, backlog);

@@ -96,8 +96,8 @@
     {
       "id": "dark_elf",
       "name": "Dark Elf",
-      "playable": false,
-      "blurb": "Coming soon.",
+      "playable": true,
+      "blurb": "Illindral's own. Dusky, sharp-eared, and violet at the brow.",
       "mods": {
         "str": 0,
         "sta": -1,
@@ -107,13 +107,16 @@
         "int": 1,
         "cha": 0
       },
-      "scale": 1
+      "scale": 1.06,
+      "homeZone": "illindral",
+      "homeX": 1928,
+      "homeY": 2606
     },
     {
       "id": "troll",
       "name": "Troll",
-      "playable": false,
-      "blurb": "Coming soon.",
+      "playable": true,
+      "blurb": "Rotmaw's own. Big, hunched, and hard to mistake for anything polite.",
       "mods": {
         "str": 2,
         "sta": 3,
@@ -123,7 +126,10 @@
         "int": -2,
         "cha": -2
       },
-      "scale": 1.35
+      "scale": 1.32,
+      "homeZone": "gloomreach",
+      "homeX": 1032,
+      "homeY": 1998
     },
     {
       "id": "ogre",
@@ -174,7 +180,9 @@
         "dwarf",
         "ogre",
         "human",
-        "halfling"
+        "halfling",
+        "dark_elf",
+        "troll"
       ],
       "blurb": "An axe, a kick, and a heavy swing."
     },
@@ -184,7 +192,8 @@
       "playable": true,
       "races": [
         "barbarian",
-        "ogre"
+        "ogre",
+        "troll"
       ],
       "blurb": "Mana. A slow, a mend, and a burn that stays."
     },
@@ -197,7 +206,9 @@
         "dwarf",
         "wood_elf",
         "human",
-        "halfling"
+        "halfling",
+        "dark_elf",
+        "troll"
       ],
       "blurb": "Guile. Sneak, a knife in the back, and a step aside."
     },
@@ -209,7 +220,8 @@
         "barbarian",
         "dwarf",
         "ogre",
-        "human"
+        "human",
+        "troll"
       ],
       "blurb": "Rage from the blows you land. Two hatchets. A kill feeds you."
     },
@@ -230,7 +242,8 @@
       "playable": true,
       "races": [
         "high_elf",
-        "human"
+        "human",
+        "dark_elf"
       ],
       "blurb": "A staff and a pool of mana. The path taught in Eldenmoor."
     },
@@ -242,7 +255,8 @@
         "high_elf",
         "dwarf",
         "human",
-        "halfling"
+        "halfling",
+        "dark_elf"
       ],
       "blurb": "Plate and a quiet mend. The dead take it worse."
     },
@@ -251,7 +265,8 @@
       "name": "Enchanter",
       "playable": true,
       "races": [
-        "high_elf"
+        "high_elf",
+        "dark_elf"
       ],
       "blurb": "A hush, a slow, and a voice that borrows a foe."
     },

@@ -1,5 +1,5 @@
 {
-  "sheetW": 8720,
+  "sheetW": 8896,
   "sheetH": 16,
   "frames": {
     "wolf_pelt": {
@@ -3268,6 +3268,72 @@
     },
     "chart_zorvath_watch": {
       "x": 8704,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_waystation": {
+      "x": 8720,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_elden_outskirts": {
+      "x": 8736,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_mistwood": {
+      "x": 8752,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_ashen_fields": {
+      "x": 8768,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_kharn_dolum": {
+      "x": 8784,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_broken_hold": {
+      "x": 8800,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_dark_lands": {
+      "x": 8816,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_illindral": {
+      "x": 8832,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_night_gate": {
+      "x": 8848,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_gloomreach": {
+      "x": 8864,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "chart_rotmaw": {
+      "x": 8880,
       "y": 0,
       "w": 16,
       "h": 16

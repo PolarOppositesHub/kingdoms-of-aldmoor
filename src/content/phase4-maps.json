@@ -1,0 +1,57 @@
+[
+  {
+    "id": "waystation",
+    "name": "the Waystation",
+    "blurb": "The safe yard on the north edge of Eldenmoor."
+  },
+  {
+    "id": "elden_outskirts",
+    "name": "Eldenmoor Outskirts",
+    "blurb": "The grass between Eldenmoor and Mistwood Road."
+  },
+  {
+    "id": "mistwood",
+    "name": "Mistwood Road",
+    "blurb": "The pine track from the outskirts to the Ashen Fields."
+  },
+  {
+    "id": "ashen_fields",
+    "name": "the Ashen Fields",
+    "blurb": "Ash between Mistwood, Kharn Dolum, and the Dark Elf Lands."
+  },
+  {
+    "id": "kharn_dolum",
+    "name": "Kharn Dolum",
+    "blurb": "The broken hold of the Kharn, the lost fourth dwarf clan."
+  },
+  {
+    "id": "broken_hold",
+    "name": "the Broken Hold",
+    "blurb": "The safe yard at the south gate of Kharn Dolum."
+  },
+  {
+    "id": "dark_lands",
+    "name": "the Dark Elf Lands",
+    "blurb": "The night country between Illindral, the ash, and the fens."
+  },
+  {
+    "id": "illindral",
+    "name": "Illindral",
+    "blurb": "The dark elf city. The ink stops at the wall."
+  },
+  {
+    "id": "night_gate",
+    "name": "the Night Gate",
+    "blurb": "The country outside Illindral's north gate."
+  },
+  {
+    "id": "gloomreach",
+    "name": "Gloomreach Fens",
+    "blurb": "The troll fens. Rotmaw keeps a fire on the west side."
+  },
+  {
+    "id": "rotmaw",
+    "name": "Rotmaw",
+    "blurb": "The troll camp. The ink stops at the palisade."
+  }
+]

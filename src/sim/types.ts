@@ -82,7 +82,7 @@ export interface ItemDef {
   /** What a scroll teaches. Buying it spends the coin and adds the ability. */
   teaches?: string;
   /** Warden may equip fist or staff only. */
-  grip?: 'axe' | 'blade' | 'staff' | 'fist' | 'bow';
+  grip?: 'axe' | 'blade' | 'staff' | 'fist' | 'bow' | 'thrown' | 'sling';
   /** Plate, chain, leather, cloth, or scale. Scale is in the schema and not stocked yet. */
   armorType?: ArmorType;
   /** 1 rusty/tattered, 2 worked, 3 bronze/hardened/wool, 4 ashforged and the peak sets. */
@@ -244,6 +244,8 @@ export interface ClassDef {
 
 export interface Tuning {
   meleeRange: number;
+  /** Bow, thrown, and sling auto-attacks. About nine tiles. */
+  rangedRange: number;
   interactRange: number;
   pickupRange: number;
   pickupDelayMs: number;
@@ -531,6 +533,7 @@ export type SimEvent =
   | { type: 'swing'; actorId: string }
   | { type: 'aggro'; actorId: string }
   | { type: 'bolt'; fromX: number; fromY: number; toX: number; toY: number }
+  | { type: 'shot'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'field'; x: number; y: number; radius: number }
   | { type: 'zone'; zoneId: string; x: number; y: number }
   | { type: 'seam'; title: string }

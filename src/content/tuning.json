@@ -1,5 +1,6 @@
 {
   "meleeRange": 22,
+  "rangedRange": 148,
   "interactRange": 30,
   "pickupRange": 20,
   "pickupDelayMs": 320,

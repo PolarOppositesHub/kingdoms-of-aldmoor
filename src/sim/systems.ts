@@ -20,14 +20,22 @@ export function objectName(actor: Actor): string {
   return `the ${actor.name}`;
 }
 
-export function weaponProfile(state: GameState, content: ContentDb): { dice: Dice; delayMs: number; attack: number } {
+export function isRangedGrip(grip: string | undefined): boolean {
+  return grip === 'bow' || grip === 'thrown' || grip === 'sling';
+}
+
+export function weaponProfile(state: GameState, content: ContentDb): { dice: Dice; delayMs: number; attack: number; ranged: boolean; reach: number } {
   const item = state.equipment.primary ? content.items[state.equipment.primary] : undefined;
   const dice = item?.damage ?? { n: 1, sides: 4, bonus: 0 };
-  const strBonus = Math.floor((state.stats.str - 10) / content.tuning.strBonusDiv);
+  const ranged = isRangedGrip(item?.grip);
+  const stat = ranged ? state.stats.dex : state.stats.str;
+  const statBonus = Math.floor((stat - 10) / content.tuning.strBonusDiv);
   return {
-    dice: { n: dice.n, sides: dice.sides, bonus: dice.bonus + strBonus },
+    dice: { n: dice.n, sides: dice.sides, bonus: dice.bonus + statBonus },
     delayMs: item?.delayMs ?? 2800,
-    attack: 8 + state.level * 2 + Math.floor(state.stats.str / 2),
+    attack: 8 + state.level * 2 + Math.floor(stat / 2),
+    ranged,
+    reach: ranged ? content.tuning.rangedRange : content.tuning.meleeRange,
   };
 }
 
@@ -736,8 +744,12 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
   if (state.autoAttack && state.targetId && !state.input.dest && !isSafe(map, player.x, player.y)) {
     const target = findActor(state, state.targetId);
     if (target?.alive && target.kind === 'mob') {
-      if (dist(player, target) > tuning.meleeRange) {
-        state.input.dest = approachPoint(player, target, Math.max(8, tuning.meleeRange - 4));
+      const profile = weaponProfile(state, content);
+      const gap = dist(player, target);
+      const los = !profile.ranged || lineOfSight(map, player.x, player.y, target.x, target.y);
+      if (gap > profile.reach || (profile.ranged && !los && gap > tuning.meleeRange)) {
+        const stop = profile.ranged && los ? Math.max(tuning.meleeRange, profile.reach - 12) : Math.max(8, tuning.meleeRange - 4);
+        state.input.dest = approachPoint(player, target, stop);
         standUp(state, emit);
       } else {
         player.path = [];
@@ -1113,13 +1125,15 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
   const tuning = content.tuning;
   if (state.autoAttack && state.targetId && !state.dead) {
     const target = findActor(state, state.targetId);
-    if (target?.alive && target.kind === 'mob' && !isSafe(map, player.x, player.y) && dist(player, target) <= tuning.meleeRange) {
+    const profile = weaponProfile(state, content);
+    const los = !profile.ranged || lineOfSight(map, player.x, player.y, target?.x ?? 0, target?.y ?? 0);
+    if (target?.alive && target.kind === 'mob' && !isSafe(map, player.x, player.y) && dist(player, target) <= profile.reach && los) {
       player.attackMs -= TICK_MS;
       if (player.attackMs <= 0) {
-        const profile = weaponProfile(state, content);
         player.facing = facingOf(target.x - player.x, target.y - player.y, player.facing);
         standUp(state, emit);
-        resolveStrike(state, content, map, player, target, profile.dice, profile.attack, false, 'strike', emit);
+        if (profile.ranged) emit({ type: 'shot', fromX: player.x, fromY: player.y - 10, toX: target.x, toY: target.y - 8 });
+        resolveStrike(state, content, map, player, target, profile.dice, profile.attack, false, profile.ranged ? 'shoot' : 'strike', emit);
         player.attackMs = profile.delayMs;
       }
     }

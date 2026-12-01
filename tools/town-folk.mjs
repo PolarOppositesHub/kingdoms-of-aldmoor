@@ -11,6 +11,8 @@ const LOOK = {
   dwarf: ['folk_dwarf_guard', 'folk_dwarf_folk', 'folk_dwarf_merchant', 'folk_dwarf_elder'],
   ogre: ['folk_ogre_guard', 'folk_ogre_folk', 'folk_ogre_merchant', 'folk_ogre_elder'],
   halfling: ['folk_halfling_guard', 'folk_halfling_folk', 'folk_halfling_merchant', 'folk_halfling_elder'],
+  dark_elf: ['folk_dark_elf_guard', 'folk_dark_elf_folk', 'folk_dark_elf_merchant', 'folk_dark_elf_elder'],
+  troll: ['folk_troll_guard', 'folk_troll_folk', 'folk_troll_merchant', 'folk_troll_elder'],
 };
 
 const ROLE = ['guard', 'townsfolk', 'merchant', 'elder'];
@@ -194,6 +196,20 @@ export const TOWN_FOLK = [
   ...pack('tavern', 'dwarf', [
     ['drinker_dwarf_a', 'Kel Cup', 'drinker', 0, 0, 'Kel Cup. Stone ale. It keeps. So do I, until the mug gives up.', 'To the hold.', 'Mind the anvil door.'],
     ['drinker_dwarf_b', 'Dur Tap', 'drinker', 0, 0, 'Dur Tap. I came up from the yard for one cup and the cup became a visit.', 'Warm stone.', 'The keg is not a seat.'],
+  ]),
+  ...pack('illindral', 'dark_elf', [
+    ['ill_guard', 'Sen Vire', 'house guard', 90, 190, 'Sen Vire. The court is the council\'s, not a queen\'s. I walk so the gates stay doors.', 'The lamps are violet.', 'North is the night road.'],
+    ['ill_folk', 'Lira Sable', 'townsfolk', 110, 200, 'Lira Sable. I live above the silk and come down for the lamps. The quarter east is trolls. They are hired, not housed in my stair.', 'Quiet street.', 'Do not block a House door.'],
+    ['ill_merch', 'Pell Nocturne', 'silk runner', 150, 196, 'Pell Nocturne. Vell has the counter. I carry bolts of cloth between the Houses. The charts are his.', 'Silk does not shout.', 'The quarter smells of fen.'],
+    ['ill_elder', 'Aun Dusk', 'elder', 130, 208, 'Aun Dusk. I have watched three Speakers. Veyra is the one standing. Sit if a fall should bring you back to this court.', 'The Houses remember.', 'Hares are outside, not in the yard.'],
+    ['ill_quarter', 'Tok Rot', 'quarter hand', 170, 208, 'Tok Rot. I came from Rotmaw with a pack and a price. Bog sells the axe drills. The road west of the fen is this gate.', 'Coin is coin.', 'The court is not my fire.'],
+    ['ill_watch', 'Mira Vire', 'gate watch', 118, 170, 'Mira Vire. North gate. The first things outside are small and not brave. Further north they are.', 'Gate is shut to weather.', 'Dark lands, then ash.'],
+  ]),
+  ...pack('gloomreach', 'troll', [
+    ['rot_guard', 'Buk Jaw', 'camp guard', 48, 118, 'Buk Jaw. Rotmaw fire is safe. The fen is not. Gul is the chief. I am the one who says move.', 'Mud holds.', 'West is the elf city.'],
+    ['rot_folk', 'Nig Bog', 'townsfolk', 80, 130, 'Nig Bog. I live by the fire because the water has teeth. Miregullet is the big one. It stays down.', 'The pot is on.', 'Toads at the south gate.'],
+    ['rot_merch', 'Pud Net', 'hide scraper', 90, 140, 'Pud Net. Gnat sells. I scrape. The dark elves pay for trolls who can stand in a street.', 'Hide stinks less when dry.', 'Quarter is west.'],
+    ['rot_elder', 'Old Maw', 'elder', 70, 112, 'Old Maw. I remember when Rotmaw was a pile of sticks. The council in Illindral pays us and does not rule us. Sit if you bind here.', 'The fen remembers.', 'North climbs out of the mud.'],
   ]),
   ...pack('tavern', 'ogre', [
     ['drinker_ogre_a', 'Gug Cup', 'drinker', 0, 0, 'Gug Cup. The mug is small. I make do. The fire is the point.', 'Big swallow.', 'Leave the pit door.'],

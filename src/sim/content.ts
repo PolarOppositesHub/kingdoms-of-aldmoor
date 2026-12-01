@@ -49,6 +49,13 @@ import phase3Dialogue from '../content/phase3-dialogue.json';
 import phase3Maps from '../content/phase3-maps.json';
 import phase3Vendors from '../content/phase3-vendors.json';
 import phase3Items from '../content/phase3-items.json';
+import phase4Mobs from '../content/phase4-mobs.json';
+import phase4Npcs from '../content/phase4-npcs.json';
+import phase4Quests from '../content/phase4-quests.json';
+import phase4Dialogue from '../content/phase4-dialogue.json';
+import phase4Maps from '../content/phase4-maps.json';
+import phase4Vendors from '../content/phase4-vendors.json';
+import phase4Items from '../content/phase4-items.json';
 import { TOWN_FOLK } from '../../tools/town-folk.mjs';
 
 function indexById<T extends { id: string }>(rows: T[]): Record<string, T> {
@@ -58,8 +65,8 @@ function indexById<T extends { id: string }>(rows: T[]): Record<string, T> {
 }
 
 export function loadContent(): ContentDb {
-  const items = indexById([...(itemsJson as ItemDef[]), ...(armorJson as ItemDef[]), ...(phase3Items as ItemDef[])]);
-  if (Object.keys(items).length !== (itemsJson as ItemDef[]).length + (armorJson as ItemDef[]).length + (phase3Items as ItemDef[]).length) {
+  const items = indexById([...(itemsJson as ItemDef[]), ...(armorJson as ItemDef[]), ...(phase3Items as ItemDef[]), ...(phase4Items as ItemDef[])]);
+  if (Object.keys(items).length !== (itemsJson as ItemDef[]).length + (armorJson as ItemDef[]).length + (phase3Items as ItemDef[]).length + (phase4Items as ItemDef[]).length) {
     throw new Error('armor ids collide with other items');
   }
   const rules = armorRules as {
@@ -76,7 +83,7 @@ export function loadContent(): ContentDb {
       throw new Error(`${item.id} wearers do not match the ${item.armorType} rule`);
     }
   }
-  const mapRows = [...(mapsJson as MapChart[]), ...(canonMaps as MapChart[]), ...(phase2Maps as MapChart[]), ...(phase3Maps as MapChart[])];
+  const mapRows = [...(mapsJson as MapChart[]), ...(canonMaps as MapChart[]), ...(phase2Maps as MapChart[]), ...(phase3Maps as MapChart[]), ...(phase4Maps as MapChart[])];
   const maps = indexById(mapRows);
   if (Object.keys(maps).length !== mapRows.length) {
     throw new Error('chart ids collide');
@@ -91,14 +98,14 @@ export function loadContent(): ContentDb {
     chart.w = box.w;
     chart.h = box.h;
   }
-  const vendorRows = [...(merchantJson.vendors as VendorDef[]), ...(canonVendors as VendorDef[]), ...(phase2Vendors as VendorDef[]), ...(phase3Vendors as VendorDef[])];
+  const vendorRows = [...(merchantJson.vendors as VendorDef[]), ...(canonVendors as VendorDef[]), ...(phase2Vendors as VendorDef[]), ...(phase3Vendors as VendorDef[]), ...(phase4Vendors as VendorDef[])];
   const vendors: VendorDef[] = vendorRows.map((vendor) => {
     if (!vendor.copyFrom) return vendor;
     const source = vendorRows.find((entry) => entry.npcId === vendor.copyFrom);
     if (!source) throw new Error(`${vendor.npcId} copies missing vendor ${vendor.copyFrom}`);
     return { ...vendor, stock: source.stock.map((row) => ({ ...row })) };
   });
-  const mobRows = [...(mobsJson as MobDef[]), ...(southMobs as MobDef[]), ...(canonMobs as MobDef[]), ...(phase2Mobs as MobDef[]), ...(phase3Mobs as MobDef[])];
+  const mobRows = [...(mobsJson as MobDef[]), ...(southMobs as MobDef[]), ...(canonMobs as MobDef[]), ...(phase2Mobs as MobDef[]), ...(phase3Mobs as MobDef[]), ...(phase4Mobs as MobDef[])];
   const mobs = indexById(mobRows);
   if (Object.keys(mobs).length !== mobRows.length) throw new Error('mob ids collide');
   const folkNpcs: NpcDef[] = TOWN_FOLK.map((folk) => ({
@@ -109,7 +116,7 @@ export function loadContent(): ContentDb {
     race: folk.race,
     barks: folk.barks,
   }));
-  const npcRows = [...(npcsJson as NpcDef[]), ...(southNpcs as NpcDef[]), ...(canonNpcs as NpcDef[]), ...(phase2Npcs as NpcDef[]), ...(phase3Npcs as NpcDef[]), ...folkNpcs];
+  const npcRows = [...(npcsJson as NpcDef[]), ...(southNpcs as NpcDef[]), ...(canonNpcs as NpcDef[]), ...(phase2Npcs as NpcDef[]), ...(phase3Npcs as NpcDef[]), ...(phase4Npcs as NpcDef[]), ...folkNpcs];
   const npcs = indexById(npcRows);
   if (Object.keys(npcs).length !== npcRows.length) throw new Error('npc ids collide');
   const abilities = indexById(abilitiesJson as AbilityDef[]);
@@ -136,6 +143,7 @@ export function loadContent(): ContentDb {
       ...(canonDialogue as ContentDb['dialogue']),
       ...(phase2Dialogue as ContentDb['dialogue']),
       ...(phase3Dialogue as ContentDb['dialogue']),
+      ...(phase4Dialogue as ContentDb['dialogue']),
       ...Object.fromEntries(
         TOWN_FOLK.map((folk) => [
           folk.id,
@@ -162,7 +170,7 @@ export function loadContent(): ContentDb {
     economy: economyJson,
     player: playerJson,
     roster: rosterJson as Roster,
-    quests: [...(questsJson as QuestDef[]), ...(southQuests as QuestDef[]), ...(canonQuests as QuestDef[]), ...(phase2Quests as QuestDef[]), ...(phase3Quests as QuestDef[])],
+    quests: [...(questsJson as QuestDef[]), ...(southQuests as QuestDef[]), ...(canonQuests as QuestDef[]), ...(phase2Quests as QuestDef[]), ...(phase3Quests as QuestDef[]), ...(phase4Quests as QuestDef[])],
     maps,
   };
 }
