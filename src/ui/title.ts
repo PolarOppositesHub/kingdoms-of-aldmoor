@@ -3,6 +3,7 @@ import { canCreate, cancelNewSlot, deleteSlot, listSlots, loadRoster, selectSlot
 import type { CharacterSave } from '../sim/save';
 import { bodySprite, raceGearRow, raceScale } from '../sim/appearance';
 import { obsidianUi, applyTheme } from './theme';
+import { FILL_KEY, fillFromStored } from './fill';
 import atlas from '../assets/atlas.json';
 import portraitUrl from '../assets/portrait.png?url';
 
@@ -123,12 +124,13 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     const fill = document.getElementById('title-fill');
     const sound = document.getElementById('title-sound');
     let stored = 'stick';
-    let filled = false;
+    let filled = true;
     try {
       stored = localStorage.getItem('aldmoor-move') === 'dpad' ? 'dpad' : 'stick';
-      filled = localStorage.getItem('aldmoor-fill') === '1';
+      filled = fillFromStored(localStorage.getItem(FILL_KEY));
     } catch {
-      /* private mode */
+      stored = 'stick';
+      filled = true;
     }
     move?.setAttribute('aria-pressed', stored === 'stick' ? 'true' : 'false');
     dpad?.setAttribute('aria-pressed', stored === 'dpad' ? 'true' : 'false');
@@ -224,11 +226,12 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     if (button?.id === 'title-fill') {
       const on = button.getAttribute('aria-pressed') !== 'true';
       try {
-        localStorage.setItem('aldmoor-fill', on ? '1' : '0');
+        localStorage.setItem(FILL_KEY, on ? '1' : '0');
       } catch {
         /* private mode */
       }
       document.documentElement.dataset.fill = on ? '1' : '0';
+      window.dispatchEvent(new Event('resize'));
       paintSettings();
       return;
     }

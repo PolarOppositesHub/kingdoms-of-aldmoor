@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  HUD_DESIGN,
   HUD_IDS,
   HUD_LIMITS,
   clampHudBox,
@@ -8,6 +9,7 @@ import {
   defaultHudBox,
   defaultHudLayout,
   defaultSheetBox,
+  hudContentScale,
   parseHudLayout,
   resetHudLayout,
   resizeHudBox,
@@ -21,15 +23,17 @@ import {
 } from './hudLayout';
 
 describe('hud layout', () => {
-  it('keeps a window inside the safe area', () => {
+  it('drags a window flush to the screen edge and keeps it on screen', () => {
     const inset = { top: 47, right: 12, bottom: 34, left: 8 };
     expect(clampHudPoint(20, 80, 100, 40, 390, 844, inset)).toEqual({ x: 20, y: 80 });
-    expect(clampHudPoint(-30, -10, 100, 40, 390, 844, inset)).toEqual({ x: 8, y: 47 });
-    expect(clampHudPoint(400, 900, 100, 40, 390, 844, inset)).toEqual({ x: 278, y: 770 });
+    expect(clampHudPoint(-30, -10, 100, 40, 390, 844, inset)).toEqual({ x: 0, y: 0 });
+    expect(clampHudPoint(400, 900, 100, 40, 390, 844, inset)).toEqual({ x: 290, y: 804 });
+    expect(clampHudPoint(0, 0, 100, 40, 390, 844, inset)).toEqual({ x: 0, y: 0 });
+    expect(clampHudPoint(390 - 100, 844 - 40, 100, 40, 390, 844, inset)).toEqual({ x: 290, y: 804 });
   });
 
-  it('pins an oversized window to the safe origin', () => {
-    expect(clampHudPoint(80, 80, 500, 40, 390, 844, { top: 20, right: 0, bottom: 0, left: 10 })).toEqual({ x: 10, y: 80 });
+  it('pins an oversized window to the screen edge', () => {
+    expect(clampHudPoint(80, 80, 500, 40, 390, 844, { top: 20, right: 0, bottom: 0, left: 10 })).toEqual({ x: 0, y: 80 });
   });
 
   it('defaults to a locked layout and ignores junk', () => {
@@ -160,10 +164,29 @@ describe('hud layout', () => {
 
     const inset = { top: 44, right: 0, bottom: 20, left: 0 };
     const notched = clampHudBox({ x: -20, y: -10, w: 400, h: 300 }, HUD_LIMITS.target, 390, 844, inset);
-    expect(notched.y).toBeGreaterThanOrEqual(44);
-    expect(notched.x).toBeGreaterThanOrEqual(0);
+    expect(notched.y).toBe(0);
+    expect(notched.x).toBe(0);
     expect(notched.x + notched.w).toBeLessThanOrEqual(390);
-    expect(notched.y + notched.h).toBeLessThanOrEqual(824);
+    expect(notched.y + notched.h).toBeLessThanOrEqual(844);
+  });
+
+  it('lets every window sit flush on all four edges', () => {
+    const inset = { top: 59, right: 21, bottom: 34, left: 21 };
+    for (const id of HUD_IDS) {
+      const w = HUD_LIMITS[id].minW;
+      const h = HUD_LIMITS[id].square ? w : HUD_LIMITS[id].minH;
+      const topLeft = resolveHudBox(id, { x: -80, y: -80, w, h }, 'portrait', 390, 844, inset);
+      expect(topLeft.x, id).toBe(0);
+      expect(topLeft.y, id).toBe(0);
+      const bottomRight = resolveHudBox(id, { x: 9000, y: 9000, w, h }, 'portrait', 1366, 1024, inset);
+      expect(bottomRight.x + bottomRight.w, id).toBe(1366);
+      expect(bottomRight.y + bottomRight.h, id).toBe(1024);
+    }
+    const grown = resizeHudBox({ x: 300, y: 780, w: 88, h: 20 }, 200, 200, HUD_LIMITS.log, 390, 844, inset);
+    expect(grown.x).toBe(300);
+    expect(grown.y).toBe(780);
+    expect(grown.x + grown.w).toBe(390);
+    expect(grown.y + grown.h).toBe(844);
   });
 
   it('picks the thumb arc on phones and the stone bar on larger screens', () => {
@@ -171,6 +194,7 @@ describe('hud layout', () => {
     expect(defaultHotbarStyle(390, 844)).toBe('arc');
     expect(defaultHotbarStyle(844, 390)).toBe('arc');
     expect(defaultHotbarStyle(430, 932)).toBe('arc');
+    expect(defaultHotbarStyle(320, 700)).toBe('arc');
     expect(defaultHotbarStyle(1024, 1366)).toBe('bar');
     expect(defaultHotbarStyle(1366, 1024)).toBe('bar');
     expect(defaultHotbarStyle(1280, 800)).toBe('bar');
@@ -183,6 +207,8 @@ describe('hud layout', () => {
 
   it('places every default window on its edge without overlap', () => {
     const screens: Array<[number, number, HudMode]> = [
+      [320, 700, 'portrait'],
+      [340, 760, 'portrait'],
       [375, 667, 'portrait'],
       [390, 844, 'portrait'],
       [430, 932, 'portrait'],
@@ -219,8 +245,69 @@ describe('hud layout', () => {
             expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} ${mode} ${hotbar} ${a} overlaps ${b}`).toBe(false);
           }
         }
+        if (mode === 'portrait' && width <= 390) {
+          const log = boxes.log;
+          const play = { x: width * 0.2, y: height * 0.2, w: width * 0.6, h: height * 0.6 };
+          expect(windowsOverlap(log, play), `${width}x${height} ${hotbar} log enters the center`).toBe(false);
+          expect(log.h, `${width}x${height} log height`).toBeLessThanOrEqual(32);
+          expect(log.w, `${width}x${height} log width`).toBeGreaterThan(log.h * 2);
+          expect(log.y, `${width}x${height} log top`).toBeLessThanOrEqual(4);
+          expect(log.y + log.h, `${width}x${height} log bottom`).toBeLessThanOrEqual(height * 0.12);
+        }
       }
     }
+  });
+
+  it('shrinks every window to its new minimum with the contents still fitting', () => {
+    expect(HUD_LIMITS.vitals.minW).toBeLessThan(148);
+    expect(HUD_LIMITS.target.minW).toBeLessThan(168);
+    expect(HUD_LIMITS.pet.minW).toBeLessThan(156);
+    expect(HUD_LIMITS['hotbar-a'].minW).toBeLessThan(188);
+    expect(HUD_LIMITS['hotbar-b'].minW).toBeLessThan(140);
+    expect(HUD_LIMITS['hotbar-b'].minH).toBeLessThan(140);
+    expect(HUD_LIMITS.pad.minW).toBeLessThan(88);
+    expect(HUD_LIMITS.menu.minW).toBeLessThan(44);
+    expect(HUD_LIMITS.log.minH).toBeLessThan(24);
+    for (const id of HUD_IDS) {
+      const start = defaultHudBox(id, 'portrait', 390, 844);
+      const shrunk = resizeHudBox(start, -4000, -4000, HUD_LIMITS[id], 390, 844);
+      expect(shrunk.w, id).toBe(HUD_LIMITS[id].minW);
+      expect(shrunk.h, id).toBe(HUD_LIMITS[id].square ? HUD_LIMITS[id].minW : HUD_LIMITS[id].minH);
+      const design = HUD_DESIGN[id];
+      const scale = hudContentScale(id, shrunk.w, shrunk.h);
+      expect(scale, id).toBeGreaterThan(0);
+      expect(design.w * scale, id).toBeLessThanOrEqual(shrunk.w + 0.01);
+      expect(design.h * scale, id).toBeLessThanOrEqual(shrunk.h + 0.01);
+      const grown = resizeHudBox(start, 4000, 4000, HUD_LIMITS[id], 1440, 900);
+      const grownScale = hudContentScale(id, grown.w, grown.h);
+      expect(HUD_DESIGN[id].w * grownScale, id).toBeLessThanOrEqual(grown.w + 0.01);
+      expect(HUD_DESIGN[id].h * grownScale, id).toBeLessThanOrEqual(grown.h + 0.01);
+    }
+    const arc = resizeHudBox({ x: 40, y: 400, w: 220, h: 240 }, -800, -800, HUD_LIMITS['hotbar-b'], 390, 844);
+    expect(arc.w).toBe(HUD_LIMITS['hotbar-b'].minW);
+    expect(arc.h).toBe(HUD_LIMITS['hotbar-b'].minH);
+    expect(hudContentScale('hotbar-b', arc.w, arc.h)).toBeGreaterThan(0.2);
+  });
+
+  it('keeps an old saved layout and snaps reset back to the new defaults', () => {
+    const old = parseHudLayout(
+      JSON.stringify({
+        v: 1,
+        locked: true,
+        portrait: { log: { x: 8, y: 286, w: 250, h: 48 }, vitals: { x: 20, y: 180 } },
+        wide: { pad: { x: 4, y: 9, w: 100, h: 100 } },
+      }),
+    );
+    expect(resolveHudBox('log', old.portrait.log, 'portrait', 390, 844)).toEqual({ x: 8, y: 286, w: 250, h: 48 });
+    expect(resolveHudBox('vitals', old.portrait.vitals, 'portrait', 390, 844).x).toBe(20);
+    expect(resolveHudBox('pad', old.wide.pad, 'wide', 1366, 1024)).toEqual({ x: 4, y: 9, w: 100, h: 100 });
+    const cleared = resetHudLayout(old);
+    expect(cleared.locked).toBe(true);
+    expect(cleared.portrait).toEqual({});
+    expect(resolveHudBox('log', cleared.portrait.log, 'portrait', 320, 700)).toEqual(defaultHudBox('log', 'portrait', 320, 700));
+    const fresh = defaultHudBox('log', 'portrait', 320, 700);
+    expect(fresh.y).toBe(0);
+    expect(fresh.h).toBeLessThanOrEqual(32);
   });
 
   it('keeps the safe area clear and still hugs the corners', () => {
