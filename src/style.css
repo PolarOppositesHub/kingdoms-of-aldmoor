@@ -11,7 +11,8 @@
   --hp: #c44840;
   --xp: #d0a04a;
   --hud: 332px;
-  --side: 188px;
+  --side: 0px;
+  --menu-s: 1;
   --sat: env(safe-area-inset-top, 0px);
   --sar: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
@@ -372,9 +373,116 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
 .pet-panel.is-fit,
 #log.is-fit,
 .util-row.is-fit,
+.menu-row.is-fit,
+.hotbar.is-fit,
+.pad.is-fit,
+.sit-dock.is-fit,
+.corner-tools.is-fit {
+  overflow: hidden;
+  padding: 0 !important;
+}
 .sheet.is-sized {
   overflow: auto;
   touch-action: pan-y;
+}
+.hud-widget.is-fit > .hud-scale {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+.vitals.is-fit > .hud-scale,
+.target-box.is-fit > .hud-scale,
+.pet-panel.is-fit > .hud-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 6px;
+}
+.target-box.is-fit > .hud-scale { padding: 8px 10px 10px; gap: 0; }
+.pet-panel.is-fit > .hud-scale { gap: 4px; padding: 8px; }
+#log.is-fit > .hud-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3px 8px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.hotbar-a.is-fit > .hud-scale { display: flex; flex-direction: column; height: 100%; }
+.hotbar-a.is-fit > .hud-scale .iron-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.util-row.is-fit > .hud-scale {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 4px;
+  padding: 2px;
+}
+.menu-row.is-fit > .hud-scale { display: flex; width: 100%; height: 100%; }
+.menu-row.is-fit > .hud-scale #menu-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.hamburger {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 14px;
+  height: 12px;
+  flex: none;
+}
+.hamburger i {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: currentColor;
+  border-radius: 1px;
+}
+.pad.is-fit {
+  background: transparent !important;
+  border: 0 !important;
+}
+.pad.is-fit > .hud-scale {
+  border-radius: 16px;
+  border: 2px solid #8a6850;
+  background:
+    linear-gradient(#6b4e3a, #6b4e3a) center/36% 100% no-repeat,
+    linear-gradient(#6b4e3a, #6b4e3a) center/100% 36% no-repeat,
+    #241c18;
+}
+.pad.is-fit[data-scheme="dpad"] > .hud-scale {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-rows: 1fr 1fr 1fr;
+  background: transparent;
+  border: 0;
+}
+.sit-dock.is-fit > .hud-scale { width: 100%; height: 100%; }
+.sit-dock.is-fit > .hud-scale .sit-btn { width: 100%; height: 100%; min-height: 0; }
+.corner-tools.is-fit > .hud-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.corner-tools.is-fit > .hud-scale .corner-btn {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  flex: none;
 }
 html[data-hud-density="regular"] .vitals.is-fit:not(.is-sized),
 html[data-hud-density="regular"] .target-box.is-fit:not(.is-sized),
@@ -589,6 +697,8 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   background: rgba(28, 20, 24, 0.96);
   border: 2px solid var(--gold);
   border-radius: 8px;
+  transform: scale(var(--menu-s, 1));
+  transform-origin: center bottom;
 }
 .game-menu-card button {
   min-height: 44px;
@@ -1200,7 +1310,7 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .sit-dock {
   right: 4px;
   bottom: calc(214px + var(--sab));
 }
-html[data-hotbar="arc"] #app[data-layout="portrait"] .xp-edge {
+html[data-hotbar="arc"] #app[data-layout="portrait"] .hotbar-b:not(.is-fit) .xp-edge {
   position: fixed;
   left: 0;
   right: 0;
@@ -1209,6 +1319,17 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .xp-edge {
   height: auto;
   padding: 3px 8px calc(3px + var(--sab));
   background: rgba(12, 10, 8, 0.92);
+}
+html[data-hotbar="arc"] #app[data-layout="portrait"] .hotbar-b.is-fit .xp-edge {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  top: auto;
+  z-index: auto;
+  height: auto;
+  padding: 2px 6px 0;
+  background: transparent;
 }
 html[data-hotbar="arc"] #app[data-layout="portrait"] .pad {
   bottom: calc(24px + var(--sab));

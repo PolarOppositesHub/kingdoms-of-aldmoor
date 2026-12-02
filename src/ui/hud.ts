@@ -16,6 +16,7 @@ import actorsUrl from '../assets/actors.png?url';
 import portraitUrl from '../assets/portrait.png?url';
 import atlas from '../assets/atlas.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
+import { FILL_KEY, fillFromStored } from './fill';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -61,13 +62,19 @@ function applySlotNames(on: boolean): void {
   }
 }
 
-const FILL_KEY = 'aldmoor-fill';
-
 function fillEnabled(): boolean {
   return document.documentElement.dataset.fill === '1';
 }
 
-/** Letterbox stays the default. Fill removes the side bars and asks for fullscreen when the browser allows it. */
+function storedFill(): boolean {
+  try {
+    return fillFromStored(localStorage.getItem(FILL_KEY));
+  } catch {
+    return true;
+  }
+}
+
+/** Fill is on until the player turns it off. It removes the side bars and asks for fullscreen when the browser allows it. */
 function applyFill(on: boolean): void {
   document.documentElement.dataset.fill = on ? '1' : '0';
   try {
@@ -191,7 +198,7 @@ export function mountHud(api: GameApi): void {
     <button type="button" id="help" class="help-btn" aria-label="Help">?</button>
     <div class="menu-row hud-widget" data-hud="menu">
       ${dragHandle('Move menu')}
-      <button type="button" id="menu-open" aria-expanded="false" aria-haspopup="menu" aria-label="Menu">Menu</button>
+      <button type="button" id="menu-open" aria-expanded="false" aria-haspopup="menu" aria-label="Menu"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-word">Menu</span></button>
     </div>
     <div id="game-menu" class="game-menu" hidden>
       <div class="game-menu-card" role="menu" aria-label="Menu">
@@ -228,7 +235,7 @@ export function mountHud(api: GameApi): void {
   applyScheme(stored);
   applyHotbar(readSetting('aldmoor-hotbar', 'bar') === 'arc' ? 'arc' : 'bar');
   applySlotNames(readSetting('aldmoor-slot-names', '0') === '1');
-  if (fillEnabled() !== (readSetting(FILL_KEY, '0') === '1')) applyFill(readSetting(FILL_KEY, '0') === '1');
+  if (fillEnabled() !== storedFill()) applyFill(storedFill());
 
   const tools = document.createElement('div');
   tools.className = 'corner-tools hud-widget';
@@ -406,7 +413,10 @@ export function mountHud(api: GameApi): void {
     }     else if (action === 'reload') window.location.reload();
     else if (action === 'set-hotbar') applyHotbar(button.dataset.value === 'arc' ? 'arc' : 'bar');
     else if (action === 'set-names') applySlotNames(document.documentElement.dataset.slotNames !== '1');
-    else if (action === 'set-fill') applyFill(!fillEnabled());
+    else if (action === 'set-fill') {
+      applyFill(!fillEnabled());
+      button.setAttribute('aria-pressed', fillEnabled() ? 'true' : 'false');
+    }
     else if (action === 'set-move') applyScheme(button.dataset.value === 'dpad' ? 'dpad' : 'stick');
     else if (action === 'toggle-mute') api.audio.toggleMute();
     else if (action === 'toggle-lock') layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
@@ -1494,7 +1504,7 @@ function helpHtml(state: GameState, api: GameApi): string {
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
-      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Fill is off until you turn it on, so the black side bars stay. On a larger screen it scales the game to the edges, and enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
+      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Zasar is the Zasarizian circle. Morzul, past the Dread March, holds King Vaelen. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
     <button type="button" data-action="reload">Return to the title</button>`;
@@ -1536,7 +1546,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
     <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     <label class="slider">One window <select data-ui="win-id">${windows}</select></label>
     <label class="slider">That window's opacity <input type="range" min="45" max="100" value="100" data-ui="win-opacity"></label>
-    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. Fill the screen is off until you turn it on. Text stays dark on a light window and light on a dark one.</p>`,
+    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one.</p>`,
   );
 }
 

@@ -1,4 +1,5 @@
 import './style.css';
+import { FILL_KEY, fillFromStored, isWideLayout, sideColumnWidth } from './ui/fill';
 import { createGame } from './game/createGame';
 import { controls } from './game/controls';
 import { onGameReady } from './game/WorldScene';
@@ -16,17 +17,16 @@ const enter = document.querySelector<HTMLButtonElement>('#enter');
 if (!app || !mapSlot || !gate || !enter) throw new Error('missing shell');
 
 function applyLayout(): void {
-  const wide = window.innerWidth / window.innerHeight > 0.92;
-  app!.dataset.layout = wide ? 'wide' : 'portrait';
   const fill = document.documentElement.dataset.fill === '1';
-  const side = wide && !fill ? Math.max(156, Math.min(220, Math.round(window.innerWidth * 0.24))) : 0;
-  document.documentElement.style.setProperty('--side', `${side}px`);
+  const wide = isWideLayout(window.innerWidth, window.innerHeight);
+  app!.dataset.layout = wide ? 'wide' : 'portrait';
+  document.documentElement.style.setProperty('--side', `${sideColumnWidth(window.innerWidth, window.innerHeight, fill)}px`);
 }
 
 try {
-  document.documentElement.dataset.fill = localStorage.getItem('aldmoor-fill') === '1' ? '1' : '0';
+  document.documentElement.dataset.fill = fillFromStored(localStorage.getItem(FILL_KEY)) ? '1' : '0';
 } catch {
-  document.documentElement.dataset.fill = '0';
+  document.documentElement.dataset.fill = '1';
 }
 
 applyLayout();

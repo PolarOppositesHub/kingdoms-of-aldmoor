@@ -28,18 +28,43 @@ export type HudLayoutFile = {
 const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export const HUD_LIMITS: Record<HudId, HudLimits> = {
-  vitals: { minW: 148, minH: 64, maxW: 420, maxH: 220 },
-  target: { minW: 168, minH: 96, maxW: 460, maxH: 240 },
-  pet: { minW: 156, minH: 96, maxW: 420, maxH: 320 },
-  'hotbar-a': { minW: 188, minH: 76, maxW: 560, maxH: 160 },
-  'hotbar-b': { minW: 180, minH: 180, maxW: 320, maxH: 340 },
-  pad: { minW: 88, minH: 88, maxW: 180, maxH: 180, square: true },
-  sit: { minW: 40, minH: 40, maxW: 88, maxH: 88, square: true },
-  maps: { minW: 44, minH: 84, maxW: 72, maxH: 180 },
-  log: { minW: 128, minH: 24, maxW: 480, maxH: 240 },
-  util: { minW: 132, minH: 36, maxW: 360, maxH: 180 },
-  menu: { minW: 44, minH: 44, maxW: 220, maxH: 160 },
+  vitals: { minW: 92, minH: 40, maxW: 420, maxH: 220 },
+  target: { minW: 100, minH: 56, maxW: 460, maxH: 240 },
+  pet: { minW: 96, minH: 64, maxW: 420, maxH: 320 },
+  'hotbar-a': { minW: 108, minH: 48, maxW: 560, maxH: 180 },
+  'hotbar-b': { minW: 96, minH: 104, maxW: 380, maxH: 420 },
+  pad: { minW: 56, minH: 56, maxW: 200, maxH: 200, square: true },
+  sit: { minW: 28, minH: 28, maxW: 96, maxH: 96, square: true },
+  maps: { minW: 32, minH: 56, maxW: 88, maxH: 200 },
+  log: { minW: 88, minH: 18, maxW: 560, maxH: 280 },
+  util: { minW: 88, minH: 28, maxW: 400, maxH: 200 },
+  menu: { minW: 32, minH: 32, maxW: 240, maxH: 200 },
 };
+
+/**
+ * Natural size of each window's contents. The painted scale is
+ * min(box / design) on both axes, so shrinking or growing the window
+ * resizes every control together and the design still fits inside the box.
+ */
+export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
+  vitals: { w: 236, h: 89 },
+  target: { w: 236, h: 112 },
+  pet: { w: 220, h: 174 },
+  'hotbar-a': { w: 250, h: 90 },
+  'hotbar-b': { w: 220, h: 240 },
+  pad: { w: 118, h: 118 },
+  sit: { w: 56, h: 56 },
+  maps: { w: 44, h: 94 },
+  log: { w: 240, h: 32 },
+  util: { w: 210, h: 64 },
+  menu: { w: 72, h: 48 },
+};
+
+/** Uniform scale that fits the design (and anything taller) inside a window. */
+export function hudContentScale(id: HudId, width: number, height: number, contentWidth = HUD_DESIGN[id].w, contentHeight = HUD_DESIGN[id].h): number {
+  if (width <= 0 || height <= 0 || contentWidth <= 0 || contentHeight <= 0) return 1;
+  return Math.min(width / contentWidth, height / contentHeight);
+}
 
 const RESIZE_LABEL: Record<HudId, string> = {
   vitals: 'Resize player bars',
@@ -157,8 +182,9 @@ function finiteInset(value: number): number {
 }
 
 /**
- * Keep a window inside the safe area. A window larger than the screen stays
- * pinned to the safe origin so a sliver of it remains on screen.
+ * Keep a window on the screen. It may sit flush with the left, right, top, or
+ * bottom edge. Safe-area insets are not a drag gutter. A window larger than
+ * the screen stays pinned to the origin so a sliver of it remains visible.
  */
 export function clampHudPoint(
   x: number,
@@ -167,12 +193,12 @@ export function clampHudPoint(
   height: number,
   viewWidth: number,
   viewHeight: number,
-  inset: HudInset = EMPTY_INSET,
+  _inset: HudInset = EMPTY_INSET,
 ): HudPoint {
-  const minX = finiteInset(inset.left);
-  const minY = finiteInset(inset.top);
-  const safeRight = viewWidth - finiteInset(inset.right);
-  const safeBottom = viewHeight - finiteInset(inset.bottom);
+  const minX = 0;
+  const minY = 0;
+  const safeRight = Number.isFinite(viewWidth) ? viewWidth : 0;
+  const safeBottom = Number.isFinite(viewHeight) ? viewHeight : 0;
   const roomX = Math.max(0, safeRight - minX);
   const roomY = Math.max(0, safeBottom - minY);
   const keepX = Math.min(Math.max(width, 1), Math.max(32, roomX));
@@ -194,10 +220,10 @@ function clampDim(value: number, min: number, max: number): number {
  * actually on screen. Limits give way when the viewport is smaller than them.
  */
 export function clampHudBox(box: HudBox, limits: HudLimits, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
-  const minX = finiteInset(inset.left);
-  const minY = finiteInset(inset.top);
-  const maxX = viewWidth - finiteInset(inset.right);
-  const maxY = viewHeight - finiteInset(inset.bottom);
+  const minX = 0;
+  const minY = 0;
+  const maxX = Number.isFinite(viewWidth) ? viewWidth : 0;
+  const maxY = Number.isFinite(viewHeight) ? viewHeight : 0;
   const roomW = Math.max(32, maxX - minX);
   const roomH = Math.max(32, maxY - minY);
   const minW = Math.min(limits.minW, roomW);
@@ -242,10 +268,10 @@ export function resizeHudBox(
     dw = delta;
     dh = delta;
   }
-  const minX = finiteInset(inset.left);
-  const minY = finiteInset(inset.top);
-  const maxX = viewWidth - finiteInset(inset.right);
-  const maxY = viewHeight - finiteInset(inset.bottom);
+  const minX = 0;
+  const minY = 0;
+  const maxX = Number.isFinite(viewWidth) ? viewWidth : 0;
+  const maxY = Number.isFinite(viewHeight) ? viewHeight : 0;
   let x = Math.max(minX, start.x);
   let y = Math.max(minY, start.y);
   const roomW = Math.max(32, maxX - x);
@@ -283,10 +309,15 @@ function safeFrame(viewWidth: number, viewHeight: number, inset: HudInset) {
   return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
 }
 
+/** Outer foldable / narrow phone widths. The combat log becomes a top strip here. */
+const NARROW_PORTRAIT_WIDTH = 390;
+
 /**
  * Default window geometry for this viewport. 390×844 portrait with the stone
- * hotbar matches the measured phone layout. Shorter, narrower, and wider
- * phones get a tighter stack so the open windows stay on screen together.
+ * hotbar matches the measured phone layout, except the combat log, which sits
+ * in a slim strip along the top edge so the middle of a narrow screen stays open.
+ * Shorter, narrower, and wider phones get a tighter stack so the open windows
+ * stay on screen together.
  */
 export function defaultHudBox(
   id: HudId,
@@ -349,7 +380,17 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
 
 type Frame = ReturnType<typeof safeFrame>;
 
-/** One Menu button, at least 44px, clear of the target and the health bars. */
+/** Slim one-line log along the top edge, beside the map buttons and clear of the help mark. */
+function topStripLog(frame: Frame, maps: HudBox): HudBox {
+  const gap = 4;
+  const helpReserve = 48;
+  const x = maps.x + maps.w + gap;
+  const y = frame.top;
+  const w = Math.max(0, frame.right - helpReserve - x);
+  return { x, y, w, h: 30 };
+}
+
+/** One Menu button, clear of the target and the health bars. */
 function portraitMenu(frame: Frame, target: HudBox, vitals: HudBox, log: HudBox, util: HudBox): HudBox {
   const w = 72;
   const h = 48;
@@ -375,9 +416,13 @@ function portraitBoxes(frame: Frame, fit: HudFit): Record<HudId, HudBox> {
   const arc = fit.hotbar === 'arc';
   if (compact) return portraitCompact(frame, arc);
   if (roomy) return portraitRoomy(frame, arc);
+  const maps = { x: left + 8, y: top + 8, w: 44, h: 94 };
   const target = { x: left + 58, y: top + 50, w: 236, h: 112 };
   const vitals = { x: left + 8, y: top + 174, w: 236, h: 89 };
-  const log = { x: left + 8, y: top + 286, w: Math.min(250, width - 16), h: 48 };
+  const log =
+    width <= NARROW_PORTRAIT_WIDTH
+      ? topStripLog(frame, maps)
+      : { x: left + 8, y: top + 286, w: Math.min(250, width - 16), h: 48 };
   const pet = { x: left + 8, y: top + 346, w: 220, h: 174 };
   const pad = { x: left + 8, y: bottom - (arc ? 24 : 14) - 118, w: 118, h: 118 };
   const hotA = { x: left + 132, y: bottom - 8 - 90, w: Math.max(188, right - 8 - (left + 132)), h: 90 };
@@ -394,7 +439,7 @@ function portraitBoxes(frame: Frame, fit: HudFit): Record<HudId, HudBox> {
       }
     : { x: right - 8 - 210, y: bottom - 188 - 64, w: 210, h: 64 };
   return {
-    maps: { x: left + 8, y: top + 8, w: 44, h: 94 },
+    maps,
     target,
     vitals,
     log,
@@ -424,16 +469,18 @@ function portraitCompact(frame: Frame, arc: boolean): Record<HudId, HudBox> {
   const util = arc
     ? { x: right - 8 - 148, y: hotB.y - 8 - 72, w: 148, h: 72 }
     : { x: right - 8 - 176, y: sit.y - 6 - 72, w: 176, h: 72 };
+  const maps = { x: left + 8, y: top + 8, w: 44, h: 94 };
   const target = { x: left + 56, y: top + 44, w: Math.min(210, width - 64), h: 112 };
   const vitals = { x: left + 8, y: target.y + target.h + 6, w: Math.min(210, width - 16), h: 92 };
-  const log = { x: left + 8, y: vitals.y + vitals.h + 4, w: Math.min(210, width - 16), h: 48 };
+  const narrow = width <= NARROW_PORTRAIT_WIDTH;
+  const log = narrow ? topStripLog(frame, maps) : { x: left + 8, y: vitals.y + vitals.h + 4, w: Math.min(210, width - 16), h: 48 };
   const petW = Math.min(196, Math.max(156, (arc ? util.x : right) - left - 16));
-  const petY = log.y + log.h + 4;
+  const petY = narrow ? vitals.y + vitals.h + 4 : log.y + log.h + 4;
   const clusterTop = arc ? hotB.y : util.y;
   const room = clusterTop - 8 - petY;
   const pet = { x: left + 8, y: petY, w: petW, h: room >= 96 ? Math.min(150, room) : 96 };
   return {
-    maps: { x: left + 8, y: top + 8, w: 44, h: 94 },
+    maps,
     target,
     vitals,
     log,
@@ -624,6 +671,53 @@ function ensureResizeHandle(el: HTMLElement, label: string): void {
   el.insertAdjacentHTML('beforeend', resizeHandle(label));
 }
 
+function ensureHudScale(el: HTMLElement): HTMLElement {
+  const existing = el.querySelector<HTMLElement>(':scope > .hud-scale');
+  if (existing) return existing;
+  const scale = document.createElement('div');
+  scale.className = 'hud-scale';
+  for (const node of [...el.childNodes]) {
+    if (node instanceof HTMLElement && (node.classList.contains('drag-handle') || node.classList.contains('resize-handle'))) continue;
+    scale.appendChild(node);
+  }
+  const handle = el.querySelector(':scope > .resize-handle');
+  if (handle) el.insertBefore(scale, handle);
+  else el.appendChild(scale);
+  return scale;
+}
+
+/**
+ * Lay the window's contents out at their design size, then scale that canvas
+ * so it fits the resized box. Growing and shrinking both stay proportional,
+ * and nothing is clipped by the window edge.
+ */
+function fitHudScale(el: HTMLElement, id: HudId): void {
+  const design = HUD_DESIGN[id];
+  const scaleEl = ensureHudScale(el);
+  scaleEl.style.transform = 'none';
+  scaleEl.style.width = `${design.w}px`;
+  scaleEl.style.height = `${design.h}px`;
+  const contentW = Math.max(design.w, scaleEl.scrollWidth);
+  const contentH = Math.max(design.h, scaleEl.scrollHeight);
+  const innerW = el.clientWidth;
+  const innerH = el.clientHeight;
+  if (innerW < 2 || innerH < 2 || contentW < 1 || contentH < 1) return;
+  const s = Math.min(innerW / contentW, innerH / contentH);
+  scaleEl.style.width = `${contentW}px`;
+  scaleEl.style.height = `${contentH}px`;
+  scaleEl.style.transformOrigin = '0 0';
+  scaleEl.style.transform = `scale(${s})`;
+  el.style.setProperty('--hud-s', s.toFixed(4));
+  if (id !== 'menu') return;
+  const view = viewSize();
+  const cardW = Math.min(360, Math.max(1, view.width - 16));
+  const cardH = 380;
+  const capW = (view.width - 8) / cardW;
+  const capH = (view.height - 8) / cardH;
+  const overlay = Math.max(0.15, Math.min(s, capW, capH));
+  document.documentElement.style.setProperty('--menu-s', overlay.toFixed(4));
+}
+
 function paintWidget(el: HTMLElement, box: HudBox, placed: boolean, sized: boolean): void {
   el.classList.add('is-fit');
   el.classList.toggle('is-placed', placed);
@@ -632,6 +726,8 @@ function paintWidget(el: HTMLElement, box: HudBox, placed: boolean, sized: boole
   el.style.top = `${box.y}px`;
   el.style.width = `${box.w}px`;
   el.style.height = `${box.h}px`;
+  const id = el.dataset.hud;
+  if (id && isHudId(id)) fitHudScale(el, id);
 }
 
 function clearWidget(el: HTMLElement): void {
