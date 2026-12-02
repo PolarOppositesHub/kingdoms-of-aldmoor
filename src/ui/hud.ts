@@ -4,7 +4,7 @@ import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand } from '../sim/types';
-import { bindHudLayout, type HudLayoutCtl } from './hudLayout';
+import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl } from './hudLayout';
 import { itemIconKey } from '../sim/icons';
 import { armorLabel, classLabel, classListLabel } from '../sim/wear';
 import { askPrice, knownAbilities } from '../sim/systems';
@@ -42,12 +42,32 @@ function readSetting(key: string, fallback: string): string {
   }
 }
 
-function applyHotbar(style: 'bar' | 'arc'): void {
-  document.documentElement.dataset.hotbar = style;
+const HOTBAR_KEY = 'aldmoor-hotbar';
+const HOTBAR_PICKED_KEY = 'aldmoor-hotbar-picked';
+
+function pickedHotbar(): 'bar' | 'arc' | null {
   try {
-    localStorage.setItem('aldmoor-hotbar', style);
+    if (localStorage.getItem(HOTBAR_PICKED_KEY) !== '1') return null;
+    const value = localStorage.getItem(HOTBAR_KEY);
+    return value === 'arc' || value === 'bar' ? value : null;
   } catch {
-    /* private mode */
+    return null;
+  }
+}
+
+function effectiveHotbar(): 'bar' | 'arc' {
+  return resolveHotbarStyle(window.innerWidth, window.innerHeight, pickedHotbar());
+}
+
+function applyHotbar(style: 'bar' | 'arc', persist = false): void {
+  document.documentElement.dataset.hotbar = style;
+  if (persist) {
+    try {
+      localStorage.setItem(HOTBAR_KEY, style);
+      localStorage.setItem(HOTBAR_PICKED_KEY, '1');
+    } catch {
+      /* private mode */
+    }
   }
   layoutCtl?.refresh();
 }
@@ -226,7 +246,15 @@ export function mountHud(api: GameApi): void {
     stored = 'stick';
   }
   applyScheme(stored);
-  applyHotbar(readSetting('aldmoor-hotbar', 'bar') === 'arc' ? 'arc' : 'bar');
+  const syncAutoHotbar = () => {
+    if (pickedHotbar()) return;
+    const next = effectiveHotbar();
+    if (document.documentElement.dataset.hotbar === next) return;
+    document.documentElement.dataset.hotbar = next;
+  };
+  window.addEventListener('resize', syncAutoHotbar);
+  window.visualViewport?.addEventListener('resize', syncAutoHotbar);
+  applyHotbar(effectiveHotbar());
   applySlotNames(readSetting('aldmoor-slot-names', '0') === '1');
   if (fillEnabled() !== (readSetting(FILL_KEY, '0') === '1')) applyFill(readSetting(FILL_KEY, '0') === '1');
 
@@ -243,6 +271,21 @@ export function mountHud(api: GameApi): void {
     </button>
   `;
   document.getElementById('app')?.appendChild(tools);
+  const failsafe = document.createElement('div');
+  failsafe.className = 'hud-failsafe';
+  failsafe.innerHTML = `
+    <button type="button" id="hud-lock" class="lock-btn" aria-pressed="true" aria-label="Layout locked. Unlock to move or resize windows.">
+      <span class="lock-glyph" aria-hidden="true"></span>
+    </button>
+    <button type="button" id="hud-reset" class="hud-reset" hidden aria-label="Reset layout">Reset</button>
+  `;
+  document.getElementById('app')?.appendChild(failsafe);
+  failsafe.querySelector<HTMLButtonElement>('#hud-lock')!.addEventListener('click', () => {
+    layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
+  });
+  failsafe.querySelector<HTMLButtonElement>('#hud-reset')!.addEventListener('click', () => {
+    layoutCtl?.reset();
+  });
   layoutCtl = bindHudLayout();
   tools.querySelector('#maps')!.addEventListener('click', () => pushIntent({ type: 'openMaps' }));
   tools.querySelector('#pack')!.addEventListener('click', () => {
@@ -404,7 +447,7 @@ export function mountHud(api: GameApi): void {
       abandonArmed = false;
       pushIntent({ type: 'abandonQuest', id: button.dataset.quest ?? '' });
     }     else if (action === 'reload') window.location.reload();
-    else if (action === 'set-hotbar') applyHotbar(button.dataset.value === 'arc' ? 'arc' : 'bar');
+    else if (action === 'set-hotbar') applyHotbar(button.dataset.value === 'arc' ? 'arc' : 'bar', true);
     else if (action === 'set-names') applySlotNames(document.documentElement.dataset.slotNames !== '1');
     else if (action === 'set-fill') applyFill(!fillEnabled());
     else if (action === 'set-move') applyScheme(button.dataset.value === 'dpad' ? 'dpad' : 'stick');
@@ -1490,11 +1533,11 @@ function helpHtml(state: GameState, api: GameApi): string {
     .join('');
   const body = `<ul class="help-list">
       <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds sound and the layout lock. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
-      <li>Tap a wolf to mark it, then ATK. The target window sits above your health. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
+      <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
-      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Fill is off until you turn it on, so the black side bars stay. On a larger screen it scales the game to the edges, and enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
+      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is off until you turn it on, so the black side bars stay. On a larger screen it scales the game to the edges, and enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Zasar is the Zasarizian circle. Morzul, past the Dread March, holds King Vaelen. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
     <button type="button" data-action="reload">Return to the title</button>`;
@@ -1502,7 +1545,7 @@ function helpHtml(state: GameState, api: GameApi): string {
 }
 
 function settingsHtml(state: GameState, api: GameApi): string {
-  const hotbar = readSetting('aldmoor-hotbar', 'bar') === 'arc' ? 'arc' : 'bar';
+  const hotbar = effectiveHotbar();
   const names = readSetting('aldmoor-slot-names', '0') === '1';
   const locked = layoutCtl?.isLocked() ?? true;
   const fill = fillEnabled();
@@ -1536,7 +1579,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
     <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     <label class="slider">One window <select data-ui="win-id">${windows}</select></label>
     <label class="slider">That window's opacity <input type="range" min="45" max="100" value="100" data-ui="win-opacity"></label>
-    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. Fill the screen is off until you turn it on. Text stays dark on a light window and light on a dark one.</p>`,
+    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is off until you turn it on. Text stays dark on a light window and light on a dark one.</p>`,
   );
 }
 
