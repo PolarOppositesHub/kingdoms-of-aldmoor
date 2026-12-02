@@ -5,15 +5,19 @@ import {
   HUD_LIMITS,
   clampHudBox,
   clampHudPoint,
+  defaultHotbarStyle,
   defaultHudBox,
   defaultHudLayout,
+  defaultSheetBox,
   hudContentScale,
   parseHudLayout,
   resetHudLayout,
   resizeHudBox,
+  resolveHotbarStyle,
   resolveHudBox,
   type HudFit,
   type HudId,
+  type HudInset,
   type HudMode,
   windowsOverlap,
 } from './hudLayout';
@@ -120,6 +124,8 @@ describe('hud layout', () => {
     expect(cleared.wide).toEqual({});
     expect(cleared.sheets).toEqual({});
     expect(cleared.v).toBe(1);
+    expect(resolveHudBox('vitals', cleared.portrait.vitals, 'portrait', 390, 844)).toEqual(defaultHudBox('vitals', 'portrait', 390, 844));
+    expect(resolveHudBox('pad', cleared.wide.pad, 'wide', 1440, 900)).toEqual(defaultHudBox('pad', 'wide', 1440, 900));
   });
 
   it('stops a corner drag at the screen edge and at the limits', () => {
@@ -183,77 +189,71 @@ describe('hud layout', () => {
     expect(grown.y + grown.h).toBe(844);
   });
 
-  it('matches the measured 390×844 stone-bar layout', () => {
-    expect(defaultHudBox('target', 'portrait', 390, 844)).toEqual({ x: 58, y: 50, w: 236, h: 112 });
-    expect(defaultHudBox('vitals', 'portrait', 390, 844)).toEqual({ x: 8, y: 174, w: 236, h: 89 });
-    expect(defaultHudBox('log', 'portrait', 390, 844)).toEqual({ x: 56, y: 0, w: 286, h: 30 });
-    expect(defaultHudBox('pet', 'portrait', 390, 844)).toEqual({ x: 8, y: 346, w: 220, h: 174 });
-    expect(defaultHudBox('pad', 'portrait', 390, 844)).toEqual({ x: 8, y: 712, w: 118, h: 118 });
-    expect(defaultHudBox('sit', 'portrait', 390, 844)).toEqual({ x: 326, y: 684, w: 56, h: 56 });
-    expect(defaultHudBox('hotbar-a', 'portrait', 390, 844)).toEqual({ x: 132, y: 746, w: 250, h: 90 });
-    expect(defaultHudBox('maps', 'portrait', 390, 844)).toEqual({ x: 8, y: 8, w: 44, h: 94 });
-    expect(defaultHudBox('util', 'portrait', 390, 844)).toEqual({ x: 172, y: 592, w: 210, h: 64 });
-    const target = defaultHudBox('target', 'portrait', 390, 844);
-    const hotbar = defaultHudBox('hotbar-a', 'portrait', 390, 844);
-    const ratio = (target.w * target.h) / (hotbar.w * hotbar.h);
-    expect(ratio).toBeGreaterThan(0.55);
-    expect(ratio).toBeLessThan(1.85);
+  it('picks the thumb arc on phones and the stone bar on larger screens', () => {
+    expect(defaultHotbarStyle(375, 667)).toBe('arc');
+    expect(defaultHotbarStyle(390, 844)).toBe('arc');
+    expect(defaultHotbarStyle(844, 390)).toBe('arc');
+    expect(defaultHotbarStyle(430, 932)).toBe('arc');
+    expect(defaultHotbarStyle(320, 700)).toBe('arc');
+    expect(defaultHotbarStyle(1024, 1366)).toBe('bar');
+    expect(defaultHotbarStyle(1366, 1024)).toBe('bar');
+    expect(defaultHotbarStyle(1280, 800)).toBe('bar');
+    expect(defaultHotbarStyle(1440, 900)).toBe('bar');
+    expect(resolveHotbarStyle(390, 844, null)).toBe('arc');
+    expect(resolveHotbarStyle(390, 844, 'bar')).toBe('bar');
+    expect(resolveHotbarStyle(1440, 900, null)).toBe('bar');
+    expect(resolveHotbarStyle(1440, 900, 'arc')).toBe('arc');
   });
 
-  it('packs the open windows onto phone screens', () => {
-    const phones: Array<[number, number, HudMode, HudFit]> = [
-      [320, 700, 'portrait', {}],
-      [320, 700, 'portrait', { hotbar: 'arc' }],
-      [340, 760, 'portrait', {}],
-      [340, 760, 'portrait', { hotbar: 'arc' }],
-      [375, 667, 'portrait', {}],
-      [390, 844, 'portrait', {}],
-      [430, 932, 'portrait', {}],
-      [375, 667, 'portrait', { hotbar: 'arc' }],
-      [390, 844, 'portrait', { hotbar: 'arc' }],
-      [430, 932, 'portrait', { hotbar: 'arc' }],
-      [667, 375, 'wide', {}],
-      [844, 390, 'wide', {}],
-      [932, 430, 'wide', {}],
-      [667, 375, 'wide', { hotbar: 'arc' }],
-      [844, 390, 'wide', { hotbar: 'arc' }],
-      [932, 430, 'wide', { hotbar: 'arc' }],
-      [1024, 1366, 'portrait', {}],
-      [1366, 1024, 'wide', {}],
-      [1440, 900, 'wide', {}],
-      [1024, 1366, 'portrait', { hotbar: 'arc' }],
-      [1366, 1024, 'wide', { hotbar: 'arc' }],
-      [1440, 900, 'wide', { hotbar: 'arc' }],
+  it('places every default window on its edge without overlap', () => {
+    const screens: Array<[number, number, HudMode]> = [
+      [320, 700, 'portrait'],
+      [340, 760, 'portrait'],
+      [375, 667, 'portrait'],
+      [390, 844, 'portrait'],
+      [430, 932, 'portrait'],
+      [667, 375, 'wide'],
+      [844, 390, 'wide'],
+      [932, 430, 'wide'],
+      [1024, 1366, 'portrait'],
+      [1366, 1024, 'wide'],
+      [1280, 800, 'wide'],
+      [1440, 900, 'wide'],
     ];
-    for (const [width, height, mode, style] of phones) {
-      const boxes = Object.fromEntries(HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, undefined, style)])) as Record<HudId, HudBoxOf>;
-      for (const id of HUD_IDS) {
-        const box = boxes[id];
-        expect(box.x, `${width}x${height} ${id} x`).toBeGreaterThanOrEqual(0);
-        expect(box.y, `${width}x${height} ${id} y`).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.w, `${width}x${height} ${id} right`).toBeLessThanOrEqual(width);
-        expect(box.y + box.h, `${width}x${height} ${id} bottom`).toBeLessThanOrEqual(height);
-        expect(box.w, `${width}x${height} ${id} w`).toBeGreaterThanOrEqual(Math.min(HUD_LIMITS[id].minW, width - 16));
-        expect(box.h, `${width}x${height} ${id} h`).toBeGreaterThanOrEqual(Math.min(HUD_LIMITS[id].minH, height - 16));
-      }
-      const hidden: HudId = style.hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
-      const visible = HUD_IDS.filter((id) => id !== hidden);
-      for (let i = 0; i < visible.length; i += 1) {
-        for (let j = i + 1; j < visible.length; j += 1) {
-          const a = visible[i];
-          const b = visible[j];
-          if (style.hotbar === 'arc' && ((a === 'sit' && b === 'hotbar-b') || (a === 'hotbar-b' && b === 'sit'))) continue;
-          expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} ${mode} ${a} overlaps ${b}`).toBe(false);
+    const modes: Array<'bar' | 'arc' | undefined> = [undefined, 'bar', 'arc'];
+    for (const [width, height, mode] of screens) {
+      for (const chosen of modes) {
+        const hotbar = chosen ?? defaultHotbarStyle(width, height);
+        const fit: HudFit = { hotbar };
+        const boxes = Object.fromEntries(HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, undefined, fit)])) as Record<HudId, HudBoxOf>;
+        for (const id of HUD_IDS) {
+          const box = boxes[id];
+          expect(box.x, `${width}x${height} ${id} x`).toBeGreaterThanOrEqual(0);
+          expect(box.y, `${width}x${height} ${id} y`).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.w, `${width}x${height} ${id} right`).toBeLessThanOrEqual(width);
+          expect(box.y + box.h, `${width}x${height} ${id} bottom`).toBeLessThanOrEqual(height);
+          expect(box.w, `${width}x${height} ${id} w`).toBeGreaterThanOrEqual(Math.min(HUD_LIMITS[id].minW, width - 16));
+          expect(box.h, `${width}x${height} ${id} h`).toBeGreaterThanOrEqual(Math.min(HUD_LIMITS[id].minH, height - 16));
         }
-      }
-      if (mode === 'portrait' && width <= 390) {
-        const log = boxes.log;
-        const play = { x: width * 0.2, y: height * 0.2, w: width * 0.6, h: height * 0.6 };
-        expect(windowsOverlap(log, play), `${width}x${height} log enters the center`).toBe(false);
-        expect(log.h, `${width}x${height} log height`).toBeLessThanOrEqual(32);
-        expect(log.w, `${width}x${height} log width`).toBeGreaterThan(log.h * 3);
-        expect(log.y, `${width}x${height} log top`).toBeLessThanOrEqual(4);
-        expect(log.y + log.h, `${width}x${height} log bottom`).toBeLessThanOrEqual(height * 0.12);
+        expectEdges(width, height, boxes, hotbar);
+        const hidden: HudId = hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
+        const visible = HUD_IDS.filter((id) => id !== hidden);
+        for (let i = 0; i < visible.length; i += 1) {
+          for (let j = i + 1; j < visible.length; j += 1) {
+            const a = visible[i];
+            const b = visible[j];
+            expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} ${mode} ${hotbar} ${a} overlaps ${b}`).toBe(false);
+          }
+        }
+        if (mode === 'portrait' && width <= 390) {
+          const log = boxes.log;
+          const play = { x: width * 0.2, y: height * 0.2, w: width * 0.6, h: height * 0.6 };
+          expect(windowsOverlap(log, play), `${width}x${height} ${hotbar} log enters the center`).toBe(false);
+          expect(log.h, `${width}x${height} log height`).toBeLessThanOrEqual(32);
+          expect(log.w, `${width}x${height} log width`).toBeGreaterThan(log.h * 2);
+          expect(log.y, `${width}x${height} log top`).toBeLessThanOrEqual(4);
+          expect(log.y + log.h, `${width}x${height} log bottom`).toBeLessThanOrEqual(height * 0.12);
+        }
       }
     }
   });
@@ -309,6 +309,117 @@ describe('hud layout', () => {
     expect(fresh.y).toBe(0);
     expect(fresh.h).toBeLessThanOrEqual(32);
   });
+
+  it('keeps the safe area clear and still hugs the corners', () => {
+    const inset: HudInset = { top: 47, right: 20, bottom: 34, left: 16 };
+    const screens: Array<[number, number, HudMode]> = [
+      [390, 844, 'portrait'],
+      [844, 390, 'wide'],
+      [1440, 900, 'wide'],
+    ];
+    for (const [width, height, mode] of screens) {
+      const hotbar = defaultHotbarStyle(width, height);
+      const boxes = Object.fromEntries(
+        HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, inset, { hotbar })]),
+      ) as Record<HudId, HudBoxOf>;
+      for (const id of HUD_IDS) {
+        const box = boxes[id];
+        expect(box.x, `${width} ${id}`).toBeGreaterThanOrEqual(inset.left);
+        expect(box.y, `${width} ${id}`).toBeGreaterThanOrEqual(inset.top);
+        expect(box.x + box.w, `${width} ${id}`).toBeLessThanOrEqual(width - inset.right);
+        expect(box.y + box.h, `${width} ${id}`).toBeLessThanOrEqual(height - inset.bottom);
+      }
+      expectEdges(width, height, boxes, hotbar, inset);
+      const hidden: HudId = hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
+      const visible = HUD_IDS.filter((id) => id !== hidden);
+      for (let i = 0; i < visible.length; i += 1) {
+        for (let j = i + 1; j < visible.length; j += 1) {
+          expect(windowsOverlap(boxes[visible[i]], boxes[visible[j]]), `${width}x${height} inset ${visible[i]} ${visible[j]}`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('uses compact windows on phones and comfortable ones on larger screens', () => {
+    const phoneVitals = defaultHudBox('vitals', 'portrait', 375, 667);
+    const phoneTarget = defaultHudBox('target', 'portrait', 390, 844);
+    const landPad = defaultHudBox('pad', 'wide', 844, 390);
+    const ipadVitals = defaultHudBox('vitals', 'portrait', 1024, 1366);
+    const ipadTarget = defaultHudBox('target', 'portrait', 1024, 1366);
+    const ipadPad = defaultHudBox('pad', 'wide', 1366, 1024);
+    const deskVitals = defaultHudBox('vitals', 'wide', 1440, 900);
+    const deskHot = defaultHudBox('hotbar-a', 'wide', 1440, 900);
+    const phoneArc = defaultHudBox('hotbar-b', 'portrait', 390, 844);
+    const deskArc = defaultHudBox('hotbar-b', 'wide', 1440, 900);
+    expect(phoneVitals.w).toBeLessThan(ipadVitals.w);
+    expect(phoneVitals.h).toBeLessThan(ipadVitals.h);
+    expect(phoneVitals.w).toBeLessThan(deskVitals.w);
+    expect(phoneVitals.h).toBeLessThan(deskVitals.h);
+    expect(phoneTarget.h).toBeLessThan(ipadTarget.h);
+    expect(landPad.w).toBeLessThan(ipadPad.w);
+    expect(phoneArc.w).toBeLessThan(deskHot.w);
+    expect(phoneArc.h).toBeLessThan(deskArc.h);
+
+    const phoneSheet = defaultSheetBox('journal', 375, 667);
+    const landSheet = defaultSheetBox('journal', 844, 390);
+    const ipadSheet = defaultSheetBox('journal', 1024, 1366);
+    const deskSheet = defaultSheetBox('journal', 1440, 900);
+    const packSheet = defaultSheetBox('pack', 390, 844);
+    for (const [box, width, height] of [
+      [phoneSheet, 375, 667],
+      [landSheet, 844, 390],
+      [ipadSheet, 1024, 1366],
+      [deskSheet, 1440, 900],
+      [packSheet, 390, 844],
+    ] as const) {
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.w).toBeLessThanOrEqual(width);
+      expect(box.y + box.h).toBeLessThanOrEqual(height);
+    }
+    expect(phoneSheet.w).toBeLessThan(deskSheet.w);
+    expect(phoneSheet.h).toBeLessThan(deskSheet.h);
+    expect(phoneSheet.w).toBeLessThan(ipadSheet.w);
+    expect(landSheet.h).toBeLessThan(ipadSheet.h);
+    expect(landSheet.h).toBeLessThan(deskSheet.h);
+    expect(packSheet.w).toBeLessThan(defaultSheetBox('pack', 1440, 900).w);
+    expect(packSheet.h).toBeLessThan(defaultSheetBox('pack', 1024, 1366).h);
+  });
 });
+
+function expectEdges(
+  width: number,
+  height: number,
+  boxes: Record<HudId, HudBoxOf>,
+  hotbar: 'bar' | 'arc',
+  inset: HudInset = { top: 0, right: 0, bottom: 0, left: 0 },
+): void {
+  const label = `${width}x${height} ${hotbar}`;
+  const vitals = boxes.vitals;
+  const target = boxes.target;
+  const pet = boxes.pet;
+  const pad = boxes.pad;
+  const bar = boxes[hotbar === 'arc' ? 'hotbar-b' : 'hotbar-a'];
+  const other = boxes[hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b'];
+  expect(vitals.x, label).toBeGreaterThanOrEqual(inset.left);
+  expect(vitals.x, label).toBeLessThanOrEqual(inset.left + 16);
+  expect(vitals.y, label).toBeGreaterThanOrEqual(inset.top);
+  expect(vitals.y, label).toBeLessThanOrEqual(inset.top + 16);
+  expect(vitals.x + vitals.w / 2, label).toBeLessThan(width / 2);
+  expect(target.y, label).toBeGreaterThanOrEqual(vitals.y + vitals.h);
+  expect(target.y, label).toBeLessThanOrEqual(vitals.y + vitals.h + 16);
+  expect(Math.abs(target.x - vitals.x), label).toBeLessThanOrEqual(4);
+  const below = pet.y >= target.y + target.h && pet.x <= target.x + 8;
+  const beside = pet.x >= target.x + target.w && pet.y <= target.y + 8;
+  expect(below || beside, `${label} pet`).toBe(true);
+  expect(pad.x, label).toBeLessThanOrEqual(inset.left + 16);
+  expect(pad.y + pad.h, label).toBeGreaterThanOrEqual(height - inset.bottom - 16);
+  expect(pad.x + pad.w / 2, label).toBeLessThan(width * 0.45);
+  for (const hot of [bar, other]) {
+    expect(hot.x + hot.w, label).toBeGreaterThanOrEqual(width - inset.right - 16);
+    expect(hot.y + hot.h, label).toBeGreaterThanOrEqual(height - inset.bottom - 16);
+    expect(hot.x + hot.w / 2, label).toBeGreaterThan(width * 0.5);
+  }
+}
 
 type HudBoxOf = { x: number; y: number; w: number; h: number };

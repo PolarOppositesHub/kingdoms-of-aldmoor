@@ -67,6 +67,7 @@ await page.addInitScript(() => {
   localStorage.clear();
   localStorage.setItem('aldmoor-move', 'dpad');
   localStorage.setItem('aldmoor-hotbar', 'bar');
+  localStorage.setItem('aldmoor-hotbar-picked', '1');
 });
 const errors = [];
 page.on('pageerror', (err) => errors.push(String(err)));

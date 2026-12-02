@@ -261,7 +261,7 @@ html[data-hud-density="compact"] .pet-commands button[data-pet-role="recall"] { 
   letter-spacing: 0.04em;
 }
 .atk[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--gold); }
-.mute, .help-btn, .lock-btn {
+.mute {
   position: fixed;
   top: calc(8px + var(--sat));
   z-index: 6;
@@ -270,34 +270,73 @@ html[data-hud-density="compact"] .pet-commands button[data-pet-role="recall"] { 
   font-size: 13px;
   background: rgba(28, 20, 24, 0.8);
 }
-.lock-btn {
-  right: 8px;
-  top: calc(48px + var(--sat));
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
-  padding: 4px;
+.hud-failsafe {
+  position: fixed;
+  z-index: 60;
+  top: calc(6px + var(--sat));
+  right: calc(6px + var(--sar));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+#app:has(#gate:not([hidden])) .hud-failsafe { display: none; }
+.hud-failsafe .lock-btn,
+.hud-failsafe .hud-reset {
+  position: relative;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  pointer-events: auto;
+  min-height: 30px;
+  height: 30px;
+  padding: 0;
+  color: #f0c56a;
+  background:
+    linear-gradient(180deg, rgba(232, 162, 74, 0.22), transparent 48%),
+    #1c1916;
+  border: 2px solid #8a6840;
+  box-shadow: inset 0 1px 0 rgba(240, 197, 106, 0.35), inset 0 -2px 0 #0a0908;
+}
+.hud-failsafe .lock-btn {
+  width: 30px;
+  min-width: 30px;
   display: grid;
   place-items: center;
+}
+.hud-failsafe .hud-reset {
+  width: 68px;
+  max-width: 68px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+html[data-hud-lock="0"] .hud-failsafe .lock-btn {
+  border-color: #f0c56a;
+  box-shadow: 0 0 0 2px rgba(232, 162, 74, 0.65), inset 0 1px 0 rgba(240, 197, 106, 0.5);
 }
 .lock-glyph {
   width: 14px;
   height: 16px;
   image-rendering: pixelated;
   background:
-    linear-gradient(#e6c15a, #e6c15a) 3px 0 / 8px 2px no-repeat,
-    linear-gradient(#e6c15a, #e6c15a) 3px 0 / 2px 7px no-repeat,
-    linear-gradient(#e6c15a, #e6c15a) 9px 0 / 2px 7px no-repeat,
-    linear-gradient(#c9a06a, #c9a06a) 1px 7px / 12px 8px no-repeat,
-    linear-gradient(#1c1418, #1c1418) 6px 9px / 2px 4px no-repeat;
+    linear-gradient(#f0c56a, #f0c56a) 3px 0 / 8px 2px no-repeat,
+    linear-gradient(#f0c56a, #f0c56a) 3px 0 / 2px 7px no-repeat,
+    linear-gradient(#f0c56a, #f0c56a) 9px 0 / 2px 7px no-repeat,
+    linear-gradient(#e8a24a, #e8a24a) 1px 7px / 12px 8px no-repeat,
+    linear-gradient(#1c1916, #1c1916) 6px 9px / 2px 4px no-repeat;
 }
 html[data-hud-lock="0"] .lock-glyph {
   background:
-    linear-gradient(#e6c15a, #e6c15a) 3px 0 / 8px 2px no-repeat,
-    linear-gradient(#e6c15a, #e6c15a) 3px 0 / 2px 4px no-repeat,
-    linear-gradient(#e6c15a, #e6c15a) 9px 0 / 2px 8px no-repeat,
-    linear-gradient(#c9a06a, #c9a06a) 1px 7px / 12px 8px no-repeat,
-    linear-gradient(#1c1418, #1c1418) 6px 9px / 2px 4px no-repeat;
+    linear-gradient(#f0c56a, #f0c56a) 3px 0 / 8px 2px no-repeat,
+    linear-gradient(#f0c56a, #f0c56a) 3px 0 / 2px 4px no-repeat,
+    linear-gradient(#f0c56a, #f0c56a) 9px 0 / 2px 8px no-repeat,
+    linear-gradient(#e8a24a, #e8a24a) 1px 7px / 12px 8px no-repeat,
+    linear-gradient(#1c1916, #1c1916) 6px 9px / 2px 4px no-repeat;
 }
 .drag-handle {
   display: none;
@@ -526,7 +565,20 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   text-overflow: unset;
 }
 .mute { right: 52px; }
-.help-btn { right: 8px; width: 36px; }
+.help-btn {
+  position: fixed;
+  z-index: 6;
+  top: calc(74px + var(--sat));
+  right: calc(6px + var(--sar));
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 14px;
+  background: #1c1916;
+  border-color: #8a6840;
+  color: #f0c56a;
+}
 .scheme-btn { right: 150px; width: auto; min-width: 52px; }
 .util-row { display: flex; flex-wrap: wrap; gap: 4px; }
 .util-row button { font-size: 11px; line-height: 1.1; min-height: 32px; padding: 2px 4px; flex: 1; }
@@ -709,6 +761,8 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
 #menu-confirm { margin: 0; color: var(--gold); font-size: 14px; }
 #menu-confirm button { min-height: 44px; margin-top: 8px; }
 .menu-row.is-fit { overflow: hidden; z-index: 5; }
+html[data-hud-lock="0"] .menu-row button { padding-right: 26px; }
+.sheet.is-fit,
 .sheet.is-sized {
   max-height: none;
   flex: none;
@@ -998,9 +1052,7 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
 }
 #app[data-layout="wide"] [data-hud] { pointer-events: auto; }
 #app[data-layout="wide"] .mute { left: 8px; right: auto; top: auto; bottom: 8px; }
-#app[data-layout="wide"] .help-btn:not(.scheme-btn) { left: 84px; right: auto; top: auto; bottom: 8px; }
 #app[data-layout="wide"] .scheme-btn { left: 132px; right: auto; top: auto; bottom: 8px; }
-#app[data-layout="wide"] .lock-btn { left: 196px; right: auto; top: auto; bottom: 8px; }
 #app[data-layout="wide"] .pet-panel {
   position: absolute;
   top: 220px;
@@ -1233,25 +1285,25 @@ html[data-hud-lock="0"] #app[data-layout="portrait"] #log,
 html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
 #app[data-layout="portrait"] .target-box {
   position: absolute;
-  top: calc(50px + var(--sat));
-  left: 58px;
-  width: 236px;
-  min-height: 112px;
+  top: calc(88px + var(--sat));
+  left: calc(8px + var(--sal));
+  width: min(200px, 54vw);
+  min-height: 96px;
 }
 #app[data-layout="portrait"] .vitals {
   position: absolute;
-  top: calc(174px + var(--sat));
-  left: 8px;
+  top: calc(8px + var(--sat));
+  left: calc(8px + var(--sal));
   right: auto;
-  width: 236px;
+  width: min(200px, 54vw);
   padding: 4px 6px;
   background: rgba(20, 14, 16, 0.72);
   border: 2px solid var(--line);
   border-radius: 4px;
 }
 #app[data-layout="portrait"] .pet-panel {
-  top: calc(330px + var(--sat));
-  left: 8px;
+  top: calc(198px + var(--sat));
+  left: calc(8px + var(--sal));
 }
 #app[data-layout="portrait"] #toast {
   top: auto;
@@ -1263,10 +1315,11 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
 }
 #app[data-layout="portrait"] #log {
   position: absolute;
-  top: calc(286px + var(--sat));
-  left: 8px;
+  top: auto;
+  bottom: calc(128px + var(--sab));
+  left: calc(8px + var(--sal));
   right: auto;
-  width: min(250px, calc(100% - 16px));
+  width: min(190px, calc(100% - 16px));
   padding: 4px 8px;
   background: rgba(20, 14, 16, 0.78);
   border: 2px solid var(--line);
