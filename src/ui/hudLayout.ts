@@ -2,7 +2,7 @@
 
 export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
-export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu'] as const;
+export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
 
 export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings'] as const;
 
@@ -39,6 +39,7 @@ export const HUD_LIMITS: Record<HudId, HudLimits> = {
   log: { minW: 88, minH: 18, maxW: 560, maxH: 280 },
   util: { minW: 88, minH: 28, maxW: 400, maxH: 200 },
   menu: { minW: 32, minH: 32, maxW: 240, maxH: 200 },
+  dps: { minW: 88, minH: 36, maxW: 280, maxH: 140 },
 };
 
 /**
@@ -58,6 +59,7 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   log: { w: 240, h: 32 },
   util: { w: 210, h: 64 },
   menu: { w: 72, h: 48 },
+  dps: { w: 148, h: 64 },
 };
 
 /** Uniform scale that fits the design (and anything taller) inside a window. */
@@ -78,6 +80,7 @@ const RESIZE_LABEL: Record<HudId, string> = {
   log: 'Resize log',
   util: 'Resize action buttons',
   menu: 'Resize menu',
+  dps: 'Resize DPS meter',
 };
 
 export function defaultHudLayout(): HudLayoutFile {
@@ -328,6 +331,59 @@ function overlapsAny(box: HudBox, others: readonly HudBox[]): boolean {
   return others.some((other) => windowsOverlap(box, other));
 }
 
+/** Park the DPS meter on a free edge. Old layouts omit it and receive this spot. */
+function placeDps(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
+  const limits = HUD_LIMITS.dps;
+  const sizes = [
+    { w: Math.min(limits.maxW, 168), h: Math.min(limits.maxH, 64) },
+    { w: Math.min(limits.maxW, 120), h: limits.minH },
+    { w: limits.minW, h: limits.minH },
+  ];
+  const spanW = Math.max(0, frameRight - frameLeft);
+  const spanH = Math.max(0, frameBottom - frameTop);
+  let best: HudBox | null = null;
+  const edgeGap = (box: HudBox) =>
+    Math.min(box.x - frameLeft, box.y - frameTop, frameRight - (box.x + box.w), frameBottom - (box.y + box.h));
+  const prefer = (candidate: HudBox) => {
+    if (!best) return true;
+    const gapC = edgeGap(candidate);
+    const gapB = edgeGap(best);
+    if (gapC !== gapB) return gapC < gapB;
+    const areaC = candidate.w * candidate.h;
+    const areaB = best.w * best.h;
+    if (areaC !== areaB) return areaC > areaB;
+    if (candidate.x !== best.x) return candidate.x > best.x;
+    return candidate.y < best.y;
+  };
+  const consider = (box: HudBox) => {
+    if (box.w < limits.minW || box.h < limits.minH) return;
+    if (box.x < frameLeft || box.y < frameTop || box.x + box.w > frameRight || box.y + box.h > frameBottom) return;
+    if (overlapsAny(box, occupied)) return;
+    if (prefer(box)) best = box;
+  };
+  for (const size of sizes) {
+    if (size.w > spanW || size.h > spanH) continue;
+    consider({ x: frameRight - size.w, y: frameTop, w: size.w, h: size.h });
+    consider({ x: frameLeft, y: frameTop, w: size.w, h: size.h });
+    consider({ x: frameRight - size.w, y: frameBottom - size.h, w: size.w, h: size.h });
+    consider({ x: frameLeft, y: frameBottom - size.h, w: size.w, h: size.h });
+    const step = 16;
+    for (let y = frameTop; y + size.h <= frameBottom; y += step) {
+      for (let x = frameLeft; x + size.w <= frameRight; x += step) {
+        consider({ x, y, w: size.w, h: size.h });
+      }
+    }
+  }
+  return (
+    best ?? {
+      x: frameLeft,
+      y: frameTop,
+      w: Math.min(limits.minW, Math.max(32, spanW)),
+      h: Math.min(limits.minH, Math.max(32, spanH)),
+    }
+  );
+}
+
 /**
  * Edge layout for this safe frame. Health sits top-left, the target under it,
  * the pad bottom-left, and the hotbars bottom-right. The other windows take
@@ -503,7 +559,8 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     within('sit', right - sitSize, maps.y + maps.h + g, sitSize, sitSize),
   ]);
 
-  return { vitals, target, pet, pad, sit, maps, log, util, menu, 'hotbar-a': hotA, 'hotbar-b': hotB };
+  const dps = placeDps([...taken, sit, hotA, hotB], frameLeft, frameTop, frameRight, frameBottom);
+  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, 'hotbar-a': hotA, 'hotbar-b': hotB };
 }
 
 /**
@@ -688,6 +745,12 @@ function ensureHudScale(el: HTMLElement): HTMLElement {
 function fitHudScale(el: HTMLElement, id: HudId): void {
   const design = HUD_DESIGN[id];
   const scaleEl = ensureHudScale(el);
+  if (id === 'log') {
+    scaleEl.style.transform = 'none';
+    scaleEl.style.width = '100%';
+    scaleEl.style.height = '100%';
+    return;
+  }
   scaleEl.style.transform = 'none';
   scaleEl.style.width = `${design.w}px`;
   scaleEl.style.height = `${design.h}px`;

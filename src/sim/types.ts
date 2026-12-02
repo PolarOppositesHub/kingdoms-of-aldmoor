@@ -1,6 +1,15 @@
 /** Shared simulation types. Serializable: no functions, no class instances. */
 import type { UiPrefs } from '../ui/theme';
 
+/** One landed hit on the session DPS meter. Not part of the character save. */
+export type DpsSample = { t: number; amount: number };
+export type DpsMeter = {
+  fightStart: number | null;
+  lastHit: number;
+  total: number;
+  samples: DpsSample[];
+};
+
 export const TICK_MS = 1000 / 30;
 
 export type Dir = 's' | 'n' | 'e' | 'w';
@@ -488,6 +497,10 @@ export interface GameState {
   flowMs: number;
   sex: 'male' | 'female';
   autoAttack: boolean;
+  /** Killing the current target turns auto-attack off. Defaults on for old saves. */
+  autoAttackOffOnKill: boolean;
+  /** Session fight damage. Not written to the character save. */
+  dps: DpsMeter;
   /** Resting. Standing is the trickle; sitting is the fast regen. Not written to the save. */
   sitting: boolean;
   targetId: string | null;
@@ -560,7 +573,8 @@ export type Intent =
   | { type: 'interact' }
   | { type: 'choice'; index: number }
   | { type: 'buy'; itemId: string }
-  | { type: 'sell'; bag: number; slot: number }
+  | { type: 'sell'; bag: number; slot: number; qty?: number }
+  | { type: 'setAutoOffOnKill'; on: boolean }
   | { type: 'sellBag'; holder: number }
   | { type: 'use'; bag: number; slot: number }
   | { type: 'equip'; bag: number; slot: number }

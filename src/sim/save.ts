@@ -4,6 +4,7 @@ import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
 import { bodyBlocked, nearestStand } from './map';
 import { normalizeUi, type UiPrefs } from '../ui/theme';
+import { emptyDpsMeter } from './dps';
 
 export const SAVE_VERSION = 3;
 
@@ -46,6 +47,8 @@ export interface CharacterSave {
   bindY?: number;
   /** Absent on saves from before window themes. Those heroes get their race default. */
   ui?: UiPrefs;
+  /** Absent on older saves. Those heroes still turn auto-attack off when the target dies. */
+  autoAttackOffOnKill?: boolean;
 }
 
 export function captureSave(state: GameState, savedAt = 0): CharacterSave {
@@ -81,6 +84,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     bindX: state.bind.x,
     bindY: state.bind.y,
     ui: state.uiPrefs,
+    autoAttackOffOnKill: state.autoAttackOffOnKill,
   };
 }
 
@@ -137,6 +141,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     bindX: typeof row.bindX === 'number' ? row.bindX : undefined,
     bindY: typeof row.bindY === 'number' ? row.bindY : undefined,
     ui: normalizeUi(row.ui, row.raceId),
+    autoAttackOffOnKill: row.autoAttackOffOnKill !== false,
   };
   if (save.raceId === 'barbarian' && save.classId === 'wizard') {
     save.classId = 'warrior';
@@ -212,6 +217,8 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.petAway = save.petAway === true;
   state.factions = { ...save.factions };
   state.uiPrefs = normalizeUi(save.ui, save.raceId);
+  state.autoAttackOffOnKill = save.autoAttackOffOnKill !== false;
+  state.dps = emptyDpsMeter();
   if (save.bindZone && typeof save.bindX === 'number' && typeof save.bindY === 'number') {
     state.bindZone = save.bindZone;
     state.bind = { x: save.bindX, y: save.bindY };

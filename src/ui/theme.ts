@@ -212,7 +212,7 @@ export function resolveTheme(prefs: UiPrefs, raceId: string): ResolvedTheme {
   };
 }
 
-const WINDOW_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'settings'];
+const WINDOW_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps', 'dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'settings'];
 
 export function applyTheme(prefs: UiPrefs, raceId: string, root: HTMLElement = document.documentElement): void {
   const theme = resolveTheme(prefs, raceId);

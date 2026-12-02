@@ -289,6 +289,41 @@ describe('hud layout', () => {
     expect(hudContentScale('hotbar-b', arc.w, arc.h)).toBeGreaterThan(0.2);
   });
 
+  it('gives the DPS meter a window and still loads a layout saved before it existed', () => {
+    const old = parseHudLayout(
+      JSON.stringify({
+        v: 1,
+        locked: true,
+        portrait: { vitals: { x: 12, y: 40, w: 180, h: 70 }, log: { x: 8, y: 4, w: 180, h: 28 } },
+        wide: { pad: { x: 4, y: 9 } },
+      }),
+    );
+    expect(old.portrait.dps).toBeUndefined();
+    expect(old.portrait.vitals).toEqual({ x: 12, y: 40, w: 180, h: 70 });
+    const box = resolveHudBox('dps', old.portrait.dps, 'portrait', 390, 844);
+    const fresh = defaultHudBox('dps', 'portrait', 390, 844);
+    expect(box).toEqual(fresh);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.w).toBeLessThanOrEqual(390);
+    expect(box.y + box.h).toBeLessThanOrEqual(844);
+    const resized = resizeHudBox(box, 36, 18, HUD_LIMITS.dps, 390, 844);
+    expect(resized.w).toBe(box.w + 36);
+    expect(resized.h).toBe(box.h + 18);
+    const scale = hudContentScale('dps', resized.w, resized.h);
+    expect(HUD_DESIGN.dps.w * scale).toBeLessThanOrEqual(resized.w + 0.01);
+    expect(HUD_DESIGN.dps.h * scale).toBeLessThanOrEqual(resized.h + 0.01);
+    const withMeter = parseHudLayout(
+      JSON.stringify({
+        v: 1,
+        locked: false,
+        portrait: { dps: { x: resized.x, y: resized.y, w: resized.w, h: resized.h } },
+        wide: {},
+      }),
+    );
+    expect(resolveHudBox('dps', withMeter.portrait.dps, 'portrait', 390, 844)).toEqual(resized);
+  });
+
   it('keeps an old saved layout and snaps reset back to the new defaults', () => {
     const old = parseHudLayout(
       JSON.stringify({

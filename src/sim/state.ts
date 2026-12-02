@@ -4,6 +4,7 @@ import { maxFocus, maxHp, maxMana } from './formulas';
 import { addItem, emptyBags } from './bags';
 import { bodySprite, raceScale } from './appearance';
 import { defaultUi } from '../ui/theme';
+import { emptyDpsMeter } from './dps';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -387,6 +388,8 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     flowMs: 0,
     sex: 'male',
     autoAttack: false,
+    autoAttackOffOnKill: true,
+    dps: emptyDpsMeter(),
     sitting: false,
     targetId: null,
     cooldowns: {},

@@ -1,6 +1,7 @@
 import type { AbilityDef, Actor, ContentDb, Dice, GameState, MapData } from './types';
-import type { Emit } from './events';
-import { dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
+import { pushLog, type Emit } from './events';
+import { emptyDpsMeter, notePlayerDamage } from './dps';
+import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { bodyBlocked, findPath, isSafe, lineOfSight, tileOf, tryMove } from './map';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
@@ -386,6 +387,10 @@ export function sellAllOf(state: GameState, content: ContentDb, itemId: string, 
   emit({ type: 'log', text: `You sell ${have} ${item.name}${have === 1 ? '' : 's'} for ${paid} copper.` });
 }
 
+/** Rage holds still for two minutes after combat, then fades gently. */
+export const RAGE_GRACE_MS = 120_000;
+export const RAGE_DECAY_PER_SEC = 1;
+
 /** The smith is at the anvil about two talks in five, and then he will not haggle. */
 export function ivarIsBusy(state: GameState): boolean {
   const bucket = Math.floor(state.timeMs / 20000);
@@ -442,6 +447,7 @@ export function addHate(state: GameState, content: ContentDb, map: MapData, mob:
     if (other === mob || other.kind !== 'mob' || !other.alive) continue;
     if (other.social !== def.social || other.hate.length > 0) continue;
     if (dist(other, mob) > def.assistRange) continue;
+    if (conColor(state.level, other.level) === 'gray') continue;
     if (!lineOfSight(map, other.x, other.y, mob.x, mob.y)) continue;
     other.hate.push({ id: targetId, amount: content.tuning.assistHate });
     other.ai = 'chase';
@@ -503,6 +509,7 @@ export function resolveStrike(
   const crit = roll(state) < critChance;
   if (crit) damage = Math.max(1, Math.floor(damage * content.tuning.critMult));
   target.hp -= damage;
+  if (source.kind === 'player') state.dps = notePlayerDamage(state.dps, state.timeMs, damage);
   if (target.kind === 'player') standUp(state, emit);
   emit({ type: 'damage', targetId: target.id, sourceId: source.id, amount: damage, crit });
   const how = crit ? ' hard' : '';
@@ -552,6 +559,7 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
     state.dead = true;
     state.deathMs = content.tuning.respawnDelayMs;
     state.autoAttack = false;
+    state.dps = emptyDpsMeter();
     state.sitting = false;
     state.input.dest = null;
     state.input.pendingInteract = null;
@@ -563,7 +571,10 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   target.respawnMs = target.pet ? 20000 : content.tuning.mobRespawnMs;
   if (source.kind === 'player' || source.pet) noteQuestKill(state, content, target.defId, emit);
   emit({ type: 'log', text: `${cap(subject(target))} falls.` });
-  if (state.targetId === target.id) state.targetId = null;
+  if (state.targetId === target.id) {
+    state.targetId = null;
+    if (state.autoAttackOffOnKill) state.autoAttack = false;
+  }
   for (const actor of state.actors) {
     if (actor.kind === 'mob') actor.hate = actor.hate.filter((hate) => hate.id !== target.id);
   }
@@ -1096,7 +1107,8 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       mob.path = [];
     }
     const unseen = state.sneakMs > 0 && dist(mob, player) > 32;
-    if (!playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
+    const gray = conColor(state.level, mob.level) === 'gray';
+    if (!gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
       addHate(state, content, map, mob, player.id, 1, emit);
       continue;
     }
@@ -1251,12 +1263,16 @@ function tickResources(state: GameState, content: ContentDb, map: MapData, fight
       state.manaRegenBank -= gain;
       state.focus = Math.min(state.focusMax, state.focus + gain);
     }
-  } else if (kind === 'rage' && !fighting && state.focus > 0) {
-    state.manaRegenBank += (6 * TICK_MS) / 1000;
-    if (state.manaRegenBank >= 1) {
-      const loss = Math.floor(state.manaRegenBank);
-      state.manaRegenBank -= loss;
-      state.focus = Math.max(0, state.focus - loss);
+  } else if (kind === 'rage') {
+    if (fighting || state.outOfCombatMs < RAGE_GRACE_MS || state.focus <= 0) {
+      state.manaRegenBank = 0;
+    } else {
+      state.manaRegenBank += (RAGE_DECAY_PER_SEC * TICK_MS) / 1000;
+      if (state.manaRegenBank >= 1) {
+        const loss = Math.floor(state.manaRegenBank);
+        state.manaRegenBank -= loss;
+        state.focus = Math.max(0, state.focus - loss);
+      }
     }
   }
   for (const actor of state.actors) {
@@ -1267,21 +1283,18 @@ function tickResources(state: GameState, content: ContentDb, map: MapData, fight
     actor.dotMs = Math.max(0, actor.dotMs - 1000);
     const amount = actor.dotAmount;
     actor.hp -= amount;
+    if (actor.kind !== 'player') state.dps = notePlayerDamage(state.dps, state.timeMs, amount);
     emitDot(state, actor, amount);
     if (actor.hp <= 0) {
       finishKill(state, content, map, player, actor, (event) => {
-        if (event.type === 'log') {
-          state.log.push(event.text);
-          if (state.log.length > 12) state.log.shift();
-        }
+        if (event.type === 'log') pushLog(state, event.text);
       });
     }
   }
 }
 
 function emitDot(state: GameState, actor: Actor, amount: number): void {
-  state.log.push(`The burn takes ${amount} from ${actor.kind === 'player' ? 'you' : actor.name}.`);
-  if (state.log.length > 12) state.log.shift();
+  pushLog(state, `The burn takes ${amount} from ${actor.kind === 'player' ? 'you' : actor.name}.`);
 }
 
 function regenPool(

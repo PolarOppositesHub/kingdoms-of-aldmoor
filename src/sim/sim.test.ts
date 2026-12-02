@@ -6,7 +6,7 @@ import { PNG } from 'pngjs';
 import atlas from '../assets/atlas.json';
 import { conColor, formatCoin, maxFocus, maxHp, petStrike, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { applyIntent } from './intents';
-import { askPrice, ivarIsBusy, mobRespawnDelay, resolveStrike, turnInPelts } from './systems';
+import { askPrice, ivarIsBusy, mobRespawnDelay, RAGE_DECAY_PER_SEC, RAGE_GRACE_MS, resolveStrike, turnInPelts } from './systems';
 import { addItem, countItem, findStack, moveItem } from './bags';
 import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
 import { classListLabel, classesForAbility } from './wear';
@@ -2302,6 +2302,144 @@ describe('hostile spawns on the leveling roads', () => {
     const before = target!.hp;
     for (let i = 0; i < 200; i++) step(state, content, map);
     expect(target!.hp).toBeLessThan(before);
+  });
+});
+
+describe('quality of life combat rules', () => {
+  it('holds berserker rage for two minutes out of combat, then decays slowly', () => {
+    expect(RAGE_GRACE_MS).toBe(120_000);
+    expect(RAGE_DECAY_PER_SEC).toBeLessThan(6);
+    const map = arena();
+    const state = createWorld(content, map, 31);
+    configurePlayer(state, content, 'berserker');
+    state.focus = 40;
+    state.manaRegenBank = 0;
+    for (let i = 0; i < 90 * 30; i++) step(state, content, map);
+    expect(state.focus).toBe(40);
+    expect(state.outOfCombatMs).toBeGreaterThan(80_000);
+    expect(state.outOfCombatMs).toBeLessThan(RAGE_GRACE_MS);
+
+    state.outOfCombatMs = RAGE_GRACE_MS - 1_000;
+    state.manaRegenBank = 0;
+    for (let i = 0; i < 20; i++) step(state, content, map);
+    expect(state.outOfCombatMs).toBeLessThan(RAGE_GRACE_MS);
+    expect(state.focus).toBe(40);
+
+    state.outOfCombatMs = RAGE_GRACE_MS;
+    state.manaRegenBank = 0;
+    for (let i = 0; i < 90; i++) step(state, content, map);
+    expect(state.focus).toBeLessThan(40);
+    expect(state.focus).toBeGreaterThan(40 - 8);
+
+    const wolf = state.actors.find((actor) => actor.kind === 'mob');
+    expect(wolf).toBeUndefined();
+    map.spawns.push({ kind: 'mob', name: 'a', x: 200, y: 200, defId: 'young_wolf', sprite: 'young_wolf' });
+    const fighting = createWorld(content, map, 32);
+    configurePlayer(fighting, content, 'berserker');
+    fighting.focus = 40;
+    fighting.outOfCombatMs = RAGE_GRACE_MS + 10_000;
+    const foe = fighting.actors.find((actor) => actor.kind === 'mob' && !actor.pet)!;
+    const engaged = getPlayer(fighting);
+    engaged.x = 200;
+    engaged.y = 220;
+    foe.hate = [{ id: engaged.id, amount: 6 }];
+    for (let i = 0; i < 45; i++) step(fighting, content, map);
+    expect(fighting.outOfCombatMs).toBe(0);
+    expect(fighting.focus).toBeGreaterThanOrEqual(40);
+  });
+
+  it('does not let a gray-con mob aggro on sight, and still lets the player strike it', () => {
+    const map = arena();
+    map.spawns.push({ kind: 'mob', name: 'a', x: 96, y: 200, defId: 'young_wolf', sprite: 'young_wolf' });
+    const state = createWorld(content, map, 33);
+    state.level = 10;
+    const player = getPlayer(state);
+    player.level = 10;
+    player.x = 80;
+    player.y = 200;
+    refreshMobActivity(state, map);
+    expect(conColor(state.level, 1)).toBe('gray');
+    for (let i = 0; i < 40; i++) step(state, content, map);
+    const wolf = state.actors.find((actor) => actor.kind === 'mob' && !actor.pet)!;
+    expect(wolf.hate).toEqual([]);
+
+    const matched = createWorld(content, map, 34);
+    const hero = getPlayer(matched);
+    hero.x = 80;
+    hero.y = 200;
+    refreshMobActivity(matched, map);
+    for (let i = 0; i < 40; i++) step(matched, content, map);
+    const peer = matched.actors.find((actor) => actor.kind === 'mob' && !actor.pet)!;
+    expect(peer.hate.length).toBeGreaterThan(0);
+
+    const before = wolf.hp;
+    resolveStrike(state, content, map, player, wolf, { n: 1, sides: 4, bonus: 6 }, 40, true, 'strike', () => undefined);
+    expect(wolf.hp).toBeLessThan(before);
+    expect(wolf.hate.some((hate) => hate.id === player.id)).toBe(true);
+  });
+
+  it('turns auto-attack off when the target dies, unless the setting says otherwise', () => {
+    const map = arena();
+    map.spawns.push({ kind: 'mob', name: 'a', x: 96, y: 200, defId: 'young_wolf', sprite: 'young_wolf' });
+    map.spawns.push({ kind: 'mob', name: 'b', x: 220, y: 200, defId: 'young_wolf', sprite: 'young_wolf' });
+    const state = createWorld(content, map, 35);
+    expect(state.autoAttackOffOnKill).toBe(true);
+    const player = getPlayer(state);
+    player.x = 200;
+    player.y = 200;
+    const wolves = state.actors.filter((actor) => actor.kind === 'mob' && !actor.pet);
+    const first = wolves[0]!;
+    const second = wolves[1]!;
+    state.targetId = first.id;
+    state.autoAttack = true;
+    resolveStrike(state, content, map, player, first, { n: 1, sides: 6, bonus: 40 }, 80, true, 'strike', () => undefined);
+    expect(first.alive).toBe(false);
+    expect(state.autoAttack).toBe(false);
+    expect(state.targetId).toBeNull();
+
+    state.autoAttackOffOnKill = false;
+    state.targetId = second.id;
+    state.autoAttack = true;
+    resolveStrike(state, content, map, player, second, { n: 1, sides: 6, bonus: 40 }, 80, true, 'strike', () => undefined);
+    expect(second.alive).toBe(false);
+    expect(state.autoAttack).toBe(true);
+
+    applyIntent(state, { type: 'setAutoOffOnKill', on: true }, content, map);
+    expect(state.autoAttackOffOnKill).toBe(true);
+    const saved = captureSave(state);
+    delete saved.autoAttackOffOnKill;
+    const loaded = createWorld(content, map, 36);
+    applySave(loaded, content, map, saved);
+    expect(loaded.autoAttackOffOnKill).toBe(true);
+    const opted = captureSave(state);
+    opted.autoAttackOffOnKill = false;
+    applySave(loaded, content, map, opted);
+    expect(loaded.autoAttackOffOnKill).toBe(false);
+  });
+
+  it('sells a chosen quantity of an item, defaulting a bare sell to one', () => {
+    const map = arena();
+    map.spawns.push({ kind: 'npc', name: 'Brenna', x: 80, y: 80, defId: 'brenna', sprite: 'brenna' });
+    const state = createWorld(content, map, 37);
+    addItem(state, content, 'wolf_pelt', 25);
+    expect(countItem(state, 'wolf_pelt')).toBe(25);
+    const brenna = state.actors.find((actor) => actor.defId === 'brenna')!;
+    state.ui = { panel: 'merchant', npcId: brenna.id, nodeId: null, title: null, body: null };
+    const slot = findStack(state, 'wolf_pelt')!;
+    const before = state.copper;
+    applyIntent(state, { type: 'sell', bag: slot.bag, slot: slot.slot, qty: 4 }, content, map);
+    expect(countItem(state, 'wolf_pelt')).toBe(21);
+    expect(state.copper).toBe(before + content.items.wolf_pelt.value * 4);
+    const again = findStack(state, 'wolf_pelt')!;
+    applyIntent(state, { type: 'sell', bag: again.bag, slot: again.slot, qty: 25 }, content, map);
+    expect(countItem(state, 'wolf_pelt')).toBe(0);
+    expect(state.copper).toBe(before + content.items.wolf_pelt.value * 25);
+    addItem(state, content, 'wolf_pelt', 3);
+    const one = findStack(state, 'wolf_pelt')!;
+    const mid = state.copper;
+    applyIntent(state, { type: 'sell', bag: one.bag, slot: one.slot }, content, map);
+    expect(countItem(state, 'wolf_pelt')).toBe(2);
+    expect(state.copper).toBe(mid + content.items.wolf_pelt.value);
   });
 });
 
