@@ -44,6 +44,7 @@ await page.addInitScript(() => {
   if (save) localStorage.setItem('aldmoor-save', save);
   localStorage.setItem('aldmoor-move', 'dpad');
   localStorage.setItem('aldmoor-hotbar', hotbar || 'bar');
+  localStorage.setItem('aldmoor-hotbar-picked', '1');
 });
 const errors = [];
 page.on('pageerror', (err) => errors.push(String(err)));
@@ -63,9 +64,10 @@ if (locked !== '1') throw new Error(`layout lock should start on, saw ${locked}`
 if (await page.locator('.vitals .drag-handle').isVisible()) throw new Error('drag handles show while locked');
 
 const target = await box(page, '#target-box');
+const vitals = await box(page, '.vitals');
 const hp = await box(page, '.vitals .bar.hp');
 const hotbar = await box(page, '.hotbar-a');
-if (target.y + target.height > hp.y + 1) throw new Error(`target window is not above the health bar ${JSON.stringify({ target, hp })}`);
+if (target.y < vitals.y + vitals.height - 1) throw new Error(`target window is not below the health bars ${JSON.stringify({ target, vitals })}`);
 if (target.height < 96 || target.width < 200) throw new Error(`target window is too small ${JSON.stringify(target)}`);
 const areaRatio = (target.width * target.height) / (hotbar.width * hotbar.height);
 if (areaRatio < 0.55 || areaRatio > 1.85) throw new Error(`target window is not about the hotbar size (${areaRatio.toFixed(2)})`);
