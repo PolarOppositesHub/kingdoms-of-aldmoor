@@ -9,6 +9,7 @@ import { itemIconKey } from '../sim/icons';
 import { armorLabel, classLabel, classListLabel } from '../sim/wear';
 import { askPrice, knownAbilities } from '../sim/systems';
 import { countItem, firstConsumable } from '../sim/bags';
+import { readDps } from '../sim/dps';
 import { bodySprite, playerVisuals, raceScale } from '../sim/appearance';
 import iconsUrl from '../assets/icons.png?url';
 import iconMeta from '../assets/icons.json';
@@ -41,6 +42,19 @@ function readSetting(key: string, fallback: string): string {
   } catch {
     return fallback;
   }
+}
+
+const DPS_KEY = 'aldmoor-dps';
+const sellQty = new Map<string, number>();
+
+function dpsEnabled(): boolean {
+  return readSetting(DPS_KEY, '0') === '1';
+}
+
+function chosenSellQty(bag: number, slot: number, total: number): number {
+  const remembered = sellQty.get(`${bag}:${slot}`);
+  const qty = remembered === undefined ? total : remembered;
+  return Math.max(1, Math.min(total, Math.floor(qty) || 1));
 }
 
 const HOTBAR_KEY = 'aldmoor-hotbar';
@@ -120,6 +134,12 @@ export function mountHud(api: GameApi): void {
   const panel = document.getElementById('panel');
   const toast = document.getElementById('toast');
   if (!root || !panel || !toast) return;
+  const levelUp = document.getElementById('level-up') ?? document.createElement('p');
+  if (!levelUp.isConnected) {
+    levelUp.id = 'level-up';
+    levelUp.hidden = true;
+    document.getElementById('app')?.appendChild(levelUp);
+  }
 
   root.innerHTML = `
     <section class="target-box hud-widget" id="target-box" data-hud="target">
@@ -158,6 +178,12 @@ export function mountHud(api: GameApi): void {
       </div>
     </section>
     <div id="log" class="hud-widget" data-hud="log">${dragHandle('Move log')}<div id="log-lines" aria-live="polite"></div></div>
+    <section id="dps" class="dps-meter hud-widget" data-hud="dps"${dpsEnabled() ? '' : ' hidden'}>
+      ${dragHandle('Move DPS meter')}
+      <div class="dps-kicker">DPS</div>
+      <strong id="dps-recent">0</strong>
+      <span id="dps-fight">—</span>
+    </section>
     <div class="pad hud-widget" id="pad" data-hud="pad" data-scheme="stick" role="group" aria-label="Move">
       ${dragHandle('Move movement pad')}
       <span class="pad-arm up"></span>
@@ -294,6 +320,17 @@ export function mountHud(api: GameApi): void {
     layoutCtl?.reset();
   });
   layoutCtl = bindHudLayout();
+  const logLines = root.querySelector<HTMLElement>('#log-lines');
+  logLines?.addEventListener(
+    'wheel',
+    (event) => {
+      if (!logLines || logLines.scrollHeight <= logLines.clientHeight + 1) return;
+      logLines.scrollTop += event.deltaY;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { passive: false },
+  );
   tools.querySelector('#maps')!.addEventListener('click', () => pushIntent({ type: 'openMaps' }));
   tools.querySelector('#pack')!.addEventListener('click', () => {
     detail = null;
@@ -423,7 +460,27 @@ export function mountHud(api: GameApi): void {
       pushIntent({ type: 'close' });
     } else if (action === 'choice') pushIntent({ type: 'choice', index: Number(button.dataset.index) });
     else if (action === 'buy') pushIntent({ type: 'buy', itemId: button.dataset.item ?? '' });
-    else if (action === 'sell') pushIntent({ type: 'sell', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
+    else if (action === 'qty') {
+      const row = button.closest('li');
+      const input = row?.querySelector<HTMLInputElement>('.qty-input');
+      if (input) {
+        const max = Number(input.max) || 1;
+        const dir = Number(button.dataset.dir) || 0;
+        const next = Math.max(1, Math.min(max, (Number(input.value) || 1) + dir));
+        input.value = String(next);
+        sellQty.set(`${input.dataset.bag}:${input.dataset.slot}`, next);
+      }
+    } else if (action === 'sell') {
+      const row = button.closest('li');
+      const input = row?.querySelector<HTMLInputElement>('.qty-input');
+      const raw = input ? Number(input.value) : Number.NaN;
+      pushIntent({
+        type: 'sell',
+        bag: Number(button.dataset.bag),
+        slot: Number(button.dataset.slot),
+        qty: Number.isFinite(raw) ? raw : undefined,
+      });
+    }
     else if (action === 'sell-bag') pushIntent({ type: 'sellBag', holder: Number(button.dataset.holder) });
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
@@ -462,6 +519,19 @@ export function mountHud(api: GameApi): void {
     }
     else if (action === 'set-move') applyScheme(button.dataset.value === 'dpad' ? 'dpad' : 'stick');
     else if (action === 'toggle-mute') api.audio.toggleMute();
+    else if (action === 'toggle-dps') {
+      const next = !dpsEnabled();
+      try {
+        localStorage.setItem(DPS_KEY, next ? '1' : '0');
+      } catch {
+        /* private mode */
+      }
+      const widget = document.getElementById('dps');
+      if (widget) widget.hidden = !next;
+      layoutCtl?.refresh();
+    } else if (action === 'toggle-aa-kill') {
+      pushIntent({ type: 'setAutoOffOnKill', on: !api.getState().autoAttackOffOnKill });
+    }
     else if (action === 'toggle-lock') layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
     else if (action === 'reset-layout') layoutCtl?.reset();
     else if (action === 'ui-preset') {
@@ -478,7 +548,7 @@ export function mountHud(api: GameApi): void {
   let hintedFight = false;
   let hintedSell = false;
   let hintedStart = false;
-  let lastLevel = 1;
+  let lastLevel = api.getState().level;
   const startItems = countQty(api.getState());
   bindBagDrag(panel, () => {
     dragged = true;
@@ -494,8 +564,27 @@ export function mountHud(api: GameApi): void {
       if (toast.textContent === text) toast.hidden = true;
     }, 4600);
   };
+  const showLevelUp = (level: number) => {
+    levelUp.replaceChildren();
+    const span = document.createElement('span');
+    span.textContent = `Level ${level}`;
+    levelUp.appendChild(span);
+    levelUp.hidden = false;
+    window.setTimeout(() => {
+      if (span.isConnected) levelUp.hidden = true;
+    }, 4200);
+  };
   panel.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
+    if (target.classList.contains('qty-input')) {
+      const max = Number(target.max) || 1;
+      const next = Math.max(1, Math.min(max, Math.floor(Number(target.value) || 1)));
+      sellQty.set(`${target.dataset.bag}:${target.dataset.slot}`, next);
+      const button = target.closest('li')?.querySelector<HTMLButtonElement>('[data-action="sell"]');
+      const unit = Number(target.dataset.unit) || 0;
+      if (button) button.textContent = `Sell ${formatCoin(unit * next)}`;
+      return;
+    }
     const key = target.dataset.ui;
     if (!key) return;
     const state = api.getState();
@@ -534,6 +623,7 @@ export function mountHud(api: GameApi): void {
       showToast(hints[state.raceId] ?? 'Tap the ground to walk, or use the pad.');
     }
     paintVitals(root, state, api);
+    paintDps(root, state);
     const key = `${panelSignature(state)}|${detail && 'itemId' in detail ? detail.itemId : ''}|${detail && 'emptySlot' in detail ? detail.emptySlot : ''}|${abandonArmed ? 1 : 0}|${bookPick}|${openBag}`;
     if (key !== panelKey) {
       panelKey = key;
@@ -551,7 +641,7 @@ export function mountHud(api: GameApi): void {
     }
     if (state.level > lastLevel) {
       lastLevel = state.level;
-      showToast(`Level ${state.level}. You feel a little harder to kill.`);
+      showLevelUp(state.level);
     }
     requestAnimationFrame(tick);
   };
@@ -785,20 +875,41 @@ function bindPad(pad: HTMLElement): void {
   pad.addEventListener('pointercancel', end);
 }
 
+const LOG_STICK_PX = 28;
+
 function paintLog(host: HTMLElement, lines: string[]): void {
-  const shown = lines.slice(-8);
-  const text = shown.join('\n');
-  if (host.dataset.text === text) return;
-  host.dataset.text = text;
-  host.replaceChildren(
-    ...shown.map((line) => {
-      const span = document.createElement('span');
-      span.className = 'log-line';
-      span.textContent = line;
-      return span;
-    }),
-  );
-  if (host.closest('#log')?.classList.contains('is-sized')) host.scrollTop = host.scrollHeight;
+  const text = lines.join('\n');
+  const gap = host.scrollHeight - host.scrollTop - host.clientHeight;
+  const stick = host.dataset.ready !== '1' || gap <= LOG_STICK_PX;
+  if (host.dataset.text !== text) {
+    host.dataset.text = text;
+    host.dataset.ready = '1';
+    host.replaceChildren(
+      ...lines.map((line) => {
+        const span = document.createElement('span');
+        span.className = 'log-line';
+        span.textContent = line;
+        return span;
+      }),
+    );
+  }
+  if (stick) host.scrollTop = host.scrollHeight;
+}
+
+function paintDps(root: HTMLElement, state: GameState): void {
+  const widget = root.querySelector<HTMLElement>('#dps');
+  if (!widget) return;
+  const on = dpsEnabled();
+  if (widget.hidden === on) {
+    widget.hidden = !on;
+    if (on) layoutCtl?.refresh();
+  }
+  if (!on) return;
+  const read = readDps(state.dps, state.timeMs);
+  const recent = widget.querySelector('#dps-recent');
+  const fight = widget.querySelector('#dps-fight');
+  if (recent) recent.textContent = read.active ? read.recent.toFixed(1) : '0';
+  if (fight) fight.textContent = read.active ? `${read.total} dmg · ${Math.max(1, Math.round(read.seconds))}s` : '—';
 }
 
 function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
@@ -989,7 +1100,7 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${spot}`;
+  return `${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
 }
 
 function paintPanel(
@@ -1007,6 +1118,7 @@ function paintPanel(
     delete panel.dataset.kind;
     return;
   }
+  const scrollTops = [...panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body')].map((node) => node.scrollTop);
   panel.hidden = false;
   panel.dataset.kind = state.ui.panel === 'pack' ? 'paper' : '';
   if (state.ui.panel === 'dialogue') panel.innerHTML = dialogueHtml(state, api);
@@ -1023,14 +1135,25 @@ function paintPanel(
   else panel.innerHTML = helpHtml(state, api);
   const sheet = panel.querySelector<HTMLElement>('.sheet');
   if (sheet) layoutCtl?.mountSheet(sheet, state.ui.panel);
+  const restoreScroll = () => {
+    panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body').forEach((node, index) => {
+      const top = scrollTops[index];
+      if (top) node.scrollTop = top;
+    });
+  };
+  restoreScroll();
+  requestAnimationFrame(restoreScroll);
 }
 
-function windowHtml(title: string, sub: string, body: string, kind = ''): string {
-  return `<div class="sheet${kind ? ` ${kind}` : ''}">
+function windowHtml(title: string, sub: string, body: string, kind = '', pin = ''): string {
+  const classes = ['sheet', kind, pin ? 'has-pin' : ''].filter(Boolean).join(' ');
+  const pinned = pin ? `<div class="sheet-pin">${pin}</div>` : '';
+  return `<div class="${classes}">
     <header class="sheet-bar">
       <div class="sheet-titles"><h2>${escapeHtml(title)}</h2>${sub ? `<p>${escapeHtml(sub)}</p>` : ''}</div>
       <button type="button" class="sheet-x" data-action="close" aria-label="Close"><span aria-hidden="true">×</span></button>
     </header>
+    ${pinned}
     <div class="sheet-body">${body}</div>
   </div>`;
 }
@@ -1068,7 +1191,9 @@ function bookHtml(state: GameState, api: GameApi, picked: string): string {
   return windowHtml(
     caster ? 'Spell Book' : 'Abilities',
     hint,
-    `<div class="book-slots">${slots}</div>${rows ? `<ul class="trade">${rows}</ul>` : '<p class="empty">Nothing learned yet. Your guild trainer sells the first drills.</p>'}`,
+    rows ? `<ul class="trade">${rows}</ul>` : '<p class="empty">Nothing learned yet. Your guild trainer sells the first drills.</p>',
+    '',
+    `<div class="book-slots">${slots}</div>`,
   );
 }
 
@@ -1329,10 +1454,14 @@ function bagRows(state: GameState, api: GameApi, selling: boolean): string {
       if (!stack) return;
       const item = api.content.items[stack.itemId];
       if (!item) return;
+      const total = countItem(state, item.id);
+      const shown = chosenSellQty(bagIndex, slot, total);
       const buttons = [
         item.kind === 'consumable' ? `<button type="button" data-action="use" data-bag="${bagIndex}" data-slot="${slot}">Use</button>` : '',
         item.kind === 'weapon' || item.kind === 'armor' ? `<button type="button" data-action="equip" data-bag="${bagIndex}" data-slot="${slot}">Equip</button>` : '',
-        selling ? `<button type="button" data-action="sell" data-bag="${bagIndex}" data-slot="${slot}">Sell ${formatCoin(item.value, api.content.economy)}</button>` : '',
+        selling
+          ? `<span class="qty-ctl"><span class="qty-label">Qty</span><button type="button" data-action="qty" data-dir="-1" data-bag="${bagIndex}" data-slot="${slot}" aria-label="Fewer">−</button><input class="qty-input" type="number" inputmode="numeric" min="1" max="${total}" value="${shown}" data-bag="${bagIndex}" data-slot="${slot}" data-unit="${item.value}" aria-label="Qty"><button type="button" data-action="qty" data-dir="1" data-bag="${bagIndex}" data-slot="${slot}" aria-label="More">+</button></span><button type="button" data-action="sell" data-bag="${bagIndex}" data-slot="${slot}">Sell ${formatCoin(item.value * shown, api.content.economy)}</button>`
+          : '',
       ].join('');
       rows.push(`<li><span><strong>${escapeHtml(item.name)} ×${stack.qty}</strong><small>${escapeHtml(item.blurb)}</small></span><span class="row-actions">${buttons}</span></li>`);
     });
@@ -1564,32 +1693,57 @@ function settingsHtml(state: GameState, api: GameApi): string {
   const prefs = state.uiPrefs ?? defaultUi(state.raceId);
   const raceDefault = racePresetId(state.raceId);
   const presets = UI_PRESETS.map((preset) => `<button type="button" data-action="ui-preset" data-value="${preset.id}" aria-pressed="${prefs.mode === 'custom' && prefs.preset === preset.id ? 'true' : 'false'}">${preset.name}</button>`).join('');
-  const windows = ['vitals', 'target', 'hotbar-a', 'log', 'menu', 'book', 'settings', 'pack', 'journal']
+  const windows = ['vitals', 'target', 'hotbar-a', 'log', 'dps', 'menu', 'book', 'settings', 'pack', 'journal']
     .map((id) => `<option value="${id}">${id}</option>`)
     .join('');
+  const aaOff = state.autoAttackOffOnKill;
+  const dpsOn = dpsEnabled();
   return windowHtml(
     'Settings',
     'Colors travel with this hero. Layout stays on this device.',
-    `<div class="settings">
-      <button type="button" data-action="set-hotbar" data-value="bar" aria-pressed="${hotbar === 'bar' ? 'true' : 'false'}">Stone &amp; iron</button>
-      <button type="button" data-action="set-hotbar" data-value="arc" aria-pressed="${hotbar === 'arc' ? 'true' : 'false'}">Thumb arc</button>
-      <button type="button" data-action="set-names" aria-pressed="${names ? 'true' : 'false'}">Ability names</button>
-      <button type="button" data-action="toggle-lock" aria-pressed="${locked ? 'true' : 'false'}">${locked ? 'Unlock layout' : 'Lock layout'}</button>
-      <button type="button" data-action="reset-layout">Reset layout</button>
-      <button type="button" data-action="set-fill" aria-pressed="${fill ? 'true' : 'false'}">Fill the screen</button>
-      <button type="button" data-action="set-move" data-value="stick" aria-pressed="${move === 'stick' ? 'true' : 'false'}">Stick</button>
-      <button type="button" data-action="set-move" data-value="dpad" aria-pressed="${move === 'dpad' ? 'true' : 'false'}">D-pad</button>
-      <button type="button" data-action="toggle-mute" aria-pressed="${muted ? 'true' : 'false'}">${muted ? 'Sound off' : 'Sound on'}</button>
-      ${presets}
-      <button type="button" data-action="ui-race" aria-pressed="${prefs.mode === 'race' ? 'true' : 'false'}">Reset to race default (${raceDefault})</button>
-    </div>
-    <label class="slider">Window opacity <input type="range" min="45" max="100" value="${Math.round(prefs.opacity * 100)}" data-ui="opacity"></label>
-    <label class="slider">UI scale <input type="range" min="85" max="135" value="${Math.round(prefs.scale * 100)}" data-ui="scale"></label>
-    <label class="slider">Accent <input type="color" value="${prefs.accent || '#e6c15a'}" data-ui="accent"></label>
-    <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
-    <label class="slider">One window <select data-ui="win-id">${windows}</select></label>
-    <label class="slider">That window's opacity <input type="range" min="45" max="100" value="100" data-ui="win-opacity"></label>
-    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one.</p>`,
+    `<section class="settings-group">
+      <h3>Controls &amp; Combat</h3>
+      <div class="settings">
+        <button type="button" data-action="set-move" data-value="stick" aria-pressed="${move === 'stick' ? 'true' : 'false'}">Stick</button>
+        <button type="button" data-action="set-move" data-value="dpad" aria-pressed="${move === 'dpad' ? 'true' : 'false'}">D-pad</button>
+        <button type="button" data-action="toggle-aa-kill" aria-pressed="${aaOff ? 'true' : 'false'}">Auto-attack off on kill</button>
+      </div>
+    </section>
+    <section class="settings-group">
+      <h3>UI &amp; Layout</h3>
+      <div class="settings">
+        <button type="button" data-action="set-hotbar" data-value="bar" aria-pressed="${hotbar === 'bar' ? 'true' : 'false'}">Stone &amp; iron</button>
+        <button type="button" data-action="set-hotbar" data-value="arc" aria-pressed="${hotbar === 'arc' ? 'true' : 'false'}">Thumb arc</button>
+        <button type="button" data-action="set-names" aria-pressed="${names ? 'true' : 'false'}">Ability names</button>
+        <button type="button" data-action="toggle-lock" aria-pressed="${locked ? 'true' : 'false'}">${locked ? 'Unlock layout' : 'Lock layout'}</button>
+        <button type="button" data-action="reset-layout">Reset layout</button>
+        <button type="button" data-action="set-fill" aria-pressed="${fill ? 'true' : 'false'}">Fill the screen</button>
+        <button type="button" data-action="toggle-dps" aria-pressed="${dpsOn ? 'true' : 'false'}">DPS meter</button>
+      </div>
+    </section>
+    <section class="settings-group">
+      <h3>Display</h3>
+      <label class="slider">Window opacity <input type="range" min="45" max="100" value="${Math.round(prefs.opacity * 100)}" data-ui="opacity"></label>
+      <label class="slider">UI scale <input type="range" min="85" max="135" value="${Math.round(prefs.scale * 100)}" data-ui="scale"></label>
+      <label class="slider">One window <select data-ui="win-id">${windows}</select></label>
+      <label class="slider">That window's opacity <input type="range" min="45" max="100" value="100" data-ui="win-opacity"></label>
+    </section>
+    <section class="settings-group">
+      <h3>Audio</h3>
+      <div class="settings">
+        <button type="button" data-action="toggle-mute" aria-pressed="${muted ? 'true' : 'false'}">${muted ? 'Sound off' : 'Sound on'}</button>
+      </div>
+    </section>
+    <section class="settings-group">
+      <h3>Theme &amp; Colors</h3>
+      <div class="settings">
+        ${presets}
+        <button type="button" data-action="ui-race" aria-pressed="${prefs.mode === 'race' ? 'true' : 'false'}">Reset to race default (${raceDefault})</button>
+      </div>
+      <label class="slider">Accent <input type="color" value="${prefs.accent || '#e6c15a'}" data-ui="accent"></label>
+      <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
+    </section>
+    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
   );
 }
 

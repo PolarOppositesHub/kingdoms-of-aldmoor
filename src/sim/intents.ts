@@ -4,7 +4,7 @@ import { dist } from './formulas';
 import { findActor, getPlayer, applyHero, refreshGear, syncCompanion } from './state';
 import { defaultUi, normalizeUi } from '../ui/theme';
 import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, standUp, turnInPelts, turnInQuest } from './systems';
-import { moveBag, moveItem, removeBag, removeOne } from './bags';
+import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
 import { wearRefusal } from './wear';
 
@@ -88,6 +88,10 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.sitting = true;
         state.autoAttack = false;
         emit({ type: 'log', text: 'You sit and let your breath come back.' });
+        return;
+      }
+      case 'setAutoOffOnKill': {
+        state.autoAttackOffOnKill = intent.on;
         return;
       }
       case 'toggleAutoAttack': {
@@ -306,12 +310,26 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'sell': {
         if (state.ui.panel !== 'merchant') return;
-        const taken = removeOne(state, intent.bag, intent.slot);
-        if (!taken) return;
-        const item = content.items[taken.itemId];
+        const bag = state.bags[intent.bag];
+        const stack = bag?.slots[intent.slot];
+        if (!bag || !stack) return;
+        const item = content.items[stack.itemId];
         if (!item) return;
-        state.copper += item.value;
-        emit({ type: 'log', text: `You sell a ${item.name} for ${item.value} copper.` });
+        const requested = intent.qty === undefined ? 1 : Math.floor(intent.qty);
+        if (!Number.isFinite(requested) || requested < 1) return;
+        const itemId = stack.itemId;
+        const qty = Math.min(requested, countItem(state, itemId));
+        if (qty < 1) return;
+        let left = qty;
+        const fromHere = Math.min(stack.qty, left);
+        stack.qty -= fromHere;
+        left -= fromHere;
+        if (stack.qty <= 0) bag.slots[intent.slot] = null;
+        if (left > 0) takeItems(state, itemId, left);
+        const paid = item.value * qty;
+        state.copper += paid;
+        const name = qty === 1 ? `a ${item.name}` : `${qty} ${item.name}${item.name.endsWith('s') ? '' : 's'}`;
+        emit({ type: 'log', text: `You sell ${name} for ${paid} copper.` });
         return;
       }
       case 'sellBag': {
