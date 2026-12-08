@@ -126,6 +126,8 @@ export interface QuestDef {
   rewardCopper?: number;
   rewardXp?: number;
   rewardItem?: string;
+  /** Items the giver hands over on accept. Abandon takes back however many actually fit. */
+  grants?: { itemId: string; qty: number }[];
 }
 
 export interface LootEntry {
@@ -523,7 +525,7 @@ export interface GameState {
     title: string | null;
     body: string | null;
   };
-  quests: Record<string, { stage: 'none' | 'active' | 'done'; progress: number }>;
+  quests: Record<string, { stage: 'none' | 'active' | 'done'; progress: number; /** How many of each granted item this acceptance put on the hero. Old saves omit it. */ granted?: Record<string, number> }>;
   log: string[];
   bind: { x: number; y: number };
   /** Zone the bind point belongs to. Old saves leave this unset and wake in Hoffender. */

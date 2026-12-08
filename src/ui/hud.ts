@@ -3,7 +3,7 @@ import { controls, pushIntent } from '../game/controls';
 import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
-import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand } from '../sim/types';
+import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand, type QuestDef } from '../sim/types';
 import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl } from './hudLayout';
 import { itemIconKey } from '../sim/icons';
 import { armorLabel, classLabel, classListLabel } from '../sim/wear';
@@ -18,6 +18,7 @@ import portraitUrl from '../assets/portrait.png?url';
 import atlas from '../assets/atlas.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
+import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -359,7 +360,7 @@ export function mountHud(api: GameApi): void {
     root.querySelector('#menu-open')?.setAttribute('aria-expanded', 'false');
   });
   root.querySelector('#journal')!.addEventListener('click', () => {
-    abandonArmed = false;
+    abandonId = '';
     pushIntent({ type: 'openJournal' });
   });
   root.querySelector('#settings')!.addEventListener('click', () => {
@@ -419,7 +420,8 @@ export function mountHud(api: GameApi): void {
   });
   root.querySelector('#help')!.addEventListener('click', () => pushIntent({ type: 'openHelp' }));
   let detail: { itemId: string } | { emptySlot: EquipSlot } | null = null;
-  let abandonArmed = false;
+  let abandonId = '';
+  let journalFolds: JournalFolds = parseJournalFolds(readSetting(JOURNAL_FOLD_KEY, ''));
   let bookPick = '';
   let openBag = 0;
   let dragged = false;
@@ -456,7 +458,7 @@ export function mountHud(api: GameApi): void {
     const action = button.dataset.action;
     if (action === 'close') {
       detail = null;
-      abandonArmed = false;
+      abandonId = '';
       pushIntent({ type: 'close' });
     } else if (action === 'choice') pushIntent({ type: 'choice', index: Number(button.dataset.index) });
     else if (action === 'buy') pushIntent({ type: 'buy', itemId: button.dataset.item ?? '' });
@@ -505,12 +507,21 @@ export function mountHud(api: GameApi): void {
     } else if (action === 'book-clear') {
       clearAbilitySlot(Number(button.dataset.slot));
       bookPick = '';
-    } else if (action === 'abandon-ask') abandonArmed = true;
-    else if (action === 'abandon-no') abandonArmed = false;
+    } else if (action === 'journal-fold') {
+      const fold = button.dataset.fold === 'done' ? 'done' : 'active';
+      journalFolds = { ...journalFolds, [fold]: !journalFolds[fold] };
+      try {
+        localStorage.setItem(JOURNAL_FOLD_KEY, serializeJournalFolds(journalFolds));
+      } catch {
+        /* private mode */
+      }
+    } else if (action === 'abandon-ask') abandonId = button.dataset.quest ?? '';
+    else if (action === 'abandon-no') abandonId = '';
     else if (action === 'abandon-yes') {
-      abandonArmed = false;
-      pushIntent({ type: 'abandonQuest', id: button.dataset.quest ?? '' });
-    }     else if (action === 'reload') window.location.reload();
+      const id = button.dataset.quest ?? '';
+      abandonId = '';
+      pushIntent({ type: 'abandonQuest', id });
+    } else if (action === 'reload') window.location.reload();
     else if (action === 'set-hotbar') applyHotbar(button.dataset.value === 'arc' ? 'arc' : 'bar', true);
     else if (action === 'set-names') applySlotNames(document.documentElement.dataset.slotNames !== '1');
     else if (action === 'set-fill') {
@@ -624,10 +635,10 @@ export function mountHud(api: GameApi): void {
     }
     paintVitals(root, state, api);
     paintDps(root, state);
-    const key = `${panelSignature(state)}|${detail && 'itemId' in detail ? detail.itemId : ''}|${detail && 'emptySlot' in detail ? detail.emptySlot : ''}|${abandonArmed ? 1 : 0}|${bookPick}|${openBag}`;
+    const key = `${panelSignature(state)}|${detail && 'itemId' in detail ? detail.itemId : ''}|${detail && 'emptySlot' in detail ? detail.emptySlot : ''}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}|${openBag}`;
     if (key !== panelKey) {
       panelKey = key;
-      paintPanel(panel, state, api, detail, abandonArmed, bookPick, openBag);
+      paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, openBag);
     }
     if (!hintedFight && state.ui.panel === 'none' && !isSafe(api.map, getXY(state).x, getXY(state).y)) {
       hintedFight = true;
@@ -1108,7 +1119,8 @@ function paintPanel(
   state: GameState,
   api: GameApi,
   focus: { itemId: string } | { emptySlot: EquipSlot } | null,
-  confirmAbandon: boolean,
+  abandonId: string,
+  journalFolds: JournalFolds,
   bookPick: string,
   openBag: number,
 ): void {
@@ -1128,7 +1140,7 @@ function paintPanel(
     panel.innerHTML = mapsHtml(state, api);
     paintCharts(panel, state, api);
   }
-  else if (state.ui.panel === 'journal') panel.innerHTML = journalHtml(state, api, confirmAbandon);
+  else if (state.ui.panel === 'journal') panel.innerHTML = journalHtml(state, api, abandonId, journalFolds);
   else if (state.ui.panel === 'book') panel.innerHTML = bookHtml(state, api, bookPick);
   else if (state.ui.panel === 'inspect') panel.innerHTML = inspectHtml(state);
   else if (state.ui.panel === 'settings') panel.innerHTML = settingsHtml(state, api);
@@ -1405,36 +1417,62 @@ function itemCard(item: ItemDef, api: GameApi, wornSlot: EquipSlot | null, loc: 
   </article>`;
 }
 
-function journalHtml(state: GameState, api: GameApi, confirmAbandon: boolean): string {
-  const cards = api.content.quests
-    .map((quest) => {
-      const progress = state.quests[quest.id];
-      if (!progress || progress.stage === 'none') return '';
-      const shown = quest.killId || !quest.itemId
-        ? Math.min(quest.need, progress.progress)
-        : progress.stage === 'done'
-          ? quest.need
-          : Math.min(quest.need, countItem(state, quest.itemId));
-      const abandon = progress.stage === 'active'
-        ? confirmAbandon
-          ? `<p>Abandon this quest? What you already carry stays in your bag.</p>
-             <div class="row-actions">
-               <button type="button" data-action="abandon-yes" data-quest="${quest.id}">Abandon</button>
-               <button type="button" data-action="abandon-no">Keep it</button>
-             </div>`
-          : `<button type="button" data-action="abandon-ask">Abandon</button>`
-        : '';
-      return `<article class="quest-card">
-        <header><h3>${escapeHtml(quest.name)}</h3><p>${progress.stage === 'done' ? 'Completed' : 'Active'}</p></header>
-        <p><strong>Giver.</strong> ${escapeHtml(quest.giver)}</p>
-        <p>${escapeHtml(quest.description)}</p>
-        <p><strong>Objective.</strong> ${escapeHtml(quest.objective)} — ${shown}/${quest.need}</p>
-        <p><strong>Reward.</strong> ${escapeHtml(quest.reward)}</p>
-        ${abandon}
-      </article>`;
-    })
-    .join('');
-  return windowHtml('Quest Journal', 'Active and completed work.', cards || '<p class="empty">No quests yet. Eirik at the warrior guild is looking for pelts.</p>');
+function journalCard(state: GameState, quest: QuestDef, abandonId: string): string {
+  const progress = state.quests[quest.id];
+  if (!progress || progress.stage === 'none') return '';
+  const shown = quest.killId || !quest.itemId
+    ? Math.min(quest.need, progress.progress)
+    : progress.stage === 'done'
+      ? quest.need
+      : Math.min(quest.need, countItem(state, quest.itemId));
+  const abandon = progress.stage === 'active'
+    ? abandonId === quest.id
+      ? `<p>Abandon this quest? Progress is cleared, and anything it gave you is taken back.</p>
+         <div class="row-actions">
+           <button type="button" data-action="abandon-yes" data-quest="${escapeHtml(quest.id)}">Abandon</button>
+           <button type="button" data-action="abandon-no">Keep it</button>
+         </div>`
+      : `<div class="row-actions"><button type="button" data-action="abandon-ask" data-quest="${escapeHtml(quest.id)}">Abandon</button></div>`
+    : '';
+  return `<article class="quest-card${progress.stage === 'done' ? ' is-done' : ' is-active'}" data-quest="${escapeHtml(quest.id)}">
+    <header><h3>${escapeHtml(quest.name)}</h3><p>${progress.stage === 'done' ? 'Completed' : 'Active'}</p></header>
+    <p><strong>Giver.</strong> ${escapeHtml(quest.giver)}</p>
+    <p>${escapeHtml(quest.description)}</p>
+    <p><strong>Objective.</strong> ${escapeHtml(quest.objective)} — ${shown}/${quest.need}</p>
+    <p><strong>Reward.</strong> ${escapeHtml(quest.reward)}</p>
+    ${abandon}
+  </article>`;
+}
+
+function journalFold(id: 'active' | 'done', title: string, open: boolean, count: number, body: string): string {
+  return `<section class="quest-fold${open ? '' : ' is-shut'}" data-fold="${id}">
+    <button type="button" class="quest-fold-toggle" data-action="journal-fold" data-fold="${id}" aria-expanded="${open ? 'true' : 'false'}">
+      <span>${title}</span>
+      <span class="quest-fold-meta"><span class="quest-count">${count}</span><span class="chev" aria-hidden="true"></span></span>
+    </button>
+    <div class="quest-fold-body">${body}</div>
+  </section>`;
+}
+
+function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: JournalFolds): string {
+  const active: string[] = [];
+  const done: string[] = [];
+  for (const quest of api.content.quests) {
+    const progress = state.quests[quest.id];
+    if (!progress || progress.stage === 'none') continue;
+    const card = journalCard(state, quest, abandonId);
+    if (progress.stage === 'done') done.push(card);
+    else active.push(card);
+  }
+  const activeBody = active.join('') || (done.length
+    ? '<p class="empty">Nothing in progress.</p>'
+    : '<p class="empty">No quests yet. Eirik at the warrior guild is looking for pelts.</p>');
+  const doneBody = done.join('') || '<p class="empty">No completed quests.</p>';
+  const body = [
+    journalFold('active', 'Active Quests', folds.active, active.length, activeBody),
+    journalFold('done', 'Completed Quests', folds.done, done.length, doneBody),
+  ].join('');
+  return windowHtml('Quest Journal', 'Active quests first. Completed quests stay tucked until you open them.', body);
 }
 
 function packHtml(state: GameState, api: GameApi, selling: boolean): string {
@@ -1674,7 +1712,7 @@ function helpHtml(state: GameState, api: GameApi): string {
       <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds sound and the layout lock. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
-      <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
+      <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Zasar is the Zasarizian circle. Morzul, past the Dread March, holds King Vaelen. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>

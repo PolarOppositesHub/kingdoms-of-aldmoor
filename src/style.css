@@ -1001,6 +1001,34 @@ html[data-hud-lock="0"] .menu-row button { padding-right: 26px; }
   flex-direction: column;
   gap: 6px;
 }
+.quest-fold { display: flex; flex-direction: column; gap: 8px; }
+.quest-fold + .quest-fold { margin-top: 4px; }
+.quest-fold-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font-weight: 700;
+}
+.quest-fold-toggle > span:first-child { flex: 1; min-width: 0; }
+.quest-fold-meta { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--gold); }
+.quest-count { min-width: 1.6em; text-align: center; font-size: 13px; letter-spacing: 0.04em; }
+.chev {
+  width: 8px;
+  height: 8px;
+  margin: 2px 4px 0 0;
+  border-right: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  transform: rotate(45deg);
+  display: inline-block;
+}
+.quest-fold.is-shut .chev { transform: rotate(-45deg); margin-top: 4px; }
+.quest-fold.is-shut .quest-fold-body { display: none; }
+.quest-fold-body { display: flex; flex-direction: column; gap: 10px; }
+.quest-card .row-actions button { flex: 1 1 120px; }
 .item-card header, .quest-card header { display: flex; gap: 10px; align-items: flex-start; }
 .item-card h3, .quest-card h3 { margin: 0; font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--text); }
 .item-card p, .quest-card p { margin: 0; }

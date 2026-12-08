@@ -1,11 +1,11 @@
-import type { AbilityDef, Actor, ContentDb, Dice, GameState, MapData } from './types';
+import type { AbilityDef, Actor, ContentDb, Dice, GameState, MapData, QuestDef } from './types';
 import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { bodyBlocked, findPath, isSafe, lineOfSight, tileOf, tryMove } from './map';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
-import { TICK_MS, type PeltReward } from './types';
+import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 
 export { addItem };
 
@@ -287,21 +287,89 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   }
 }
 
-export function abandonQuest(state: GameState, questId: string, emit: Emit): void {
+function takeQuestItems(state: GameState, content: ContentDb, itemId: string, qty: number): number {
+  if (!itemId || qty <= 0) return 0;
+  let left = qty;
+  let wore = false;
+  for (const slot of EQUIP_SLOTS) {
+    if (left <= 0) break;
+    if (state.equipment[slot] !== itemId) continue;
+    state.equipment[slot] = null;
+    left -= 1;
+    wore = true;
+  }
+  if (wore) refreshGear(state, content);
+  if (left > 0) {
+    const have = countItem(state, itemId);
+    const take = Math.min(have, left);
+    if (take > 0 && takeItems(state, itemId, take)) left -= take;
+  }
+  return qty - left;
+}
+
+function heldQuestItems(state: GameState, itemId: string): number {
+  let total = countItem(state, itemId);
+  for (const slot of EQUIP_SLOTS) if (state.equipment[slot] === itemId) total += 1;
+  return total;
+}
+
+/** An objective item with no other source. Hunted pelts and shop goods are not this. */
+function objectiveIsQuestOnly(content: ContentDb, def: QuestDef): boolean {
+  const itemId = def.itemId;
+  if (!itemId) return false;
+  if (content.player.items.some((stack) => stack.itemId === itemId)) return false;
+  for (const mob of Object.values(content.mobs)) {
+    if (mob.loot.some((entry) => entry.itemId === itemId)) return false;
+  }
+  for (const vendor of content.merchant.vendors) {
+    if (vendor.stock.some((row) => row.itemId === itemId)) return false;
+  }
+  for (const quest of content.quests) {
+    if (quest.id === def.id) continue;
+    if (quest.itemId === itemId || quest.rewardItem === itemId) return false;
+    if (quest.grants?.some((grant) => grant.itemId === itemId)) return false;
+  }
+  return true;
+}
+
+export function abandonQuest(state: GameState, content: ContentDb, questId: string, emit: Emit): void {
   const quest = state.quests[questId];
   if (!quest || quest.stage !== 'active') return;
+  const def = content.quests.find((entry) => entry.id === questId);
+  const granted = quest.granted;
   quest.stage = 'none';
   quest.progress = 0;
-  const name = questId === 'wolf_pelts' ? 'the pelt task' : 'the task';
-  emit({ type: 'log', text: `You set ${name} aside.` });
+  delete quest.granted;
+  let taken = 0;
+  if (granted) {
+    for (const [itemId, qty] of Object.entries(granted)) taken += takeQuestItems(state, content, itemId, qty);
+  }
+  if (def && objectiveIsQuestOnly(content, def)) taken += takeQuestItems(state, content, def.itemId, heldQuestItems(state, def.itemId));
+  const name = def?.name ?? 'That task';
+  emit({
+    type: 'log',
+    text: taken > 0 ? `You set aside ${name}. What it gave you is taken back.` : `You set aside ${name}.`,
+  });
 }
 
 export function acceptQuest(state: GameState, content: ContentDb, questId: string, emit: Emit): void {
   const quest = state.quests[questId];
   const def = content.quests.find((entry) => entry.id === questId);
-  if (!quest || !def || quest.stage === 'done') return;
+  if (!quest || !def || quest.stage === 'done' || quest.stage === 'active') return;
   quest.stage = 'active';
-  if (!def.killId) quest.progress = 0;
+  quest.progress = 0;
+  delete quest.granted;
+  const granted: Record<string, number> = {};
+  let short = false;
+  for (const grant of def.grants ?? []) {
+    if (!grant.itemId || grant.qty <= 0) continue;
+    const left = addItem(state, content, grant.itemId, grant.qty);
+    const given = grant.qty - left;
+    if (given > 0) granted[grant.itemId] = (granted[grant.itemId] ?? 0) + given;
+    if (left > 0) short = true;
+  }
+  if (Object.keys(granted).length) quest.granted = granted;
+  if (short) emit({ type: 'log', text: 'Your bags are full, so part of what the task offers stays behind.' });
   emit({ type: 'log', text: questId === 'wolf_pelts' ? 'Eirik wants four wolf pelts from the Frostmere Wilds.' : `You take up ${def.name}.` });
 }
 
