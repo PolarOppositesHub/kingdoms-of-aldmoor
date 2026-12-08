@@ -1,4 +1,4 @@
-const CACHE = 'aldmoor-m1-1';
+const CACHE = 'aldmoor-audio-1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

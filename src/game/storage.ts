@@ -1,6 +1,8 @@
 import { applySave, captureSave, type CharacterSave } from '../sim/save';
 import type { ContentDb, GameState, MapData } from '../sim/types';
-import { buildRoster, MAX_SLOTS, newSlotId, type RosterFile, type RosterSlot } from './roster';
+import { buildRoster, MAX_SLOTS, newSlotId, renameInRoster, type RosterFile, type RosterSlot } from './roster';
+import type { NameVerdict } from '../sim/names';
+import { setZoomSlot, writeCameraZoom } from './zoomStore';
 
 const ROSTER_KEY = 'aldmoor-roster';
 const LEGACY_KEY = 'aldmoor-save';
@@ -53,6 +55,15 @@ export function selectSlot(id: string): void {
   file.activeId = id;
   making = false;
   persist(file);
+  setZoomSlot(file.activeId);
+}
+
+export function renameSlot(id: string, raw: string): NameVerdict {
+  const file = loadRoster();
+  const result = renameInRoster(file, id, raw);
+  if (!result.ok) return result;
+  persist(result.file);
+  return { ok: true, name: result.name };
 }
 
 export function deleteSlot(id: string): void {
@@ -60,14 +71,17 @@ export function deleteSlot(id: string): void {
   file.slots = file.slots.filter((slot) => slot.id !== id);
   if (file.activeId === id) file.activeId = file.slots[0]?.id ?? null;
   persist(file);
+  setZoomSlot(file.activeId);
 }
 
 export function beginNewSlot(): void {
   making = true;
+  setZoomSlot(null);
 }
 
 export function cancelNewSlot(): void {
   making = false;
+  setZoomSlot(loadRoster().activeId);
 }
 
 export function canCreate(): boolean {
@@ -88,6 +102,8 @@ export function writeSave(state: GameState): void {
     current.save = save;
   }
   persist(file);
+  setZoomSlot(file.activeId);
+  if (state.cameraZoom != null) writeCameraZoom(state.cameraZoom, file.activeId);
 }
 
 export function clearSave(): void {

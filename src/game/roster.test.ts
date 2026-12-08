@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRoster, MAX_SLOTS } from './roster';
+import { buildRoster, MAX_SLOTS, renameInRoster } from './roster';
 
 const legacy = {
   version: 3,
@@ -39,6 +39,49 @@ describe('character roster', () => {
     expect(roster.slots[0]?.save.raceId).toBe('dwarf');
     expect(roster.slots[0]?.save.classId).toBe('warrior');
     expect(roster.slots[0]?.save.learned).toContain('kick');
+    expect(roster.slots[0]?.save.name).toBe('Dwarf Warrior');
+  });
+
+  it('gives two nameless heroes distinct race-and-class names', () => {
+    const roster = buildRoster(
+      {
+        activeId: 'a',
+        slots: [
+          { id: 'a', save: legacy },
+          { id: 'b', save: { ...legacy, copper: 4 } },
+        ],
+      },
+      null,
+    );
+    expect(roster.slots[0]?.save.name).toBe('Dwarf Warrior');
+    expect(roster.slots[1]?.save.name).toBe('Dwarf Warrior II');
+    expect(roster.slots[0]?.save.level).toBe(9);
+    expect(roster.slots[1]?.save.copper).toBe(4);
+  });
+
+  it('renames one hero and refuses a duplicate or a slur', () => {
+    const file = buildRoster(
+      {
+        activeId: 'a',
+        slots: [
+          { id: 'a', save: { ...legacy, name: 'Brynn' } },
+          { id: 'b', save: { ...legacy, name: 'Dagna' } },
+        ],
+      },
+      null,
+    );
+    expect(file.slots[0]?.save.name).toBe('Brynn');
+    const renamed = renameInRoster(file, 'b', "O'Brien");
+    expect(renamed.ok).toBe(true);
+    if (renamed.ok) {
+      expect(renamed.file.slots[1]?.save.name).toBe("O'Brien");
+      expect(renamed.file.slots[0]?.save.name).toBe('Brynn');
+      expect(renamed.file.slots[1]?.save.level).toBe(9);
+    }
+    expect(renameInRoster(file, 'b', 'brynn').ok).toBe(false);
+    expect(renameInRoster(file, 'b', 'Dagna').ok).toBe(true);
+    expect(renameInRoster(file, 'a', 'fuck').ok).toBe(false);
+    expect(file.slots[0]?.save.name).toBe('Brynn');
   });
 
   it('keeps an existing roster and ignores the old key', () => {

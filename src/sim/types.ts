@@ -14,7 +14,7 @@ export const TICK_MS = 1000 / 30;
 
 export type Dir = 's' | 'n' | 'e' | 'w';
 export type ConColor = 'gray' | 'green' | 'lightblue' | 'blue' | 'white' | 'yellow' | 'red';
-export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings';
+export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'voyage';
 
 export const BAG_HOLDERS = 8;
 export const LOADOUT_CAP = 5;
@@ -98,6 +98,12 @@ export interface ItemDef {
   tier?: 1 | 2 | 3 | 4;
   /** Class ids allowed to equip this. Omitted means no class limit. */
   wearers?: string[];
+  /** Race ids allowed to equip this. Omitted means every race. */
+  races?: string[];
+  /** Minimum level to equip. Omitted means no level requirement. */
+  reqLevel?: number;
+  /** Resist bonuses shown on the item panel. Combat does not read these yet. */
+  resists?: Partial<Record<'magic' | 'fire' | 'cold' | 'poison' | 'disease', number>>;
   /** Faction standing required to equip. No current item sets this. */
   faction?: FactionNeed;
   /** Race id of a later, better craft (dwarf, high_elf, human). Hoffender stock leaves this unset. */
@@ -126,6 +132,8 @@ export interface QuestDef {
   rewardCopper?: number;
   rewardXp?: number;
   rewardItem?: string;
+  /** Items the giver hands over on accept. Abandon takes back however many actually fit. */
+  grants?: { itemId: string; qty: number }[];
 }
 
 export interface LootEntry {
@@ -180,7 +188,7 @@ export interface NpcDef {
 export interface DialogueChoice {
   label: string;
   next?: string;
-  action?: 'close' | 'merchant' | 'acceptQuest' | 'turnIn' | 'sellAll' | 'bind';
+  action?: 'close' | 'merchant' | 'acceptQuest' | 'turnIn' | 'sellAll' | 'bind' | 'charter';
   quest?: string;
   reward?: PeltReward;
   /** Item sold in bulk by a sellAll choice. */
@@ -472,6 +480,8 @@ export interface GameState {
   raceId: string;
   /** Window colors and scale. Old saves omit it and receive the race default. */
   uiPrefs: UiPrefs;
+  /** Camera zoom the player chose. Null until they pinch or use the wheel. Old saves omit it. */
+  cameraZoom: number | null;
   mana: number;
   maxMana: number;
   manaRegenBank: number;
@@ -508,6 +518,8 @@ export interface GameState {
   itemLockMs: number;
   outOfCombatMs: number;
   regenBank: number;
+  /** Fractional companion health. Same idea as regenBank. Not written to the save. */
+  petRegenBank: number;
   invulnMs: number;
   input: {
     x: number;
@@ -523,7 +535,7 @@ export interface GameState {
     title: string | null;
     body: string | null;
   };
-  quests: Record<string, { stage: 'none' | 'active' | 'done'; progress: number }>;
+  quests: Record<string, { stage: 'none' | 'active' | 'done'; progress: number; /** How many of each granted item this acceptance put on the hero. Old saves omit it. */ granted?: Record<string, number> }>;
   log: string[];
   bind: { x: number; y: number };
   /** Zone the bind point belongs to. Old saves leave this unset and wake in Hoffender. */
@@ -548,7 +560,8 @@ export type SimEvent =
   | { type: 'bolt'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'shot'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'field'; x: number; y: number; radius: number }
-  | { type: 'zone'; zoneId: string; x: number; y: number }
+  | { type: 'zone'; zoneId: string; x: number; y: number; facing?: Dir }
+  | { type: 'voyage'; zoneId: string; x: number; y: number; title: string; detail: string; ms: number }
   | { type: 'seam'; title: string }
   | { type: 'bark'; actorId: string; text: string };
 
@@ -562,7 +575,7 @@ export type Intent =
   | { type: 'toggleSit' }
   | { type: 'ability'; id: string }
   | { type: 'selectClass'; classId: string }
-  | { type: 'createHero'; raceId: string; classId: string; bonus: Stats; sex?: 'male' | 'female' }
+  | { type: 'createHero'; raceId: string; classId: string; bonus: Stats; sex?: 'male' | 'female'; name?: string }
   | { type: 'openBook' }
   | { type: 'setLoadout'; slots: string[] }
   | { type: 'pet'; order: PetCommand }
@@ -572,6 +585,7 @@ export type Intent =
   | { type: 'talkTo'; id: string }
   | { type: 'interact' }
   | { type: 'choice'; index: number }
+  | { type: 'sail'; routeId: string }
   | { type: 'buy'; itemId: string }
   | { type: 'sell'; bag: number; slot: number; qty?: number }
   | { type: 'setAutoOffOnKill'; on: boolean }
@@ -610,6 +624,8 @@ export interface MapData {
   height: number;
   tileWidth: number;
   collision: Uint8Array;
+  /** 1 where a player or pet may swim. Water stays set in collision, so mobs and townsfolk still walk around it. */
+  swim: Uint8Array;
   safe: Uint8Array;
   /** Ground tile ids, row-major. Used to draw purchased charts. */
   ground: Uint16Array;

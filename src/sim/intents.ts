@@ -3,10 +3,13 @@ import { collect } from './events';
 import { dist } from './formulas';
 import { findActor, getPlayer, applyHero, refreshGear, syncCompanion } from './state';
 import { defaultUi, normalizeUi } from '../ui/theme';
+import { isSwimming } from './map';
 import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, standUp, turnInPelts, turnInQuest } from './systems';
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
 import { wearRefusal } from './wear';
+import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from './sea';
+import { defaultCharacterName, validateCharacterName } from './names';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -54,7 +57,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'target': {
         const actor = findActor(state, intent.id);
-        if (!actor || !actor.alive || actor.kind === 'player' || actor.pet) return;
+        if (!actor || !actor.alive || actor.pet) return;
+        if (actor.kind !== 'mob' && actor.kind !== 'player') return;
         state.targetId = actor.id;
         return;
       }
@@ -76,6 +80,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'toggleSit': {
         if (state.dead || busy) return;
+        if (isSwimming(map, player.x, player.y)) {
+          state.sitting = false;
+          emit({ type: 'log', text: "You can't sit in the water." });
+          return;
+        }
         if (state.sitting) {
           state.sitting = false;
           emit({ type: 'log', text: 'You stand.' });
@@ -96,6 +105,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'toggleAutoAttack': {
         if (state.dead || busy) return;
+        if (isSwimming(map, player.x, player.y)) {
+          state.autoAttack = false;
+          emit({ type: 'log', text: "You can't fight in the water." });
+          return;
+        }
         state.autoAttack = !state.autoAttack;
         if (state.autoAttack) standUp(state, emit);
         if (!state.autoAttack) return;
@@ -116,6 +130,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'createHero': {
         const made = applyHero(state, content, intent.raceId, intent.classId, intent.bonus, intent.sex ?? state.sex);
         if (!made) return;
+        const named = typeof intent.name === 'string' ? validateCharacterName(intent.name, []) : null;
+        player.name = named?.ok ? named.name : defaultCharacterName(intent.raceId, intent.classId);
         const race = content.roster.races.find((entry) => entry.id === intent.raceId);
         if (intent.raceId === 'zasarizian') state.factions.zasariz = Math.max(1, state.factions.zasariz ?? 0);
         state.uiPrefs = defaultUi(intent.raceId);
@@ -165,6 +181,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         const sign = nearestSign(map, player.x, player.y, 36);
         if (sign) {
+          const berth = berthForSign(map.zoneId, sign.name);
+          if (berth) {
+            openVoyage(state, berth.portId, berth.dockId);
+            return;
+          }
           openInspect(state, sign.name, sign.text ?? sign.name);
           return;
         }
@@ -215,6 +236,15 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         if (choice.action === 'sellAll' && choice.itemId) {
           sellAllOf(state, content, choice.itemId, emit);
+          return;
+        }
+        if (choice.action === 'charter') {
+          const port = def ? portForClerk(def.id) : undefined;
+          if (!port) {
+            emit({ type: 'log', text: 'No boat is tied here.' });
+            return;
+          }
+          openVoyage(state, port.id, port.docks[0]?.id ?? null);
           return;
         }
         if (choice.action === 'bind') {
@@ -370,10 +400,6 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         const refusal = wearRefusal(state, item);
         if (refusal) {
           emit({ type: 'log', text: refusal });
-          return;
-        }
-        if (state.classId === 'warden' && item.slot === 'primary' && item.grip !== 'fist' && item.grip !== 'staff') {
-          emit({ type: 'log', text: 'A warden fights with fists, hand-wraps, or a staff.' });
           return;
         }
         const slot = item.slot;
@@ -535,7 +561,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.input.dest = null;
         return;
       case 'abandonQuest': {
-        abandonQuest(state, intent.id, emit);
+        abandonQuest(state, content, intent.id, emit);
         return;
       }
       case 'openPack':
@@ -560,8 +586,33 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.uiPrefs = normalizeUi(intent.prefs, state.raceId);
         return;
       case 'close':
+        if (state.ui.panel === 'voyage') {
+          const shifted = stepOffBerth(map, player.x, player.y);
+          player.x = shifted.x;
+          player.y = shifted.y;
+          player.path = [];
+          state.portalLockMs = 1000;
+        }
         state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
         return;
+      case 'sail': {
+        const plan = planSail(state, intent.routeId);
+        if (!plan.ok) {
+          emit({ type: 'log', text: plan.reason });
+          return;
+        }
+        state.copper -= plan.fare;
+        state.portalLockMs = 2000;
+        if (plan.fare > 0) emit({ type: 'coin', copper: -plan.fare });
+        emit({ type: 'log', text: plan.log });
+        emit({ type: 'voyage', zoneId: plan.zoneId, x: plan.x, y: plan.y, title: plan.title, detail: plan.detail, ms: plan.ms });
+        state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
+        player.path = [];
+        state.input.dest = null;
+        state.input.x = 0;
+        state.input.y = 0;
+        return;
+      }
       case 'debugZone': {
         if (!state.debug) return;
         emit({ type: 'zone', zoneId: intent.zoneId, x: intent.x, y: intent.y });

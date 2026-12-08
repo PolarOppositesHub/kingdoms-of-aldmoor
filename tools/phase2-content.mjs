@@ -205,8 +205,8 @@ const dialogue = {
     outsider: node('Oak. You can stand there. Do not lean on the boughs like you built them.', [close()]),
   },
   fern: {
-    start: node('Fern. The dock faces Vaelmoor. The west road is the forest. I watch both.', [close()]),
-    outsider: node('Fern. Pass. The bread is Moss. The drills are not.', [close()]),
+    start: node('Fern. The dock faces Vaelmoor. The west road is the forest. I watch both. The ship to Eldenmoor is free. A charter also makes Valdoria, Saltmere, or Sunder Landing.', [{ label: 'Charter a boat.', action: 'charter' }, close()]),
+    outsider: node('Fern. Pass. The bread is Moss. The drills are not. The boat does not ask which hall taught you.', [{ label: 'Charter a boat.', action: 'charter' }, close()]),
   },
   larkin: {
     start: node('Larkin Bough. The warden list, the same drills Bjorn sells in Hoffender, through the last of them. Nothing is learned by getting older. If it says Requires level, you are early.', [

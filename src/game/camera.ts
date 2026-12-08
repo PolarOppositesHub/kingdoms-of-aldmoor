@@ -7,8 +7,72 @@ export interface Rect {
   h: number;
 }
 
+export const ZOOM_MIN = 1.75;
+export const ZOOM_MAX = 5;
+
 export function clampZoom(value: number): number {
-  return Math.round(Math.max(1.75, Math.min(5, value)) * 4) / 4;
+  return Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, value)) * 4) / 4;
+}
+
+/**
+ * Pinch band for this view. A zoom saved on a wide screen stays inside the
+ * band here, and still shows at least four tiles on the short side.
+ */
+export function zoomBand(viewW: number, viewH: number): { min: number; max: number } {
+  const w = Number.isFinite(viewW) && viewW > 0 ? viewW : 390;
+  const h = Number.isFinite(viewH) && viewH > 0 ? viewH : 844;
+  const fit = Math.min(w, h) / (4 * 16);
+  const maxRaw = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, fit));
+  const max = Math.floor(maxRaw * 4) / 4;
+  const min = Math.min(ZOOM_MIN, max);
+  const lo = Math.ceil(min * 4) / 4;
+  return { min: lo, max: Math.max(lo, max) };
+}
+
+/** Quarter-step zoom that is legal on this screen. */
+export function clampZoomForView(value: number, viewW: number, viewH: number): number {
+  if (!Number.isFinite(value)) return defaultZoom(viewW, viewH);
+  const band = zoomBand(viewW, viewH);
+  const snapped = Math.round(Math.min(band.max, Math.max(band.min, value)) * 4) / 4;
+  return Math.min(band.max, Math.max(band.min, snapped));
+}
+
+export interface ZoomPlace {
+  mapW: number;
+  mapH: number;
+  viewW: number;
+  viewH: number;
+  clear: Rect;
+}
+
+/**
+ * Zoom to draw. A chosen zoom is kept indoors and outdoors, then clamped
+ * for this screen. With no choice, a tight room still frames itself.
+ */
+export function zoomForPlace(chosen: number | null, place: ZoomPlace): number {
+  if (chosen == null || !Number.isFinite(chosen)) {
+    return isTightRoom(place.mapW, place.mapH) ? interiorZoom(place.mapW, place.mapH, place.clear) : defaultZoom(place.viewW, place.viewH);
+  }
+  return clampZoomForView(chosen, place.viewW, place.viewH);
+}
+
+/**
+ * Which saved zoom to use. The device record wins for the character who
+ * wrote it, because that write is newer than the last full save. Another
+ * character keeps their own zoom, and a hero with none inherits the device.
+ */
+export function preferStoredZoom(input: {
+  characterZoom: number | null;
+  deviceZoom: number | null;
+  deviceSlotId: string | null;
+  activeSlotId: string | null;
+}): number | null {
+  const character = input.characterZoom != null && Number.isFinite(input.characterZoom) ? clampZoom(input.characterZoom) : null;
+  const device = input.deviceZoom != null && Number.isFinite(input.deviceZoom) ? clampZoom(input.deviceZoom) : null;
+  const sameSlot = input.deviceSlotId != null && input.deviceSlotId === input.activeSlotId;
+  if (sameSlot && device != null) return device;
+  if (character != null) return character;
+  return device;
 }
 
 /**
@@ -93,6 +157,7 @@ export interface FollowInput {
  * Phaser's world point at the middle of the camera is scroll + cameraSize / 2.
  * Screen position of a world point is (world - viewOrigin) * zoom.
  * A room smaller than the zoomed view is centered in `clear`.
+ * A tight room that does not fit keeps the hero at the center of `clear`.
  * A larger map puts the hero at the center of `clear` and clamps to the map.
  */
 export function followScroll(input: FollowInput): { scrollX: number; scrollY: number } {
@@ -106,9 +171,10 @@ export function followScroll(input: FollowInput): { scrollX: number; scrollY: nu
   const focusY = fits ? input.mapH / 2 : input.heroY;
   const screenX = input.clear.x + input.clear.w / 2;
   const screenY = input.clear.y + input.clear.h / 2;
+  const tight = isTightRoom(input.mapW, input.mapH);
   const axis = (focus: number, screen: number, map: number, cam: number, display: number) => {
     let scroll = focus - cam / 2 + display / 2 - screen / zoom;
-    if (!fits && map > display) {
+    if (!fits && !tight && map > display) {
       const min = display / 2 - cam / 2;
       const max = map - display / 2 - cam / 2;
       scroll = Math.min(max, Math.max(min, scroll));

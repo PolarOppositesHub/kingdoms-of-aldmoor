@@ -6,10 +6,12 @@ import type {
   MobDef,
   NpcDef,
   MapChart,
+  DialogueChoice,
   QuestDef,
   Roster,
   VendorDef,
 } from './types';
+import { CLERK_IDS } from './sea';
 import itemsJson from '../content/items.json';
 import mobsJson from '../content/mobs.json';
 import npcsJson from '../content/npcs.json';
@@ -64,6 +66,26 @@ import phase5Maps from '../content/phase5-maps.json';
 import phase5Vendors from '../content/phase5-vendors.json';
 import phase5Items from '../content/phase5-items.json';
 import { TOWN_FOLK } from '../../tools/town-folk.mjs';
+import { applyServiceTopics, cloneDialogue, folkDialogue } from './dialogueTopics';
+
+function buildDialogue(): ContentDb['dialogue'] {
+  const dialogue = cloneDialogue({
+    ...(dialogueJson as ContentDb['dialogue']),
+    ...(southDialogue as ContentDb['dialogue']),
+    ...(canonDialogue as ContentDb['dialogue']),
+    ...(phase2Dialogue as ContentDb['dialogue']),
+    ...(phase3Dialogue as ContentDb['dialogue']),
+    ...(phase4Dialogue as ContentDb['dialogue']),
+    ...(phase5Dialogue as ContentDb['dialogue']),
+  });
+  applyServiceTopics(dialogue);
+  for (const folk of TOWN_FOLK) {
+    const tree = folkDialogue(folk);
+    if (CLERK_IDS.has(folk.id)) tree.start.choices.unshift({ label: 'Charter a boat.', action: 'charter' });
+    dialogue[folk.id] = tree;
+  }
+  return dialogue;
+}
 
 function indexById<T extends { id: string }>(rows: T[]): Record<string, T> {
   const out: Record<string, T> = {};
@@ -156,33 +178,7 @@ export function loadContent(): ContentDb {
     items,
     mobs,
     npcs,
-    dialogue: {
-      ...(dialogueJson as ContentDb['dialogue']),
-      ...(southDialogue as ContentDb['dialogue']),
-      ...(canonDialogue as ContentDb['dialogue']),
-      ...(phase2Dialogue as ContentDb['dialogue']),
-      ...(phase3Dialogue as ContentDb['dialogue']),
-      ...(phase4Dialogue as ContentDb['dialogue']),
-      ...(phase5Dialogue as ContentDb['dialogue']),
-      ...Object.fromEntries(
-        TOWN_FOLK.map((folk) => [
-          folk.id,
-          {
-            start: {
-              text: folk.talk,
-              choices: [
-                { label: 'I will remember.', action: 'close' as const },
-                { label: 'What else is there?', next: 'more' },
-              ],
-            },
-            more: {
-              text: folk.barks[0] ?? folk.talk,
-              choices: [{ label: 'Fair road.', action: 'close' as const }],
-            },
-          },
-        ]),
-      ),
-    },
+    dialogue: buildDialogue(),
     abilities,
     classes,
     tuning: tuningJson as ContentDb['tuning'],

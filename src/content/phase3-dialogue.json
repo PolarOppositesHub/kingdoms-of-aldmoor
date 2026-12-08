@@ -157,6 +157,10 @@
           "next": "king"
         },
         {
+          "label": "Charter a boat.",
+          "action": "charter"
+        },
+        {
           "label": "Another time.",
           "action": "close"
         }
@@ -174,8 +178,12 @@
   },
   "pell": {
     "start": {
-      "text": "Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. The south pier ship crosses to Vescara. Bread and bandages are on the counter. The wreckers are not.",
+      "text": "Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. The south pier ship crosses to Vescara. The book also lists charters, priced by the distance. Bread and bandages are on the counter. The wreckers are not.",
       "choices": [
+        {
+          "label": "Charter a boat.",
+          "action": "charter"
+        },
         {
           "label": "Show me the stores.",
           "action": "merchant"
@@ -298,6 +306,10 @@
         {
           "label": "Bind me here.",
           "action": "bind"
+        },
+        {
+          "label": "Show me the stores.",
+          "action": "merchant"
         },
         {
           "label": "Another time.",
