@@ -2070,6 +2070,70 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     expect(v1?.raceId).toBe('barbarian');
     expect(v1?.level).toBe(3);
   });
+
+  it('walks a hero off a shore tile the new coast covered', () => {
+    const map = maps.get('saltmere')!;
+    let waterX = 0;
+    let waterY = 0;
+    for (let ty = 150; ty < map.height - 4 && waterX === 0; ty++) {
+      for (let tx = 4; tx < map.width - 4; tx++) {
+        const id = map.ground[ty * map.width + tx];
+        if (id !== 7 && id !== 8) continue;
+        const dry = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map.collision[(ty + dy) * map.width + tx + dx] === 0);
+        if (!dry) continue;
+        waterX = tx * map.tileWidth + 8;
+        waterY = ty * map.tileWidth + 14;
+        break;
+      }
+    }
+    expect(waterX).toBeGreaterThan(0);
+    const legacy = {
+      version: 3,
+      savedAt: 9,
+      zoneId: 'saltmere',
+      x: waterX,
+      y: waterY,
+      facing: 'n' as const,
+      raceId: 'human',
+      classId: 'warrior',
+      sex: 'female' as const,
+      level: 24,
+      xp: 40,
+      hp: 90,
+      mana: 0,
+      focus: 0,
+      copper: 80,
+      baseStats: { str: 14, sta: 12, agi: 10, dex: 10, wis: 8, int: 6, cha: 8 },
+      bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }],
+      equipment: {
+        head: null,
+        chest: 'cracked_leather_tunic',
+        hands: null,
+        legs: null,
+        feet: null,
+        primary: 'worn_axe',
+        secondary: null,
+      },
+      quests: {},
+      learned: ['kick'],
+      loadout: ['kick'],
+      charts: ['saltmere'],
+      petOrder: 'follow' as const,
+      factions: {},
+      bindZone: 'saltmere',
+      bindX: 128 * 16,
+      bindY: 80 * 16,
+    };
+    const moved = createWorld(content, map, 19);
+    applySave(moved, content, map, legacy);
+    const body = getPlayer(moved);
+    expect(bodyBlocked(map, body.x, body.y, 5, 3, false)).toBe(false);
+    const stood = Math.max(Math.abs(body.x - waterX), Math.abs(body.y - waterY));
+    expect(stood).toBeLessThanOrEqual(16 * 8);
+    expect(moved.level).toBe(24);
+    expect(moved.zoneId).toBe('saltmere');
+    expect(moved.charts).toContain('saltmere');
+  });
 });
 
 describe('Wood elves, Grokthul ogres, and Ironhollow', () => {

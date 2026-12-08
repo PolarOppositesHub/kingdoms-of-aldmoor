@@ -28,6 +28,7 @@ const OPEN = new Set([
   T.SNOW, T.SNOW_B, T.SNOW_C, T.GRASS, T.GRASS_B, T.MUD, T.SLUSH, T.FARM,
   T.PINE_GROUND, T.DEEP_SNOW, T.ROCK_GROUND, T.SAND, T.ICE, T.DUNGEON, T.GLOW, T.PATH, T.PATH_B,
 ]);
+for (let id = T.SAND_SHORE; id < T.ROCK_SHORE + 16; id++) OPEN.add(id);
 
 function sizeOf(map) {
   return { w: map.ground[0].length, h: map.ground.length };
