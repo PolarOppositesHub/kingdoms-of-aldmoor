@@ -593,7 +593,7 @@ export type Intent =
   | { type: 'use'; bag: number; slot: number }
   | { type: 'equip'; bag: number; slot: number }
   | { type: 'unequip'; slot: EquipSlot }
-  | { type: 'openPack' }
+  | { type: 'openPack'; quiet?: boolean }
   | { type: 'openJournal' }
   | { type: 'abandonQuest'; id: string }
   | { type: 'openHelp' }

@@ -1,13 +1,18 @@
 /** Per-device HUD positions and sizes. Kept out of the character save so old heroes still load. */
 
+import { detailBox, gearLayout, merchantBox } from './inventoryLayout';
+
 export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
 export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
 
-export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage'] as const;
+export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'character', 'bags', 'gear'] as const;
+
+export const GEAR_WINDOWS = ['character', 'bags'] as const;
 
 export type HudId = (typeof HUD_IDS)[number];
 export type SheetId = (typeof SHEET_IDS)[number];
+export type GearWindow = (typeof GEAR_WINDOWS)[number];
 export type HudMode = 'portrait' | 'wide';
 export type HudPoint = { x: number; y: number };
 export type HudBox = { x: number; y: number; w: number; h: number };
@@ -23,6 +28,10 @@ export type HudLayoutFile = {
   portrait: Partial<Record<HudId, HudSpot>>;
   wide: Partial<Record<HudId, HudSpot>>;
   sheets: Partial<Record<SheetId, SheetSpot>>;
+  /** Character and Bags left open on this device. Not part of the character save. */
+  windows: GearWindow[];
+  /** Combined-bag page. Not part of the character save. */
+  bagPage: number;
 };
 
 const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -84,7 +93,7 @@ const RESIZE_LABEL: Record<HudId, string> = {
 };
 
 export function defaultHudLayout(): HudLayoutFile {
-  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {} };
+  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {}, windows: [], bagPage: 0 };
 }
 
 /** Drop saved spots and sizes. The lock stays where the player left it. */
@@ -100,6 +109,25 @@ function isHudId(value: string): value is HudId {
 
 function isSheetId(value: string): value is SheetId {
   return (SHEET_IDS as readonly string[]).includes(value);
+}
+
+function isGearWindow(value: string): value is GearWindow {
+  return (GEAR_WINDOWS as readonly string[]).includes(value);
+}
+
+function readWindows(value: unknown): GearWindow[] {
+  if (!Array.isArray(value)) return [];
+  const windows: GearWindow[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string' || !isGearWindow(entry) || windows.includes(entry)) continue;
+    windows.push(entry);
+  }
+  return windows;
+}
+
+function readPage(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
 }
 
 function readDim(value: unknown): number | undefined {
@@ -168,6 +196,8 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
     fresh.portrait = readSpots(parsed.portrait);
     fresh.wide = readSpots(parsed.wide);
     fresh.sheets = readSheets(parsed.sheets);
+    fresh.windows = readWindows(parsed.windows);
+    fresh.bagPage = readPage(parsed.bagPage);
     return fresh;
   } catch {
     return fresh;
@@ -175,6 +205,10 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
 }
 
 export function sheetLimits(kind: SheetId): HudLimits {
+  if (kind === 'character') return { minW: 220, minH: 220, maxW: 480, maxH: 1280 };
+  if (kind === 'bags') return { minW: 240, minH: 220, maxW: 1280, maxH: 1280 };
+  if (kind === 'gear') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
+  if (kind === 'merchant') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'pack') return { minW: 260, minH: 240, maxW: 520, maxH: 900 };
   if (kind === 'maps') return { minW: 240, minH: 200, maxW: 640, maxH: 900 };
   return { minW: 240, minH: 180, maxW: 560, maxH: 860 };
@@ -678,13 +712,19 @@ export function resolveHudBox(
 }
 
 export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
+  if (kind === 'character' || kind === 'bags') {
+    const layout = gearLayout(viewWidth, viewHeight, inset);
+    return clampHudBox(layout[kind], sheetLimits(kind), viewWidth, viewHeight, inset);
+  }
+  if (kind === 'merchant') return clampHudBox(merchantBox(viewWidth, viewHeight, inset), sheetLimits(kind), viewWidth, viewHeight, inset);
+  if (kind === 'gear') return clampHudBox(detailBox(viewWidth, viewHeight, inset), sheetLimits(kind), viewWidth, viewHeight, inset);
   const frame = safeFrame(viewWidth, viewHeight, inset);
   const limits = sheetLimits(kind);
   const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
   const margin = compact ? 8 : 20;
   const preferW = kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? (compact ? 300 : 560) : compact ? 320 : 500;
   const short = frame.height <= 480;
-  const gearSheet = kind === 'pack' || kind === 'merchant';
+  const gearSheet = kind === 'pack';
   const heightRatio = gearSheet
     ? short ? 0.92 : compact ? 0.68 : 0.76
     : kind === 'voyage' ? (compact ? 0.86 : 0.8)
@@ -716,6 +756,10 @@ export type HudLayoutCtl = {
   reset: () => void;
   refresh: () => void;
   mountSheet: (sheet: HTMLElement, kind: SheetId) => void;
+  gearWindows: () => GearWindow[];
+  setGearWindows: (windows: GearWindow[]) => void;
+  bagPage: () => number;
+  setBagPage: (page: number) => void;
 };
 
 function readInset(name: string): number {
@@ -1172,6 +1216,20 @@ export function bindHudLayout(): HudLayoutCtl {
       applyFile(file);
     },
     refresh,
+    gearWindows: () => store().windows,
+    setGearWindows: (windows: GearWindow[]) => {
+      const next = store();
+      next.windows = readWindows(windows);
+      file = next;
+      persist(next);
+    },
+    bagPage: () => store().bagPage,
+    setBagPage: (page: number) => {
+      const next = store();
+      next.bagPage = readPage(page);
+      file = next;
+      persist(next);
+    },
     mountSheet: (sheet: HTMLElement, kind: SheetId) => {
       sheet.dataset.sheet = kind;
       ensureResizeHandle(sheet, 'Resize window');

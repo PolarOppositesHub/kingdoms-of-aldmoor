@@ -564,13 +564,17 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         abandonQuest(state, content, intent.id, emit);
         return;
       }
-      case 'openPack':
+      case 'openPack': {
         if (state.dead) return;
+        const modal = state.ui.panel !== 'none' && state.ui.panel !== 'pack';
+        if (!intent.quiet && typeof window !== 'undefined') window.dispatchEvent(new Event('aldmoor-pack'));
+        if (modal) return;
         state.ui = { panel: 'pack', npcId: null, nodeId: null, title: null, body: null };
         state.input.x = 0;
         state.input.y = 0;
         state.input.dest = null;
         return;
+      }
       case 'openHelp':
         state.ui = { panel: 'help', npcId: null, nodeId: null, title: null, body: null };
         state.input.x = 0;
