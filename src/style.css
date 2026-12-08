@@ -2252,6 +2252,7 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
 }
 .sheet.gear.char-sheet .sheet-body,
 .sheet.gear.bags-sheet .sheet-body { gap: 0; padding: 4px; overflow: hidden; }
+.sheet.gear.bags-sheet .sheet-body { flex: none; height: auto; }
 .sheet.gear.char-sheet .drag-handle,
 .sheet.gear.bags-sheet .drag-handle {
   display: grid;
@@ -2472,10 +2473,12 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   width: max-content;
   max-width: 100%;
   grid-template-columns: repeat(var(--cols, 8), var(--cell, 48px));
-  grid-template-rows: repeat(var(--rows, 4), var(--cell, 48px));
+  grid-template-rows: none;
+  grid-auto-rows: var(--cell, 48px);
   gap: 4px;
   justify-content: start;
-  height: calc(var(--cell, 44px) * var(--rows, 1) + 4px * (var(--rows, 1) - 1));
+  align-content: start;
+  height: max-content;
 }
 .sheet.gear.bags-sheet .bag-cell small {
   right: 3px;

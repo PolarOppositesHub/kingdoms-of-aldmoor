@@ -113,6 +113,18 @@ describe('inventory windows', () => {
     expect(phone.character.y).toBeLessThan(phone.bags.y);
     expect(phone.character.h).toBeGreaterThan(200);
     expect(phone.character.h).toBeLessThan(360);
+    expect(phone.holderCols).toBe(8);
+    expect(phone.holderRows).toBe(1);
+    expect(phone.holder).toBeGreaterThanOrEqual(CELL_MIN);
+    expect(phone.holder).toBeLessThan(phone.cell);
+    for (const [w, h] of [...PHONES, ...WIDE]) {
+      const layout = gearLayout(w, h);
+      const inner = layout.bags.w - GEAR_BORDER - GEAR_PAD;
+      const holderSpan = layout.holderCols * layout.holder + Math.max(0, layout.holderCols - 1) * layout.holderGap;
+      expect(layout.holderCols === 8 || layout.holderCols === 4, `${w}x${h} holders`).toBe(true);
+      expect(8 % layout.holderCols, `${w}x${h} orphan holder`).toBe(0);
+      expect(holderSpan, `${w}x${h} holder row`).toBeLessThanOrEqual(inner + 1);
+    }
   });
 
   it('slides a window back inside the safe area and off an obstacle', () => {

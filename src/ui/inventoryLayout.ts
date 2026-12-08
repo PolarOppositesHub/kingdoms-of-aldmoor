@@ -86,11 +86,29 @@ export function bagGridShape(viewWidth: number, viewHeight: number): { cols: num
 
 type HolderStrip = { cols: number; rows: number; gap: number; size: number };
 
-/** Holders use the same fixed size as bag cells and wrap inside the grid width. */
+/**
+ * Eight bag holders on one row when a button at least 44px fits in the grid.
+ * They shrink a little before the item cells do. When eight will not fit,
+ * use two rows of four so the last holder is never sitting alone.
+ */
 export function holderStrip(gridWidth: number, size = PHONE_SLOT): HolderStrip {
-  const gap = SECTION_GAP;
-  const cols = Math.max(1, Math.min(8, Math.floor((gridWidth + gap) / (size + gap))));
-  return { cols, rows: Math.ceil(8 / cols), gap, size };
+  const eight = packHolders(gridWidth, 8, size);
+  if (eight) return { cols: 8, rows: 1, gap: eight.gap, size: eight.size };
+  const four = packHolders(gridWidth, 4, size) ?? { size: CELL_MIN, gap: 2 };
+  return { cols: 4, rows: 2, gap: four.gap, size: four.size };
+}
+
+function packHolders(maxInner: number, cols: number, cell: number): { size: number; gap: number } | null {
+  const gaps = [SECTION_GAP, 3, 2, 1];
+  for (let size = cell; size >= CELL_MIN; size -= 1) {
+    for (const gap of gaps) {
+      if (cols * size + (cols - 1) * gap <= maxInner) return { size, gap };
+    }
+  }
+  for (let size = cell; size >= CELL_MIN; size -= 1) {
+    if (cols * size <= maxInner) return { size, gap: 0 };
+  }
+  return null;
 }
 
 function gridWidth(windowW: number): number {

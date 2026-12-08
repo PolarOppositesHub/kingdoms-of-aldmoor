@@ -1034,8 +1034,24 @@ function paintSheet(sheet: HTMLElement, kind: SheetId, file: HudLayoutFile, widt
   sheet.style.left = `${box.x}px`;
   sheet.style.top = `${box.y}px`;
   sheet.style.width = `${box.w}px`;
-  sheet.style.height = `${box.h}px`;
   sheet.style.maxHeight = 'none';
+  if (kind === 'bags') fitBagsWindow(sheet, box.h);
+  else sheet.style.height = `${box.h}px`;
+}
+
+/** The bag grid only draws the rows on this page. The window hugs that grid, including when a pager sits in the header. */
+function fitBagsWindow(sheet: HTMLElement, fallback: number): void {
+  const body = sheet.querySelector<HTMLElement>('.sheet-body');
+  if (body) {
+    body.style.flex = 'none';
+    body.style.height = 'auto';
+  }
+  sheet.style.height = 'auto';
+  const measured = Math.ceil(sheet.getBoundingClientRect().height);
+  const height = measured >= 80 ? measured : fallback;
+  sheet.style.height = `${height}px`;
+  const overflow = Math.max(0, sheet.scrollHeight - sheet.clientHeight, body ? body.scrollHeight - body.clientHeight : 0);
+  if (overflow > 0) sheet.style.height = `${height + overflow}px`;
 }
 
 type Gesture = {
