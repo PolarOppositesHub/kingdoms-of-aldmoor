@@ -4,7 +4,8 @@ import { dist } from './formulas';
 import { findActor, getPlayer, applyHero, refreshGear, syncCompanion } from './state';
 import { defaultUi, normalizeUi } from '../ui/theme';
 import { isSwimming } from './map';
-import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, standUp, turnInPelts, turnInQuest } from './systems';
+import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, slayTarget, standUp, turnInPelts, turnInQuest } from './systems';
+import { applyGmPowers, disableGm, enableGm, gmGiveItem, gmResetQuests, gmSetLevel } from './gm';
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
 import { wearRefusal } from './wear';
@@ -654,6 +655,58 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.input.y = 0;
         state.input.dest = null;
         return;
+      case 'openGm':
+        if (!state.gm?.on) return;
+        state.ui = { panel: 'gm', npcId: null, nodeId: null, title: null, body: null };
+        state.input.x = 0;
+        state.input.y = 0;
+        state.input.dest = null;
+        return;
+      case 'gmOn':
+        enableGm(state, content);
+        emit({ type: 'log', text: 'Game master tools are on.' });
+        return;
+      case 'gmOff': {
+        const hop = disableGm(state, content);
+        emit({ type: 'log', text: 'Game master tools are off.' });
+        if (hop) emit({ type: 'zone', zoneId: hop.zoneId, x: hop.x, y: hop.y, facing: hop.facing });
+        if (state.ui.panel === 'gm') state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
+        return;
+      }
+      case 'gmPowers':
+        applyGmPowers(state, intent);
+        return;
+      case 'gmTeleport':
+        if (!state.gm?.on) return;
+        if (intent.zoneId === state.zoneId) {
+          player.x = intent.x;
+          player.y = intent.y;
+          player.path = [];
+          player.pathTx = -999;
+          state.input.dest = null;
+          state.portalLockMs = 800;
+          return;
+        }
+        emit({ type: 'zone', zoneId: intent.zoneId, x: intent.x, y: intent.y });
+        return;
+      case 'gmLevel':
+        gmSetLevel(state, content, intent.level);
+        return;
+      case 'gmKill':
+        if (!state.gm?.on) return;
+        if (!slayTarget(state, content, map, emit)) emit({ type: 'log', text: 'Nothing targeted.' });
+        return;
+      case 'gmResetQuests':
+        gmResetQuests(state, content);
+        emit({ type: 'log', text: 'Quests are cleared.' });
+        return;
+      case 'gmSpawnItem': {
+        if (!state.gm?.on) return;
+        const name = content.items[intent.itemId]?.name ?? 'that';
+        const left = gmGiveItem(state, content, intent.itemId);
+        emit({ type: 'log', text: left > 0 ? `No room for ${name}.` : `${name} is in your bags.` });
+        return;
+      }
       case 'setUi':
         state.uiPrefs = normalizeUi(intent.prefs, state.raceId);
         return;

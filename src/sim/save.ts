@@ -8,6 +8,7 @@ import { clampZoom } from '../game/camera';
 import { normalizeUi, type UiPrefs } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
 import { defaultCharacterName, validateCharacterName } from './names';
+import type { GmSnapshot } from './gm';
 
 export const SAVE_VERSION = 3;
 
@@ -64,34 +65,60 @@ export interface CharacterSave {
   cameraZoom?: number;
   /** Absent on older saves. Those heroes still turn auto-attack off when the target dies. */
   autoAttackOffOnKill?: boolean;
+  /**
+   * The real hero, taken before game master changes. Absent on older saves.
+   * While those tools are on, the fields above are this snapshot, not the boosted hero.
+   */
+  gmSnapshot?: GmSnapshot;
+}
+
+function cloneSnapshot(snap: GmSnapshot): GmSnapshot {
+  return {
+    level: snap.level,
+    xp: snap.xp,
+    hp: snap.hp,
+    mana: snap.mana,
+    focus: snap.focus,
+    copper: snap.copper,
+    equipment: { ...snap.equipment },
+    bags: snap.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
+    learned: [...snap.learned],
+    loadout: [...snap.loadout],
+    quests: Object.fromEntries(Object.entries(snap.quests).map(([id, quest]) => [id, quest.granted ? { ...quest, granted: { ...quest.granted } } : { ...quest }])),
+    zoneId: snap.zoneId,
+    x: snap.x,
+    y: snap.y,
+    facing: snap.facing,
+  };
 }
 
 export function captureSave(state: GameState, savedAt = 0): CharacterSave {
   const player = state.actors.find((actor) => actor.id === state.playerId);
+  const snap = state.gm?.on && state.gm.snapshot ? cloneSnapshot(state.gm.snapshot) : null;
   return {
     version: SAVE_VERSION,
     savedAt,
-    zoneId: state.zoneId,
-    x: player?.x ?? state.bind.x,
-    y: player?.y ?? state.bind.y,
-    facing: player?.facing ?? 's',
+    zoneId: snap?.zoneId ?? state.zoneId,
+    x: snap?.x ?? player?.x ?? state.bind.x,
+    y: snap?.y ?? player?.y ?? state.bind.y,
+    facing: snap?.facing ?? player?.facing ?? 's',
     raceId: state.raceId,
     classId: state.classId,
     sex: state.sex,
     name: player?.name?.trim() || defaultCharacterName(state.raceId, state.classId),
-    level: state.level,
-    xp: state.xp,
-    hp: player?.hp ?? 1,
-    mana: state.mana,
-    focus: state.focus,
-    copper: state.copper,
+    level: snap?.level ?? state.level,
+    xp: snap?.xp ?? state.xp,
+    hp: snap?.hp ?? player?.hp ?? 1,
+    mana: snap?.mana ?? state.mana,
+    focus: snap?.focus ?? state.focus,
+    copper: snap?.copper ?? state.copper,
     baseStats: { ...state.baseStats },
-    bags: state.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
-    equipment: { ...state.equipment },
-    quests: Object.fromEntries(Object.entries(state.quests).map(([id, quest]) => [id, { ...quest }])),
+    bags: snap?.bags ?? state.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
+    equipment: snap?.equipment ? { ...snap.equipment } : { ...state.equipment },
+    quests: snap?.quests ?? Object.fromEntries(Object.entries(state.quests).map(([id, quest]) => [id, { ...quest }])),
     nodeReady: { ...state.nodeReady },
-    learned: [...state.learned],
-    loadout: [...state.loadout],
+    learned: snap?.learned ? [...snap.learned] : [...state.learned],
+    loadout: snap?.loadout ? [...snap.loadout] : [...state.loadout],
     charts: [...state.charts],
     petOrder: state.petStance,
     petStance: state.petStance,
@@ -103,6 +130,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     ui: state.uiPrefs,
     autoAttackOffOnKill: state.autoAttackOffOnKill,
     ...(state.cameraZoom != null ? { cameraZoom: state.cameraZoom } : {}),
+    ...(snap ? { gmSnapshot: snap } : {}),
   };
 }
 
@@ -137,6 +165,32 @@ function migrateQuests(raw: CharacterSave['quests'] | undefined): CharacterSave[
 }
 
 const PET_STANCES: PetStance[] = ['follow', 'guard', 'sit', 'hold'];
+const FACINGS = ['s', 'n', 'e', 'w'] as const;
+
+/** A snapshot from a game-master session. Malformed rows are ignored so an old save still loads. */
+function readGmSnapshot(raw: unknown): GmSnapshot | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const row = raw as Partial<GmSnapshot>;
+  if (typeof row.level !== 'number' || !Number.isFinite(row.level) || !row.equipment || !row.bags) return undefined;
+  const facing = FACINGS.includes(row.facing as (typeof FACINGS)[number]) ? (row.facing as GmSnapshot['facing']) : 's';
+  return {
+    level: Math.max(1, Math.floor(row.level)),
+    xp: typeof row.xp === 'number' && Number.isFinite(row.xp) ? row.xp : 0,
+    hp: typeof row.hp === 'number' && Number.isFinite(row.hp) ? row.hp : 1,
+    mana: typeof row.mana === 'number' && Number.isFinite(row.mana) ? row.mana : 0,
+    focus: typeof row.focus === 'number' && Number.isFinite(row.focus) ? row.focus : 0,
+    copper: typeof row.copper === 'number' && Number.isFinite(row.copper) ? row.copper : 0,
+    equipment: { ...row.equipment },
+    bags: normalizeBags(row.bags),
+    learned: Array.isArray(row.learned) ? row.learned.filter((id): id is string => typeof id === 'string') : [],
+    loadout: Array.isArray(row.loadout) ? row.loadout.filter((id): id is string => typeof id === 'string') : [],
+    quests: migrateQuests(row.quests),
+    zoneId: typeof row.zoneId === 'string' && row.zoneId ? row.zoneId : 'hoffender',
+    x: typeof row.x === 'number' && Number.isFinite(row.x) ? row.x : 0,
+    y: typeof row.y === 'number' && Number.isFinite(row.y) ? row.y : 0,
+    facing,
+  };
+}
 
 /** Old saves say stay for guard, and attack or backoff when no target was stored. Those resume on follow unless a stance was saved. */
 function readPetStance(row: Partial<CharacterSave>): PetStance {
@@ -193,6 +247,8 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     autoAttackOffOnKill: row.autoAttackOffOnKill !== false,
     ...(cameraZoom != null ? { cameraZoom } : {}),
   };
+  const gmSnapshot = readGmSnapshot(row.gmSnapshot);
+  if (gmSnapshot) save.gmSnapshot = gmSnapshot;
   if (save.raceId === 'barbarian' && save.classId === 'wizard') {
     save.classId = 'warrior';
     save.learned = [];
@@ -239,6 +295,24 @@ export function normalizeLoadout(raw: string[] | undefined, content: ContentDb, 
 export function applySave(state: GameState, content: ContentDb, map: MapData, raw: unknown): string | null {
   const save = migrateSave(raw);
   if (!save) return null;
+  if (save.gmSnapshot) {
+    const snap = save.gmSnapshot;
+    save.level = snap.level;
+    save.xp = snap.xp;
+    save.hp = snap.hp;
+    save.mana = snap.mana;
+    save.focus = snap.focus;
+    save.copper = snap.copper;
+    save.equipment = { ...snap.equipment };
+    save.bags = snap.bags;
+    save.learned = [...snap.learned];
+    save.loadout = [...snap.loadout];
+    save.quests = snap.quests;
+    save.zoneId = snap.zoneId;
+    save.x = snap.x;
+    save.y = snap.y;
+    save.facing = snap.facing;
+  }
   if (!content.classes[save.classId]) return null;
   const player = state.actors.find((actor) => actor.id === state.playerId);
   if (!player) return null;

@@ -10,7 +10,8 @@ import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, merchantPageHtml
 import { itemIconKey } from '../sim/icons';
 import { classListLabel } from '../sim/wear';
 import { knownAbilities } from '../sim/systems';
-import { dockById, fareOf, levelWarning, portById, routesForBoard } from '../sim/sea';
+import { dockById, fareOf, levelWarning, PORTS, portById, routesForBoard } from '../sim/sea';
+import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
 import { countItem, firstConsumable } from '../sim/bags';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
@@ -197,6 +198,7 @@ export function mountHud(api: GameApi): void {
       ${dragHandle('Move player bars')}
       <div class="vitals-top">
         <span id="who">Warrior</span>
+        <span id="gm-badge" class="gm-badge" hidden>GM</span>
         <span id="coin">0c</span>
       </div>
       <div id="place" class="place">Hoffender</div>
@@ -303,6 +305,7 @@ export function mountHud(api: GameApi): void {
       </div>
     </div>
     <div id="death" class="death" hidden>The cold takes you.</div>
+    <div id="gm-debug" class="gm-debug" hidden></div>
   `;
 
   const pad = root.querySelector<HTMLElement>('#pad')!;
@@ -472,6 +475,7 @@ export function mountHud(api: GameApi): void {
   let suppressUntil = 0;
   let abandonId = '';
   let journalFolds: JournalFolds = parseJournalFolds(readSetting(JOURNAL_FOLD_KEY, ''));
+  let gmStamp = 0;
   let bookPick = '';
   let dragged = false;
   let reopenQueued = false;
@@ -664,9 +668,63 @@ export function mountHud(api: GameApi): void {
       const id = button.dataset.value ?? 'frost';
       const base = defaultUi(api.getState().raceId);
       pushIntent({ type: 'setUi', prefs: { ...base, mode: 'custom', preset: id, accent: '', window: '', windows: { ...api.getState().uiPrefs.windows } } });
-    } else if (action === 'ui-race') {
+    }     else if (action === 'ui-race') {
       pushIntent({ type: 'setUi', prefs: defaultUi(api.getState().raceId) });
-    }
+    } else if (action === 'gm-unlock') {
+      const input = button.closest('section')?.querySelector<HTMLInputElement>('[data-gm="password"]');
+      const typed = input?.value ?? '';
+      if (input) input.value = '';
+      void gmPasswordMatches(typed).then((ok) => {
+        const note = document.querySelector<HTMLElement>('[data-gm="lock-note"]');
+        if (!ok) {
+          if (note) note.textContent = 'That password does not unlock it.';
+          return;
+        }
+        writeGmAuth(true);
+        if (note) note.textContent = '';
+        gmStamp += 1;
+        panelKey = '';
+      });
+    } else if (action === 'gm-toggle') {
+      if (!readGmAuth()) return;
+      const on = !readGmOn();
+      writeGmOn(on);
+      pushIntent({ type: on ? 'gmOn' : 'gmOff' });
+      gmStamp += 1;
+    } else if (action === 'gm-open') {
+      pushIntent({ type: 'openGm' });
+    } else if (action === 'gm-flag') {
+      const flag = button.dataset.flag;
+      if (flag !== 'invulnerable' && flag !== 'noclip' && flag !== 'reveal' && flag !== 'overlay') return;
+      const gm = api.getState().gm;
+      const next = !gm[flag];
+      const powers: GmPowers = {
+        invulnerable: flag === 'invulnerable' ? next : gm.invulnerable,
+        speed: gm.speed,
+        noclip: flag === 'noclip' ? next : gm.noclip,
+        reveal: flag === 'reveal' ? next : gm.reveal,
+        overlay: flag === 'overlay' ? next : gm.overlay,
+      };
+      writeGmPowers(powers);
+      pushIntent({ type: 'gmPowers', [flag]: next });
+    } else if (action === 'gm-speed') {
+      const speed = Number(button.dataset.value);
+      const gm = api.getState().gm;
+      writeGmPowers({ invulnerable: gm.invulnerable, speed, noclip: gm.noclip, reveal: gm.reveal, overlay: gm.overlay });
+      pushIntent({ type: 'gmPowers', speed });
+    } else if (action === 'gm-go') {
+      const select = button.closest('.sheet')?.querySelector<HTMLSelectElement>('[data-gm="dest"]');
+      const [zoneId, xs, ys] = (select?.value ?? '').split('|');
+      const x = Number(xs);
+      const y = Number(ys);
+      if (!zoneId || !Number.isFinite(x) || !Number.isFinite(y)) return;
+      pushIntent({ type: 'gmTeleport', zoneId, x, y });
+    } else if (action === 'gm-level') {
+      const input = button.closest('.sheet')?.querySelector<HTMLInputElement>('[data-gm="level"]');
+      pushIntent({ type: 'gmLevel', level: Number(input?.value) });
+    } else if (action === 'gm-kill') pushIntent({ type: 'gmKill' });
+    else if (action === 'gm-reset') pushIntent({ type: 'gmResetQuests' });
+    else if (action === 'gm-spawn') pushIntent({ type: 'gmSpawnItem', itemId: button.dataset.item ?? '' });
     const focusOnly = action === 'focus-item' || action === 'focus-slot' || action === 'inspect' || action === 'clear-inspect';
     if (!focusOnly) panelKey = '';
   });
@@ -805,7 +863,7 @@ export function mountHud(api: GameApi): void {
     } else reopenQueued = false;
     const view = `${window.innerWidth}x${window.innerHeight}`;
     const focusKey = focusKeyOf(detail);
-    const key = `${panelSignature(state)}|${gear}|${layoutCtl?.bagPage() ?? 0}|${merchantPageLive}|${moreStats ? 1 : 0}|${view}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}`;
+    const key = `${panelSignature(state)}|${gear}|${layoutCtl?.bagPage() ?? 0}|${merchantPageLive}|${moreStats ? 1 : 0}|${view}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}|${gmStamp}`;
     if (key !== panelKey) {
       panelKey = key;
       merchantPageLive = paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, moreStats);
@@ -825,9 +883,31 @@ export function mountHud(api: GameApi): void {
       lastLevel = state.level;
       showLevelUp(state.level);
     }
+    paintGmChrome(root, state, api, fpsRead());
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+
+  panel.addEventListener('input', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.dataset.gm !== 'find') return;
+    const list = input.closest('.sheet')?.querySelector<HTMLElement>('[data-gm="results"]');
+    if (!list) return;
+    const query = input.value.trim().toLowerCase();
+    if (query.length < 1) {
+      list.innerHTML = '';
+      return;
+    }
+    const rows = Object.values(api.content.items)
+      .filter((item) => item.name.toLowerCase().includes(query) || item.id.includes(query))
+      .slice(0, 40);
+    list.innerHTML = rows
+      .map(
+        (item) =>
+          `<li><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}">${escapeHtml(item.name)}</button></li>`,
+      )
+      .join('');
+  });
 }
 
 function getXY(state: GameState): { x: number; y: number } {
@@ -1324,7 +1404,38 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}`;
+  const gm = state.gm;
+  const gmKey = gm ? `${gm.on ? 1 : 0}:${gm.invulnerable ? 1 : 0}:${gm.speed}:${gm.noclip ? 1 : 0}:${gm.reveal ? 1 : 0}:${gm.overlay ? 1 : 0}` : '';
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}|${gmKey}`;
+}
+
+let fpsFrames = 0;
+let fpsWindow = 0;
+let fpsValue = 0;
+
+function fpsRead(): number {
+  const now = performance.now();
+  fpsFrames += 1;
+  if (fpsWindow === 0) fpsWindow = now;
+  if (now - fpsWindow >= 500) {
+    fpsValue = Math.round((fpsFrames * 1000) / (now - fpsWindow));
+    fpsFrames = 0;
+    fpsWindow = now;
+  }
+  return fpsValue;
+}
+
+function paintGmChrome(root: HTMLElement, state: GameState, api: GameApi, fps: number): void {
+  const badge = root.querySelector<HTMLElement>('#gm-badge');
+  if (badge) badge.hidden = !state.gm?.on;
+  const debug = root.querySelector<HTMLElement>('#gm-debug');
+  if (!debug) return;
+  const show = state.gm?.on === true && state.gm.overlay;
+  debug.hidden = !show;
+  if (!show) return;
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  const here = tileUnder(api.map, player?.x ?? 0, player?.y ?? 0);
+  debug.textContent = `${fps} fps · ${state.zoneId} · ${here.tx},${here.ty} · tile ${here.id} · ${placeName(api.map, player?.x ?? 0, player?.y ?? 0)}`;
 }
 
 function windowHost(panel: HTMLElement): HTMLElement {
@@ -1389,6 +1500,7 @@ function paintPanel(
     else if (id === 'book') parts.push(bookHtml(state, api, bookPick));
     else if (id === 'inspect') parts.push(inspectHtml(state));
     else if (id === 'settings') parts.push(settingsHtml(state, api));
+    else if (id === 'gm') parts.push(gmHtml(state, api));
     else if (id === 'help') parts.push(helpHtml(state, api));
   }
   panel.hidden = false;
@@ -1666,6 +1778,20 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
 
 function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
   const player = state.actors.find((actor) => actor.id === state.playerId);
+  for (const canvas of panel.querySelectorAll<HTMLCanvasElement>('canvas[data-zone="live"]')) {
+    const ctx = canvas.getContext('2d');
+    const zone = api.map;
+    if (!ctx || !zone.width || !zone.height) continue;
+    const scale = Math.max(1, Math.min(4, Math.floor(280 / Math.max(zone.width, zone.height, 1))));
+    canvas.width = zone.width * scale;
+    canvas.height = zone.height * scale;
+    for (let ty = 0; ty < zone.height; ty++) {
+      for (let tx = 0; tx < zone.width; tx++) {
+        ctx.fillStyle = tileColor(zone.ground[ty * zone.width + tx] ?? 0);
+        ctx.fillRect(tx * scale, ty * scale, scale, scale);
+      }
+    }
+  }
   for (const canvas of panel.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')) {
     const chart = api.content.maps[canvas.dataset.chart ?? ''];
     const zone = chart ? api.zones[chart.zone] : undefined;
@@ -1700,7 +1826,8 @@ function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
 }
 
 function mapsHtml(state: GameState, api: GameApi): string {
-  if (!state.charts.length) {
+  const revealed = state.gm?.on === true && state.gm.reveal;
+  if (!state.charts.length && !revealed) {
     return windowHtml(
       'maps',
       'Maps',
@@ -1708,7 +1835,11 @@ function mapsHtml(state: GameState, api: GameApi): string {
       '<p class="speech">You have no charts. Sefa Chart, in the Frosthearth Inn, sells Hoffender, the near roads, and the bay. Nils Reed, north of the gate, sells the deep wilds. Kara Holm, at Hearthpass in Frostfang Reach, sells the highlands. None of them sells every map.</p>',
     );
   }
-  const cards = state.charts
+  const owned = revealed ? Object.keys(api.content.maps) : state.charts;
+  const live = revealed
+    ? `<article class="quest-card map-card"><header><h3>${escapeHtml(api.map.townName)}</h3></header><canvas class="map-canvas" data-zone="live" width="160" height="120" aria-label="This zone"></canvas><p>The ground under you, shore to shore.</p></article>`
+    : '';
+  const cards = owned
     .map((id) => {
       const chart = api.content.maps[id];
       if (!chart) return '';
@@ -1719,7 +1850,8 @@ function mapsHtml(state: GameState, api: GameApi): string {
       </article>`;
     })
     .join('');
-  return windowHtml('maps', 'Maps', `${state.charts.length} chart${state.charts.length === 1 ? '' : 's'}`, cards);
+  const count = owned.length + (revealed ? 1 : 0);
+  return windowHtml('maps', 'Maps', `${count} chart${count === 1 ? '' : 's'}`, `${live}${cards}`);
 }
 
 function bindGearHold(panel: HTMLElement, onHold: (host: HTMLElement) => void): void {
@@ -1989,10 +2121,102 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <label class="slider">Accent <input type="color" value="${prefs.accent || '#e6c15a'}" data-ui="accent"></label>
       <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     </section>
+    ${gmSettingsHtml(state)}
     <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Tap to move and Auto-move to target stay off until you turn them on, and that choice stays on this device. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
     '',
     '',
     '<button type="button" class="sheet-done" data-action="close">Done</button>',
+  );
+}
+
+function gmSettingsHtml(state: GameState): string {
+  const unlocked = readGmAuth();
+  const on = readGmOn();
+  if (!unlocked) {
+    return `<section class="settings-group" id="gm-settings">
+      <h3>Game Master</h3>
+      <p class="empty">A password keeps these tools locked on this device.</p>
+      <label class="slider">Password <input type="password" data-gm="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Game master password"></label>
+      <div class="settings"><button type="button" data-action="gm-unlock">Unlock</button></div>
+      <p class="gm-lock-note" data-gm="lock-note"></p>
+    </section>`;
+  }
+  return `<section class="settings-group" id="gm-settings">
+    <h3>Game Master</h3>
+    <div class="settings">
+      <button type="button" data-action="gm-toggle" aria-pressed="${on ? 'true' : 'false'}">${on ? 'GM on' : 'GM off'}</button>
+      ${on ? '<button type="button" data-action="gm-open">GM panel</button>' : ''}
+    </div>
+    <p class="empty">Unlocked on this device. Turning it off puts your hero back as they were.</p>
+  </section>`;
+}
+
+function gmHtml(state: GameState, api: GameApi): string {
+  const gm = state.gm;
+  const speeds = [1, 2, 3, 4, 6, 8];
+  const speedButtons = speeds
+    .map((speed) => `<button type="button" data-action="gm-speed" data-value="${speed}" aria-pressed="${gm.speed === speed ? 'true' : 'false'}">${speed}×</button>`)
+    .join('');
+  const zones = Object.values(api.zones)
+    .filter((map) => map.zoneId && map.zoneId !== 'test')
+    .sort((a, b) => a.townName.localeCompare(b.townName) || a.zoneId.localeCompare(b.zoneId));
+  const zoneOptions = zones
+    .map((map) => {
+      const spawn = map.spawns.find((entry) => entry.kind === 'spawn');
+      const x = Math.round(spawn?.x ?? map.bind.x);
+      const y = Math.round(spawn?.y ?? map.bind.y);
+      return `<option value="${escapeHtml(map.zoneId)}|${x}|${y}">${escapeHtml(map.townName)} · ${escapeHtml(map.zoneId)}</option>`;
+    })
+    .join('');
+  const portOptions = PORTS.map((port) => {
+    const map = api.zones[port.zoneId];
+    const dock = port.docks[0];
+    let x = Math.round(map?.bind.x ?? 0);
+    let y = Math.round(map?.bind.y ?? 0);
+    if (map && dock) {
+      const anchor = dock.anchor;
+      const spawn =
+        anchor.kind === 'sign'
+          ? map.spawns.find((entry) => entry.kind === 'sign' && entry.name === anchor.name)
+          : map.spawns.find((entry) => entry.kind === 'door' && entry.name === anchor.name && entry.toZone === anchor.toZone);
+      if (spawn) {
+        x = Math.round(spawn.x);
+        y = Math.round(spawn.y);
+      }
+    }
+    return `<option value="${escapeHtml(port.zoneId)}|${x}|${y}">${escapeHtml(port.name)} harbor</option>`;
+  }).join('');
+  const flag = (id: 'invulnerable' | 'noclip' | 'reveal' | 'overlay', label: string) =>
+    `<button type="button" data-action="gm-flag" data-flag="${id}" aria-pressed="${gm[id] ? 'true' : 'false'}">${label}</button>`;
+  return windowHtml(
+    'gm',
+    'Game Master',
+    'These changes are not saved. Turning GM off restores your hero.',
+    `<section class="settings-group">
+      <h3>Go</h3>
+      <label class="slider">Zone or harbor <select data-gm="dest">${zoneOptions}${portOptions}</select></label>
+      <div class="settings"><button type="button" data-action="gm-go">Teleport</button></div>
+    </section>
+    <section class="settings-group">
+      <h3>Hero</h3>
+      <div class="settings">
+        ${flag('invulnerable', 'Invulnerable')}
+        ${flag('noclip', 'No-clip')}
+        ${flag('reveal', 'Reveal map')}
+        ${flag('overlay', 'Debug overlay')}
+        <button type="button" data-action="gm-kill">Kill target</button>
+        <button type="button" data-action="gm-reset">Reset quests</button>
+      </div>
+      <p class="empty">Speed</p>
+      <div class="settings">${speedButtons}</div>
+      <label class="slider">Level <input type="number" min="1" max="${api.content.tuning.levelCap}" step="1" value="${state.level}" data-gm="level" aria-label="Level"></label>
+      <div class="settings"><button type="button" data-action="gm-level">Set level</button></div>
+    </section>
+    <section class="settings-group">
+      <h3>Spawn item</h3>
+      <label class="slider">Search <input type="search" data-gm="find" autocomplete="off" aria-label="Search items"></label>
+      <ul class="trade gm-results" data-gm="results"></ul>
+    </section>`,
   );
 }
 

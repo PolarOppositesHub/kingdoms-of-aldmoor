@@ -25,7 +25,7 @@ export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
 export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
 
-export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'character', 'bags', 'gear'] as const;
+export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear'] as const;
 
 export const GEAR_WINDOWS = ['character', 'bags'] as const;
 
@@ -546,15 +546,22 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const mapsH = !compact ? 120 : short ? 84 : 96;
   const menuW = compact ? 78 : 112;
   const menuH = compact ? 44 : 52;
-  const utilW = !compact ? 210 : short ? 140 : 156;
-  const utilH = !compact ? 72 : short ? 48 : 56;
+  const actionMin = 44;
+  const actionGap = 4;
+  const actionPad = 8;
+  const oneRowW = 4 * actionMin + 3 * actionGap + actionPad;
+  const utilW = !compact ? Math.max(240, oneRowW) : Math.min(oneRowW, Math.max(96, Math.round(innerW * 0.46)));
+  const actionInner = Math.max(actionMin, utilW - actionPad);
+  const actionPer = Math.max(1, Math.floor((actionInner + actionGap) / (actionMin + actionGap)));
+  const actionRows = Math.ceil(4 / actionPer);
+  const utilH = !compact ? 72 : actionPad + actionRows * actionMin + (actionRows - 1) * actionGap;
   const logH = !compact ? 48 : short ? 28 : 36;
   const logWant = compact ? Math.max(140, Math.min(190, stackW)) : Math.min(340, Math.max(200, Math.round(frame.width * 0.26)));
   const hotBW = Math.min(HUD_LIMITS['hotbar-b'].maxW, !compact ? 250 : short ? 184 : 196);
   const hotBH = Math.min(HUD_LIMITS['hotbar-b'].maxH, !compact ? 270 : short ? 180 : 204);
   const hotAW = Math.min(
     HUD_LIMITS['hotbar-a'].maxW,
-    Math.max(HUD_LIMITS['hotbar-a'].minW, !compact ? Math.round(Math.min(460, frame.width * 0.32)) : Math.round(Math.min(220, frame.width * 0.52))),
+    Math.max(HUD_LIMITS['hotbar-a'].minW, !compact ? Math.round(Math.min(460, Math.max(frame.width * 0.32, 260))) : Math.round(Math.min(268, frame.width * 0.52))),
   );
   const hotAH = Math.min(HUD_LIMITS['hotbar-a'].maxH, !compact ? 112 : short ? 80 : 88);
 

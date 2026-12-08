@@ -25,6 +25,7 @@ import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
 import { settleCrossings } from '../sim/crossings';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
+import { zoneLineTiles } from '../sim/gm';
 import { atmosphereFor } from './ambience';
 import { regionFor, type RegionId } from './regions';
 import { coastDistance } from '../sim/swim';
@@ -155,6 +156,8 @@ export class WorldScene extends Phaser.Scene {
   private shoreZone = '';
   private firePoints: { x: number; y: number }[] = [];
   private debugGraphics?: Phaser.GameObjects.Graphics;
+  private zoneInk?: Phaser.GameObjects.Graphics;
+  private zoneInkKey = '';
 
   constructor() {
     super('world');
@@ -625,6 +628,23 @@ export class WorldScene extends Phaser.Scene {
       this.syncFootsteps();
       this.syncSound();
     }
+    this.syncZoneLines();
+  }
+
+  /** Translucent purple on every tile that changes zones. Only while game master tools are on. */
+  private syncZoneLines(): void {
+    const on = this.state.gm?.on === true;
+    const key = on ? this.mapData.zoneId : '';
+    if (key === this.zoneInkKey && this.zoneInk) return;
+    this.zoneInkKey = key;
+    this.zoneInk?.destroy();
+    this.zoneInk = undefined;
+    if (!on) return;
+    const g = this.add.graphics().setDepth(20);
+    g.fillStyle(0x9b59ff, 0.45);
+    const tw = this.mapData.tileWidth;
+    for (const tile of zoneLineTiles(this.mapData)) g.fillRect(tile.tx * tw, tile.ty * tw, tw, tw);
+    this.zoneInk = g;
   }
 
   private syncFootsteps(): void {

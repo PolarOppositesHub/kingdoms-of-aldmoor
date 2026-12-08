@@ -1,5 +1,6 @@
 /** Shared simulation types. Serializable: no functions, no class instances. */
 import type { UiPrefs } from '../ui/theme';
+import type { GmState } from './gm';
 
 /** One landed hit on the session DPS meter. Not part of the character save. */
 export type DpsSample = { t: number; amount: number };
@@ -14,7 +15,7 @@ export const TICK_MS = 1000 / 30;
 
 export type Dir = 's' | 'n' | 'e' | 'w';
 export type ConColor = 'gray' | 'green' | 'lightblue' | 'blue' | 'white' | 'yellow' | 'red';
-export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'voyage';
+export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'voyage' | 'gm';
 
 export const BAG_HOLDERS = 8;
 export const LOADOUT_CAP = 5;
@@ -564,6 +565,8 @@ export interface GameState {
   dead: boolean;
   deathMs: number;
   events: SimEvent[];
+  /** Session tools. Absent on heroes created before game master mode. Never written as the saved hero. */
+  gm: GmState;
 }
 
 export type SimEvent =
@@ -625,7 +628,16 @@ export type Intent =
   | { type: 'close' }
   | { type: 'debugTeleport'; x: number; y: number }
   | { type: 'debugZone'; zoneId: string; x: number; y: number }
-  | { type: 'debugGrantXp'; amount: number };
+  | { type: 'debugGrantXp'; amount: number }
+  | { type: 'openGm' }
+  | { type: 'gmOn' }
+  | { type: 'gmOff' }
+  | { type: 'gmPowers'; invulnerable?: boolean; speed?: number; noclip?: boolean; reveal?: boolean; overlay?: boolean }
+  | { type: 'gmTeleport'; zoneId: string; x: number; y: number }
+  | { type: 'gmLevel'; level: number }
+  | { type: 'gmKill' }
+  | { type: 'gmResetQuests' }
+  | { type: 'gmSpawnItem'; itemId: string };
 
 export interface Spawn {
   kind: string;

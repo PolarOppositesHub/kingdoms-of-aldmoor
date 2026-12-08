@@ -5,6 +5,7 @@ import { addItem, emptyBags } from './bags';
 import { bodySprite, raceScale } from './appearance';
 import { defaultUi } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
+import { freshGm } from './gm';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -417,6 +418,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     dead: false,
     deathMs: 0,
     events: [],
+    gm: freshGm(),
   };
   configurePlayer(world, content, cls.id);
   refreshMobActivity(world, map);
