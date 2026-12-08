@@ -59,7 +59,7 @@ export const HUD_LIMITS: Record<HudId, HudLimits> = {
 export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   vitals: { w: 236, h: 89 },
   target: { w: 236, h: 112 },
-  pet: { w: 220, h: 174 },
+  pet: { w: 168, h: 204 },
   'hotbar-a': { w: 250, h: 90 },
   'hotbar-b': { w: 220, h: 240 },
   pad: { w: 118, h: 118 },
@@ -507,8 +507,8 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     : Math.round(Math.max(220, Math.min(320, innerW * 0.24)));
   const vitalsH = !compact ? 112 : short ? 64 : 72;
   const targetH = !compact ? 132 : short ? 96 : 104;
-  const petH = !compact ? 172 : short ? 96 : 108;
-  const padSize = !compact ? Math.min(156, Math.max(124, Math.round(frame.height * 0.15))) : short ? 92 : 104;
+  const petH = !compact ? 230 : short ? 220 : 230;
+  const padSize = !compact ? Math.min(156, Math.max(124, Math.round(frame.height * 0.15))) : short ? 80 : 104;
   const sitSize = !compact ? 64 : short ? 44 : 48;
   const mapsW = 48;
   const mapsH = !compact ? 120 : short ? 84 : 96;
@@ -561,11 +561,16 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     ? {
         x: left + width + g,
         y: target.y,
-        w: Math.max(HUD_LIMITS.pet.minW, Math.min(176, hotClear - g - (left + width + g))),
-        h: Math.max(HUD_LIMITS.pet.minH, Math.min(petH, targetH)),
+        w: Math.max(HUD_LIMITS.pet.minW, Math.min(188, hotClear - g - (left + width + g))),
+        h: Math.max(HUD_LIMITS.pet.minH, Math.min(petH, pad.y - g - target.y)),
       }
     : { x: left, y: target.y + target.h + g, w: width, h: petH };
-  if (!beside && pet.y + pet.h > pad.y - g) pet.h = Math.max(HUD_LIMITS.pet.minH, pad.y - g - pet.y);
+  if (!beside) {
+    const roomW = Math.min(HUD_LIMITS.pet.maxW, right - pet.x);
+    const roomH = pad.y - g - pet.y;
+    pet.w = Math.max(pet.w, Math.min(188, roomW));
+    pet.h = Math.max(HUD_LIMITS.pet.minH, Math.min(pet.h, roomH));
+  }
 
   const reserve: HudBox = { x: reserveX, y: Math.round(frame.top) + 4, w: 78, h: 112 };
   const taken: HudBox[] = [vitals, target, pet, pad, active, reserve];

@@ -18,9 +18,11 @@ export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspec
 
 export const BAG_HOLDERS = 8;
 export const LOADOUT_CAP = 5;
-export type PetOrder = 'follow' | 'attack' | 'stay' | 'backoff';
-/** Stay is the guard/sit hold. Dismiss and call are not stances, and taunt only exists on a pet that has it. */
-export type PetCommand = PetOrder | 'dismiss' | 'call' | 'taunt';
+/** Resting order. Attack is a one-shot command, not a stance. */
+export type PetStance = 'follow' | 'guard' | 'sit' | 'hold';
+export type PetOrder = PetStance | 'attack';
+/** Back off cancels the current attack. Dismiss, call, and taunt are not stances. */
+export type PetCommand = PetOrder | 'backoff' | 'dismiss' | 'call' | 'taunt';
 export type PeltReward = 'helm' | 'jerkin';
 
 export type EquipSlot = 'head' | 'chest' | 'hands' | 'legs' | 'feet' | 'primary' | 'secondary';
@@ -491,10 +493,24 @@ export interface GameState {
   loadout: string[];
   charts: string[];
   petOrder: PetOrder;
+  /** Where the pet returns after Attack, Back Off, or a defensive fight. */
+  petStance: PetStance;
+  /** Back Off. Defense stays off until this fight ends or a new order is given. Not saved. */
+  petYield: boolean;
   /** The companion was sent away. Missing on old saves, which still bring the wolf. */
   petAway: boolean;
   petHold: { x: number; y: number } | null;
   petFocus: string | null;
+  /**
+   * Ground taps walk the hero. Device setting, not part of the character save.
+   * Off until this device stores an explicit choice.
+   */
+  tapToMove: boolean;
+  /**
+   * Auto-attack paths toward the target. Device setting, not part of the character save.
+   * Off until this device stores an explicit choice.
+   */
+  autoMoveTarget: boolean;
   /** Blocks a door from firing again the moment a zone loads. */
   portalLockMs: number;
   /** Node name to the timeMs when it can be gathered again. */
@@ -589,6 +605,8 @@ export type Intent =
   | { type: 'buy'; itemId: string }
   | { type: 'sell'; bag: number; slot: number; qty?: number }
   | { type: 'setAutoOffOnKill'; on: boolean }
+  | { type: 'setTapMove'; on: boolean }
+  | { type: 'setAutoMove'; on: boolean }
   | { type: 'sellBag'; holder: number }
   | { type: 'use'; bag: number; slot: number }
   | { type: 'equip'; bag: number; slot: number }
