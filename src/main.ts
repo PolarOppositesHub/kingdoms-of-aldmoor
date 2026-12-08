@@ -7,7 +7,8 @@ import { mountCreate } from './ui/create';
 import { mountHud } from './ui/hud';
 import { mountTitle } from './ui/title';
 import { commitZone } from './sim/state';
-import { beginNewSlot, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import { beginNewSlot, listSlots, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import { validateCharacterName } from './sim/names';
 import type { CharacterSave } from './sim/save';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -18,6 +19,14 @@ if (!app || !mapSlot || !gate || !enter) throw new Error('missing shell');
 
 function applyLayout(): void {
   const fill = document.documentElement.dataset.fill === '1';
+  const viewport = window.visualViewport;
+  const layoutHeight = window.innerHeight;
+  const height = viewport?.height ?? layoutHeight;
+  const offsetTop = viewport?.offsetTop ?? 0;
+  const keyboard = Math.max(0, Math.round(layoutHeight - height - offsetTop));
+  document.documentElement.style.setProperty('--vv-top', `${Math.round(offsetTop)}px`);
+  document.documentElement.style.setProperty('--vv-height', `${Math.round(height)}px`);
+  document.documentElement.style.setProperty('--keyboard', `${keyboard}px`);
   const wide = isWideLayout(window.innerWidth, window.innerHeight);
   app!.dataset.layout = wide ? 'wide' : 'portrait';
   document.documentElement.style.setProperty('--side', `${sideColumnWidth(window.innerWidth, window.innerHeight, fill)}px`);
@@ -32,6 +41,14 @@ try {
 applyLayout();
 window.addEventListener('resize', applyLayout);
 window.visualViewport?.addEventListener('resize', applyLayout);
+window.visualViewport?.addEventListener('scroll', applyLayout);
+gate?.addEventListener('focusin', (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
+  const reveal = () => field.scrollIntoView({ block: 'center', inline: 'nearest' });
+  window.setTimeout(reveal, 60);
+  window.setTimeout(reveal, 320);
+});
 
 const held = new Set<string>();
 function syncKeys(): void {
@@ -41,6 +58,8 @@ function syncKeys(): void {
 }
 
 window.addEventListener('keydown', (event) => {
+  const field = event.target;
+  if (field instanceof HTMLElement && field.closest('input, textarea, select')) return;
   const key = event.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
@@ -109,18 +128,20 @@ onGameReady((api) => {
   });
   const begin = () => {
     if (started) return;
-    started = true;
     const hero = creator.read();
+    const taken = listSlots().map((slot) => slot.save.name);
+    const verdict = validateCharacterName(hero.name, taken);
+    if (!verdict.ok) return;
+    started = true;
     creator.save();
     beginNewSlot();
-    api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex });
+    api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
     api.audio.unlock();
     api.audio.play('ui');
     api.setRunning(true);
     gate.hidden = true;
     window.setTimeout(() => writeSave(api.getState()), 400);
   };
-  enter.disabled = false;
   enter.addEventListener('click', begin);
   let savedAt = 0;
   const autosave = () => {

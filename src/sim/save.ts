@@ -5,6 +5,7 @@ import { bagsFromLegacy, normalizeBags } from './bags';
 import { bodyBlocked, nearestStand } from './map';
 import { normalizeUi, type UiPrefs } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
+import { defaultCharacterName, validateCharacterName } from './names';
 
 export const SAVE_VERSION = 3;
 
@@ -18,6 +19,11 @@ export interface CharacterSave {
   raceId: string;
   classId: string;
   sex: 'male' | 'female';
+  /**
+   * Absent on saves from before names. Those heroes receive race and class,
+   * for example "Dwarf Warrior", and can be renamed.
+   */
+  name: string;
   level: number;
   xp: number;
   hp: number;
@@ -63,6 +69,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     raceId: state.raceId,
     classId: state.classId,
     sex: state.sex,
+    name: player?.name?.trim() || defaultCharacterName(state.raceId, state.classId),
     level: state.level,
     xp: state.xp,
     hp: player?.hp ?? 1,
@@ -131,6 +138,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     raceId: row.raceId,
     classId: row.classId,
     sex: row.sex === 'female' ? 'female' : 'male',
+    name: '',
     level: row.level ?? 1,
     xp: row.xp ?? 0,
     hp: row.hp ?? 1,
@@ -174,6 +182,8 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     }
     save.note = 'High elves do not walk that path. This hero continues as a Wizard. The other drills, and armor that was not a wizard\'s, were set aside.';
   }
+  const typed = typeof row.name === 'string' ? validateCharacterName(row.name, []) : null;
+  save.name = typed?.ok ? typed.name : defaultCharacterName(save.raceId, save.classId);
   return save;
 }
 
@@ -236,6 +246,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
     state.bind = { x: save.bindX, y: save.bindY };
   }
   player.level = save.level;
+  player.name = save.name?.trim() || defaultCharacterName(save.raceId, save.classId);
   player.defId = save.classId;
   player.sprite = bodySprite(save.raceId, save.sex === 'female' ? 'female' : 'male');
   player.scale = raceScale(content, save.raceId);

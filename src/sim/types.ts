@@ -566,7 +566,7 @@ export type Intent =
   | { type: 'toggleSit' }
   | { type: 'ability'; id: string }
   | { type: 'selectClass'; classId: string }
-  | { type: 'createHero'; raceId: string; classId: string; bonus: Stats; sex?: 'male' | 'female' }
+  | { type: 'createHero'; raceId: string; classId: string; bonus: Stats; sex?: 'male' | 'female'; name?: string }
   | { type: 'openBook' }
   | { type: 'setLoadout'; slots: string[] }
   | { type: 'pet'; order: PetCommand }
