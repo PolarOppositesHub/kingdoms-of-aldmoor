@@ -1795,6 +1795,18 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   box-sizing: border-box;
   background: #0e0c0a;
 }
+.credits-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.settings-screen .credits-note {
+  width: min(420px, 100%);
+  margin-right: auto;
+  margin-left: auto;
+  color: #cbbba8;
+}
 .settings-screen .lede, .title-screen .lede { color: #cbbba8; text-align: center; }
 #delete-confirm { color: #f4efe6; }
 @media (min-width: 800px) {

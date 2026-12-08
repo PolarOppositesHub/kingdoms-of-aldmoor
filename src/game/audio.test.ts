@@ -4,7 +4,9 @@ import { readdirSync } from 'node:fs';
 import { AUDIO_DEFAULTS, AUDIO_KEY, MUTE_KEY, loadAudioPrefs, saveAudioPrefs } from './audioSettings';
 import { closeLoop, trimSilence } from './loopAudio';
 import { regionFor } from './regions';
-import { COMBAT_HOLD_MS, combatLatch, musicSlot, townSide } from './townMusic';
+import { atmosphereFor, hearthGain, shoreGain } from './ambience';
+import { coastDistance } from '../sim/swim';
+import { COMBAT_HOLD_MS, combatLatch, dungeonScore, musicSlot, townSide } from './townMusic';
 
 describe('audio prefs stay on the device', () => {
   it('keeps an older mute flag and fills in default volumes', () => {
@@ -149,7 +151,7 @@ describe('town and wilderness scores', () => {
     expect(townSide('room_illindral_1')).toBe('evil');
     expect(townSide('rot_shop')).toBe('evil');
     expect(musicSlot('wilds', 'illindral', false)).toBe('wilds');
-    expect(musicSlot('dungeon', 'deeproad', false)).toBeNull();
+    expect(musicSlot('dungeon', 'deeproad', false)).toBe('dungeon-drums');
     expect(musicSlot('sea', 'saltmere', false)).toBeNull();
     expect(musicSlot('town', 'hoffender', true)).toBe('combat');
     expect(musicSlot('wilds', 'frostfang', true)).toBe('combat');
@@ -175,14 +177,67 @@ describe('town and wilderness scores', () => {
   });
 });
 
+describe('dungeon scores', () => {
+  it('matches mines, crypts, the Black Ice floors, and keeps neighbors apart', () => {
+    expect(dungeonScore('deeproad')).toBe('dungeon-drums');
+    expect(dungeonScore('kharn_delve')).toBe('dungeon-drums');
+    expect(dungeonScore('barrow')).toBe('dungeon-dark');
+    expect(dungeonScore('blackice1')).toBe('dungeon-ossuary');
+    expect(dungeonScore('blackice2')).toBe('dungeon-temple');
+    expect(dungeonScore('blackice3')).toBe('dungeon-catacombs');
+    expect(dungeonScore('blackice1')).not.toBe(dungeonScore('blackice2'));
+    expect(dungeonScore('blackice2')).not.toBe(dungeonScore('blackice3'));
+    expect(musicSlot('dungeon', 'barrow', true)).toBe('combat');
+  });
+});
+
+describe('ambience placement', () => {
+  it('uses the square outdoors, the hearth indoors, and the shore only near the sea', () => {
+    const town = atmosphereFor({ region: 'town', zoneId: 'hoffender', outdoor: true, shoreTiles: 2, firePx: 30 });
+    expect(town.place).toBe('town-square');
+    expect(town.sea).toBe('sea-gentle');
+    expect(town.fireLevel).toBe(1);
+    const inland = atmosphereFor({ region: 'wilds', zoneId: 'hoffender', outdoor: true, shoreTiles: 80, firePx: null });
+    expect(inland.place).toBe('wilds-forest');
+    expect(inland.sea).toBeNull();
+    const coast = atmosphereFor({ region: 'wilds', zoneId: 'thornhaven', outdoor: true, shoreTiles: 3, firePx: null });
+    expect(coast.sea).toBe('sea-surf');
+    expect(coast.place).toBe('wilds-open');
+    const inn = atmosphereFor({ region: 'town', zoneId: 'inn', outdoor: false, shoreTiles: 32767, firePx: null });
+    expect(inn.place).toBeNull();
+    expect(inn.fireLevel).toBeGreaterThan(0.5);
+    expect(atmosphereFor({ region: 'dungeon', zoneId: 'blackice1', outdoor: true, shoreTiles: 32767, firePx: null }).place).toBe('dungeon-cave');
+    expect(atmosphereFor({ region: 'dungeon', zoneId: 'barrow', outdoor: false, shoreTiles: 32767, firePx: null }).place).toBe('dungeon-grotto');
+    expect(atmosphereFor({ region: 'dungeon', zoneId: 'blackice2', outdoor: true, shoreTiles: 32767, firePx: null }).place).not.toBe('dungeon-cave');
+  });
+
+  it('fades the sea and the hearth with distance', () => {
+    expect(shoreGain(0)).toBe(1);
+    expect(shoreGain(100)).toBe(0);
+    expect(shoreGain(32767)).toBe(0);
+    expect(hearthGain(10, false)).toBe(1);
+    expect(hearthGain(400, false)).toBe(0);
+    expect(hearthGain(null, true)).toBeGreaterThan(0);
+    expect(hearthGain(null, false)).toBe(0);
+    const ground = new Uint16Array(64);
+    const collision = new Uint8Array(64);
+    ground[3 * 8 + 3] = 7;
+    expect(coastDistance({ width: 8, height: 8, collision, ground })[0]).toBe(32767);
+    ground[0] = 7;
+    const coast = coastDistance({ width: 8, height: 8, collision, ground });
+    expect(coast[0]).toBe(0);
+    expect(coast[3]).toBeLessThan(8);
+  });
+});
+
 describe('shipped audio', () => {
   const sfx = ['hit', 'hurt', 'miss', 'coin', 'level', 'aggro', 'death', 'ui', 'cast', 'snare', 'step', 'step2', 'door'];
-  const beds = ['town', 'wilds', 'dungeon', 'sea'];
-  const scores = ['town-good', 'town-evil', 'wilds', 'combat'];
+  const beds = ['town-square', 'wilds-forest', 'wilds-open', 'dungeon-cave', 'dungeon-grotto', 'sea-gentle', 'sea-surf', 'fire'];
+  const scores = ['town-good', 'town-evil', 'wilds', 'combat', 'dungeon-drums', 'dungeon-dark', 'dungeon-ossuary', 'dungeon-temple', 'dungeon-catacombs'];
 
   it('is compressed AAC and stays small', () => {
     let total = 0;
-    for (const name of [...sfx.map((file) => `public/audio/sfx/${file}.m4a`), ...beds.map((file) => `public/audio/ambience/${file}.m4a`)]) {
+    for (const name of sfx.map((file) => `public/audio/sfx/${file}.m4a`)) {
       const size = statSync(name).size;
       const header = readFileSync(name).subarray(4, 8).toString('ascii');
       expect(header, name).toBe('ftyp');
@@ -190,6 +245,16 @@ describe('shipped audio', () => {
       total += size;
     }
     expect(total).toBeLessThan(350_000);
+    let ambience = 0;
+    for (const name of beds) {
+      const file = `public/audio/ambience/${name}.m4a`;
+      const size = statSync(file).size;
+      const header = readFileSync(file).subarray(4, 8).toString('ascii');
+      expect(header, file).toBe('ftyp');
+      expect(size, file).toBeGreaterThan(8_000);
+      ambience += size;
+    }
+    expect(ambience).toBeLessThan(8_000_000);
     let music = 0;
     for (const name of scores) {
       const file = `public/audio/music/${name}.m4a`;
@@ -199,6 +264,6 @@ describe('shipped audio', () => {
       expect(size, file).toBeGreaterThan(20_000);
       music += size;
     }
-    expect(music).toBeLessThan(12_000_000);
+    expect(music).toBeLessThan(28_000_000);
   });
 });

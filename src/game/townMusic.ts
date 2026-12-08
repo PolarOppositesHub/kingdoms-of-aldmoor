@@ -1,15 +1,46 @@
 import type { RegionId } from './regions';
 
-/** One score at a time. A null file means that slot stays silent. */
-export type MusicSlot = 'town-good' | 'town-evil' | 'wilds' | 'dungeon' | 'combat';
+/** One score at a time. */
+export type MusicSlot =
+  | 'town-good'
+  | 'town-evil'
+  | 'wilds'
+  | 'combat'
+  | 'dungeon-drums'
+  | 'dungeon-dark'
+  | 'dungeon-ossuary'
+  | 'dungeon-temple'
+  | 'dungeon-catacombs';
 
-export const MUSIC_TRACKS: Record<MusicSlot, string | null> = {
+export const MUSIC_TRACKS: Record<MusicSlot, string> = {
   'town-good': 'town-good',
   'town-evil': 'town-evil',
   wilds: 'wilds',
-  dungeon: null,
   combat: 'combat',
+  'dungeon-drums': 'dungeon-drums',
+  'dungeon-dark': 'dungeon-dark',
+  'dungeon-ossuary': 'dungeon-ossuary',
+  'dungeon-temple': 'dungeon-temple',
+  'dungeon-catacombs': 'dungeon-catacombs',
 };
+
+/**
+ * Deeproad and Kharn Delve are the deep works.
+ * The Barrow is a crypt. Black Ice alternates so the three floors do not repeat:
+ * the mouth is Ossuary, the gallery is the temple, the vault is the catacombs.
+ */
+const DUNGEON_SCORE: Record<string, MusicSlot> = {
+  deeproad: 'dungeon-drums',
+  kharn_delve: 'dungeon-drums',
+  barrow: 'dungeon-dark',
+  blackice1: 'dungeon-ossuary',
+  blackice2: 'dungeon-temple',
+  blackice3: 'dungeon-catacombs',
+};
+
+export function dungeonScore(zoneId: string): MusicSlot {
+  return DUNGEON_SCORE[zoneId] ?? 'dungeon-dark';
+}
 
 /** How long combat music keeps playing after the last foe drops hate. */
 export const COMBAT_HOLD_MS = 4000;
@@ -58,12 +89,12 @@ export function townSide(zoneId: string): TownSide {
   return 'good';
 }
 
-/** Which score should be heard. Missing files, the sea, and an empty dungeon slot are silence. */
+/** Which score should be heard. The sea has no separate theme. */
 export function musicSlot(region: RegionId | null, zoneId: string, combat: boolean): MusicSlot | null {
-  if (combat && MUSIC_TRACKS.combat) return 'combat';
+  if (combat) return 'combat';
   if (region === 'town') return townSide(zoneId) === 'evil' ? 'town-evil' : 'town-good';
-  if (region === 'wilds') return MUSIC_TRACKS.wilds ? 'wilds' : null;
-  if (region === 'dungeon') return MUSIC_TRACKS.dungeon ? 'dungeon' : null;
+  if (region === 'wilds') return 'wilds';
+  if (region === 'dungeon') return dungeonScore(zoneId);
   return null;
 }
 

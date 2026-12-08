@@ -1971,6 +1971,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
       ${audioSlider('SFX', 'sfx', audio.sfx)}
       ${audioSlider('Ambience', 'ambience', audio.ambience)}
       ${audioSlider('Music', 'music', audio.music)}
+      <p class="credits-note">Secret Catacombs by Eric Matyas, www.soundimage.org. Village Consort, Lord of the Land, Clash Defiant, Drums of the Deep, Dark Times, Ossuary 5 – Rest, and Temple of the Manes by Kevin MacLeod (incompetech.com), CC BY 4.0. The Old Tower Inn by RandomMind, CC0.</p>
     </section>
     <section class="settings-group">
       <h3>Theme &amp; Colors</h3>

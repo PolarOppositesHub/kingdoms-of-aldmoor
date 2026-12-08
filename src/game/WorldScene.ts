@@ -24,7 +24,9 @@ import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
 import { settleCrossings } from '../sim/crossings';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
+import { atmosphereFor } from './ambience';
 import { regionFor, type RegionId } from './regions';
+import { coastDistance } from '../sim/swim';
 import { commitZone, createWorld } from '../sim/state';
 import { step } from '../sim/step';
 import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEvent } from '../sim/types';
@@ -148,6 +150,9 @@ export class WorldScene extends Phaser.Scene {
   private stepFlip = false;
   private footZone = '';
   private region: RegionId | null = null;
+  private shore: Int16Array | null = null;
+  private shoreZone = '';
+  private firePoints: { x: number; y: number }[] = [];
   private debugGraphics?: Phaser.GameObjects.Graphics;
 
   constructor() {
@@ -651,10 +656,29 @@ export class WorldScene extends Phaser.Scene {
     const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
     const safe = player ? isSafe(this.mapData, player.x, player.y) : true;
     const region = regionFor(this.mapData.zoneId, safe);
-    if (region !== this.region) {
-      this.region = region;
-      this.audio.setAmbience(region);
+    if (this.shoreZone !== this.mapData.zoneId) {
+      this.shoreZone = this.mapData.zoneId;
+      this.shore = coastDistance(this.mapData);
+      this.firePoints = this.mapData.spawns
+        .filter((spawn) => spawn.sprite === 'firepit' || spawn.sprite === 'forge')
+        .map((spawn) => ({ x: spawn.x, y: spawn.y }));
     }
+    const px = player?.x ?? this.mapData.bind.x;
+    const py = player?.y ?? this.mapData.bind.y;
+    let shoreTiles = 32767;
+    if (this.shore) {
+      const tx = Math.max(0, Math.min(this.mapData.width - 1, Math.floor(px / this.mapData.tileWidth)));
+      const ty = Math.max(0, Math.min(this.mapData.height - 1, Math.floor(py / this.mapData.tileWidth)));
+      shoreTiles = this.shore[ty * this.mapData.width + tx] ?? 32767;
+    }
+    let firePx: number | null = null;
+    for (const fire of this.firePoints) {
+      const distance = Math.hypot(fire.x - px, fire.y - py);
+      if (firePx == null || distance < firePx) firePx = distance;
+    }
+    const outdoor = this.mapData.width >= 48 && this.mapData.height >= 48 && !this.mapData.zoneId.startsWith('room_');
+    this.audio.setAtmosphere(atmosphereFor({ region, zoneId: this.mapData.zoneId, outdoor, shoreTiles, firePx }));
+    this.region = region;
     this.audio.setPlace(region, this.mapData.zoneId);
     const fighting =
       !!player?.alive &&
