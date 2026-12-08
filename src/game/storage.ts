@@ -1,6 +1,7 @@
 import { applySave, captureSave, type CharacterSave } from '../sim/save';
 import type { ContentDb, GameState, MapData } from '../sim/types';
-import { buildRoster, MAX_SLOTS, newSlotId, type RosterFile, type RosterSlot } from './roster';
+import { buildRoster, MAX_SLOTS, newSlotId, renameInRoster, type RosterFile, type RosterSlot } from './roster';
+import type { NameVerdict } from '../sim/names';
 import { setZoomSlot, writeCameraZoom } from './zoomStore';
 
 const ROSTER_KEY = 'aldmoor-roster';
@@ -55,6 +56,14 @@ export function selectSlot(id: string): void {
   making = false;
   persist(file);
   setZoomSlot(file.activeId);
+}
+
+export function renameSlot(id: string, raw: string): NameVerdict {
+  const file = loadRoster();
+  const result = renameInRoster(file, id, raw);
+  if (!result.ok) return result;
+  persist(result.file);
+  return { ok: true, name: result.name };
 }
 
 export function deleteSlot(id: string): void {

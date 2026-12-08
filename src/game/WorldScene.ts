@@ -21,10 +21,12 @@ import type { GameApi } from './api';
 import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
-import { parseTiledMap, type TiledJson } from '../sim/map';
+import { settleCrossings } from '../sim/crossings';
+import { isSafe, parseTiledMap, type TiledJson } from '../sim/map';
+import { regionFor, type RegionId } from './regions';
 import { commitZone, createWorld } from '../sim/state';
 import { step } from '../sim/step';
-import { TICK_MS, type Actor, type GameState, type MapData, type SimEvent } from '../sim/types';
+import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEvent } from '../sim/types';
 import { playerVisuals } from '../sim/appearance';
 
 interface Atlas {
@@ -110,7 +112,7 @@ export class WorldScene extends Phaser.Scene {
   private api!: GameApi;
   private tiled?: Phaser.Tilemaps.Tilemap;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
-  private swap: { zoneId: string; x: number; y: number; at: number; committed: boolean } | null = null;
+  private swap: { zoneId: string; x: number; y: number; facing?: Dir; at: number; committed: boolean } | null = null;
   private fade!: HTMLElement;
   private running = false;
   private acc = 0;
@@ -135,6 +137,13 @@ export class WorldScene extends Phaser.Scene {
   private waterFrame = 0;
   private cam!: Phaser.Cameras.Scene2D.Camera;
   private audio = createAudio();
+  private stepX = 0;
+  private stepY = 0;
+  private stepCarry = 0;
+  private stepAt = 0;
+  private stepFlip = false;
+  private footZone = '';
+  private region: RegionId | null = null;
   private debugGraphics?: Phaser.GameObjects.Graphics;
 
   constructor() {
@@ -168,6 +177,7 @@ export class WorldScene extends Phaser.Scene {
     this.content = loadContent();
     this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
     for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
+    settleCrossings(this.zones);
     this.mapData = this.zones.hoffender;
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
@@ -486,9 +496,24 @@ export class WorldScene extends Phaser.Scene {
         controls.queue.push({ type: 'talkTo', id: hit.id });
         return;
       }
+      const self = this.pickSelf(world.x, world.y);
+      if (self) {
+        this.dragging = false;
+        controls.queue.push({ type: 'target', id: self.id });
+        return;
+      }
       this.dragging = true;
     }
     controls.dest = { x: world.x, y: world.y };
+  }
+
+  private pickSelf(x: number, y: number): Actor | null {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId && actor.alive);
+    if (!player) return null;
+    const scale = player.scale || 1;
+    const top = 40 * scale;
+    if (x < player.x - 14 || x > player.x + 14 || y > player.y + 6 || y < player.y - top) return null;
+    return player;
   }
 
   private pickActor(x: number, y: number): Actor | null {
@@ -522,7 +547,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.swap.committed && elapsed > 240) {
         const map = this.zones[this.swap.zoneId];
         if (map) {
-          commitZone(this.state, this.content, map, this.swap.x, this.swap.y);
+          commitZone(this.state, this.content, map, this.swap.x, this.swap.y, this.swap.facing);
           this.mapData = map;
           this.api.map = map;
           this.mountMap(map.zoneId);
@@ -569,10 +594,57 @@ export class WorldScene extends Phaser.Scene {
     this.animateSnow(delta);
     this.animateFloaters(delta);
     this.animateBolts(delta);
+    if (this.running) {
+      this.syncFootsteps();
+      this.syncAmbience();
+    }
+  }
+
+  private syncFootsteps(): void {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    if (!player || !player.alive || this.state.dead || this.state.sitting) {
+      this.stepCarry = 0;
+      if (player) {
+        this.stepX = player.x;
+        this.stepY = player.y;
+      }
+      return;
+    }
+    if (this.footZone !== this.state.zoneId) {
+      this.footZone = this.state.zoneId;
+      this.stepX = player.x;
+      this.stepY = player.y;
+      this.stepCarry = 0;
+      return;
+    }
+    const dist = Math.hypot(player.x - this.stepX, player.y - this.stepY);
+    this.stepX = player.x;
+    this.stepY = player.y;
+    if (dist > 40) {
+      this.stepCarry = 0;
+      return;
+    }
+    this.stepCarry += dist;
+    const now = this.time.now;
+    if (this.stepCarry < 18 || now - this.stepAt < 280) return;
+    this.stepCarry = 0;
+    this.stepAt = now;
+    this.stepFlip = !this.stepFlip;
+    this.audio.play(this.stepFlip ? 'step' : 'step2');
+  }
+
+  private syncAmbience(): void {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    const safe = player ? isSafe(this.mapData, player.x, player.y) : true;
+    const region = regionFor(this.mapData.zoneId, safe);
+    if (region === this.region) return;
+    this.region = region;
+    this.audio.setAmbience(region);
   }
 
   private playEvents(events: SimEvent[]): void {
     const playerId = this.state.playerId;
+    const died = events.some((event) => event.type === 'playerDeath');
     for (const event of events) {
       if (event.type === 'damage') {
         this.audio.play(event.targetId === playerId ? 'hurt' : 'hit');
@@ -610,11 +682,13 @@ export class WorldScene extends Phaser.Scene {
         g.strokeCircle(event.x, event.y, event.radius);
         this.fields.push({ g, life: 520 });
       } else if (event.type === 'zone') {
+        if (!died) this.audio.play('door');
         if (!this.swap) {
-          this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, at: this.time.now, committed: false };
+          this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, facing: event.facing, at: this.time.now, committed: false };
           this.fade.classList.add('on');
         }
       } else if (event.type === 'seam') {
+        if (!died) this.audio.play('door');
         this.fade.classList.add('on');
         this.time.delayedCall(200, () => this.fade.classList.remove('on'));
       } else if (event.type === 'bark') {

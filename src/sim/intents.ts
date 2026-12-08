@@ -7,6 +7,7 @@ import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAb
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
 import { wearRefusal } from './wear';
+import { defaultCharacterName, validateCharacterName } from './names';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -54,7 +55,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'target': {
         const actor = findActor(state, intent.id);
-        if (!actor || !actor.alive || actor.kind === 'player' || actor.pet) return;
+        if (!actor || !actor.alive || actor.pet) return;
+        if (actor.kind !== 'mob' && actor.kind !== 'player') return;
         state.targetId = actor.id;
         return;
       }
@@ -116,6 +118,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'createHero': {
         const made = applyHero(state, content, intent.raceId, intent.classId, intent.bonus, intent.sex ?? state.sex);
         if (!made) return;
+        const named = typeof intent.name === 'string' ? validateCharacterName(intent.name, []) : null;
+        player.name = named?.ok ? named.name : defaultCharacterName(intent.raceId, intent.classId);
         const race = content.roster.races.find((entry) => entry.id === intent.raceId);
         if (intent.raceId === 'zasarizian') state.factions.zasariz = Math.max(1, state.factions.zasariz ?? 0);
         state.uiPrefs = defaultUi(intent.raceId);
@@ -372,10 +376,6 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           emit({ type: 'log', text: refusal });
           return;
         }
-        if (state.classId === 'warden' && item.slot === 'primary' && item.grip !== 'fist' && item.grip !== 'staff') {
-          emit({ type: 'log', text: 'A warden fights with fists, hand-wraps, or a staff.' });
-          return;
-        }
         const slot = item.slot;
         const previous = state.equipment[slot];
         removeOne(state, intent.bag, intent.slot);
@@ -535,7 +535,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.input.dest = null;
         return;
       case 'abandonQuest': {
-        abandonQuest(state, intent.id, emit);
+        abandonQuest(state, content, intent.id, emit);
         return;
       }
       case 'openPack':
