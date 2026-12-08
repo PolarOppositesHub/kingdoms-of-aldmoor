@@ -26,22 +26,39 @@ const DUO = {
   ],
 } as const;
 
-const VIEWPORTS: Array<[number, number, number]> = [
-  [320, 700, 0],
-  [340, 760, 0],
-  [375, 667, 0],
-  [390, 844, 0],
-  [844, 390, 0],
-  [1024, 768, 0],
-  [820, 1180, 0],
-  ...DUO.foldedPortrait.map(([width, height]) => [width, height, 0] as [number, number, number]),
-  ...DUO.foldedLandscape.map(([width, height]) => [width, height, 0] as [number, number, number]),
-  ...DUO.unfoldedPortrait.map(([width, height]) => [width, height, 0] as [number, number, number]),
-  ...DUO.unfoldedLandscape.map(([width, height]) => [width, height, 0] as [number, number, number]),
+type Viewport = { width: number; height: number; top: number; right: number; bottom: number; left: number };
+
+function bare(width: number, height: number): Viewport {
+  return { width, height, top: 0, right: 0, bottom: 0, left: 0 };
+}
+
+/** Top status bar plus a top-right corner inset, the shape of an unfolded portrait screen. */
+function corner(width: number, height: number, top = 59, right = 47): Viewport {
+  return { width, height, top, right, bottom: 34, left: 0 };
+}
+
+const VIEWPORTS: Viewport[] = [
+  bare(320, 700),
+  bare(340, 760),
+  bare(375, 667),
+  bare(390, 844),
+  bare(844, 390),
+  bare(1024, 768),
+  bare(820, 1180),
+  ...DUO.foldedPortrait.map(([width, height]) => bare(width, height)),
+  ...DUO.foldedLandscape.map(([width, height]) => bare(width, height)),
+  ...DUO.unfoldedPortrait.map(([width, height]) => bare(width, height)),
+  ...DUO.unfoldedLandscape.map(([width, height]) => bare(width, height)),
   // Short portrait where the map buttons used to be placed on top of Menu.
-  [320, 390, 0],
-  [340, 390, 0],
-  [360, 580, 47],
+  bare(320, 390),
+  bare(340, 390),
+  corner(360, 580, 47, 0),
+  // Unfolded portrait: tall and wide, menu at the top. Status bar and a right corner inset.
+  corner(669, 902, 59, 0),
+  corner(669, 951, 59, 47),
+  corner(832, 1036),
+  corner(900, 1100),
+  corner(1024, 1366, 24, 0),
 ];
 
 describe('hud button hit testing', () => {
@@ -69,19 +86,19 @@ describe('hud button hit testing', () => {
     await server?.close();
   });
 
-  it('hits every primary HUD button at its center', async () => {
-    for (const [width, height, topInset] of VIEWPORTS) {
-      await page.setViewportSize({ width, height });
+  it('hits every primary HUD button at its center, clear of the safe area', async () => {
+    for (const view of VIEWPORTS) {
+      await page.setViewportSize({ width: view.width, height: view.height });
       const misses = await page.evaluate((inset) => {
         const gate = document.getElementById('gate');
         if (gate) gate.hidden = true;
         const toast = document.getElementById('toast');
         if (toast) toast.hidden = true;
         const root = document.documentElement;
-        root.style.setProperty('--sat', `${inset}px`);
-        root.style.setProperty('--sab', inset ? '34px' : '0px');
-        root.style.setProperty('--sal', '0px');
-        root.style.setProperty('--sar', '0px');
+        root.style.setProperty('--sat', `${inset.top}px`);
+        root.style.setProperty('--sar', `${inset.right}px`);
+        root.style.setProperty('--sab', `${inset.bottom}px`);
+        root.style.setProperty('--sal', `${inset.left}px`);
         window.dispatchEvent(new Event('resize'));
         const nameOf = (el: Element | null) => {
           if (!el) return 'null';
@@ -94,29 +111,44 @@ describe('hud button hit testing', () => {
         };
         const selectors = ['#menu-open', '#maps', '#pack', '#next', '#talk', '#item', '#help', '#hud-lock', '.sit-btn', '.atk', '.spell'];
         const found: string[] = [];
+        const safe = {
+          left: inset.left,
+          top: inset.top,
+          right: window.innerWidth - inset.right,
+          bottom: window.innerHeight - inset.bottom,
+        };
         for (const button of document.querySelectorAll<HTMLElement>(selectors.join(','))) {
           if (button.closest('#gate, #panel, #game-menu')) continue;
           const style = getComputedStyle(button);
           if (style.display === 'none' || style.visibility === 'hidden') continue;
           const rect = button.getBoundingClientRect();
           if (rect.width < 2 || rect.height < 2) continue;
+          const label = button.id || button.getAttribute('aria-label') || button.className;
           const x = rect.left + rect.width / 2;
           const y = rect.top + rect.height / 2;
           const top = document.elementFromPoint(x, y);
           const owns = top === button || (top ? button.contains(top) : false);
-          const label = button.id || button.getAttribute('aria-label') || button.className;
           if (!owns) found.push(`${label} -> ${nameOf(top)}`);
+          if (rect.left < safe.left - 0.5 || rect.top < safe.top - 0.5 || rect.right > safe.right + 0.5 || rect.bottom > safe.bottom + 0.5) {
+            found.push(`${label} outside safe area ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}`);
+          }
         }
         const menu = document.getElementById('menu-open');
-        const row = document.querySelector<HTMLElement>('.menu-row');
-        if (menu && row) {
-          const rect = row.getBoundingClientRect();
-          const edge = document.elementFromPoint(rect.right - 6, rect.top + rect.height / 2);
-          if (edge !== menu && !menu.contains(edge)) found.push(`menu edge -> ${nameOf(edge)}`);
+        if (menu) {
+          const rect = menu.getBoundingClientRect();
+          for (const [x, y, spot] of [
+            [rect.left + 4, rect.top + 4, 'tl'],
+            [rect.right - 4, rect.top + 4, 'tr'],
+            [rect.left + 4, rect.bottom - 4, 'bl'],
+            [rect.right - 4, rect.bottom - 4, 'br'],
+          ] as const) {
+            const hit = document.elementFromPoint(x, y);
+            if (hit !== menu && !menu.contains(hit)) found.push(`menu ${spot} -> ${nameOf(hit)}`);
+          }
         }
         return found;
-      }, topInset);
-      expect(misses, `${width}x${height} safe-top ${topInset}`).toEqual([]);
+      }, view);
+      expect(misses, `${view.width}x${view.height} top ${view.top} right ${view.right}`).toEqual([]);
     }
   }, 60000);
 });

@@ -718,18 +718,48 @@ export type HudLayoutCtl = {
   mountSheet: (sheet: HTMLElement, kind: SheetId) => void;
 };
 
-function readInset(name: string): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
-  const value = parseFloat(raw);
+/**
+ * A custom property set to `env(safe-area-inset-*)` is what CSS uses for the
+ * lock and help buttons. Safari often hands that same property back to script
+ * as the unresolved `env(...)` text, or as `0px`, while a real used length
+ * still reflects the inset. Take whichever source is larger so the menu does
+ * not stay at the top of the layout viewport, under the status bar.
+ */
+export function resolveSafeInset(customRaw: string, envPixels: number): number {
+  const parsed = parseFloat(customRaw);
+  const fromVar = Number.isFinite(parsed) ? parsed : 0;
+  const fromEnv = Number.isFinite(envPixels) && envPixels > 0 ? envPixels : 0;
+  return Math.max(0, fromVar, fromEnv);
+}
+
+let safeProbe: HTMLElement | null = null;
+
+function measureEnvInset(edge: 'top' | 'right' | 'bottom' | 'left'): number {
+  if (typeof document === 'undefined') return 0;
+  if (!safeProbe?.isConnected) {
+    safeProbe = document.createElement('div');
+    safeProbe.setAttribute('aria-hidden', 'true');
+    safeProbe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1;';
+    document.documentElement.appendChild(safeProbe);
+  }
+  const vertical = edge === 'top' || edge === 'bottom';
+  safeProbe.style.width = vertical ? '0' : `env(safe-area-inset-${edge}, 0px)`;
+  safeProbe.style.height = vertical ? `env(safe-area-inset-${edge}, 0px)` : '0';
+  const value = vertical ? safeProbe.offsetHeight : safeProbe.offsetWidth;
   return Number.isFinite(value) ? value : 0;
+}
+
+function readInset(name: string, edge: 'top' | 'right' | 'bottom' | 'left'): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
+  return resolveSafeInset(raw, measureEnvInset(edge));
 }
 
 function insets(): HudInset {
   return {
-    top: readInset('--sat'),
-    right: readInset('--sar'),
-    bottom: readInset('--sab'),
-    left: readInset('--sal'),
+    top: readInset('--sat', 'top'),
+    right: readInset('--sar', 'right'),
+    bottom: readInset('--sab', 'bottom'),
+    left: readInset('--sal', 'left'),
   };
 }
 
@@ -1156,6 +1186,13 @@ export function bindHudLayout(): HudLayoutCtl {
   window.visualViewport?.addEventListener('resize', onResize);
 
   applyFile(file);
+  // The safe area can still be 0 on the first pass and settle a frame later,
+  // without a resize. Read it again so the menu is not left under the status bar.
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!gesture) applyFile(store());
+    });
+  });
 
   return {
     isLocked: () => store().locked,

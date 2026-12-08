@@ -11,6 +11,7 @@ import {
   defaultSheetBox,
   hudContentScale,
   parseHudLayout,
+  resolveSafeInset,
   resetHudLayout,
   resizeHudBox,
   resolveHotbarStyle,
@@ -345,12 +346,26 @@ describe('hud layout', () => {
     expect(fresh.h).toBeLessThanOrEqual(32);
   });
 
+  it('reads a safe-area inset from env() when the custom property does not resolve', () => {
+    expect(resolveSafeInset('env(safe-area-inset-top, 0px)', 59)).toBe(59);
+    expect(resolveSafeInset('', 47)).toBe(47);
+    expect(resolveSafeInset('0px', 59)).toBe(59);
+    expect(resolveSafeInset('47px', 0)).toBe(47);
+    expect(resolveSafeInset('54px', 47)).toBe(54);
+    expect(resolveSafeInset('not a length', Number.NaN)).toBe(0);
+  });
+
   it('keeps the safe area clear and still hugs the corners', () => {
     const inset: HudInset = { top: 47, right: 20, bottom: 34, left: 16 };
     const screens: Array<[number, number, HudMode]> = [
       [390, 844, 'portrait'],
       [844, 390, 'wide'],
       [1440, 900, 'wide'],
+      [832, 1036, 'portrait'],
+      [900, 1100, 'portrait'],
+      [669, 902, 'portrait'],
+      [1024, 768, 'wide'],
+      [820, 1180, 'portrait'],
     ];
     for (const [width, height, mode] of screens) {
       const hotbar = defaultHotbarStyle(width, height);
