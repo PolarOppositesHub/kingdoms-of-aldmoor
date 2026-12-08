@@ -87,7 +87,7 @@ npm run build
 
 ## Art and licenses
 
-Every sprite, tile, line of dialogue, and sound in the game is original. Sound effects and the town, wilds, dungeon, and sea beds are synthesized by `tools/build-audio.mjs` and shipped as small AAC files. Ambience is fetched when you enter that kind of place. No font files are bundled. Third-party code and the art and audio credits are listed in `CREDITS.md`. Nothing here is taken from EverQuest or any other game.
+Sprites, tiles, and dialogue are original. Sound effects and the town, wilds, dungeon, and sea beds are synthesized by `tools/build-audio.mjs` and shipped as small AAC files. Town, wilderness, and combat music are licensed tracks, fetched when you enter that kind of place. Ambience is fetched the same way. No font files are bundled. Third-party code and the art and audio credits are listed in `CREDITS.md`. Nothing here is taken from EverQuest or any other game.
 
 ## Not in this milestone
 

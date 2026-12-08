@@ -1,6 +1,7 @@
 import { closeLoop, trimSilence } from './loopAudio';
 import { AUDIO_DEFAULTS, loadAudioPrefs, saveAudioPrefs, type AudioPrefs } from './audioSettings';
 import type { RegionId } from './regions';
+import { MUSIC_TRACKS, combatLatch, musicSlot, type MusicSlot } from './townMusic';
 
 export type SoundName =
   | 'hit'
@@ -40,9 +41,13 @@ export interface AudioBus {
   toggleMute(): boolean;
   readonly muted: boolean;
   readonly prefs: AudioPrefs;
-  setVolume(bus: 'master' | 'sfx' | 'ambience', value: number): void;
+  setVolume(bus: 'master' | 'sfx' | 'ambience' | 'music', value: number): void;
   play(name: SoundName): void;
   setAmbience(region: RegionId | null): void;
+  /** Town, wilds, or silence. The same score keeps playing across zone changes. */
+  setPlace(region: RegionId | null, zoneId: string): void;
+  /** Fades combat music in on aggro and out a few seconds after the fight. */
+  setCombat(fighting: boolean): void;
 }
 
 function storageRead(key: string): string | null {
@@ -66,6 +71,7 @@ export function createAudio(): AudioBus {
   let master: GainNode | null = null;
   let sfxGain: GainNode | null = null;
   let ambienceGain: GainNode | null = null;
+  let musicGain: GainNode | null = null;
   let synthGain: GainNode | null = null;
   let prefs = loadAudioPrefs(storageRead);
   const samples = new Map<SoundName, AudioBuffer>();
@@ -77,6 +83,15 @@ export function createAudio(): AudioBus {
   let loopSource: AudioBufferSourceNode | null = null;
   let loopGain: GainNode | null = null;
   let loopRegion: RegionId | null = null;
+  const musicBuffers = new Map<MusicSlot, AudioBuffer>();
+  const musicInflight = new Set<MusicSlot>();
+  let musicSource: AudioBufferSourceNode | null = null;
+  let musicTrackGain: GainNode | null = null;
+  let musicSlotNow: MusicSlot | null = null;
+  let placeRegion: RegionId | null = null;
+  let placeZone = '';
+  let combatLatched = false;
+  let combatHoldUntil = 0;
   const synthNodes: AudioNode[] = [];
   let armed = false;
 
@@ -85,11 +100,12 @@ export function createAudio(): AudioBus {
   }
 
   function applyGains(): void {
-    if (!ctx || !master || !sfxGain || !ambienceGain) return;
+    if (!ctx || !master || !sfxGain || !ambienceGain || !musicGain) return;
     const now = ctx.currentTime;
     master.gain.setTargetAtTime(prefs.muted ? 0 : prefs.master, now, 0.02);
     sfxGain.gain.setTargetAtTime(prefs.sfx, now, 0.02);
     ambienceGain.gain.setTargetAtTime(prefs.ambience, now, 0.02);
+    musicGain.gain.setTargetAtTime(prefs.music, now, 0.02);
   }
 
   function context(): AudioContext | null {
@@ -98,7 +114,7 @@ export function createAudio(): AudioBus {
     return ctx;
   }
 
-  function fileUrl(kind: 'sfx' | 'ambience', name: string): string {
+  function fileUrl(kind: 'sfx' | 'ambience' | 'music', name: string): string {
     const base = import.meta.env.BASE_URL || './';
     return `${base}audio/${kind}/${name}.m4a`;
   }
@@ -117,6 +133,119 @@ export function createAudio(): AudioBus {
     const buffer = audio.createBuffer(1, looped.length, decoded.sampleRate);
     buffer.getChannelData(0).set(looped);
     return buffer;
+  }
+
+  function prepareMusic(audio: AudioContext, decoded: AudioBuffer): AudioBuffer {
+    const channels = Math.min(2, decoded.numberOfChannels);
+    const raw: Float32Array[] = [];
+    for (let c = 0; c < channels; c++) raw.push(decoded.getChannelData(c));
+    let start = 0;
+    let end = raw[0]?.length ?? 0;
+    const quiet = (index: number) => raw.every((channel) => Math.abs(channel[index] ?? 0) < 0.0008);
+    while (start < end && quiet(start)) start += 1;
+    while (end > start && quiet(end - 1)) end -= 1;
+    const length = Math.max(2, end - start);
+    const fade = Math.floor(decoded.sampleRate * 0.03);
+    const buffer = audio.createBuffer(channels, length, decoded.sampleRate);
+    for (let c = 0; c < channels; c++) {
+      const slice = raw[c]?.slice(start, end) ?? new Float32Array(length);
+      const sized = slice.length === length ? slice : new Float32Array(length);
+      buffer.getChannelData(c).set(closeLoop(sized, fade));
+    }
+    return buffer;
+  }
+
+  function wantedMusic(): MusicSlot | null {
+    return musicSlot(placeRegion, placeZone, combatLatched);
+  }
+
+  function retireMusic(source: AudioBufferSourceNode, gain: GainNode, seconds: number): void {
+    const audio = ctx;
+    if (!audio) return;
+    const now = audio.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), now);
+    gain.gain.linearRampToValueAtTime(0.0001, now + seconds);
+    source.stop(now + seconds + 0.05);
+    window.setTimeout(() => {
+      source.disconnect();
+      gain.disconnect();
+    }, seconds * 1000 + 80);
+  }
+
+  function stopMusic(seconds: number): void {
+    if (musicSource && musicTrackGain) retireMusic(musicSource, musicTrackGain, seconds);
+    musicSource = null;
+    musicTrackGain = null;
+    musicSlotNow = null;
+  }
+
+  function musicFade(next: MusicSlot | null): number {
+    if (next === 'combat') return 0.9;
+    if (musicSlotNow === 'combat') return 1.6;
+    return 1.25;
+  }
+
+  function startMusic(slot: MusicSlot, buffer: AudioBuffer, fade: number): void {
+    const audio = context();
+    if (!audio || !musicGain) return;
+    if (musicSlotNow === slot && musicSource) return;
+    const previousSource = musicSource;
+    const previousGain = musicTrackGain;
+    const gain = audio.createGain();
+    const now = audio.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(1, now + fade);
+    const src = audio.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.connect(gain);
+    gain.connect(musicGain);
+    src.start();
+    musicSource = src;
+    musicTrackGain = gain;
+    musicSlotNow = slot;
+    if (previousSource && previousGain) retireMusic(previousSource, previousGain, fade);
+  }
+
+  function followMusic(): void {
+    const next = wantedMusic();
+    if (next === musicSlotNow && (next === null || musicSource || musicInflight.has(next))) return;
+    const fade = musicFade(next);
+    if (!next || !MUSIC_TRACKS[next]) {
+      stopMusic(fade);
+      return;
+    }
+    const cached = musicBuffers.get(next);
+    if (cached) {
+      startMusic(next, cached, fade);
+      return;
+    }
+    if (musicInflight.has(next)) return;
+    const audio = context();
+    if (!audio) return;
+    const requested = next;
+    const file = MUSIC_TRACKS[requested];
+    if (!file) return;
+    musicInflight.add(requested);
+    void fetch(fileUrl('music', file))
+      .then((res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.arrayBuffer();
+      })
+      .then((raw) => audio.decodeAudioData(raw))
+      .then((decoded) => {
+        const prepared = prepareMusic(audio, decoded);
+        musicBuffers.set(requested, prepared);
+        if (wantedMusic() !== requested) return;
+        startMusic(requested, prepared, musicFade(requested));
+      })
+      .catch(() => {
+        /* a missing score stays silent; ambience still plays */
+      })
+      .finally(() => {
+        musicInflight.delete(requested);
+      });
   }
 
   function loadSfx(audio: AudioContext): void {
@@ -372,11 +501,14 @@ export function createAudio(): AudioBus {
       master = ctx.createGain();
       sfxGain = ctx.createGain();
       ambienceGain = ctx.createGain();
+      musicGain = ctx.createGain();
       master.gain.value = prefs.muted ? 0 : prefs.master;
       sfxGain.gain.value = prefs.sfx;
       ambienceGain.gain.value = prefs.ambience;
+      musicGain.gain.value = prefs.music;
       sfxGain.connect(master);
       ambienceGain.connect(master);
+      musicGain.connect(master);
       master.connect(ctx.destination);
       const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
       const blip = ctx.createBufferSource();
@@ -387,6 +519,7 @@ export function createAudio(): AudioBus {
     }
     if (ctx.state === 'suspended') void ctx.resume();
     if (wanted) beginAmbience(wanted);
+    followMusic();
   }
 
   function armGesture(): void {
@@ -418,7 +551,8 @@ export function createAudio(): AudioBus {
     },
     setVolume(bus, value) {
       const next = Number(value);
-      const fallback = bus === 'master' ? AUDIO_DEFAULTS.master : bus === 'sfx' ? AUDIO_DEFAULTS.sfx : AUDIO_DEFAULTS.ambience;
+      const fallback =
+        bus === 'master' ? AUDIO_DEFAULTS.master : bus === 'sfx' ? AUDIO_DEFAULTS.sfx : bus === 'ambience' ? AUDIO_DEFAULTS.ambience : AUDIO_DEFAULTS.music;
       const clamped = Number.isFinite(next) ? Math.min(1, Math.max(0, next)) : fallback;
       prefs = { ...prefs, [bus]: clamped };
       applyGains();
@@ -441,6 +575,19 @@ export function createAudio(): AudioBus {
       }
       if (!ctx) return;
       beginAmbience(region);
+    },
+    setPlace(region, zoneId) {
+      if (region === placeRegion && zoneId === placeZone) return;
+      placeRegion = region;
+      placeZone = zoneId;
+      if (ctx) followMusic();
+    },
+    setCombat(fighting) {
+      const next = combatLatch(fighting, combatLatched, combatHoldUntil, performance.now());
+      const changed = next.latched !== combatLatched;
+      combatLatched = next.latched;
+      combatHoldUntil = next.holdUntil;
+      if (changed && ctx) followMusic();
     },
   };
 }

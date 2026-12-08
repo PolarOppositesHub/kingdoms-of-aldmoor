@@ -610,7 +610,7 @@ export class WorldScene extends Phaser.Scene {
     this.animateBolts(delta);
     if (this.running) {
       this.syncFootsteps();
-      this.syncAmbience();
+      this.syncSound();
     }
   }
 
@@ -647,13 +647,20 @@ export class WorldScene extends Phaser.Scene {
     this.audio.play(this.stepFlip ? 'step' : 'step2');
   }
 
-  private syncAmbience(): void {
+  private syncSound(): void {
     const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
     const safe = player ? isSafe(this.mapData, player.x, player.y) : true;
     const region = regionFor(this.mapData.zoneId, safe);
-    if (region === this.region) return;
-    this.region = region;
-    this.audio.setAmbience(region);
+    if (region !== this.region) {
+      this.region = region;
+      this.audio.setAmbience(region);
+    }
+    this.audio.setPlace(region, this.mapData.zoneId);
+    const fighting =
+      !!player?.alive &&
+      !this.state.dead &&
+      this.state.actors.some((actor) => actor.kind === 'mob' && actor.alive && actor.hate.some((hate) => hate.id === player.id && hate.amount > 0));
+    this.audio.setCombat(fighting);
   }
 
   private mountVoyage(): void {

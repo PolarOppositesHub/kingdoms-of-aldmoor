@@ -645,7 +645,7 @@ export function mountHud(api: GameApi): void {
       return;
     }
     const audioBus = target.dataset.audio;
-    if (audioBus === 'master' || audioBus === 'sfx' || audioBus === 'ambience') {
+    if (audioBus === 'master' || audioBus === 'sfx' || audioBus === 'ambience' || audioBus === 'music') {
       api.audio.setVolume(audioBus, Number(target.value) / 100);
       const readout = target.closest('.slider')?.querySelector('[data-audio-readout]');
       if (readout) readout.textContent = `${Math.round(Number(target.value))}%`;
@@ -671,7 +671,7 @@ export function mountHud(api: GameApi): void {
   });
   panel.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement;
-    if (target.dataset.audio !== 'master' && target.dataset.audio !== 'sfx' && target.dataset.audio !== 'ambience') return;
+    if (target.dataset.audio !== 'master' && target.dataset.audio !== 'sfx' && target.dataset.audio !== 'ambience' && target.dataset.audio !== 'music') return;
     api.audio.unlock();
     api.audio.play('ui');
   });
@@ -1904,7 +1904,7 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
+      <li>Stick or D-pad, or tap the ground, walks. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, ambience, and music. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
@@ -1970,6 +1970,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
       ${audioSlider('Master', 'master', audio.master)}
       ${audioSlider('SFX', 'sfx', audio.sfx)}
       ${audioSlider('Ambience', 'ambience', audio.ambience)}
+      ${audioSlider('Music', 'music', audio.music)}
     </section>
     <section class="settings-group">
       <h3>Theme &amp; Colors</h3>
@@ -1984,7 +1985,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
   );
 }
 
-function audioSlider(label: string, bus: 'master' | 'sfx' | 'ambience', value: number): string {
+function audioSlider(label: string, bus: 'master' | 'sfx' | 'ambience' | 'music', value: number): string {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return `<label class="slider"><span class="slider-head">${label} <span data-audio-readout="${bus}">${pct}%</span></span><input type="range" min="0" max="100" step="1" value="${pct}" data-audio="${bus}" aria-label="${label} volume"></label>`;
 }
