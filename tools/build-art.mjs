@@ -3121,9 +3121,29 @@ function drawItemIcons() {
   return { sheet, meta: { sheetW: sheet.w, sheetH: sheet.h, frames: meta } };
 }
 
+async function writeHeroes() {
+  const hero = buildHeroArt();
+  const people = buildPeopleArt();
+  await writePng(join(assetDir, 'hero.png'), hero.field.sheet);
+  await writePng(join(assetDir, 'portrait.png'), hero.portrait.sheet);
+  await writePng(join(assetDir, 'people.png'), people.sheet);
+  const atlasPath = join(assetDir, 'atlas.json');
+  const atlas = JSON.parse(readFileSync(atlasPath, 'utf8'));
+  atlas.hero = hero.field.meta;
+  atlas.portrait = hero.portrait.meta;
+  atlas.people = people.meta;
+  writeFileSync(atlasPath, `${JSON.stringify(atlas, null, 2)}\n`);
+  console.log(`heroes ${hero.field.sheet.w}x${hero.field.sheet.h}, portrait ${hero.portrait.sheet.w}x${hero.portrait.sheet.h}, people ${people.sheet.w}x${people.sheet.h}`);
+}
+
 async function main() {
   const mapsOnly = process.argv.includes('--maps');
+  const heroesOnly = process.argv.includes('--heroes');
   mkdirSync(assetDir, { recursive: true });
+  if (heroesOnly) {
+    await writeHeroes();
+    return;
+  }
   mkdirSync(join(publicDir, 'icons'), { recursive: true });
   const tileset = buildTileset();
   const actors = buildActors();

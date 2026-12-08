@@ -1,7 +1,7 @@
 import type { GameApi } from '../game/api';
 import { canCreate, cancelNewSlot, deleteSlot, listSlots, loadRoster, selectSlot } from '../game/storage';
 import type { CharacterSave } from '../sim/save';
-import { bodySprite, raceGearRow, raceScale } from '../sim/appearance';
+import { bodySprite, gearRowForSex, raceGearRow, raceScale } from '../sim/appearance';
 import { obsidianUi, applyTheme } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import atlas from '../assets/atlas.json';
@@ -37,7 +37,7 @@ function layerStyle(rowName: string): string {
 
 function doll(save: CharacterSave, scale: number): string {
   const layers = (KIT[save.classId] ?? [])
-    .map((part) => `<span class="doll-layer" style="${layerStyle(raceGearRow(save.raceId, part))}"></span>`)
+    .map((part) => `<span class="doll-layer" style="${layerStyle(raceGearRow(save.raceId, gearRowForSex(part, save.sex)))}"></span>`)
     .join('');
   return `<div class="pedestal"><div class="doll-stage" style="transform:scale(${scale});transform-origin:bottom center">
     <span class="doll-shadow"></span>

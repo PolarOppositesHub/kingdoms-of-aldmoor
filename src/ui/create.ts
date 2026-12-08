@@ -1,6 +1,6 @@
 import type { GameApi } from '../game/api';
 import type { Stats } from '../sim/types';
-import { bodySprite, raceGearRow, raceScale } from '../sim/appearance';
+import { bodySprite, gearRowForSex, raceGearRow, raceScale } from '../sim/appearance';
 import { applyTheme, defaultUi } from './theme';
 import atlas from '../assets/atlas.json';
 import portraitUrl from '../assets/portrait.png?url';
@@ -105,7 +105,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
     if (preview) {
       const race = roster.races.find((entry) => entry.id === raceId);
       const layers = (previewKit[classId] ?? [])
-        .map((part) => `<span class="doll-layer" style="${layerStyle(raceGearRow(raceId, part))}"></span>`)
+        .map((part) => `<span class="doll-layer" style="${layerStyle(raceGearRow(raceId, gearRowForSex(part, sex)))}"></span>`)
         .join('');
       const scale = raceScale(api.content, raceId);
       preview.innerHTML = `<div class="doll-stage" style="transform:scale(${scale});transform-origin:bottom center">
@@ -116,7 +116,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
     }
     if (sexes) {
       sexes.innerHTML = (['male', 'female'] as const)
-        .map((id) => `<button type="button" data-sex="${id}" aria-pressed="${sex === id ? 'true' : 'false'}">${id === 'male' ? 'Male' : 'Female'}<small>${id === 'male' ? 'Heavier shoulder.' : 'Leaner shoulder.'}</small></button>`)
+        .map((id) => `<button type="button" data-sex="${id}" aria-pressed="${sex === id ? 'true' : 'false'}">${id === 'male' ? 'Male' : 'Female'}<small>${id === 'male' ? 'Heavier shoulder.' : 'Longer hair, narrower waist.'}</small></button>`)
         .join('');
     }
     if (wizardNote) {
