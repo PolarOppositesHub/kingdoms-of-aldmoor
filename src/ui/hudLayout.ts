@@ -25,7 +25,7 @@ export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
 export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
 
-export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'character', 'bags', 'gear'] as const;
+export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear'] as const;
 
 export const GEAR_WINDOWS = ['character', 'bags'] as const;
 
@@ -58,14 +58,14 @@ const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
 export const HUD_LIMITS: Record<HudId, HudLimits> = {
   vitals: { minW: 92, minH: 40, maxW: 420, maxH: 220 },
   target: { minW: 100, minH: 56, maxW: 460, maxH: 240 },
-  pet: { minW: 96, minH: 64, maxW: 420, maxH: 320 },
-  'hotbar-a': { minW: 108, minH: 48, maxW: 560, maxH: 180 },
+  pet: { minW: 96, minH: 64, maxW: 1600, maxH: 640 },
+  'hotbar-a': { minW: 108, minH: 48, maxW: 1600, maxH: 320 },
   'hotbar-b': { minW: 96, minH: 104, maxW: 380, maxH: 420 },
   pad: { minW: 56, minH: 56, maxW: 200, maxH: 200, square: true },
   sit: { minW: 28, minH: 28, maxW: 96, maxH: 96, square: true },
   maps: { minW: 32, minH: 56, maxW: 88, maxH: 200 },
   log: { minW: 88, minH: 18, maxW: 560, maxH: 280 },
-  util: { minW: 88, minH: 28, maxW: 400, maxH: 200 },
+  util: { minW: 88, minH: 44, maxW: 1600, maxH: 320 },
   menu: { minW: 32, minH: 32, maxW: 240, maxH: 200 },
   dps: { minW: 88, minH: 36, maxW: 280, maxH: 140 },
 };
@@ -89,6 +89,19 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   menu: { w: 72, h: 48 },
   dps: { w: 148, h: 64 },
 };
+
+/**
+ * Windows whose buttons must wrap with the real box instead of scaling as a picture.
+ * Wide: one row stretched across the window. Narrow: more rows, each control at least 44px.
+ */
+export const REFLOW_HUD: ReadonlySet<HudId> = new Set(['pet', 'util', 'hotbar-a']);
+
+/** How many rows a wrapping button row needs. Gap and minimum match the pet, action, and hotbar CSS. */
+export function actionWrapRows(width: number, count: number, min = 44, gap = 4, pad = 16): number {
+  const inner = Math.max(min, width - pad);
+  const perRow = Math.max(1, Math.floor((inner + gap) / (min + gap)));
+  return Math.max(1, Math.ceil(Math.max(0, count) / perRow));
+}
 
 /** Uniform scale that fits the design (and anything taller) inside a window. */
 export function hudContentScale(id: HudId, width: number, height: number, contentWidth = HUD_DESIGN[id].w, contentHeight = HUD_DESIGN[id].h): number {
@@ -533,15 +546,22 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const mapsH = !compact ? 120 : short ? 84 : 96;
   const menuW = compact ? 78 : 112;
   const menuH = compact ? 44 : 52;
-  const utilW = !compact ? 210 : short ? 140 : 156;
-  const utilH = !compact ? 72 : short ? 40 : 56;
+  const actionMin = 44;
+  const actionGap = 4;
+  const actionPad = 8;
+  const oneRowW = 4 * actionMin + 3 * actionGap + actionPad;
+  const utilW = !compact ? Math.max(240, oneRowW) : Math.min(oneRowW, Math.max(96, Math.round(innerW * 0.46)));
+  const actionInner = Math.max(actionMin, utilW - actionPad);
+  const actionPer = Math.max(1, Math.floor((actionInner + actionGap) / (actionMin + actionGap)));
+  const actionRows = Math.ceil(4 / actionPer);
+  const utilH = !compact ? 72 : actionPad + actionRows * actionMin + (actionRows - 1) * actionGap;
   const logH = !compact ? 48 : short ? 28 : 36;
   const logWant = compact ? Math.max(140, Math.min(190, stackW)) : Math.min(340, Math.max(200, Math.round(frame.width * 0.26)));
   const hotBW = Math.min(HUD_LIMITS['hotbar-b'].maxW, !compact ? 250 : short ? 184 : 196);
   const hotBH = Math.min(HUD_LIMITS['hotbar-b'].maxH, !compact ? 270 : short ? 180 : 204);
   const hotAW = Math.min(
     HUD_LIMITS['hotbar-a'].maxW,
-    Math.max(HUD_LIMITS['hotbar-a'].minW, !compact ? Math.round(Math.min(460, frame.width * 0.32)) : Math.round(Math.min(220, frame.width * 0.52))),
+    Math.max(HUD_LIMITS['hotbar-a'].minW, !compact ? Math.round(Math.min(460, Math.max(frame.width * 0.32, 260))) : Math.round(Math.min(268, frame.width * 0.52))),
   );
   const hotAH = Math.min(HUD_LIMITS['hotbar-a'].maxH, !compact ? 112 : short ? 80 : 88);
 
@@ -1032,7 +1052,7 @@ function ensureHudScale(el: HTMLElement): HTMLElement {
 function fitHudScale(el: HTMLElement, id: HudId): void {
   const design = HUD_DESIGN[id];
   const scaleEl = ensureHudScale(el);
-  if (id === 'log' || id === 'menu') {
+  if (id === 'log' || id === 'menu' || REFLOW_HUD.has(id)) {
     scaleEl.style.transform = 'none';
     scaleEl.style.width = '100%';
     scaleEl.style.height = '100%';

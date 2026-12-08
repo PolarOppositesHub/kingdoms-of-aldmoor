@@ -16,7 +16,7 @@
     "coinMax": 14,
     "delayMs": 2100,
     "aggroRange": 0,
-    "assistRange": 130,
+    "assistRange": 0,
     "leash": 200,
     "social": "hare",
     "speed": 48,

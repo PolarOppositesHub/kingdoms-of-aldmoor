@@ -8,6 +8,7 @@ import { mountHud } from './ui/hud';
 import { mountTitle } from './ui/title';
 import { commitZone } from './sim/state';
 import { beginNewSlot, listSlots, loadRoster, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import { applyGmPowers, enableGm, readGmOn, readGmPowers } from './sim/gm';
 import { adoptCameraZoom } from './game/zoomStore';
 import { validateCharacterName } from './sim/names';
 import type { CharacterSave } from './sim/save';
@@ -105,8 +106,13 @@ onGameReady((api) => {
   const enterWorld = (save: CharacterSave) => {
     if (started) return;
     started = true;
-    const dest = !save.relocated && api.zones[save.zoneId] ? api.zones[save.zoneId] : api.zones.hoffender ?? api.map;
+    const zoneId = save.gmSnapshot?.zoneId ?? save.zoneId;
+    const dest = !save.relocated && api.zones[zoneId] ? api.zones[zoneId] : api.zones.hoffender ?? api.map;
     const note = restoreSave(api.getState(), api.content, dest, save);
+    if (readGmOn()) {
+      enableGm(api.getState(), api.content);
+      applyGmPowers(api.getState(), readGmPowers());
+    }
     adoptCameraZoom(api.getState(), loadRoster().activeId);
     if (dest.zoneId !== 'hoffender') {
       const player = api.getState().actors.find((actor) => actor.id === 'player');
@@ -146,6 +152,11 @@ onGameReady((api) => {
     creator.save();
     beginNewSlot();
     api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
+    if (readGmOn()) {
+      const powers = readGmPowers();
+      api.push({ type: 'gmOn' });
+      api.push({ type: 'gmPowers', ...powers });
+    }
     api.audio.unlock();
     api.setRunning(true);
     gate.hidden = true;

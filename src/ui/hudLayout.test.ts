@@ -7,6 +7,7 @@ import {
   placedGearLayout,
   clampHudBox,
   clampHudPoint,
+  actionWrapRows,
   defaultHotbarStyle,
   defaultHudBox,
   defaultHudLayout,
@@ -298,6 +299,18 @@ describe('hud layout', () => {
     expect(arc.w).toBe(HUD_LIMITS['hotbar-b'].minW);
     expect(arc.h).toBe(HUD_LIMITS['hotbar-b'].minH);
     expect(hudContentScale('hotbar-b', arc.w, arc.h)).toBeGreaterThan(0.2);
+  });
+
+  it('wraps pet and action buttons to the window width without dropping under 44px', () => {
+    const petButtons = 8;
+    expect(actionWrapRows(844, petButtons)).toBe(1);
+    expect(actionWrapRows(390, petButtons)).toBeLessThanOrEqual(2);
+    expect(actionWrapRows(96, petButtons)).toBeGreaterThan(2);
+    expect(actionWrapRows(44 + 16, 4)).toBe(4);
+    const wide = actionWrapRows(1024, 5);
+    const narrow = actionWrapRows(120, 5);
+    expect(wide).toBe(1);
+    expect(narrow).toBeGreaterThan(wide);
   });
 
   it('gives the DPS meter a window and still loads a layout saved before it existed', () => {

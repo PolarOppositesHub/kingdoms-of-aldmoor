@@ -4,6 +4,7 @@ import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { exitFacing } from './crossings';
 import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
+import { isHarmlessWildlife } from './wildlife';
 import { berthForSign, openVoyage, seaDoorInfo } from './sea';
 import { SWIM_SPEED } from './swim';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
@@ -523,7 +524,7 @@ export function addHate(state: GameState, content: ContentDb, map: MapData, mob:
   if (!fresh) return;
   emit({ type: 'aggro', actorId: mob.id });
   const def = content.mobs[mob.defId];
-  if (!def?.social) return;
+  if (!def?.social || isHarmlessWildlife(def)) return;
   for (const other of state.actors) {
     if (other === mob || other.kind !== 'mob' || !other.alive) continue;
     if (other.social !== def.social || other.hate.length > 0) continue;
@@ -559,7 +560,7 @@ export function resolveStrike(
   emit: Emit,
 ): void {
   if (!target.alive || state.dead) return;
-  if (target.kind === 'player' && (state.invulnMs > 0 || isSafe(map, target.x, target.y))) return;
+  if (target.kind === 'player' && (state.invulnMs > 0 || (state.gm?.on && state.gm.invulnerable) || isSafe(map, target.x, target.y))) return;
   if (source.kind === 'player' && isSafe(map, source.x, source.y)) return;
   emit({ type: 'swing', actorId: source.id });
   const chance = alwaysHit
@@ -681,6 +682,14 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   grantXp(state, content, xpYield(state.level, def.level, def.xp), emit);
   dropLoot(state, content, map, target, emit);
   if (!target.pet) target.respawnMs = mobRespawnDelay(state, content, def.named === true, def.rare === true);
+}
+
+/** Drop the current target. Used by the game master panel. */
+export function slayTarget(state: GameState, content: ContentDb, map: MapData, emit: Emit): boolean {
+  const target = findActor(state, state.targetId);
+  if (!target || !target.alive || target.kind === 'player') return false;
+  finishKill(state, content, map, getPlayer(state), target, emit);
+  return true;
 }
 
 export function grantXp(state: GameState, content: ContentDb, amount: number, emit: Emit): void {
@@ -823,11 +832,20 @@ function approachPoint(from: Actor, target: Actor, range: number): { x: number; 
   return { x: target.x + (dx / distance) * range, y: target.y + (dy / distance) * range };
 }
 
+function clampFeet(map: MapData, actor: { x: number; y: number }): void {
+  const maxX = map.width * map.tileWidth;
+  const maxY = map.height * map.tileWidth;
+  actor.x = Math.max(0, Math.min(maxX, actor.x));
+  actor.y = Math.max(0, Math.min(maxY, actor.y));
+}
+
 export function movement(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   const player = getPlayer(state);
   const tuning = content.tuning;
-  const wet = isSwimming(map, player.x, player.y);
-  const speed = tuning.playerSpeed * (wet ? SWIM_SPEED : 1) * (TICK_MS / 1000);
+  const pace = state.gm?.on ? Math.min(8, Math.max(0.25, state.gm.speed || 1)) : 1;
+  const ghost = state.gm?.on === true && state.gm.noclip;
+  const wet = !ghost && isSwimming(map, player.x, player.y);
+  const speed = tuning.playerSpeed * pace * (wet ? SWIM_SPEED : 1) * (TICK_MS / 1000);
   const steering = state.input.x !== 0 || state.input.y !== 0;
   if (wet && state.sitting) standUp(state, emit);
   if (state.sitting && (steering || state.input.dest)) standUp(state, emit);
@@ -837,6 +855,13 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
     player.path = [];
     player.pathTx = -999;
     const length = Math.hypot(state.input.x, state.input.y);
+    if (ghost) {
+      player.x += (state.input.x / length) * speed;
+      player.y += (state.input.y / length) * speed;
+      player.facing = facingOf(state.input.x, state.input.y, player.facing);
+      clampFeet(map, player);
+      return;
+    }
     const moved = tryMove(
       map,
       player.x,
@@ -899,6 +924,18 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
   }
 
   if (!state.input.dest) return;
+  if (ghost) {
+    const dx = state.input.dest.x - player.x;
+    const dy = state.input.dest.y - player.y;
+    const gap = Math.hypot(dx, dy) || 1;
+    const step = Math.min(speed, gap);
+    player.x += (dx / gap) * step;
+    player.y += (dy / gap) * step;
+    player.facing = facingOf(dx, dy, player.facing);
+    clampFeet(map, player);
+    if (gap <= speed + 1) state.input.dest = null;
+    return;
+  }
   followPath(map, player, state.input.dest, speed, false, tuning.footRx, tuning.footRy, 'swim');
   if (dist(player, state.input.dest) < 6) {
     state.input.dest = null;
@@ -1262,6 +1299,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       steerPet(state, content, map, mob, player, emit);
       continue;
     }
+    if (state.gm?.on) mob.hate = [];
     if (mob.dormant) continue;
     if (mob.slowMs > 0) mob.slowMs = Math.max(0, mob.slowMs - TICK_MS);
     const pace = mob.slowMs > 0 ? mob.slowRate : 1;
@@ -1293,7 +1331,8 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     const unseen = state.sneakMs > 0 && dist(mob, player) > 32;
     const gray = conColor(state.level, mob.level) === 'gray';
-    if (!gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
+    const wildlife = isHarmlessWildlife(def);
+    if (!state.gm?.on && !wildlife && def.aggroRange > 0 && !gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
       addHate(state, content, map, mob, player.id, 1, emit);
       continue;
     }
@@ -1338,7 +1377,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
   if (state.dead) return;
   for (const mob of state.actors) {
     if (state.dead) return;
-    if (mob.kind !== 'mob' || !mob.alive || mob.pet) continue;
+    if (mob.kind !== 'mob' || !mob.alive || mob.pet || state.gm?.on) continue;
     const target = topHateTarget(state, mob);
     if (!target) continue;
     if (dist(mob, target) > tuning.meleeRange) continue;
