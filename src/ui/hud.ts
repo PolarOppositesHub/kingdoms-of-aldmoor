@@ -4,7 +4,7 @@ import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
-import { bindHudLayout, placedGearLayout, resolveHotbarStyle, type HudLayoutCtl, type SheetId } from './hudLayout';
+import { bindHudLayout, clearBoxOfExclusion, defaultSheetBox, placedGearLayout, resolveHotbarStyle, type HudLayoutCtl, type SheetId } from './hudLayout';
 import { merchantRowsFor } from './inventoryLayout';
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, merchantPageHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
 import { itemIconKey } from '../sim/icons';
@@ -177,7 +177,7 @@ export function mountHud(api: GameApi): void {
   const panel = document.getElementById('panel');
   const toast = document.getElementById('toast');
   if (!root || !panel || !toast) return;
-  panel.innerHTML = '<div id="window-host"></div><div id="item-popover" class="item-popover" role="dialog" hidden></div>';
+  panel.innerHTML = '<button type="button" id="sheet-backdrop" class="sheet-backdrop" hidden aria-label="Close window"></button><div id="window-host"></div><div id="item-popover" class="item-popover" role="dialog" hidden></div>';
   const levelUp = document.getElementById('level-up') ?? document.createElement('p');
   if (!levelUp.isConnected) {
     levelUp.id = 'level-up';
@@ -420,6 +420,9 @@ export function mountHud(api: GameApi): void {
     menuConfirm.hidden = true;
     menuConfirm.replaceChildren();
   };
+  gameMenu.addEventListener('click', (event) => {
+    if (event.target === gameMenu) closeGameMenu();
+  });
   menuOpen.addEventListener('click', () => {
     const open = gameMenu.hidden;
     if (!open) closeGameMenu();
@@ -476,11 +479,27 @@ export function mountHud(api: GameApi): void {
     layoutCtl?.setGearWindows(['character', 'bags']);
     panelKey = '';
   });
-  window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
+  const dismissSheets = (): boolean => {
+    const voyage = document.getElementById('voyage');
+    if (voyage && !voyage.hidden) return false;
+    if (!gameMenu.hidden) {
+      closeGameMenu();
+      return true;
+    }
+    const gear = layoutCtl?.gearWindows() ?? [];
+    const panelOpen = api.getState().ui.panel !== 'none';
+    if (!gear.length && !panelOpen && !detail) return false;
     layoutCtl?.setGearWindows([]);
     detail = null;
     moreStats = false;
+    abandonId = '';
+    if (panelOpen) pushIntent({ type: 'close' });
+    return true;
+  };
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (!dismissSheets()) return;
+    event.preventDefault();
   });
 
   const loadoutSlots = (): string[] => {
@@ -512,6 +531,10 @@ export function mountHud(api: GameApi): void {
     }
     const button = (event.target as HTMLElement).closest('button');
     if (!button || button.classList.contains('resize-handle') || button.classList.contains('drag-handle')) return;
+    if (button.id === 'sheet-backdrop') {
+      dismissSheets();
+      return;
+    }
     const action = button.dataset.action;
     if (action === 'close') {
       const kind = button.closest<HTMLElement>('[data-sheet]')?.dataset.sheet;
@@ -956,11 +979,20 @@ function showAbilityTip(button: HTMLButtonElement, api: GameApi, tip: HTMLElemen
   tip.hidden = false;
   const rect = button.getBoundingClientRect();
   const width = 200;
-  const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2));
-  tip.style.left = `${left}px`;
   tip.style.width = `${width}px`;
-  const top = Math.max(8, rect.top - tip.offsetHeight - 8);
-  tip.style.top = `${top}px`;
+  const placed = clearBoxOfExclusion(
+    {
+      x: Math.max(8, Math.min(window.innerWidth - width - 8, rect.left + rect.width / 2 - width / 2)),
+      y: Math.max(8, rect.top - tip.offsetHeight - 8),
+      w: width,
+      h: tip.offsetHeight,
+    },
+    window.innerWidth,
+    window.innerHeight,
+    liveInset(),
+  );
+  tip.style.left = `${placed.x}px`;
+  tip.style.top = `${placed.y}px`;
 }
 
 function bindDpad(pad: HTMLElement): void {
@@ -1315,8 +1347,10 @@ function paintPanel(
 ): number {
   const host = windowHost(panel);
   const ids = openSheetIds(state, showDetail && Boolean(focus && 'itemId' in focus));
+  const backdrop = panel.querySelector<HTMLElement>('#sheet-backdrop');
   if (!ids.length) {
     panel.hidden = true;
+    if (backdrop) backdrop.hidden = true;
     host.innerHTML = '';
     delete panel.dataset.kind;
     return 0;
@@ -1353,6 +1387,7 @@ function paintPanel(
     else if (id === 'help') parts.push(helpHtml(state, api));
   }
   panel.hidden = false;
+  if (backdrop) backdrop.hidden = false;
   panel.dataset.panel = ids.join(',');
   delete panel.dataset.kind;
   host.innerHTML = parts.join('');
@@ -1375,7 +1410,7 @@ function readMerchantPage(): number {
 }
 
 function merchantBoxHeight(): number {
-  return Math.max(32, window.innerHeight - liveInset().top - liveInset().bottom - 16);
+  return defaultSheetBox('merchant', window.innerWidth, window.innerHeight, liveInset()).h;
 }
 
 function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus: PanelFocus): void {
@@ -1401,9 +1436,19 @@ function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus:
   let left = rect.right + 8;
   if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
   tip.style.width = `${width}px`;
-  tip.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, left))}px`;
-  const top = Math.max(8, Math.min(window.innerHeight - 8 - tip.offsetHeight, rect.top));
-  tip.style.top = `${top}px`;
+  const placed = clearBoxOfExclusion(
+    {
+      x: Math.max(8, Math.min(window.innerWidth - width - 8, left)),
+      y: Math.max(8, Math.min(window.innerHeight - 8 - tip.offsetHeight, rect.top)),
+      w: width,
+      h: tip.offsetHeight,
+    },
+    window.innerWidth,
+    window.innerHeight,
+    liveInset(),
+  );
+  tip.style.left = `${placed.x}px`;
+  tip.style.top = `${placed.y}px`;
 }
 
 function stackQty(state: GameState, bag: number, slot: number): number {
@@ -1424,16 +1469,18 @@ function cssEscape(value: string): string {
   return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replaceAll('"', '');
 }
 
-function windowHtml(title: string, sub: string, body: string, kind = '', pin = ''): string {
+function windowHtml(sheet: SheetId, title: string, sub: string, body: string, kind = '', pin = '', foot = ''): string {
   const classes = ['sheet', kind, pin ? 'has-pin' : ''].filter(Boolean).join(' ');
   const pinned = pin ? `<div class="sheet-pin">${pin}</div>` : '';
-  return `<div class="${classes}">
+  const footer = foot ? `<footer class="sheet-foot">${foot}</footer>` : '';
+  return `<div class="${classes}" data-sheet="${sheet}">
     <header class="sheet-bar">
       <div class="sheet-titles"><h2>${escapeHtml(title)}</h2>${sub ? `<p>${escapeHtml(sub)}</p>` : ''}</div>
       <button type="button" class="sheet-x" data-action="close" aria-label="Close"><span aria-hidden="true">×</span></button>
     </header>
     ${pinned}
     <div class="sheet-body">${body}</div>
+    ${footer}
   </div>`;
 }
 
@@ -1468,6 +1515,7 @@ function bookHtml(state: GameState, api: GameApi, picked: string): string {
     ? `${pickedName} is selected. Tap a slot to place it.`
     : 'Tap a spell, then a slot. Drag on a larger screen. Clear empties a slot.';
   return windowHtml(
+    'book',
     caster ? 'Spell Book' : 'Abilities',
     hint,
     rows ? `<ul class="trade">${rows}</ul>` : '<p class="empty">Nothing learned yet. Your guild trainer sells the first drills.</p>',
@@ -1478,7 +1526,7 @@ function bookHtml(state: GameState, api: GameApi, picked: string): string {
 
 function voyageHtml(state: GameState, api: GameApi): string {
   const port = portById(state.ui.nodeId);
-  if (!port) return windowHtml('Harbor', '', '<p class="empty">No boats are tied.</p>');
+  if (!port) return windowHtml('voyage', 'Harbor', '', '<p class="empty">No boats are tied.</p>');
   const rows = routesForBoard(port.id, state.ui.npcId)
     .map((route) => {
       const dest = portById(route.toPort);
@@ -1502,18 +1550,18 @@ function voyageHtml(state: GameState, api: GameApi): string {
     })
     .join('');
   const coin = formatCoin(state.copper, api.content.economy);
-  return windowHtml(port.name, `Your coin: ${coin}`, `<p class="speech">${escapeHtml(port.blurb)}</p><ul class="trade voyage-list">${rows}</ul>`);
+  return windowHtml('voyage', port.name, `Your coin: ${coin}`, `<p class="speech">${escapeHtml(port.blurb)}</p><ul class="trade voyage-list">${rows}</ul>`);
 }
 
 function dialogueHtml(state: GameState, api: GameApi): string {
   const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
   const def = npc ? api.content.npcs[npc.defId] : undefined;
   const node = def && state.ui.nodeId ? api.content.dialogue[def.dialogue]?.[state.ui.nodeId] : undefined;
-  if (!def || !node) return windowHtml('Conversation', '', '<p class="empty">They have nothing to say.</p>');
+  if (!def || !node) return windowHtml('dialogue', 'Conversation', '', '<p class="empty">They have nothing to say.</p>');
   const choices = node.choices
     .map((choice, index) => `<button type="button" data-action="choice" data-index="${index}">${escapeHtml(choice.label)}</button>`)
     .join('');
-  return windowHtml(def.name, def.title, `<p class="speech">${escapeHtml(node.text)}</p><div class="choice-list">${choices}</div>`);
+  return windowHtml('dialogue', def.name, def.title, `<p class="speech">${escapeHtml(node.text)}</p><div class="choice-list">${choices}</div>`);
 }
 
 
@@ -1587,7 +1635,7 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
     journalFold('active', 'Active Quests', folds.active, active.length, activeBody),
     journalFold('done', 'Completed Quests', folds.done, done.length, doneBody),
   ].join('');
-  return windowHtml('Quest Journal', 'Active quests first. Completed quests stay tucked until you open them.', body);
+  return windowHtml('journal', 'Quest Journal', 'Active quests first. Completed quests stay tucked until you open them.', body);
 }
 
 function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
@@ -1628,6 +1676,7 @@ function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
 function mapsHtml(state: GameState, api: GameApi): string {
   if (!state.charts.length) {
     return windowHtml(
+      'maps',
       'Maps',
       '',
       '<p class="speech">You have no charts. Sefa Chart, in the Frosthearth Inn, sells Hoffender, the near roads, and the bay. Nils Reed, north of the gate, sells the deep wilds. Kara Holm, at Hearthpass in Frostfang Reach, sells the highlands. None of them sells every map.</p>',
@@ -1644,7 +1693,7 @@ function mapsHtml(state: GameState, api: GameApi): string {
       </article>`;
     })
     .join('');
-  return windowHtml('Maps', `${state.charts.length} chart${state.charts.length === 1 ? '' : 's'}`, cards);
+  return windowHtml('maps', 'Maps', `${state.charts.length} chart${state.charts.length === 1 ? '' : 's'}`, cards);
 }
 
 function bindGearHold(panel: HTMLElement, onHold: (host: HTMLElement) => void): void {
@@ -1749,6 +1798,7 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => bool
 
 function inspectHtml(state: GameState): string {
   return windowHtml(
+    'inspect',
     state.ui.title ?? 'Sign',
     '',
     `<p class="parchment-kicker">Written on the board</p><p class="speech">${escapeHtml(state.ui.body ?? '')}</p>`,
@@ -1837,11 +1887,11 @@ function helpHtml(state: GameState, api: GameApi): string {
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A wolf, an ember, or a charmed foe uses one window: Attack, Back Off, Follow, Guard, Sit, and Hold. Attack sends it at your target once. It stops when that foe falls, or when you press Back Off, and it does not pick the next one. Follow and Guard step in only when you attack, or when something attacks you or the pet. Hold will not. Sit rests it. Dismiss sends a wolf or ember away, and Call brings it back.</li>
-      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
+      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner, kept clear of the camera corner. Tap the dimmed ground outside a window to close it. Escape does the same on a keyboard. Settings also has Done along the bottom. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Harbor masters, dock hands, and the pier signs charter other coastal boats for coin. A crossing plays for a few seconds, and a tap brings you ashore. The Dread March and Morzul are walked, not sailed. Zasar is the Zasarizian circle. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
     <button type="button" data-action="reload">Return to the title</button>`;
-  return windowHtml('How to move', '', body);
+  return windowHtml('help', 'How to move', '', body);
 }
 
 function settingsHtml(state: GameState, api: GameApi): string {
@@ -1861,6 +1911,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
   const aaOff = state.autoAttackOffOnKill;
   const dpsOn = dpsEnabled();
   return windowHtml(
+    'settings',
     'Settings',
     'Colors travel with this hero. Layout and audio stay on this device.',
     `<section class="settings-group">
@@ -1911,6 +1962,9 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     </section>
     <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Tap to move and Auto-move to target stay off until you turn them on, and that choice stays on this device. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
+    '',
+    '',
+    '<button type="button" class="sheet-done" data-action="close">Done</button>',
   );
 }
 

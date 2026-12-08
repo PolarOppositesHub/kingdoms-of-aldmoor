@@ -3,6 +3,7 @@ import {
   HUD_DESIGN,
   HUD_IDS,
   HUD_LIMITS,
+  SHEET_IDS,
   placedGearLayout,
   clampHudBox,
   clampHudPoint,
@@ -13,14 +14,21 @@ import {
   hudContentScale,
   parseHudLayout,
   resolveSafeInset,
+  resolveSheetBox,
   resetHudLayout,
   resizeHudBox,
   resolveHotbarStyle,
   resolveHudBox,
+  seatSheet,
+  sheetHeaderControls,
+  topRightExclusionZone,
+  TOP_RIGHT_EXCLUSION_MIN_HEIGHT,
+  TOP_RIGHT_EXCLUSION_WIDTH,
   type HudFit,
   type HudId,
   type HudInset,
   type HudMode,
+  type SheetId,
   windowsOverlap,
 } from './hudLayout';
 
@@ -550,7 +558,68 @@ describe('hud layout', () => {
       expect(gear.slot, label).toBeGreaterThanOrEqual(44);
     }
   });
+
+  it('keeps every window close mark and header control out of the top-right exclusion zone', () => {
+    expect(TOP_RIGHT_EXCLUSION_WIDTH).toBe(120);
+    expect(TOP_RIGHT_EXCLUSION_MIN_HEIGHT).toBe(48);
+    const none: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
+    const phone: HudInset = { top: 47, right: 0, bottom: 34, left: 0 };
+    const duo: HudInset = { top: 59, right: 0, bottom: 34, left: 0 };
+    const ipad: HudInset = { top: 24, right: 0, bottom: 20, left: 0 };
+    const screens: Array<[number, number, HudInset]> = [
+      [669, 902, none],
+      [669, 902, duo],
+      [669, 867, duo],
+      [390, 844, none],
+      [390, 844, phone],
+      [844, 390, none],
+      [844, 390, phone],
+      [1024, 1366, none],
+      [1024, 1366, ipad],
+      [1024, 768, none],
+    ];
+    const bare = topRightExclusionZone(669, 902, none);
+    expect(bare).toEqual({ x: 669 - 120, y: 0, w: 120, h: 48 });
+    expect(topRightExclusionZone(669, 902, duo).h).toBe(59);
+    for (const [width, height, inset] of screens) {
+      const zone = topRightExclusionZone(width, height, inset);
+      const label = `${width}x${height} top ${inset.top}`;
+      expect(zone.w, label).toBe(Math.min(TOP_RIGHT_EXCLUSION_WIDTH, width));
+      expect(zone.h, label).toBe(Math.max(inset.top, TOP_RIGHT_EXCLUSION_MIN_HEIGHT));
+      expect(zone.x + zone.w, label).toBe(width);
+      expect(zone.y, label).toBe(0);
+      for (const kind of SHEET_IDS) {
+        const box = defaultSheetBox(kind, width, height, inset);
+        expect(box.y, `${label} ${kind} starts below the dead corner`).toBeGreaterThanOrEqual(zone.y + zone.h);
+        expect(box.y + box.h, `${label} ${kind} bottom`).toBeLessThanOrEqual(height);
+        expect(box.x, `${label} ${kind} left`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.w, `${label} ${kind} right`).toBeLessThanOrEqual(width);
+        assertHeaderClear(kind, box, zone, `${label} ${kind}`);
+        const parked = resolveSheetBox(kind, { x: width - 180, y: 0, w: 200, h: Math.min(420, height) }, width, height, inset);
+        assertHeaderClear(kind, parked, zone, `${label} ${kind} parked`);
+        expect(parked.y + parked.h, `${label} ${kind} parked bottom`).toBeLessThanOrEqual(height);
+        const bleed = resolveSheetBox(kind, { x: 0, y: 0, w: width, h: height }, width, height, inset);
+        assertHeaderClear(kind, bleed, zone, `${label} ${kind} full bleed`);
+        expect(bleed.y + bleed.h, `${label} ${kind} bleed bottom`).toBeLessThanOrEqual(height);
+      }
+    }
+    const journal = defaultSheetBox('journal', 390, 844);
+    const nudged = seatSheet({ ...journal, y: journal.y + 24 }, 'journal', 390, 844, none);
+    expect(nudged.w).toBe(journal.w);
+    expect(nudged.h).toBe(journal.h);
+    const old = parseHudLayout(JSON.stringify({ v: 1, locked: true, portrait: {}, wide: {}, sheets: { settings: { x: 400, y: 0, w: 280, h: 640 } } }));
+    expect(old.v).toBe(1);
+    expect(old.sheets.settings).toEqual({ x: 400, y: 0, w: 280, h: 640 });
+    const rescued = resolveSheetBox('settings', old.sheets.settings, 669, 902, duo);
+    assertHeaderClear('settings', rescued, topRightExclusionZone(669, 902, duo), 'old settings save');
+  });
 });
+
+function assertHeaderClear(kind: SheetId, box: { x: number; y: number; w: number; h: number }, zone: { x: number; y: number; w: number; h: number }, label: string): void {
+  for (const control of sheetHeaderControls(kind, box)) {
+    expect(windowsOverlap(control, zone), `${label} header`).toBe(false);
+  }
+}
 
 function expectEdges(
   width: number,
