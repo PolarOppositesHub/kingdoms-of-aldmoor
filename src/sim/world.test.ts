@@ -488,4 +488,109 @@ describe('southern roads, coverage, and halflings', () => {
     expect(silk.some((room) => room.building === 'Morzul Silk Store')).toBe(true);
     expect(silk.some((room) => room.building === 'Morzul Silk store')).toBe(false);
   });
+
+  it('keeps every sea coast curved, walked, and tied to its docks', () => {
+    const coasts = ['hoffender', 'thornhaven', 'valdoria', 'eldenmoor', 'canipure', 'saltmere', 'sunder_landing'];
+    const water = new Set([7, 8]);
+    const skip = new Set([4, 5, 9, 23, 28, 29, 45, 53, 54, 62, 63, 65, 142, 143]);
+    const shoreTile = (id: number) => (id >= 219 && id <= 233) || (id >= 235 && id <= 249);
+    for (const zone of coasts) {
+      const map = maps.get(zone)!;
+      const sea = new Uint8Array(map.width * map.height);
+      const queue: number[] = [];
+      const pushSea = (x: number, y: number) => {
+        if (x < 0 || y < 0 || x >= map.width || y >= map.height) return;
+        const index = y * map.width + x;
+        if (sea[index] || !water.has(map.ground[index])) return;
+        sea[index] = 1;
+        queue.push(x, y);
+      };
+      for (let x = 0; x < map.width; x++) {
+        for (const y of [0, 1, 2, map.height - 1, map.height - 2, map.height - 3]) pushSea(x, y);
+      }
+      for (let y = 0; y < map.height; y++) {
+        for (const x of [0, 1, 2, map.width - 1, map.width - 2, map.width - 3]) pushSea(x, y);
+      }
+      for (let i = 0; i < queue.length; i += 2) {
+        const x = queue[i];
+        const y = queue[i + 1];
+        pushSea(x + 1, y);
+        pushSea(x - 1, y);
+        pushSea(x, y + 1);
+        pushSea(x, y - 1);
+      }
+      const seaCount = sea.reduce((sum, cell) => sum + cell, 0);
+      expect(seaCount, zone).toBeGreaterThan(200);
+
+      const natural = (x: number, y: number) => {
+        if (x <= 1 || y <= 1 || x >= map.width - 2 || y >= map.height - 2) return false;
+        const id = map.ground[y * map.width + x];
+        if (water.has(id) || skip.has(id)) return false;
+        return true;
+      };
+      const wet = (x: number, y: number) => x >= 0 && y >= 0 && x < map.width && y < map.height && sea[y * map.width + x] === 1;
+      let run = 1;
+      const note = (length: number) => {
+        if (length > run) run = length;
+      };
+      for (let x = 2; x < map.width - 2; x++) {
+        let stretch = 0;
+        for (let y = 2; y < map.height - 2; y++) {
+          const side = (wet(x - 1, y) || wet(x + 1, y)) && natural(x, y);
+          stretch = side ? stretch + 1 : 0;
+          note(stretch);
+        }
+      }
+      for (let y = 2; y < map.height - 2; y++) {
+        let stretch = 0;
+        for (let x = 2; x < map.width - 2; x++) {
+          const side = (wet(x, y - 1) || wet(x, y + 1)) && natural(x, y);
+          stretch = side ? stretch + 1 : 0;
+          note(stretch);
+        }
+      }
+      expect(run, `${zone} straight shore`).toBeLessThanOrEqual(6);
+
+      let edges = 0;
+      for (let i = 0; i < map.ground.length; i++) if (shoreTile(map.ground[i])) edges++;
+      expect(edges, `${zone} shore transitions`).toBeGreaterThan(24);
+
+      const seenDock = new Uint8Array(map.width * map.height);
+      for (let y = 1; y < map.height - 1; y++) {
+        for (let x = 1; x < map.width - 1; x++) {
+          const start = y * map.width + x;
+          if (seenDock[start] || map.ground[start] !== 9) continue;
+          const dock: Array<[number, number]> = [[x, y]];
+          seenDock[start] = 1;
+          let touches = false;
+          for (let i = 0; i < dock.length; i++) {
+            const [tx, ty] = dock[i];
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+              const nx = tx + dx;
+              const ny = ty + dy;
+              if (nx < 0 || ny < 0 || nx >= map.width || ny >= map.height) continue;
+              if (sea[ny * map.width + nx]) touches = true;
+              const index = ny * map.width + nx;
+              if (map.ground[index] === 9 && !seenDock[index]) {
+                seenDock[index] = 1;
+                dock.push([nx, ny]);
+              }
+            }
+          }
+          expect(touches, `${zone} dock at ${x},${y}`).toBe(true);
+          expect(dock.length, `${zone} dock`).toBeGreaterThan(4);
+        }
+      }
+
+      for (const spawn of map.spawns) {
+        if (spawn.kind !== 'door' && spawn.kind !== 'spawn' && spawn.kind !== 'bind' && spawn.kind !== 'npc') continue;
+        const tx = Math.floor(spawn.x / map.tileWidth);
+        const ty = Math.floor(spawn.y / map.tileWidth);
+        const index = ty * map.width + tx;
+        expect(water.has(map.ground[index]), `${zone} ${spawn.kind} ${spawn.name}`).toBe(false);
+        expect(map.collision[index], `${zone} ${spawn.name}`).toBe(0);
+        expect(bodyBlocked(map, spawn.x, spawn.y, 5, 3, false), `${zone} ${spawn.name} footing`).toBe(false);
+      }
+    }
+  });
 });

@@ -417,6 +417,9 @@ describe('hud layout', () => {
     expect(phoneSheet.w).toBeLessThan(ipadSheet.w);
     expect(landSheet.h).toBeLessThan(ipadSheet.h);
     expect(landSheet.h).toBeLessThan(deskSheet.h);
+    const landSettings = defaultSheetBox('settings', 844, 390);
+    expect(landSettings.h).toBeGreaterThan(300);
+    expect(landSettings.y + landSettings.h).toBeLessThanOrEqual(390);
     expect(packSheet.w).toBeLessThan(defaultSheetBox('pack', 1440, 900).w);
     expect(packSheet.h).toBeLessThan(defaultSheetBox('pack', 1024, 1366).h);
   });

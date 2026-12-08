@@ -6,12 +6,12 @@ import { PNG } from 'pngjs';
 import atlas from '../assets/atlas.json';
 import { conColor, formatCoin, maxFocus, maxHp, petStrike, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { applyIntent } from './intents';
-import { askPrice, ivarIsBusy, mobRespawnDelay, RAGE_DECAY_PER_SEC, RAGE_GRACE_MS, resolveStrike, turnInPelts } from './systems';
+import { askPrice, ivarIsBusy, mobRespawnDelay, RAGE_DECAY_PER_SEC, RAGE_GRACE_MS, regen, resolveStrike, turnInPelts } from './systems';
 import { addItem, countItem, findStack, moveItem } from './bags';
 import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
 import { classListLabel, classesForAbility } from './wear';
 import { itemIconKey } from './icons';
-import { bodyBlocked, nearestStand, placeName } from './map';
+import { bodyBlocked, isSwimming, nearestStand, placeName } from './map';
 import { applyHero, blankActor, commitZone, configurePlayer, createWorld, getPlayer, refreshGear, refreshMobActivity } from './state';
 import abilitiesJson from '../content/abilities.json';
 import iconMeta from '../assets/icons.json';
@@ -850,6 +850,196 @@ describe('levels, rest, and ability icons', () => {
     player.attackMs = 1;
     step(state, content, map);
     expect(state.sitting).toBe(false);
+  });
+
+  it('mends a pet out of combat, faster while sitting, and not during a fight', () => {
+    const wardenAt = (seed: number) => {
+      const map = arena();
+      const state = createWorld(content, map, seed);
+      expect(applyHero(state, content, 'barbarian', 'warden', bonus)).toBe(true);
+      const pet = state.actors.find((actor) => actor.pet);
+      expect(pet).toBeTruthy();
+      return { map, state, pet: pet! };
+    };
+    const mend = (sitting: boolean, ticks: number, tune?: (pet: ReturnType<typeof wardenAt>['pet'], state: ReturnType<typeof createWorld>) => void) => {
+      const { map, state, pet } = wardenAt(sitting ? 41 : 42);
+      pet.hp = 8;
+      state.petRegenBank = 0;
+      state.sitting = sitting;
+      tune?.(pet, state);
+      const start = pet.hp;
+      for (let i = 0; i < ticks; i++) step(state, content, map);
+      return { gained: pet.hp - start, hp: pet.hp, maxHp: pet.maxHp };
+    };
+
+    const standing = mend(false, 120);
+    const sitting = mend(true, 120);
+    expect(standing.gained).toBeGreaterThan(0);
+    expect(sitting.gained).toBeGreaterThan(standing.gained + 3);
+
+    const grown = mend(false, 300, (pet) => {
+      pet.level = 30;
+    });
+    const young = mend(false, 300);
+    expect(grown.gained).toBeGreaterThan(young.gained);
+
+    const large = mend(false, 120, (pet) => {
+      pet.maxHp = 180;
+    });
+    expect(large.gained).toBeGreaterThan(standing.gained);
+    expect(large.hp).toBeLessThanOrEqual(large.maxHp);
+
+    const capped = mend(true, 400, (pet) => {
+      pet.hp = pet.maxHp - 1;
+    });
+    expect(capped.hp).toBe(capped.maxHp);
+
+    const downed = wardenAt(43);
+    downed.pet.alive = false;
+    downed.pet.hp = 4;
+    downed.pet.respawnMs = 60_000;
+    for (let i = 0; i < 180; i++) step(downed.state, content, downed.map);
+    expect(downed.pet.alive).toBe(false);
+    expect(downed.pet.hp).toBe(4);
+
+    const ownerFight = wardenAt(44);
+    const player = getPlayer(ownerFight.state);
+    player.x = 160;
+    player.y = 200;
+    ownerFight.pet.hp = 8;
+    ownerFight.state.petRegenBank = 0;
+    ownerFight.state.actors.push(
+      blankActor({
+        id: 'foe_owner',
+        kind: 'mob',
+        defId: 'young_wolf',
+        name: 'young wolf',
+        sprite: 'young_wolf',
+        x: 300,
+        y: 300,
+        hp: 40,
+        maxHp: 40,
+        alive: true,
+        level: 2,
+        stunMs: 60_000,
+        hate: [{ id: player.id, amount: 8 }],
+      }),
+    );
+    for (let i = 0; i < 180; i++) step(ownerFight.state, content, ownerFight.map);
+    expect(ownerFight.pet.hp).toBe(8);
+
+    const petFight = wardenAt(45);
+    petFight.pet.hp = 8;
+    petFight.state.petRegenBank = 0;
+    petFight.state.actors.push(
+      blankActor({
+        id: 'foe_pet',
+        kind: 'mob',
+        defId: 'young_wolf',
+        name: 'young wolf',
+        sprite: 'young_wolf',
+        x: 300,
+        y: 300,
+        hp: 40,
+        maxHp: 40,
+        alive: true,
+        level: 2,
+        stunMs: 60_000,
+        hate: [{ id: petFight.pet.id, amount: 8 }],
+      }),
+    );
+    for (let i = 0; i < 180; i++) step(petFight.state, content, petFight.map);
+    expect(petFight.pet.hp).toBe(8);
+    petFight.state.actors = petFight.state.actors.filter((actor) => actor.id !== 'foe_pet');
+    for (let i = 0; i < 120; i++) step(petFight.state, content, petFight.map);
+    expect(petFight.pet.hp).toBeGreaterThan(8);
+
+    const ordered = wardenAt(46);
+    ordered.pet.hp = 8;
+    ordered.state.petRegenBank = 0;
+    const quarry = blankActor({
+      id: 'foe_order',
+      kind: 'mob',
+      defId: 'young_wolf',
+      name: 'young wolf',
+      sprite: 'young_wolf',
+      x: 300,
+      y: 300,
+      hp: 40,
+      maxHp: 40,
+      alive: true,
+      level: 2,
+    });
+    ordered.state.actors.push(quarry);
+    ordered.state.petOrder = 'attack';
+    ordered.state.petFocus = quarry.id;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBe(8);
+
+    ordered.state.petOrder = 'follow';
+    ordered.state.petFocus = null;
+    ordered.state.autoAttack = true;
+    ordered.state.targetId = quarry.id;
+    getPlayer(ordered.state).x = 160;
+    getPlayer(ordered.state).y = 200;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBe(8);
+
+    ordered.state.autoAttack = false;
+    ordered.state.targetId = quarry.id;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBe(8);
+
+    getPlayer(ordered.state).x = 40;
+    getPlayer(ordered.state).y = 40;
+    ordered.state.targetId = quarry.id;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBeGreaterThan(8);
+
+    const legacy = {
+      version: 1,
+      savedAt: 1,
+      zoneId: 'test',
+      x: 40,
+      y: 40,
+      facing: 's' as const,
+      raceId: 'barbarian',
+      classId: 'warden',
+      sex: 'male' as const,
+      level: 4,
+      xp: 10,
+      hp: 40,
+      mana: 5,
+      focus: 0,
+      copper: 15,
+      baseStats: { str: 12, sta: 12, agi: 11, dex: 10, wis: 12, int: 8, cha: 8 },
+      inventory: [{ itemId: 'threadbare_sack', qty: 1 }],
+      equipment: {
+        head: null,
+        chest: null,
+        hands: null,
+        legs: null,
+        feet: null,
+        primary: 'hand_wraps',
+        secondary: null,
+      },
+      quests: { wolf_pelts: { stage: 'none' as const, progress: 0 } },
+      learned: ['fist', 'mend', 'snare'],
+      charts: [],
+      petOrder: 'follow' as const,
+      factions: {},
+    };
+    const resumed = createWorld(content, arena(), 47);
+    expect(applySave(resumed, content, arena(), legacy)).not.toBeNull();
+    expect(resumed.petRegenBank).toBe(0);
+    const saved = captureSave(resumed);
+    expect(saved).not.toHaveProperty('petRegenBank');
+    const wolf = resumed.actors.find((actor) => actor.pet);
+    expect(wolf?.level).toBe(4);
+    expect(wolf!.hp).toBe(wolf!.maxHp);
+    wolf!.hp = 6;
+    for (let i = 0; i < 180; i++) step(resumed, content, arena());
+    expect(wolf!.hp).toBeGreaterThan(6);
   });
 
   it('draws a distinct icon for every ability', () => {
@@ -1881,6 +2071,71 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     expect(v1?.raceId).toBe('barbarian');
     expect(v1?.level).toBe(3);
   });
+
+  it('walks a hero off a shore tile the new coast covered', () => {
+    const map = maps.get('saltmere')!;
+    let waterX = 0;
+    let waterY = 0;
+    for (let ty = 150; ty < map.height - 4 && waterX === 0; ty++) {
+      for (let tx = 4; tx < map.width - 4; tx++) {
+        const id = map.ground[ty * map.width + tx];
+        if (id !== 7 && id !== 8) continue;
+        const dry = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => map.collision[(ty + dy) * map.width + tx + dx] === 0);
+        if (!dry) continue;
+        waterX = tx * map.tileWidth + 8;
+        waterY = ty * map.tileWidth + 14;
+        break;
+      }
+    }
+    expect(waterX).toBeGreaterThan(0);
+    const legacy = {
+      version: 3,
+      savedAt: 9,
+      zoneId: 'saltmere',
+      x: waterX,
+      y: waterY,
+      facing: 'n' as const,
+      raceId: 'human',
+      classId: 'warrior',
+      sex: 'female' as const,
+      level: 24,
+      xp: 40,
+      hp: 90,
+      mana: 0,
+      focus: 0,
+      copper: 80,
+      baseStats: { str: 14, sta: 12, agi: 10, dex: 10, wis: 8, int: 6, cha: 8 },
+      bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }],
+      equipment: {
+        head: null,
+        chest: 'cracked_leather_tunic',
+        hands: null,
+        legs: null,
+        feet: null,
+        primary: 'worn_axe',
+        secondary: null,
+      },
+      quests: {},
+      learned: ['kick'],
+      loadout: ['kick'],
+      charts: ['saltmere'],
+      petOrder: 'follow' as const,
+      factions: {},
+      bindZone: 'saltmere',
+      bindX: 128 * 16,
+      bindY: 80 * 16,
+    };
+    const moved = createWorld(content, map, 19);
+    applySave(moved, content, map, legacy);
+    const body = getPlayer(moved);
+    // A save in shallow water keeps swimming (swimming PR); anywhere else it is moved to open ground.
+    expect(isSwimming(map, body.x, body.y) || !bodyBlocked(map, body.x, body.y, 5, 3, false)).toBe(true);
+    const stood = Math.max(Math.abs(body.x - waterX), Math.abs(body.y - waterY));
+    expect(stood).toBeLessThanOrEqual(16 * 8);
+    expect(moved.level).toBe(24);
+    expect(moved.zoneId).toBe('saltmere');
+    expect(moved.charts).toContain('saltmere');
+  });
 });
 
 describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
@@ -2441,6 +2696,44 @@ describe('quality of life combat rules', () => {
     applyIntent(state, { type: 'sell', bag: one.bag, slot: one.slot }, content, map);
     expect(countItem(state, 'wolf_pelt')).toBe(2);
     expect(state.copper).toBe(mid + content.items.wolf_pelt.value);
+  });
+});
+
+describe('camera zoom save', () => {
+  it('round-trips a chosen zoom and still loads a save that never stored one', () => {
+    const map = arena();
+    const state = createWorld(content, map, 41);
+    expect(state.cameraZoom).toBeNull();
+    expect(captureSave(state).cameraZoom).toBeUndefined();
+
+    state.cameraZoom = 4.25;
+    const saved = captureSave(state);
+    expect(saved.cameraZoom).toBe(4.25);
+    const loaded = createWorld(content, map, 42);
+    applySave(loaded, content, map, saved);
+    expect(loaded.cameraZoom).toBe(4.25);
+    expect(loaded.level).toBe(state.level);
+    expect(loaded.zoneId).toBe(state.zoneId);
+
+    const legacy = captureSave(state);
+    delete legacy.cameraZoom;
+    legacy.version = 1;
+    const migrated = migrateSave(legacy);
+    expect(migrated).not.toBeNull();
+    expect(migrated?.cameraZoom).toBeUndefined();
+    expect(migrated?.classId).toBe(state.classId);
+    const kept = createWorld(content, map, 43);
+    kept.cameraZoom = 3.5;
+    applySave(kept, content, map, migrated);
+    expect(kept.cameraZoom).toBe(3.5);
+    expect(kept.classId).toBe(state.classId);
+
+    const junk = captureSave(state);
+    const wide = { ...junk, cameraZoom: 'wide' };
+    expect(migrateSave(wide)?.cameraZoom).toBeUndefined();
+    expect(migrateSave(wide)?.level).toBe(state.level);
+    expect(migrateSave({ ...junk, cameraZoom: 99 })?.cameraZoom).toBe(5);
+    expect(migrateSave({ ...junk, cameraZoom: 0.2 })?.cameraZoom).toBe(1.75);
   });
 });
 

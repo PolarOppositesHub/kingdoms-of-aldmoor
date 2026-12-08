@@ -1,12 +1,13 @@
-import type { AbilityDef, Actor, ContentDb, Dice, GameState, MapData } from './types';
+import type { AbilityDef, Actor, ContentDb, Dice, GameState, MapData, QuestDef } from './types';
 import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
+import { exitFacing } from './crossings';
 import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
 import { SWIM_SPEED } from './swim';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
-import { TICK_MS, type PeltReward } from './types';
+import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 
 export { addItem };
 
@@ -292,21 +293,89 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   }
 }
 
-export function abandonQuest(state: GameState, questId: string, emit: Emit): void {
+function takeQuestItems(state: GameState, content: ContentDb, itemId: string, qty: number): number {
+  if (!itemId || qty <= 0) return 0;
+  let left = qty;
+  let wore = false;
+  for (const slot of EQUIP_SLOTS) {
+    if (left <= 0) break;
+    if (state.equipment[slot] !== itemId) continue;
+    state.equipment[slot] = null;
+    left -= 1;
+    wore = true;
+  }
+  if (wore) refreshGear(state, content);
+  if (left > 0) {
+    const have = countItem(state, itemId);
+    const take = Math.min(have, left);
+    if (take > 0 && takeItems(state, itemId, take)) left -= take;
+  }
+  return qty - left;
+}
+
+function heldQuestItems(state: GameState, itemId: string): number {
+  let total = countItem(state, itemId);
+  for (const slot of EQUIP_SLOTS) if (state.equipment[slot] === itemId) total += 1;
+  return total;
+}
+
+/** An objective item with no other source. Hunted pelts and shop goods are not this. */
+function objectiveIsQuestOnly(content: ContentDb, def: QuestDef): boolean {
+  const itemId = def.itemId;
+  if (!itemId) return false;
+  if (content.player.items.some((stack) => stack.itemId === itemId)) return false;
+  for (const mob of Object.values(content.mobs)) {
+    if (mob.loot.some((entry) => entry.itemId === itemId)) return false;
+  }
+  for (const vendor of content.merchant.vendors) {
+    if (vendor.stock.some((row) => row.itemId === itemId)) return false;
+  }
+  for (const quest of content.quests) {
+    if (quest.id === def.id) continue;
+    if (quest.itemId === itemId || quest.rewardItem === itemId) return false;
+    if (quest.grants?.some((grant) => grant.itemId === itemId)) return false;
+  }
+  return true;
+}
+
+export function abandonQuest(state: GameState, content: ContentDb, questId: string, emit: Emit): void {
   const quest = state.quests[questId];
   if (!quest || quest.stage !== 'active') return;
+  const def = content.quests.find((entry) => entry.id === questId);
+  const granted = quest.granted;
   quest.stage = 'none';
   quest.progress = 0;
-  const name = questId === 'wolf_pelts' ? 'the pelt task' : 'the task';
-  emit({ type: 'log', text: `You set ${name} aside.` });
+  delete quest.granted;
+  let taken = 0;
+  if (granted) {
+    for (const [itemId, qty] of Object.entries(granted)) taken += takeQuestItems(state, content, itemId, qty);
+  }
+  if (def && objectiveIsQuestOnly(content, def)) taken += takeQuestItems(state, content, def.itemId, heldQuestItems(state, def.itemId));
+  const name = def?.name ?? 'That task';
+  emit({
+    type: 'log',
+    text: taken > 0 ? `You set aside ${name}. What it gave you is taken back.` : `You set aside ${name}.`,
+  });
 }
 
 export function acceptQuest(state: GameState, content: ContentDb, questId: string, emit: Emit): void {
   const quest = state.quests[questId];
   const def = content.quests.find((entry) => entry.id === questId);
-  if (!quest || !def || quest.stage === 'done') return;
+  if (!quest || !def || quest.stage === 'done' || quest.stage === 'active') return;
   quest.stage = 'active';
-  if (!def.killId) quest.progress = 0;
+  quest.progress = 0;
+  delete quest.granted;
+  const granted: Record<string, number> = {};
+  let short = false;
+  for (const grant of def.grants ?? []) {
+    if (!grant.itemId || grant.qty <= 0) continue;
+    const left = addItem(state, content, grant.itemId, grant.qty);
+    const given = grant.qty - left;
+    if (given > 0) granted[grant.itemId] = (granted[grant.itemId] ?? 0) + given;
+    if (left > 0) short = true;
+  }
+  if (Object.keys(granted).length) quest.granted = granted;
+  if (short) emit({ type: 'log', text: 'Your bags are full, so part of what the task offers stays behind.' });
   emit({ type: 'log', text: questId === 'wolf_pelts' ? 'Eirik wants four wolf pelts from the Frostmere Wilds.' : `You take up ${def.name}.` });
 }
 
@@ -1235,12 +1304,58 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
   state.ground = kept;
 }
 
-function postureRate(state: GameState, content: ContentDb, map: MapData, sittingRate: number, standingRate: number): number {
+function postureRate(state: GameState, content: ContentDb, map: MapData, sittingRate: number, standingRate: number, level = state.level): number {
   const player = getPlayer(state);
-  const growth = 1 + Math.max(0, state.level - 1) * content.tuning.regenLevelGrowth;
+  const growth = 1 + Math.max(0, level - 1) * content.tuning.regenLevelGrowth;
   const town = isSafe(map, player.x, player.y) ? content.tuning.townPostureMult : 1;
   const base = state.sitting ? sittingRate : standingRate;
   return base * growth * town;
+}
+
+function ownerInCombat(state: GameState): boolean {
+  const player = getPlayer(state);
+  if (state.autoAttack) {
+    const marked = findActor(state, state.targetId);
+    if (marked && marked.alive && marked.kind === 'mob' && !marked.pet) return true;
+  }
+  return state.actors.some((actor) => actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === player.id));
+}
+
+/** Attack orders and an owner's marked foe outside town match the pet's own swing target. */
+function petInCombat(state: GameState, map: MapData, pet: Actor): boolean {
+  const hunted = state.actors.some(
+    (actor) => actor !== pet && actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === pet.id),
+  );
+  if (hunted) return true;
+  const order = state.petOrder;
+  if (order === 'stay' || order === 'backoff') return false;
+  if (order === 'attack') {
+    const foe = findActor(state, state.petFocus);
+    return Boolean(foe && foe.alive && foe.kind === 'mob' && !foe.pet);
+  }
+  const player = getPlayer(state);
+  const marked = findActor(state, state.targetId);
+  return Boolean(marked && marked.alive && marked.kind === 'mob' && !marked.pet && !isSafe(map, player.x, player.y));
+}
+
+/** Same sit, stand, level, and town curve as the hero, scaled to this pet's pool against its level-1 body. */
+function petHpPerSec(state: GameState, content: ContentDb, map: MapData, pet: Actor): number {
+  const rate = postureRate(state, content, map, content.tuning.sitHpPerSec, content.tuning.standHpPerSec, pet.level);
+  const body = Math.max(1, content.mobs[pet.defId]?.hp ?? pet.maxHp);
+  return rate * (Math.max(1, pet.maxHp) / body);
+}
+
+function regenPets(state: GameState, content: ContentDb, map: MapData): void {
+  const pet = state.actors.find((actor) => actor.pet && actor.alive && actor.hp < actor.maxHp);
+  if (!pet || ownerInCombat(state) || petInCombat(state, map, pet)) {
+    state.petRegenBank = 0;
+    return;
+  }
+  state.petRegenBank += (petHpPerSec(state, content, map, pet) * TICK_MS) / 1000;
+  if (state.petRegenBank < 1) return;
+  const heal = Math.floor(state.petRegenBank);
+  state.petRegenBank -= heal;
+  pet.hp = Math.min(pet.maxHp, pet.hp + heal);
 }
 
 export function regen(state: GameState, content: ContentDb, map: MapData): void {
@@ -1263,6 +1378,7 @@ export function regen(state: GameState, content: ContentDb, map: MapData): void 
       if (amount > 0) player.hp += amount;
     }
   }
+  regenPets(state, content, map);
   if (player.hp >= player.maxHp) return;
   const hpRate = postureRate(state, content, map, content.tuning.sitHpPerSec, content.tuning.standHpPerSec);
   state.regenBank += (hpRate * TICK_MS) / 1000;
@@ -1484,7 +1600,13 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
   for (const spawn of map.spawns) {
     const gap = Math.hypot(player.x - spawn.x, player.y - spawn.y);
     if (spawn.kind === 'door' && spawn.toZone && gap < 14 && !state.input.pendingInteract && !state.input.pendingSign) {
-      emit({ type: 'zone', zoneId: spawn.toZone, x: spawn.toX ?? spawn.x, y: spawn.toY ?? spawn.y });
+      emit({
+        type: 'zone',
+        zoneId: spawn.toZone,
+        x: spawn.toX ?? spawn.x,
+        y: spawn.toY ?? spawn.y,
+        facing: exitFacing(map, spawn.x, spawn.y),
+      });
       state.portalLockMs = 800;
       player.path = [];
       state.input.dest = null;
