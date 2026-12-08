@@ -563,7 +563,11 @@ export function mountHud(api: GameApi): void {
       button.setAttribute('aria-pressed', fillEnabled() ? 'true' : 'false');
     }
     else if (action === 'set-move') applyScheme(button.dataset.value === 'dpad' ? 'dpad' : 'stick');
-    else if (action === 'toggle-mute') api.audio.toggleMute();
+    else if (action === 'toggle-mute') {
+      const muted = api.audio.toggleMute();
+      button.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      button.textContent = muted ? 'Sound off' : 'Sound on';
+    }
     else if (action === 'toggle-dps') {
       const next = !dpsEnabled();
       try {
@@ -638,6 +642,13 @@ export function mountHud(api: GameApi): void {
       if (button) button.textContent = `Sell ${formatCoin(unit * next)}`;
       return;
     }
+    const audioBus = target.dataset.audio;
+    if (audioBus === 'master' || audioBus === 'sfx' || audioBus === 'ambience') {
+      api.audio.setVolume(audioBus, Number(target.value) / 100);
+      const readout = target.closest('.slider')?.querySelector('[data-audio-readout]');
+      if (readout) readout.textContent = `${Math.round(Number(target.value))}%`;
+      return;
+    }
     const key = target.dataset.ui;
     if (!key) return;
     const state = api.getState();
@@ -655,6 +666,12 @@ export function mountHud(api: GameApi): void {
       prefs.windows[id] = Number(target.value) / 100;
     }
     pushIntent({ type: 'setUi', prefs });
+  });
+  panel.addEventListener('change', (event) => {
+    const target = event.target as HTMLInputElement;
+    if (target.dataset.audio !== 'master' && target.dataset.audio !== 'sfx' && target.dataset.audio !== 'ambience') return;
+    api.audio.unlock();
+    api.audio.play('ui');
   });
   let focusPanel = api.getState().ui.panel;
   const tick = () => {
@@ -1846,7 +1863,7 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds sound and the layout lock. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
+      <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
@@ -1865,6 +1882,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
   const fill = fillEnabled();
   const move = readSetting('aldmoor-move', 'stick') === 'dpad' ? 'dpad' : 'stick';
   const muted = api.audio.muted;
+  const audio = api.audio.prefs;
   const prefs = state.uiPrefs ?? defaultUi(state.raceId);
   const raceDefault = racePresetId(state.raceId);
   const presets = UI_PRESETS.map((preset) => `<button type="button" data-action="ui-preset" data-value="${preset.id}" aria-pressed="${prefs.mode === 'custom' && prefs.preset === preset.id ? 'true' : 'false'}">${preset.name}</button>`).join('');
@@ -1875,7 +1893,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
   const dpsOn = dpsEnabled();
   return windowHtml(
     'Settings',
-    'Colors travel with this hero. Layout stays on this device.',
+    'Colors travel with this hero. Layout and audio stay on this device.',
     `<section class="settings-group">
       <h3>Controls &amp; Combat</h3>
       <div class="settings">
@@ -1903,11 +1921,14 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <label class="slider">One window <select data-ui="win-id">${windows}</select></label>
       <label class="slider">That window's opacity <input type="range" min="45" max="100" value="100" data-ui="win-opacity"></label>
     </section>
-    <section class="settings-group">
+    <section class="settings-group" id="audio-settings">
       <h3>Audio</h3>
       <div class="settings">
         <button type="button" data-action="toggle-mute" aria-pressed="${muted ? 'true' : 'false'}">${muted ? 'Sound off' : 'Sound on'}</button>
       </div>
+      ${audioSlider('Master', 'master', audio.master)}
+      ${audioSlider('SFX', 'sfx', audio.sfx)}
+      ${audioSlider('Ambience', 'ambience', audio.ambience)}
     </section>
     <section class="settings-group">
       <h3>Theme &amp; Colors</h3>
@@ -1920,6 +1941,11 @@ function settingsHtml(state: GameState, api: GameApi): string {
     </section>
     <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
   );
+}
+
+function audioSlider(label: string, bus: 'master' | 'sfx' | 'ambience', value: number): string {
+  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
+  return `<label class="slider"><span class="slider-head">${label} <span data-audio-readout="${bus}">${pct}%</span></span><input type="range" min="0" max="100" step="1" value="${pct}" data-audio="${bus}" aria-label="${label} volume"></label>`;
 }
 
 function escapeHtml(value: string): string {

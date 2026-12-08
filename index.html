@@ -82,14 +82,25 @@
         </section>
         <section id="settings-screen" class="settings-screen" hidden>
           <header class="brand brand-compact"><h1>Settings</h1></header>
+          <h2>Controls</h2>
           <div class="title-menu">
             <button type="button" data-title-move="stick">Stick</button>
             <button type="button" data-title-move="dpad">D-pad</button>
             <button id="title-fill" type="button">Fill the screen</button>
+          </div>
+          <h2>Audio</h2>
+          <div class="title-menu">
             <button id="title-sound" type="button">Sound on</button>
+          </div>
+          <div class="audio-sliders" id="title-audio">
+            <label class="slider"><span class="slider-head">Master <span data-audio-readout="master">80%</span></span><input type="range" min="0" max="100" step="1" value="80" data-audio="master" aria-label="Master volume"></label>
+            <label class="slider"><span class="slider-head">SFX <span data-audio-readout="sfx">85%</span></span><input type="range" min="0" max="100" step="1" value="85" data-audio="sfx" aria-label="SFX volume"></label>
+            <label class="slider"><span class="slider-head">Ambience <span data-audio-readout="ambience">60%</span></span><input type="range" min="0" max="100" step="1" value="60" data-audio="ambience" aria-label="Ambience volume"></label>
+          </div>
+          <div class="title-menu">
             <button id="settings-back" type="button">Back</button>
           </div>
-          <p class="lede">Window colors are chosen per hero, inside the game. Layout stays on this device.</p>
+          <p class="lede">Window colors are chosen per hero, inside the game. Layout and audio stay on this device.</p>
         </section>
         <div id="create-screen" class="gate-card create-card" hidden>
           <button id="create-back" type="button">Back</button>

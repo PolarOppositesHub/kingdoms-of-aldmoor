@@ -126,6 +126,14 @@ onGameReady((api) => {
     play: enterWorld,
     openCreate: () => beginNewSlot(),
   });
+  document.addEventListener('click', (event) => {
+    if (!apiRef) return;
+    const button = (event.target as HTMLElement | null)?.closest('button');
+    if (!button) return;
+    if (button.classList.contains('atk') || button.classList.contains('spell') || button.classList.contains('drag-handle') || button.classList.contains('resize-handle')) return;
+    apiRef.audio.unlock();
+    apiRef.audio.play('ui');
+  });
   const begin = () => {
     if (started) return;
     const hero = creator.read();
@@ -137,7 +145,6 @@ onGameReady((api) => {
     beginNewSlot();
     api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
     api.audio.unlock();
-    api.audio.play('ui');
     api.setRunning(true);
     gate.hidden = true;
     window.setTimeout(() => writeSave(api.getState()), 400);
