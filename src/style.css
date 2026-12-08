@@ -834,7 +834,7 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   display: none;
   align-items: flex-end;
   justify-content: center;
-  padding: 12px;
+  padding: var(--exclusion-h, 48px) 12px 12px;
   background: rgba(8, 6, 6, 0.45);
   pointer-events: auto;
 }
@@ -866,6 +866,37 @@ html[data-hud-lock="0"] .menu-row button { padding-right: 26px; }
   max-height: none;
   flex: none;
   overflow: hidden;
+  z-index: 7;
+}
+button.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(8, 6, 6, 0.45);
+  box-shadow: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+button.sheet-backdrop[hidden] { display: none; }
+button.sheet-backdrop:active { transform: none; }
+.sheet-foot {
+  flex: none;
+  display: flex;
+  padding: 8px 12px 10px;
+  border-top: 2px solid var(--line);
+  background: var(--panel);
+}
+.sheet-done {
+  flex: 1;
+  min-height: 48px;
+  font-weight: 700;
 }
 #panel[data-kind="paper"] {
   align-items: center;
