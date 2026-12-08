@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "art": "node tools/build-art.mjs",
+    "audio": "node tools/build-audio.mjs",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

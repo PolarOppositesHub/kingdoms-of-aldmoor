@@ -137,6 +137,14 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     fill?.setAttribute('aria-pressed', filled ? 'true' : 'false');
     sound?.setAttribute('aria-pressed', api.audio.muted ? 'true' : 'false');
     if (sound) sound.textContent = api.audio.muted ? 'Sound off' : 'Sound on';
+    const prefs = api.audio.prefs;
+    for (const bus of ['master', 'sfx', 'ambience'] as const) {
+      const input = document.querySelector<HTMLInputElement>(`#title-audio [data-audio="${bus}"]`);
+      const readout = document.querySelector<HTMLElement>(`#title-audio [data-audio-readout="${bus}"]`);
+      const pct = Math.round(prefs[bus] * 100);
+      if (input && document.activeElement !== input) input.value = String(pct);
+      if (readout) readout.textContent = `${pct}%`;
+    }
   };
 
   const title = () => {
@@ -239,6 +247,21 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
       api.audio.toggleMute();
       paintSettings();
     }
+  });
+  document.getElementById('title-audio')?.addEventListener('input', (event) => {
+    const target = event.target as HTMLInputElement;
+    const bus = target.dataset.audio;
+    if (bus !== 'master' && bus !== 'sfx' && bus !== 'ambience') return;
+    api.audio.unlock();
+    api.audio.setVolume(bus, Number(target.value) / 100);
+    const readout = target.closest('.slider')?.querySelector('[data-audio-readout]');
+    if (readout) readout.textContent = `${Math.round(Number(target.value))}%`;
+  });
+  document.getElementById('title-audio')?.addEventListener('change', (event) => {
+    const target = event.target as HTMLInputElement;
+    if (!target.dataset.audio) return;
+    api.audio.unlock();
+    api.audio.play('ui');
   });
 
   title();
