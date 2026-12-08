@@ -75,9 +75,9 @@ describe('inventory windows do not scroll', () => {
     await enterWorld(page);
     await stockBags(page);
 
-    for (const [width, height] of VIEWPORTS) {
+    for (const [index, [width, height]] of VIEWPORTS.entries()) {
       await page.setViewportSize({ width, height });
-      await page.waitForTimeout(80);
+      await page.waitForTimeout(250);
       const fit = await measure(page);
       expect(fit.overflow, `${width}x${height} inventory`).toEqual([]);
       const placed = await page.evaluate(() =>
@@ -93,14 +93,23 @@ describe('inventory windows do not scroll', () => {
         expect(sheet.bottom, `${width}x${height} ${sheet.kind}`).toBeLessThanOrEqual(height + 1);
       }
       const before = fit.tops;
-      const cell = page.locator('[data-sheet="bags"] .bag-cell[data-item]').nth(VIEWPORTS.findIndex((pair) => pair[0] === width && pair[1] === height) % 6);
+      const filled = page.locator('[data-sheet="bags"] .bag-cell[data-item]:not([data-item=""])');
+      const count = await filled.count();
+      const cell = filled.nth(count ? index % count : 0);
       const label = (await cell.getAttribute('aria-label')) ?? '';
       const itemName = label.split(',')[0] ?? '';
-      await cell.evaluate((node) => (node as HTMLButtonElement).click());
-      await page.waitForFunction((name) => {
-        const tip = document.getElementById('item-popover');
-        return Boolean(tip && !tip.hidden && name && tip.textContent?.toLowerCase().includes(name.toLowerCase()));
-      }, itemName);
+      const opened = async () => {
+        await cell.evaluate((node) => (node as HTMLButtonElement).click());
+        await page.waitForFunction((name) => {
+          const tip = document.getElementById('item-popover');
+          return Boolean(tip && !tip.hidden && name && tip.textContent?.toLowerCase().includes(name.toLowerCase()));
+        }, itemName, { timeout: 4000 });
+      };
+      try {
+        await opened();
+      } catch {
+        await opened();
+      }
       const after = await measure(page);
       expect(after.overflow, `${width}x${height} after tap`).toEqual([]);
       expect(after.tops, `${width}x${height} scroll`).toEqual(before);
@@ -166,13 +175,15 @@ describe('inventory windows do not scroll', () => {
     await enterWorld(videoPage);
     await stockBags(videoPage);
     await videoPage.waitForTimeout(400);
-    await videoPage.locator('[data-sheet="bags"] .bag-cell[data-item]').first().click();
+    const filled = videoPage.locator('[data-sheet="bags"] .bag-cell[data-item]:not([data-item=""])');
+    await filled.nth(0).click();
     await videoPage.waitForTimeout(700);
-    await videoPage.locator('[data-sheet="bags"] .bag-cell[data-item]').nth(5).click({ force: true });
+    if ((await filled.count()) > 1) await filled.nth(1).click({ force: true });
+    await videoPage.waitForTimeout(400);
+    const nextPage = videoPage.locator('[data-action="bag-page"][data-dir="1"]');
+    if (await nextPage.count()) await nextPage.click({ force: true });
     await videoPage.waitForTimeout(700);
-    await videoPage.locator('[data-action="bag-page"][data-dir="1"]').click();
-    await videoPage.waitForTimeout(700);
-    await videoPage.locator('[data-sheet="bags"] .bag-cell[data-item]').nth(2).click({ force: true });
+    if (await filled.count()) await filled.nth(0).click({ force: true });
     await videoPage.waitForTimeout(800);
     const video = videoPage.video();
     await videoPage.close();

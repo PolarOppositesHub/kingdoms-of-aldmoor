@@ -300,8 +300,8 @@
       "bonus": 5
     },
     "delayMs": 1900,
-    "aggroRange": 106,
-    "assistRange": 120,
+    "aggroRange": 0,
+    "assistRange": 0,
     "leash": 180,
     "social": "stag",
     "xp": 304,

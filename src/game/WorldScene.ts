@@ -26,6 +26,7 @@ import { applyIntent } from '../sim/intents';
 import { settleCrossings } from '../sim/crossings';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
 import { zoneLineTiles } from '../sim/gm';
+import { applyTownFringe } from '../sim/townFringe';
 import { atmosphereFor } from './ambience';
 import { regionFor, type RegionId } from './regions';
 import { coastDistance } from '../sim/swim';
@@ -195,6 +196,7 @@ export class WorldScene extends Phaser.Scene {
     this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
     for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
     settleCrossings(this.zones);
+    for (const map of Object.values(this.zones)) applyTownFringe(map, this.content);
     this.mapData = this.zones.hoffender;
     registerSeaZones(Object.values(this.zones));
     const debug = new URLSearchParams(window.location.search).has('debug');

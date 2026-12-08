@@ -152,6 +152,11 @@ onGameReady((api) => {
     creator.save();
     beginNewSlot();
     api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
+    if (readGmOn()) {
+      const powers = readGmPowers();
+      api.push({ type: 'gmOn' });
+      api.push({ type: 'gmPowers', ...powers });
+    }
     api.audio.unlock();
     api.setRunning(true);
     gate.hidden = true;

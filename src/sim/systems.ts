@@ -4,6 +4,7 @@ import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { exitFacing } from './crossings';
 import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
+import { isHarmlessWildlife } from './wildlife';
 import { berthForSign, openVoyage, seaDoorInfo } from './sea';
 import { SWIM_SPEED } from './swim';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
@@ -523,7 +524,7 @@ export function addHate(state: GameState, content: ContentDb, map: MapData, mob:
   if (!fresh) return;
   emit({ type: 'aggro', actorId: mob.id });
   const def = content.mobs[mob.defId];
-  if (!def?.social) return;
+  if (!def?.social || isHarmlessWildlife(def)) return;
   for (const other of state.actors) {
     if (other === mob || other.kind !== 'mob' || !other.alive) continue;
     if (other.social !== def.social || other.hate.length > 0) continue;
@@ -1330,7 +1331,8 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     const unseen = state.sneakMs > 0 && dist(mob, player) > 32;
     const gray = conColor(state.level, mob.level) === 'gray';
-    if (!state.gm?.on && !gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
+    const wildlife = isHarmlessWildlife(def);
+    if (!state.gm?.on && !wildlife && def.aggroRange > 0 && !gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
       addHate(state, content, map, mob, player.id, 1, emit);
       continue;
     }
