@@ -1045,9 +1045,15 @@ function paintPet(root: HTMLElement, state: GameState, api: GameApi, panel: HTML
   const num = root.querySelector('#pet-num');
   if (name) name.textContent = pet?.name ?? def?.name ?? 'Wolf';
   if (level) level.textContent = state.petAway ? 'Away' : pet && !pet.alive ? 'Down' : pet ? `Lv ${pet.level}` : '';
-  const pct = !pet || state.petAway ? 0 : Math.round(Math.max(0, Math.min(100, (pet.hp / Math.max(1, pet.maxHp)) * 100)));
-  if (fill) fill.style.width = `${pct}%`;
-  if (num) num.textContent = state.petAway ? '—' : `${pct}%`;
+  const maxHp = Math.max(1, pet?.maxHp ?? 1);
+  const hp = !pet || state.petAway ? 0 : Math.max(0, pet.hp);
+  const ratio = !pet || state.petAway ? 0 : Math.max(0, Math.min(1, hp / maxHp));
+  if (fill) fill.style.width = `${ratio * 100}%`;
+  if (num) num.textContent = state.petAway ? '—' : `${Math.round(hp)}/${pet?.maxHp ?? maxHp}`;
+  const bar = panel.querySelector<HTMLElement>('.pet-hp');
+  if (bar) {
+    bar.setAttribute('aria-label', state.petAway || !pet ? 'Pet health' : `Pet health ${Math.round(hp)} of ${pet.maxHp}`);
+  }
   const taunt = Boolean((pet && api.content.mobs[pet.defId]?.petTaunt) || def?.petTaunt);
   panel.querySelectorAll<HTMLButtonElement>('[data-pet]').forEach((button) => {
     if (button.dataset.pet === 'taunt' || button.dataset.petRole === 'taunt') button.hidden = !taunt;
@@ -1672,7 +1678,7 @@ function helpHtml(state: GameState, api: GameApi): string {
     .join('');
   const body = `<ul class="help-list">
       <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds sound and the layout lock. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
-      <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
+      <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>

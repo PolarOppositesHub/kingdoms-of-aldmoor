@@ -201,6 +201,7 @@ html[data-hud-density="compact"] .pet-commands button[data-pet-role="recall"] { 
 .pet-commands button[aria-pressed="true"] { border-color: var(--gold); background: #3a3020; }
 .pet-commands button[data-pet-role="recall"] { grid-column: 1 / -1; }
 .bar.pet-hp { height: 18px; }
+.bar.pet-hp > span { transition: width 0.25s linear; }
 .vitals-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; }
 .place {
   font-size: 12px;

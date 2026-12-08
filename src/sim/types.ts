@@ -508,6 +508,8 @@ export interface GameState {
   itemLockMs: number;
   outOfCombatMs: number;
   regenBank: number;
+  /** Fractional companion health. Same idea as regenBank. Not written to the save. */
+  petRegenBank: number;
   invulnMs: number;
   input: {
     x: number;

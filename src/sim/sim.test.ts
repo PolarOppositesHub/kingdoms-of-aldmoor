@@ -6,7 +6,7 @@ import { PNG } from 'pngjs';
 import atlas from '../assets/atlas.json';
 import { conColor, formatCoin, maxFocus, maxHp, petStrike, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { applyIntent } from './intents';
-import { askPrice, ivarIsBusy, mobRespawnDelay, RAGE_DECAY_PER_SEC, RAGE_GRACE_MS, resolveStrike, turnInPelts } from './systems';
+import { askPrice, ivarIsBusy, mobRespawnDelay, RAGE_DECAY_PER_SEC, RAGE_GRACE_MS, regen, resolveStrike, turnInPelts } from './systems';
 import { addItem, countItem, findStack, moveItem } from './bags';
 import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
 import { classListLabel, classesForAbility } from './wear';
@@ -849,6 +849,196 @@ describe('levels, rest, and ability icons', () => {
     player.attackMs = 1;
     step(state, content, map);
     expect(state.sitting).toBe(false);
+  });
+
+  it('mends a pet out of combat, faster while sitting, and not during a fight', () => {
+    const wardenAt = (seed: number) => {
+      const map = arena();
+      const state = createWorld(content, map, seed);
+      expect(applyHero(state, content, 'barbarian', 'warden', bonus)).toBe(true);
+      const pet = state.actors.find((actor) => actor.pet);
+      expect(pet).toBeTruthy();
+      return { map, state, pet: pet! };
+    };
+    const mend = (sitting: boolean, ticks: number, tune?: (pet: ReturnType<typeof wardenAt>['pet'], state: ReturnType<typeof createWorld>) => void) => {
+      const { map, state, pet } = wardenAt(sitting ? 41 : 42);
+      pet.hp = 8;
+      state.petRegenBank = 0;
+      state.sitting = sitting;
+      tune?.(pet, state);
+      const start = pet.hp;
+      for (let i = 0; i < ticks; i++) step(state, content, map);
+      return { gained: pet.hp - start, hp: pet.hp, maxHp: pet.maxHp };
+    };
+
+    const standing = mend(false, 120);
+    const sitting = mend(true, 120);
+    expect(standing.gained).toBeGreaterThan(0);
+    expect(sitting.gained).toBeGreaterThan(standing.gained + 3);
+
+    const grown = mend(false, 300, (pet) => {
+      pet.level = 30;
+    });
+    const young = mend(false, 300);
+    expect(grown.gained).toBeGreaterThan(young.gained);
+
+    const large = mend(false, 120, (pet) => {
+      pet.maxHp = 180;
+    });
+    expect(large.gained).toBeGreaterThan(standing.gained);
+    expect(large.hp).toBeLessThanOrEqual(large.maxHp);
+
+    const capped = mend(true, 400, (pet) => {
+      pet.hp = pet.maxHp - 1;
+    });
+    expect(capped.hp).toBe(capped.maxHp);
+
+    const downed = wardenAt(43);
+    downed.pet.alive = false;
+    downed.pet.hp = 4;
+    downed.pet.respawnMs = 60_000;
+    for (let i = 0; i < 180; i++) step(downed.state, content, downed.map);
+    expect(downed.pet.alive).toBe(false);
+    expect(downed.pet.hp).toBe(4);
+
+    const ownerFight = wardenAt(44);
+    const player = getPlayer(ownerFight.state);
+    player.x = 160;
+    player.y = 200;
+    ownerFight.pet.hp = 8;
+    ownerFight.state.petRegenBank = 0;
+    ownerFight.state.actors.push(
+      blankActor({
+        id: 'foe_owner',
+        kind: 'mob',
+        defId: 'young_wolf',
+        name: 'young wolf',
+        sprite: 'young_wolf',
+        x: 300,
+        y: 300,
+        hp: 40,
+        maxHp: 40,
+        alive: true,
+        level: 2,
+        stunMs: 60_000,
+        hate: [{ id: player.id, amount: 8 }],
+      }),
+    );
+    for (let i = 0; i < 180; i++) step(ownerFight.state, content, ownerFight.map);
+    expect(ownerFight.pet.hp).toBe(8);
+
+    const petFight = wardenAt(45);
+    petFight.pet.hp = 8;
+    petFight.state.petRegenBank = 0;
+    petFight.state.actors.push(
+      blankActor({
+        id: 'foe_pet',
+        kind: 'mob',
+        defId: 'young_wolf',
+        name: 'young wolf',
+        sprite: 'young_wolf',
+        x: 300,
+        y: 300,
+        hp: 40,
+        maxHp: 40,
+        alive: true,
+        level: 2,
+        stunMs: 60_000,
+        hate: [{ id: petFight.pet.id, amount: 8 }],
+      }),
+    );
+    for (let i = 0; i < 180; i++) step(petFight.state, content, petFight.map);
+    expect(petFight.pet.hp).toBe(8);
+    petFight.state.actors = petFight.state.actors.filter((actor) => actor.id !== 'foe_pet');
+    for (let i = 0; i < 120; i++) step(petFight.state, content, petFight.map);
+    expect(petFight.pet.hp).toBeGreaterThan(8);
+
+    const ordered = wardenAt(46);
+    ordered.pet.hp = 8;
+    ordered.state.petRegenBank = 0;
+    const quarry = blankActor({
+      id: 'foe_order',
+      kind: 'mob',
+      defId: 'young_wolf',
+      name: 'young wolf',
+      sprite: 'young_wolf',
+      x: 300,
+      y: 300,
+      hp: 40,
+      maxHp: 40,
+      alive: true,
+      level: 2,
+    });
+    ordered.state.actors.push(quarry);
+    ordered.state.petOrder = 'attack';
+    ordered.state.petFocus = quarry.id;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBe(8);
+
+    ordered.state.petOrder = 'follow';
+    ordered.state.petFocus = null;
+    ordered.state.autoAttack = true;
+    ordered.state.targetId = quarry.id;
+    getPlayer(ordered.state).x = 160;
+    getPlayer(ordered.state).y = 200;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBe(8);
+
+    ordered.state.autoAttack = false;
+    ordered.state.targetId = quarry.id;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBe(8);
+
+    getPlayer(ordered.state).x = 40;
+    getPlayer(ordered.state).y = 40;
+    ordered.state.targetId = quarry.id;
+    for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
+    expect(ordered.pet.hp).toBeGreaterThan(8);
+
+    const legacy = {
+      version: 1,
+      savedAt: 1,
+      zoneId: 'test',
+      x: 40,
+      y: 40,
+      facing: 's' as const,
+      raceId: 'barbarian',
+      classId: 'warden',
+      sex: 'male' as const,
+      level: 4,
+      xp: 10,
+      hp: 40,
+      mana: 5,
+      focus: 0,
+      copper: 15,
+      baseStats: { str: 12, sta: 12, agi: 11, dex: 10, wis: 12, int: 8, cha: 8 },
+      inventory: [{ itemId: 'threadbare_sack', qty: 1 }],
+      equipment: {
+        head: null,
+        chest: null,
+        hands: null,
+        legs: null,
+        feet: null,
+        primary: 'hand_wraps',
+        secondary: null,
+      },
+      quests: { wolf_pelts: { stage: 'none' as const, progress: 0 } },
+      learned: ['fist', 'mend', 'snare'],
+      charts: [],
+      petOrder: 'follow' as const,
+      factions: {},
+    };
+    const resumed = createWorld(content, arena(), 47);
+    expect(applySave(resumed, content, arena(), legacy)).not.toBeNull();
+    expect(resumed.petRegenBank).toBe(0);
+    const saved = captureSave(resumed);
+    expect(saved).not.toHaveProperty('petRegenBank');
+    const wolf = resumed.actors.find((actor) => actor.pet);
+    expect(wolf?.level).toBe(4);
+    expect(wolf!.hp).toBe(wolf!.maxHp);
+    wolf!.hp = 6;
+    for (let i = 0; i < 180; i++) step(resumed, content, arena());
+    expect(wolf!.hp).toBeGreaterThan(6);
   });
 
   it('draws a distinct icon for every ability', () => {
