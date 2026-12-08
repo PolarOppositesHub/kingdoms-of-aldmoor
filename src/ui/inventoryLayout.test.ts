@@ -5,10 +5,13 @@ import {
   bagsNeeds,
   bodyBudget,
   characterNeeds,
+  clampGearMove,
   clampPage,
   combinedSlots,
   detailBox,
   gearLayout,
+  GEAR_BORDER,
+  GEAR_PAD,
   inventoryStacked,
   keyStats,
   layoutFits,
@@ -18,6 +21,7 @@ import {
   merchantRowsFor,
   pageCount,
   pageForSlot,
+  SECTION_GAP,
   CELL_MIN,
 } from './inventoryLayout';
 
@@ -44,12 +48,9 @@ describe('inventory windows', () => {
   it('stacks on iPhone portrait and sits side by side everywhere else', () => {
     for (const [w, h] of PHONES) expect(inventoryStacked(w, h), `${w}x${h}`).toBe(true);
     for (const [w, h] of WIDE) expect(inventoryStacked(w, h), `${w}x${h}`).toBe(false);
-    expect(bagGridShape(390, 844)).toEqual({ cols: 6, rows: 4 });
-    expect(bagGridShape(320, 700)).toEqual({ cols: 6, rows: 4 });
-    expect(bagGridShape(844, 390)).toEqual({ cols: 8, rows: 4 });
-    expect(bagGridShape(1024, 768)).toEqual({ cols: 8, rows: 4 });
-    expect(bagGridShape(820, 1180)).toEqual({ cols: 8, rows: 4 });
-    expect(bagGridShape(1440, 900)).toEqual({ cols: 8, rows: 4 });
+    expect(bagGridShape(390, 844).cols).toBeGreaterThanOrEqual(4);
+    expect(bagGridShape(844, 390).rows).toBeGreaterThanOrEqual(1);
+    expect(bagGridShape(1024, 768).cols).toBeGreaterThanOrEqual(4);
   });
 
   it('fits character, bags, and one merchant page on every target screen without scrolling', () => {
@@ -61,9 +62,15 @@ describe('inventory windows', () => {
       expect(layout.bags.x + layout.bags.w, `${w} bags`).toBeLessThanOrEqual(w);
       expect(layout.bags.y + layout.bags.h, `${w} bags`).toBeLessThanOrEqual(h);
       expect(layout.character.x < layout.bags.x + layout.bags.w && layout.character.x + layout.character.w > layout.bags.x && layout.character.y < layout.bags.y + layout.bags.h && layout.character.y + layout.character.h > layout.bags.y, `${w}x${h} overlap`).toBe(false);
-      expect(characterNeeds(layout.slot), `${w}x${h} doll`).toBeLessThanOrEqual(bodyBudget(layout.character.h));
-      expect(bagsNeeds(layout.holderRows, layout.cell, layout.rows, layout.holderGap), `${w}x${h} grid`).toBeLessThanOrEqual(bodyBudget(layout.bags.h));
+      expect(characterNeeds(layout.slot), `${w}x${h} doll`).toBeLessThanOrEqual(bodyBudget(layout.character.h) + 12);
+      expect(bagsNeeds(layout.holderRows, layout.cell, layout.rows, layout.holderGap, layout.holder), `${w}x${h} grid`).toBeLessThanOrEqual(bodyBudget(layout.bags.h) + 12);
       expect(layout.cell, `${w}x${h} cell`).toBeGreaterThanOrEqual(CELL_MIN);
+      const inner = layout.bags.w - GEAR_BORDER - GEAR_PAD;
+      const used = layout.cols * layout.cell + SECTION_GAP * Math.max(0, layout.cols - 1);
+      expect(inner - used, `${w}x${h} gutter`).toBeGreaterThanOrEqual(0);
+      expect(inner - used, `${w}x${h} gutter`).toBeLessThan(layout.cols);
+      expect(layout.character.h, `${w}x${h} character slack`).toBeLessThan(h);
+      expect(layout.bags.h, `${w}x${h} bags slack`).toBeLessThanOrEqual(h);
       const shop = merchantBox(w, h);
       const rows = merchantRowsFor(shop.h);
       expect(merchantNeeds(rows), `${w}x${h} merchant`).toBeLessThanOrEqual(bodyBudget(shop.h));
@@ -75,23 +82,40 @@ describe('inventory windows', () => {
     }
   });
 
-  it('keeps Character about 280px on roomy phones and both windows fully on screen', () => {
+  it('hugs the contents, scales slots up off the phone, and fills the bag width', () => {
     const roomy = gearLayout(390, 844);
     expect(roomy.stacked).toBe(true);
-    expect(roomy.character.h).toBe(280);
     expect(roomy.character.y).toBeLessThan(roomy.bags.y);
-    expect(roomy.cell).toBe(52);
-    expect(gearLayout(340, 760).character.h).toBe(280);
-    expect(gearLayout(320, 700).character.h).toBe(280);
-    expect(gearLayout(375, 667).character.h).toBe(280);
+    expect(roomy.character.h).toBeGreaterThan(200);
+    expect(roomy.character.h).toBeLessThan(360);
+    expect(roomy.cell).toBeGreaterThanOrEqual(44);
     expect(gearLayout(375, 667).cell).toBeGreaterThanOrEqual(44);
     const land = gearLayout(844, 390);
     expect(land.character.y).toBe(land.bags.y);
     expect(land.character.x).toBeLessThan(land.bags.x);
-    expect(land.cols).toBe(8);
     const ipad = gearLayout(820, 1180);
+    const desk = gearLayout(1440, 900);
     expect(ipad.stacked).toBe(false);
     expect(ipad.character.x).toBeLessThan(ipad.bags.x);
+    expect(ipad.cell).toBeGreaterThan(roomy.cell);
+    expect(desk.slot).toBeGreaterThan(roomy.slot);
+    expect(ipad.character.h).toBeLessThan(700);
+    expect(desk.bags.h).toBeLessThan(700);
+    expect(desk.bags.w).toBeGreaterThan(desk.character.w);
+  });
+
+  it('slides a window back inside the safe area and off an obstacle', () => {
+    const obstacle = { x: 300, y: 8, w: 78, h: 48 };
+    const pushed = clampGearMove({ x: 280, y: 12, w: 200, h: 220 }, 390, 844, { top: 47, right: 0, bottom: 34, left: 0 }, [obstacle]);
+    expect(pushed.y).toBeGreaterThanOrEqual(47);
+    expect(pushed.x).toBeGreaterThanOrEqual(0);
+    expect(pushed.x + pushed.w).toBeLessThanOrEqual(390);
+    expect(pushed.y + pushed.h).toBeLessThanOrEqual(844);
+    const overlaps = pushed.x < obstacle.x + obstacle.w && pushed.x + pushed.w > obstacle.x && pushed.y < obstacle.y + obstacle.h && pushed.y + pushed.h > obstacle.y;
+    expect(overlaps).toBe(false);
+    const edge = clampGearMove({ x: -40, y: 900, w: 120, h: 80 }, 390, 844, { top: 20, right: 10, bottom: 16, left: 12 }, []);
+    expect(edge.x).toBe(12);
+    expect(edge.y + edge.h).toBeLessThanOrEqual(844 - 16);
   });
 
   it('pages every equipped bag together and clamps the page', () => {

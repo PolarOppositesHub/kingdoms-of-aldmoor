@@ -1396,14 +1396,17 @@ function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus:
     tip.innerHTML = popoverHtml(state, api, focus, qty);
   }
   tip.hidden = false;
+  tip.style.width = 'min(248px, calc(100vw - 16px))';
   const rect = anchor.getBoundingClientRect();
-  const width = 220;
-  let left = rect.right + 8;
-  if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
-  tip.style.width = `${width}px`;
-  tip.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, left))}px`;
-  const top = Math.max(8, Math.min(window.innerHeight - 8 - tip.offsetHeight, rect.top));
-  tip.style.top = `${top}px`;
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  let left = rect.left + rect.width / 2 - width / 2;
+  let top = rect.top - height + 12;
+  if (top < 8) top = rect.bottom - 12;
+  if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - 8 - height);
+  left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
 }
 
 function stackQty(state: GameState, bag: number, slot: number): number {

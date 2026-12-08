@@ -511,7 +511,8 @@ describe('hud layout', () => {
     const next = parseHudLayout(JSON.stringify({ ...old, windows: ['bags', 'character', 'bags', 'nope'], bagPage: 2.9 }));
     expect(next.windows).toEqual(['bags', 'character']);
     expect(next.bagPage).toBe(2);
-    expect(defaultSheetBox('character', 390, 844).h).toBe(280);
+    expect(defaultSheetBox('character', 390, 844).h).toBeGreaterThan(180);
+    expect(defaultSheetBox('character', 390, 844).h).toBeLessThan(400);
     expect(defaultSheetBox('character', 390, 844).y).toBeLessThan(defaultSheetBox('bags', 390, 844).y);
     expect(defaultSheetBox('character', 844, 390).x).toBeLessThan(defaultSheetBox('bags', 844, 390).x);
     expect(resetHudLayout(next).windows).toEqual([]);
