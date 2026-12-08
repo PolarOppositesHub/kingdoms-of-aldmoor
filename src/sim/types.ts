@@ -14,7 +14,7 @@ export const TICK_MS = 1000 / 30;
 
 export type Dir = 's' | 'n' | 'e' | 'w';
 export type ConColor = 'gray' | 'green' | 'lightblue' | 'blue' | 'white' | 'yellow' | 'red';
-export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings';
+export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'voyage';
 
 export const BAG_HOLDERS = 8;
 export const LOADOUT_CAP = 5;
@@ -188,7 +188,7 @@ export interface NpcDef {
 export interface DialogueChoice {
   label: string;
   next?: string;
-  action?: 'close' | 'merchant' | 'acceptQuest' | 'turnIn' | 'sellAll' | 'bind';
+  action?: 'close' | 'merchant' | 'acceptQuest' | 'turnIn' | 'sellAll' | 'bind' | 'charter';
   quest?: string;
   reward?: PeltReward;
   /** Item sold in bulk by a sellAll choice. */
@@ -561,6 +561,7 @@ export type SimEvent =
   | { type: 'shot'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'field'; x: number; y: number; radius: number }
   | { type: 'zone'; zoneId: string; x: number; y: number; facing?: Dir }
+  | { type: 'voyage'; zoneId: string; x: number; y: number; title: string; detail: string; ms: number }
   | { type: 'seam'; title: string }
   | { type: 'bark'; actorId: string; text: string };
 
@@ -584,6 +585,7 @@ export type Intent =
   | { type: 'talkTo'; id: string }
   | { type: 'interact' }
   | { type: 'choice'; index: number }
+  | { type: 'sail'; routeId: string }
   | { type: 'buy'; itemId: string }
   | { type: 'sell'; bag: number; slot: number; qty?: number }
   | { type: 'setAutoOffOnKill'; on: boolean }

@@ -242,8 +242,12 @@
   },
   "fern": {
     "start": {
-      "text": "Fern. The dock faces Vaelmoor. The west road is the forest. I watch both.",
+      "text": "Fern. The dock faces Vaelmoor. The west road is the forest. I watch both. The ship to Eldenmoor is free. A charter also makes Valdoria, Saltmere, or Sunder Landing.",
       "choices": [
+        {
+          "label": "Charter a boat.",
+          "action": "charter"
+        },
         {
           "label": "Another time.",
           "action": "close"
@@ -251,8 +255,12 @@
       ]
     },
     "outsider": {
-      "text": "Fern. Pass. The bread is Moss. The drills are not.",
+      "text": "Fern. Pass. The bread is Moss. The drills are not. The boat does not ask which hall taught you.",
       "choices": [
+        {
+          "label": "Charter a boat.",
+          "action": "charter"
+        },
         {
           "label": "Another time.",
           "action": "close"

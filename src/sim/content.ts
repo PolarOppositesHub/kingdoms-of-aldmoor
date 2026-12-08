@@ -6,10 +6,12 @@ import type {
   MobDef,
   NpcDef,
   MapChart,
+  DialogueChoice,
   QuestDef,
   Roster,
   VendorDef,
 } from './types';
+import { CLERK_IDS } from './sea';
 import itemsJson from '../content/items.json';
 import mobsJson from '../content/mobs.json';
 import npcsJson from '../content/npcs.json';
@@ -77,7 +79,11 @@ function buildDialogue(): ContentDb['dialogue'] {
     ...(phase5Dialogue as ContentDb['dialogue']),
   });
   applyServiceTopics(dialogue);
-  for (const folk of TOWN_FOLK) dialogue[folk.id] = folkDialogue(folk);
+  for (const folk of TOWN_FOLK) {
+    const tree = folkDialogue(folk);
+    if (CLERK_IDS.has(folk.id)) tree.start.choices.unshift({ label: 'Charter a boat.', action: 'charter' });
+    dialogue[folk.id] = tree;
+  }
   return dialogue;
 }
 

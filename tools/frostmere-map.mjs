@@ -502,7 +502,7 @@ function buildOutdoor() {
   });
   add('sign', 'Hoffender Bay', dock.x + 2, dock.y + 1, {
     sprite: 'sign_inn',
-    text: 'Hoffender Bay. The docks are tied. No boat runs to Thornhaven yet. Gull Point and Saltwind Head keep the worst of the weather off the water.',
+    text: 'Hoffender Bay. The docks are tied. A coaster runs down the coast to Thornhaven. Gull Point and Saltwind Head keep the worst of the weather off the water.',
   });
   add('sign', "Smugglers' Cove", 0, 0, { sprite: 'sign_wilds', text: '' });
 

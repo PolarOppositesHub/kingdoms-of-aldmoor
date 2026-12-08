@@ -201,12 +201,14 @@ const dialogue = {
       { label: 'Holt is met.', action: 'turnIn', quest: 'wrecker_holt' },
       { label: 'Bind me here.', action: 'bind' },
       { label: 'Who rules the coast?', next: 'king' },
+      { label: 'Charter a boat.', action: 'charter' },
       close,
     ]),
     king: say('King Aldric Valdor, from Thornhaven. Ironhollow Keep and this castle are his. The halflings in Bramblebrook farm his river valleys. The Zorvath ogres in the badlands are not his, and they are not the Grokthul.', [back]),
   },
   pell: {
-    start: say('Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. The south pier ship crosses to Vescara. Bread and bandages are on the counter. The wreckers are not.', [
+    start: say('Captain Pell. I keep the harbor books and the coast charts. Lady Maren keeps the castle. The south pier ship crosses to Vescara. The book also lists charters, priced by the distance. Bread and bandages are on the counter. The wreckers are not.', [
+      { label: 'Charter a boat.', action: 'charter' },
       { label: 'Show me the stores.', action: 'merchant' },
       close,
     ]),

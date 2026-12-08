@@ -8,6 +8,7 @@ import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl } from './hudLayou
 import { itemIconKey } from '../sim/icons';
 import { armorLabel, classListLabel, gripLabel, inspectGear, SLOT_LABEL, wearRefusal } from '../sim/wear';
 import { askPrice, knownAbilities } from '../sim/systems';
+import { dockById, fareOf, levelWarning, portById, routesForBoard } from '../sim/sea';
 import { countItem, firstConsumable } from '../sim/bags';
 import { readDps } from '../sim/dps';
 import { bodySprite, playerVisuals, raceScale } from '../sim/appearance';
@@ -497,6 +498,7 @@ export function mountHud(api: GameApi): void {
       abandonId = '';
       pushIntent({ type: 'close' });
     } else if (action === 'choice') pushIntent({ type: 'choice', index: Number(button.dataset.index) });
+    else if (action === 'sail' && !button.disabled) pushIntent({ type: 'sail', routeId: button.dataset.route ?? '' });
     else if (action === 'buy') pushIntent({ type: 'buy', itemId: button.dataset.item ?? '' });
     else if (action === 'qty') {
       const row = button.closest('li');
@@ -1199,7 +1201,7 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
 }
 
 function paintPanel(
@@ -1218,10 +1220,13 @@ function paintPanel(
     delete panel.dataset.kind;
     return;
   }
-  const scrollTops = [...panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body')].map((node) => node.scrollTop);
+  const samePanel = panel.dataset.panel === state.ui.panel;
+  const scrollTops = samePanel ? [...panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body')].map((node) => node.scrollTop) : [];
   panel.hidden = false;
+  panel.dataset.panel = state.ui.panel;
   panel.dataset.kind = state.ui.panel === 'pack' ? 'paper' : '';
   if (state.ui.panel === 'dialogue') panel.innerHTML = dialogueHtml(state, api);
+  else if (state.ui.panel === 'voyage') panel.innerHTML = voyageHtml(state, api);
   else if (state.ui.panel === 'merchant') panel.innerHTML = merchantHtml(state, api, focus);
   else if (state.ui.panel === 'pack') panel.innerHTML = inventoryHtml(state, api, focus, openBag);
   else if (state.ui.panel === 'maps') {
@@ -1237,6 +1242,7 @@ function paintPanel(
   if (sheet) layoutCtl?.mountSheet(sheet, state.ui.panel);
   const restoreScroll = () => {
     const card = panel.querySelector('.gear-inspect');
+    if (!samePanel) return;
     panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body').forEach((node, index) => {
       if (card && node.classList.contains('sheet-body')) {
         node.scrollTop = 0;
@@ -1300,6 +1306,35 @@ function bookHtml(state: GameState, api: GameApi, picked: string): string {
     '',
     `<div class="book-slots">${slots}</div>`,
   );
+}
+
+function voyageHtml(state: GameState, api: GameApi): string {
+  const port = portById(state.ui.nodeId);
+  if (!port) return windowHtml('Harbor', '', '<p class="empty">No boats are tied.</p>');
+  const rows = routesForBoard(port.id, state.ui.npcId)
+    .map((route) => {
+      const dest = portById(route.toPort);
+      const fromDock = dockById(port, route.fromDock)?.name ?? route.fromDock;
+      const toDock = dest ? dockById(dest, route.toDock)?.name ?? route.toDock : route.toDock;
+      const fare = fareOf(route);
+      const warn = dest ? levelWarning(state.level, dest.caution) : null;
+      const afford = state.copper >= fare;
+      const price = fare === 0 ? 'Free' : formatCoin(fare, api.content.economy);
+      const kind = route.kind === 'ferry' ? 'Ferry' : 'Charter';
+      const label = !afford ? `Need ${price}` : warn ? `Sail anyway · ${price}` : fare === 0 ? 'Take the ferry' : `Charter · ${price}`;
+      return `<li class="${warn ? 'voyage-warn' : ''}">
+        <span>
+          <strong>${escapeHtml(dest?.name ?? route.toPort)}</strong>
+          <small>${kind} · ${escapeHtml(fromDock)} to ${escapeHtml(toDock)} · ${route.leagues} leagues · ${price}</small>
+          <small>${escapeHtml(route.note)}</small>
+          ${warn ? `<small class="warn">${escapeHtml(warn)}</small>` : ''}
+        </span>
+        <button type="button" data-action="sail" data-route="${escapeHtml(route.id)}" ${afford ? '' : 'disabled'}>${escapeHtml(label)}</button>
+      </li>`;
+    })
+    .join('');
+  const coin = formatCoin(state.copper, api.content.economy);
+  return windowHtml(port.name, `Your coin: ${coin}`, `<p class="speech">${escapeHtml(port.blurb)}</p><ul class="trade voyage-list">${rows}</ul>`);
 }
 
 function dialogueHtml(state: GameState, api: GameApi): string {
@@ -1875,7 +1910,7 @@ function helpHtml(state: GameState, api: GameApi): string {
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
-      <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Zasar is the Zasarizian circle. Morzul, past the Dread March, holds King Vaelen. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
+      <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Harbor masters, dock hands, and the pier signs charter other coastal boats for coin. A crossing plays for a few seconds, and a tap brings you ashore. The Dread March and Morzul are walked, not sailed. Zasar is the Zasarizian circle. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
     <button type="button" data-action="reload">Return to the title</button>`;
   return windowHtml('How to move', '', body);
