@@ -1,13 +1,18 @@
 /** Per-device HUD positions and sizes. Kept out of the character save so old heroes still load. */
 
+import { detailBox, gearLayout, merchantBox, type GearLayout } from './inventoryLayout';
+
 export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
 export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
 
-export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage'] as const;
+export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'character', 'bags', 'gear'] as const;
+
+export const GEAR_WINDOWS = ['character', 'bags'] as const;
 
 export type HudId = (typeof HUD_IDS)[number];
 export type SheetId = (typeof SHEET_IDS)[number];
+export type GearWindow = (typeof GEAR_WINDOWS)[number];
 export type HudMode = 'portrait' | 'wide';
 export type HudPoint = { x: number; y: number };
 export type HudBox = { x: number; y: number; w: number; h: number };
@@ -23,6 +28,10 @@ export type HudLayoutFile = {
   portrait: Partial<Record<HudId, HudSpot>>;
   wide: Partial<Record<HudId, HudSpot>>;
   sheets: Partial<Record<SheetId, SheetSpot>>;
+  /** Character and Bags left open on this device. Not part of the character save. */
+  windows: GearWindow[];
+  /** Combined-bag page. Not part of the character save. */
+  bagPage: number;
 };
 
 const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -50,7 +59,7 @@ export const HUD_LIMITS: Record<HudId, HudLimits> = {
 export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   vitals: { w: 236, h: 89 },
   target: { w: 236, h: 112 },
-  pet: { w: 220, h: 174 },
+  pet: { w: 168, h: 204 },
   'hotbar-a': { w: 250, h: 90 },
   'hotbar-b': { w: 220, h: 240 },
   pad: { w: 118, h: 118 },
@@ -84,7 +93,7 @@ const RESIZE_LABEL: Record<HudId, string> = {
 };
 
 export function defaultHudLayout(): HudLayoutFile {
-  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {} };
+  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {}, windows: [], bagPage: 0 };
 }
 
 /** Drop saved spots and sizes. The lock stays where the player left it. */
@@ -100,6 +109,25 @@ function isHudId(value: string): value is HudId {
 
 function isSheetId(value: string): value is SheetId {
   return (SHEET_IDS as readonly string[]).includes(value);
+}
+
+function isGearWindow(value: string): value is GearWindow {
+  return (GEAR_WINDOWS as readonly string[]).includes(value);
+}
+
+function readWindows(value: unknown): GearWindow[] {
+  if (!Array.isArray(value)) return [];
+  const windows: GearWindow[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string' || !isGearWindow(entry) || windows.includes(entry)) continue;
+    windows.push(entry);
+  }
+  return windows;
+}
+
+function readPage(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return 0;
+  return Math.floor(value);
 }
 
 function readDim(value: unknown): number | undefined {
@@ -168,6 +196,8 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
     fresh.portrait = readSpots(parsed.portrait);
     fresh.wide = readSpots(parsed.wide);
     fresh.sheets = readSheets(parsed.sheets);
+    fresh.windows = readWindows(parsed.windows);
+    fresh.bagPage = readPage(parsed.bagPage);
     return fresh;
   } catch {
     return fresh;
@@ -175,6 +205,10 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
 }
 
 export function sheetLimits(kind: SheetId): HudLimits {
+  if (kind === 'character') return { minW: 160, minH: 180, maxW: 480, maxH: 1280 };
+  if (kind === 'bags') return { minW: 160, minH: 160, maxW: 1280, maxH: 1280 };
+  if (kind === 'gear') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
+  if (kind === 'merchant') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'pack') return { minW: 260, minH: 240, maxW: 520, maxH: 900 };
   if (kind === 'maps') return { minW: 240, minH: 200, maxW: 640, maxH: 900 };
   return { minW: 240, minH: 180, maxW: 560, maxH: 860 };
@@ -331,6 +365,75 @@ function overlapsAny(box: HudBox, others: readonly HudBox[]): boolean {
   return others.some((other) => windowsOverlap(box, other));
 }
 
+/**
+ * A preferred corner was already taken. Scan for another on-screen box instead
+ * of dropping the window on top of one that is already placed. The map buttons
+ * sit above the menu in the stacking order, so an overlap there swallows taps.
+ */
+function findOpenSpot(
+  id: HudId,
+  anchor: HudBox | undefined,
+  occupied: readonly HudBox[],
+  frameLeft: number,
+  frameTop: number,
+  frameRight: number,
+  frameBottom: number,
+): HudBox | null {
+  const limits = HUD_LIMITS[id];
+  const spanW = frameRight - frameLeft;
+  const spanH = frameBottom - frameTop;
+  if (spanW < 32 || spanH < 32) return null;
+  const wantW = Math.min(spanW, anchor?.w ?? limits.minW);
+  const wantH = Math.min(spanH, anchor?.h ?? limits.minH);
+  const minW = Math.min(limits.minW, spanW);
+  const minH = Math.min(limits.square ? limits.minW : limits.minH, spanH);
+  const sizes: Array<{ w: number; h: number }> = [];
+  const addSize = (w: number, h: number) => {
+    let width = Math.round(Math.max(minW, Math.min(limits.maxW, w)));
+    let height = Math.round(Math.max(minH, Math.min(limits.maxH, h)));
+    if (limits.square) {
+      const side = Math.min(width, height, spanW, spanH);
+      if (side < Math.max(minW, minH)) return;
+      width = side;
+      height = side;
+    }
+    if (width > spanW || height > spanH) return;
+    if (sizes.some((size) => size.w === width && size.h === height)) return;
+    sizes.push({ w: width, h: height });
+  };
+  addSize(wantW, wantH);
+  addSize(wantW * 0.75, wantH * 0.75);
+  addSize(minW, minH);
+  const originX = anchor?.x ?? frameLeft;
+  const originY = anchor?.y ?? frameTop;
+  const step = 8;
+  for (const size of sizes) {
+    const maxX = frameRight - size.w;
+    const maxY = frameBottom - size.h;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let x = frameLeft; x <= maxX; x += step) xs.push(x);
+    for (let y = frameTop; y <= maxY; y += step) ys.push(y);
+    if (xs[xs.length - 1] !== maxX) xs.push(maxX);
+    if (ys[ys.length - 1] !== maxY) ys.push(maxY);
+    let best: HudBox | null = null;
+    let bestDist = Infinity;
+    for (const y of ys) {
+      for (const x of xs) {
+        const box = { x, y, w: size.w, h: size.h };
+        if (overlapsAny(box, occupied)) continue;
+        const dist = (x - originX) ** 2 + (y - originY) ** 2;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = box;
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
 /** Park the DPS meter on a free edge. Old layouts omit it and receive this spot. */
 function placeDps(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
   const limits = HUD_LIMITS.dps;
@@ -404,8 +507,8 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     : Math.round(Math.max(220, Math.min(320, innerW * 0.24)));
   const vitalsH = !compact ? 112 : short ? 64 : 72;
   const targetH = !compact ? 132 : short ? 96 : 104;
-  const petH = !compact ? 172 : short ? 96 : 108;
-  const padSize = !compact ? Math.min(156, Math.max(124, Math.round(frame.height * 0.15))) : short ? 92 : 104;
+  const petH = !compact ? 230 : short ? 220 : 230;
+  const padSize = !compact ? Math.min(156, Math.max(124, Math.round(frame.height * 0.15))) : short ? 80 : 104;
   const sitSize = !compact ? 64 : short ? 44 : 48;
   const mapsW = 48;
   const mapsH = !compact ? 120 : short ? 84 : 96;
@@ -458,11 +561,16 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     ? {
         x: left + width + g,
         y: target.y,
-        w: Math.max(HUD_LIMITS.pet.minW, Math.min(176, hotClear - g - (left + width + g))),
-        h: Math.max(HUD_LIMITS.pet.minH, Math.min(petH, targetH)),
+        w: Math.max(HUD_LIMITS.pet.minW, Math.min(188, hotClear - g - (left + width + g))),
+        h: Math.max(HUD_LIMITS.pet.minH, Math.min(petH, pad.y - g - target.y)),
       }
     : { x: left, y: target.y + target.h + g, w: width, h: petH };
-  if (!beside && pet.y + pet.h > pad.y - g) pet.h = Math.max(HUD_LIMITS.pet.minH, pad.y - g - pet.y);
+  if (!beside) {
+    const roomW = Math.min(HUD_LIMITS.pet.maxW, right - pet.x);
+    const roomH = pad.y - g - pet.y;
+    pet.w = Math.max(pet.w, Math.min(188, roomW));
+    pet.h = Math.max(HUD_LIMITS.pet.minH, Math.min(pet.h, roomH));
+  }
 
   const reserve: HudBox = { x: reserveX, y: Math.round(frame.top) + 4, w: 78, h: 112 };
   const taken: HudBox[] = [vitals, target, pet, pad, active, reserve];
@@ -495,6 +603,8 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     for (const box of boxes) {
       if (!overlapsAny(box, taken)) return box;
     }
+    const free = findOpenSpot(id, boxes[0], taken, frameLeft, frameTop, frameRight, frameBottom);
+    if (free) return free;
     return (
       boxes[0] ?? {
         x: left,
@@ -606,14 +716,28 @@ export function resolveHudBox(
   );
 }
 
+/** Character and Bags placed so they stay off the menu and the map buttons. */
+export function placedGearLayout(viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): GearLayout {
+  const mode: HudMode = viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait';
+  const menu = defaultHudBox('menu', mode, viewWidth, viewHeight, inset);
+  const maps = defaultHudBox('maps', mode, viewWidth, viewHeight, inset);
+  return gearLayout(viewWidth, viewHeight, inset, [menu, maps]);
+}
+
 export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
+  if (kind === 'character' || kind === 'bags') {
+    const layout = placedGearLayout(viewWidth, viewHeight, inset);
+    return clampHudBox(layout[kind], sheetLimits(kind), viewWidth, viewHeight, inset);
+  }
+  if (kind === 'merchant') return clampHudBox(merchantBox(viewWidth, viewHeight, inset), sheetLimits(kind), viewWidth, viewHeight, inset);
+  if (kind === 'gear') return clampHudBox(detailBox(viewWidth, viewHeight, inset), sheetLimits(kind), viewWidth, viewHeight, inset);
   const frame = safeFrame(viewWidth, viewHeight, inset);
   const limits = sheetLimits(kind);
   const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
   const margin = compact ? 8 : 20;
   const preferW = kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? (compact ? 300 : 560) : compact ? 320 : 500;
   const short = frame.height <= 480;
-  const gearSheet = kind === 'pack' || kind === 'merchant';
+  const gearSheet = kind === 'pack';
   const heightRatio = gearSheet
     ? short ? 0.92 : compact ? 0.68 : 0.76
     : kind === 'voyage' ? (compact ? 0.86 : 0.8)
@@ -645,20 +769,54 @@ export type HudLayoutCtl = {
   reset: () => void;
   refresh: () => void;
   mountSheet: (sheet: HTMLElement, kind: SheetId) => void;
+  gearWindows: () => GearWindow[];
+  setGearWindows: (windows: GearWindow[]) => void;
+  bagPage: () => number;
+  setBagPage: (page: number) => void;
 };
 
-function readInset(name: string): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
-  const value = parseFloat(raw);
+/**
+ * A custom property set to `env(safe-area-inset-*)` is what CSS uses for the
+ * lock and help buttons. Safari often hands that same property back to script
+ * as the unresolved `env(...)` text, or as `0px`, while a real used length
+ * still reflects the inset. Take whichever source is larger so the menu does
+ * not stay at the top of the layout viewport, under the status bar.
+ */
+export function resolveSafeInset(customRaw: string, envPixels: number): number {
+  const parsed = parseFloat(customRaw);
+  const fromVar = Number.isFinite(parsed) ? parsed : 0;
+  const fromEnv = Number.isFinite(envPixels) && envPixels > 0 ? envPixels : 0;
+  return Math.max(0, fromVar, fromEnv);
+}
+
+let safeProbe: HTMLElement | null = null;
+
+function measureEnvInset(edge: 'top' | 'right' | 'bottom' | 'left'): number {
+  if (typeof document === 'undefined') return 0;
+  if (!safeProbe?.isConnected) {
+    safeProbe = document.createElement('div');
+    safeProbe.setAttribute('aria-hidden', 'true');
+    safeProbe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1;';
+    document.documentElement.appendChild(safeProbe);
+  }
+  const vertical = edge === 'top' || edge === 'bottom';
+  safeProbe.style.width = vertical ? '0' : `env(safe-area-inset-${edge}, 0px)`;
+  safeProbe.style.height = vertical ? `env(safe-area-inset-${edge}, 0px)` : '0';
+  const value = vertical ? safeProbe.offsetHeight : safeProbe.offsetWidth;
   return Number.isFinite(value) ? value : 0;
+}
+
+function readInset(name: string, edge: 'top' | 'right' | 'bottom' | 'left'): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
+  return resolveSafeInset(raw, measureEnvInset(edge));
 }
 
 function insets(): HudInset {
   return {
-    top: readInset('--sat'),
-    right: readInset('--sar'),
-    bottom: readInset('--sab'),
-    left: readInset('--sal'),
+    top: readInset('--sat', 'top'),
+    right: readInset('--sar', 'right'),
+    bottom: readInset('--sab', 'bottom'),
+    left: readInset('--sal', 'left'),
   };
 }
 
@@ -753,10 +911,18 @@ function ensureHudScale(el: HTMLElement): HTMLElement {
 function fitHudScale(el: HTMLElement, id: HudId): void {
   const design = HUD_DESIGN[id];
   const scaleEl = ensureHudScale(el);
-  if (id === 'log') {
+  if (id === 'log' || id === 'menu') {
     scaleEl.style.transform = 'none';
     scaleEl.style.width = '100%';
     scaleEl.style.height = '100%';
+    if (id !== 'menu') return;
+    const view = viewSize();
+    const cardW = Math.min(360, Math.max(1, view.width - 16));
+    const cardH = 380;
+    const capW = (view.width - 8) / cardW;
+    const capH = (view.height - 8) / cardH;
+    const overlay = Math.max(0.15, Math.min(1, capW, capH));
+    document.documentElement.style.setProperty('--menu-s', overlay.toFixed(4));
     return;
   }
   scaleEl.style.transform = 'none';
@@ -773,14 +939,6 @@ function fitHudScale(el: HTMLElement, id: HudId): void {
   scaleEl.style.transformOrigin = '0 0';
   scaleEl.style.transform = `scale(${s})`;
   el.style.setProperty('--hud-s', s.toFixed(4));
-  if (id !== 'menu') return;
-  const view = viewSize();
-  const cardW = Math.min(360, Math.max(1, view.width - 16));
-  const cardH = 380;
-  const capW = (view.width - 8) / cardW;
-  const capH = (view.height - 8) / cardH;
-  const overlay = Math.max(0.15, Math.min(s, capW, capH));
-  document.documentElement.style.setProperty('--menu-s', overlay.toFixed(4));
 }
 
 function paintWidget(el: HTMLElement, box: HudBox, placed: boolean, sized: boolean): void {
@@ -1085,6 +1243,13 @@ export function bindHudLayout(): HudLayoutCtl {
   window.visualViewport?.addEventListener('resize', onResize);
 
   applyFile(file);
+  // The safe area can still be 0 on the first pass and settle a frame later,
+  // without a resize. Read it again so the menu is not left under the status bar.
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (!gesture) applyFile(store());
+    });
+  });
 
   return {
     isLocked: () => store().locked,
@@ -1101,6 +1266,20 @@ export function bindHudLayout(): HudLayoutCtl {
       applyFile(file);
     },
     refresh,
+    gearWindows: () => store().windows,
+    setGearWindows: (windows: GearWindow[]) => {
+      const next = store();
+      next.windows = readWindows(windows);
+      file = next;
+      persist(next);
+    },
+    bagPage: () => store().bagPage,
+    setBagPage: (page: number) => {
+      const next = store();
+      next.bagPage = readPage(page);
+      file = next;
+      persist(next);
+    },
     mountSheet: (sheet: HTMLElement, kind: SheetId) => {
       sheet.dataset.sheet = kind;
       ensureResizeHandle(sheet, 'Resize window');

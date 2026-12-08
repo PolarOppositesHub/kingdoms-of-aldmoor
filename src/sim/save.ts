@@ -1,4 +1,4 @@
-import { LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldBag, type ItemStack, type MapData, type PetOrder } from './types';
+import { LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldBag, type ItemStack, type MapData, type PetOrder, type PetStance } from './types';
 import { emptyQuests, grantLevelOne, levelOneAbilityIds, refreshGear, syncCompanion } from './state';
 import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
@@ -42,6 +42,11 @@ export interface CharacterSave {
   loadout?: string[];
   charts: string[];
   petOrder: PetOrder;
+  /**
+   * Resting stance. Absent on older saves: follow, unless petOrder was stay (now guard).
+   * An in-progress Attack is not kept, because the target is not saved.
+   */
+  petStance?: PetStance;
   /** Absent on saves from before the pet window. Those heroes still have their wolf. */
   petAway?: boolean;
   factions: Record<string, number>;
@@ -88,7 +93,8 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     learned: [...state.learned],
     loadout: [...state.loadout],
     charts: [...state.charts],
-    petOrder: state.petOrder,
+    petOrder: state.petStance,
+    petStance: state.petStance,
     petAway: state.petAway,
     factions: { ...state.factions },
     bindZone: state.bindZone,
@@ -130,6 +136,17 @@ function migrateQuests(raw: CharacterSave['quests'] | undefined): CharacterSave[
   return quests;
 }
 
+const PET_STANCES: PetStance[] = ['follow', 'guard', 'sit', 'hold'];
+
+/** Old saves say stay for guard, and attack or backoff when no target was stored. Those resume on follow unless a stance was saved. */
+function readPetStance(row: Partial<CharacterSave>): PetStance {
+  if (row.petStance && PET_STANCES.includes(row.petStance)) return row.petStance;
+  const order = row.petOrder as string | undefined;
+  if (order === 'stay' || order === 'guard') return 'guard';
+  if (order === 'sit' || order === 'hold' || order === 'follow') return order;
+  return 'follow';
+}
+
 /** Barbarian wizards become warriors. Wizard spells are dropped. Gear and progress stay. */
 export function migrateSave(raw: unknown): CharacterSave | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -137,7 +154,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
   if (row.version !== undefined && row.version !== 1 && row.version !== 2 && row.version !== 3) return null;
   if (!row.raceId || !row.classId || !row.baseStats || !row.equipment) return null;
   if (!row.bags && !row.inventory) return null;
-  const orders: PetOrder[] = ['follow', 'attack', 'stay', 'backoff'];
+  const petStance = readPetStance(row);
   const cameraZoom = savedZoom(row.cameraZoom);
   const save: CharacterSave = {
     version: SAVE_VERSION,
@@ -165,7 +182,8 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     learned: [...(row.learned ?? [])],
     loadout: Array.isArray(row.loadout) ? row.loadout.filter((id): id is string => typeof id === 'string').slice(0, LOADOUT_CAP) : undefined,
     charts: [...(row.charts ?? [])],
-    petOrder: orders.includes(row.petOrder as PetOrder) ? (row.petOrder as PetOrder) : 'follow',
+    petOrder: petStance,
+    petStance,
     petAway: row.petAway === true,
     factions: { ...(row.factions ?? {}) },
     bindZone: typeof row.bindZone === 'string' ? row.bindZone : undefined,
@@ -247,7 +265,11 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
     state.loadout = normalizeLoadout(save.loadout, content, save.classId, state.learned);
   }
   state.charts = [...save.charts];
-  state.petOrder = save.petOrder;
+  state.petStance = save.petStance ?? 'follow';
+  state.petOrder = state.petStance;
+  state.petYield = false;
+  state.petFocus = null;
+  state.petHold = null;
   state.petAway = save.petAway === true;
   state.factions = { ...save.factions };
   state.uiPrefs = normalizeUi(save.ui, save.raceId);

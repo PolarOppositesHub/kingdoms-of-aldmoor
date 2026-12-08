@@ -151,6 +151,9 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
       }
       state.petAway = false;
       state.petOrder = 'follow';
+      state.petStance = 'follow';
+      state.petYield = false;
+      state.petHold = null;
       state.petFocus = null;
       syncCompanion(state, content);
       emit({ type: 'log', text: `${ability.name}. The ember takes shape beside you.` });
@@ -233,6 +236,9 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
     target.hate = [];
     target.stunMs = 0;
     state.petOrder = 'follow';
+    state.petStance = 'follow';
+    state.petYield = false;
+    state.petHold = null;
     state.petFocus = null;
     state.petAway = false;
     emit({ type: 'log', text: `${target.name} listens, for a while.` });
@@ -634,6 +640,9 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
     state.dead = true;
     state.deathMs = content.tuning.respawnDelayMs;
     state.autoAttack = false;
+    state.petFocus = null;
+    state.petYield = false;
+    if (state.petOrder === 'attack') state.petOrder = state.petStance;
     state.dps = emptyDpsMeter();
     state.sitting = false;
     state.input.dest = null;
@@ -649,6 +658,10 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   if (state.targetId === target.id) {
     state.targetId = null;
     if (state.autoAttackOffOnKill) state.autoAttack = false;
+  }
+  if (state.petFocus === target.id) {
+    state.petFocus = null;
+    if (state.petOrder === 'attack') state.petOrder = state.petStance;
   }
   for (const actor of state.actors) {
     if (actor.kind === 'mob') actor.hate = actor.hate.filter((hate) => hate.id !== target.id);
@@ -841,7 +854,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
     return;
   }
 
-  if (state.autoAttack && !wet && state.targetId && !state.input.dest && !isSafe(map, player.x, player.y)) {
+  if (state.autoMoveTarget && state.autoAttack && !wet && state.targetId && !state.input.dest && !isSafe(map, player.x, player.y)) {
     const target = findActor(state, state.targetId);
     if (target?.alive && target.kind === 'mob') {
       const profile = weaponProfile(state, content);
@@ -1087,6 +1100,128 @@ export function openDialogue(state: GameState, content: ContentDb, npc: Actor, _
   player.facing = facingOf(npc.x - player.x, npc.y - player.y, player.facing);
 }
 
+function liveFoe(actor: Actor | null | undefined): actor is Actor {
+  return !!actor && actor.alive && actor.kind === 'mob' && !actor.pet;
+}
+
+function foeHates(actor: Actor, ids: string[]): boolean {
+  return actor.hate.some((hate) => ids.includes(hate.id));
+}
+
+/** Auto-attack is an engagement. A selected target, with no swing, is not. */
+function playerEngagedFoe(state: GameState, map: MapData): Actor | null {
+  const player = getPlayer(state);
+  if (state.dead || !player.alive || isSafe(map, player.x, player.y) || isSwimming(map, player.x, player.y)) return null;
+  if (!state.autoAttack) return null;
+  const target = findActor(state, state.targetId);
+  return liveFoe(target) ? target : null;
+}
+
+function nearestAttacker(state: GameState, pet: Actor): Actor | null {
+  const player = getPlayer(state);
+  const ids = [player.id, pet.id];
+  let best: Actor | null = null;
+  let bestDist = Infinity;
+  for (const actor of state.actors) {
+    if (!liveFoe(actor)) continue;
+    if (!foeHates(actor, ids)) continue;
+    const gap = dist(pet, actor);
+    if (gap < bestDist) {
+      best = actor;
+      bestDist = gap;
+    }
+  }
+  return best;
+}
+
+function petDefends(state: GameState): boolean {
+  return state.petStance !== 'hold' && !state.petYield;
+}
+
+function calmForPet(state: GameState, map: MapData, pet: Actor): boolean {
+  return !playerEngagedFoe(state, map) && !nearestAttacker(state, pet);
+}
+
+function releasePetAttack(state: GameState): void {
+  if (state.petOrder === 'attack') state.petOrder = state.petStance;
+  state.petFocus = null;
+}
+
+/** Follow and guard defend. Hold never does. Attack is one target, then the stance. */
+function steerPet(state: GameState, content: ContentDb, map: MapData, mob: Actor, player: Actor, emit: Emit): void {
+  const tuning = content.tuning;
+  const def = content.mobs[mob.defId];
+  if (!def) return;
+  const petWet = isSwimming(map, mob.x, mob.y);
+  const masterWet = isSwimming(map, player.x, player.y);
+  const speed = Math.max(def.speed ?? 60, tuning.playerSpeed + 8) * (petWet ? SWIM_SPEED : 1) * (TICK_MS / 1000);
+  mob.homeX = player.x;
+  mob.homeY = player.y;
+  mob.dormant = false;
+  unstickPet(map, mob, tuning.footRx, tuning.footRy);
+  const stepTo = (goal: { x: number; y: number }) => followPath(map, mob, goal, speed, false, tuning.footRx, tuning.footRy, 'swim');
+
+  if (state.petOrder === 'attack' && !liveFoe(findActor(state, state.petFocus))) releasePetAttack(state);
+  if (state.petYield && calmForPet(state, map, mob)) state.petYield = false;
+
+  const parked = state.petStance === 'guard' || state.petStance === 'sit';
+  if (parked && !state.petHold) state.petHold = { x: mob.x, y: mob.y };
+  if (!parked) state.petHold = null;
+
+  if (masterWet || state.dead || !player.alive) {
+    if (parked && state.petHold) {
+      if (dist(mob, state.petHold) > 8) stepTo(state.petHold);
+      else mob.path = [];
+      return;
+    }
+    if (dist(mob, player) > 26) stepTo(approachPoint(mob, player, 18));
+    else mob.path = [];
+    return;
+  }
+
+  let foe: Actor | null = null;
+  if (state.petOrder === 'attack') {
+    const commanded = findActor(state, state.petFocus);
+    foe = liveFoe(commanded) ? commanded : null;
+  } else if (petDefends(state)) {
+    const engaged = playerEngagedFoe(state, map);
+    if (engaged) foe = engaged;
+    else {
+      const current = findActor(state, state.petFocus);
+      if (liveFoe(current) && foeHates(current, [player.id, mob.id])) foe = current;
+      else foe = nearestAttacker(state, mob);
+    }
+    state.petFocus = foe?.id ?? null;
+  } else {
+    state.petFocus = null;
+  }
+
+  if (foe) {
+    if (petWet || dist(mob, foe) > tuning.meleeRange) {
+      stepTo(foe);
+    } else {
+      mob.path = [];
+      mob.attackMs -= TICK_MS;
+      mob.facing = facingOf(foe.x - mob.x, foe.y - mob.y, mob.facing);
+      if (mob.attackMs <= 0) {
+        mob.attackMs = def.delayMs;
+        const swing = petStrike(def.damage, def.attack, mob.level);
+        resolveStrike(state, content, map, mob, foe, swing.damage, swing.attack, false, def.verb, emit);
+        if (!foe.alive && state.petFocus === foe.id) releasePetAttack(state);
+      }
+    }
+    return;
+  }
+
+  if (parked && state.petHold) {
+    if (dist(mob, state.petHold) > 8) stepTo(state.petHold);
+    else mob.path = [];
+    return;
+  }
+  if (dist(mob, player) > 26) stepTo(approachPoint(mob, player, 18));
+  else mob.path = [];
+}
+
 export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   refreshMobActivity(state, map);
   const player = getPlayer(state);
@@ -1124,58 +1259,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     if (mob.pet) {
       // Pets are not hostiles. Safe tiles block mobs, which left the wolf stuck in the yard and unable to follow anyone out of Hoffender.
-      const petWet = isSwimming(map, mob.x, mob.y);
-      const masterWet = isSwimming(map, player.x, player.y);
-      const speed = Math.max(def.speed ?? 60, tuning.playerSpeed + 8) * (petWet ? SWIM_SPEED : 1) * (TICK_MS / 1000);
-      mob.homeX = player.x;
-      mob.homeY = player.y;
-      mob.dormant = false;
-      unstickPet(map, mob, tuning.footRx, tuning.footRy);
-      const order = state.petOrder;
-      const stepTo = (goal: { x: number; y: number }) => followPath(map, mob, goal, speed, false, tuning.footRx, tuning.footRy, 'swim');
-      if (order === 'stay' && state.petHold) {
-        if (dist(mob, state.petHold) > 8) stepTo(state.petHold);
-        else mob.path = [];
-        continue;
-      }
-      if (order === 'backoff') {
-        if (dist(mob, player) > 18) stepTo(player);
-        else mob.path = [];
-        continue;
-      }
-      let foe = order === 'attack' ? findActor(state, state.petFocus) : null;
-      if (order === 'attack' && (!foe || !foe.alive || foe.pet || foe.kind !== 'mob')) {
-        state.petOrder = 'follow';
-        state.petFocus = null;
-        foe = null;
-      }
-      if (!foe && order !== 'attack') {
-        const marked = findActor(state, state.targetId);
-        if (marked && marked.alive && marked.kind === 'mob' && !marked.pet && !isSafe(map, player.x, player.y)) foe = marked;
-      }
-      if (masterWet) {
-        if (dist(mob, player) > 26) stepTo(approachPoint(mob, player, 18));
-        else mob.path = [];
-        continue;
-      }
-      if (foe) {
-        if (petWet || dist(mob, foe) > tuning.meleeRange) {
-          stepTo(foe);
-        } else {
-          mob.path = [];
-          mob.attackMs -= TICK_MS;
-          mob.facing = facingOf(foe.x - mob.x, foe.y - mob.y, mob.facing);
-          if (mob.attackMs <= 0) {
-            mob.attackMs = def.delayMs;
-            const swing = petStrike(def.damage, def.attack, mob.level);
-            resolveStrike(state, content, map, mob, foe, swing.damage, swing.attack, false, def.verb, emit);
-          }
-        }
-      } else if (dist(mob, player) > 26) {
-        stepTo(approachPoint(mob, player, 18));
-      } else {
-        mob.path = [];
-      }
+      steerPet(state, content, map, mob, player, emit);
       continue;
     }
     if (mob.dormant) continue;
@@ -1310,11 +1394,19 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
   state.ground = kept;
 }
 
-function postureRate(state: GameState, content: ContentDb, map: MapData, sittingRate: number, standingRate: number, level = state.level): number {
+function postureRate(
+  state: GameState,
+  content: ContentDb,
+  map: MapData,
+  sittingRate: number,
+  standingRate: number,
+  level = state.level,
+  sitting = state.sitting,
+): number {
   const player = getPlayer(state);
   const growth = 1 + Math.max(0, level - 1) * content.tuning.regenLevelGrowth;
   const town = isSafe(map, player.x, player.y) ? content.tuning.townPostureMult : 1;
-  const base = state.sitting ? sittingRate : standingRate;
+  const base = sitting ? sittingRate : standingRate;
   return base * growth * town;
 }
 
@@ -1327,26 +1419,22 @@ function ownerInCombat(state: GameState): boolean {
   return state.actors.some((actor) => actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === player.id));
 }
 
-/** Attack orders and an owner's marked foe outside town match the pet's own swing target. */
+/** A commanded attack, a defensive fight, or something hitting the pet. A marked target alone is not a fight. */
 function petInCombat(state: GameState, map: MapData, pet: Actor): boolean {
   const hunted = state.actors.some(
     (actor) => actor !== pet && actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === pet.id),
   );
   if (hunted) return true;
-  const order = state.petOrder;
-  if (order === 'stay' || order === 'backoff') return false;
-  if (order === 'attack') {
-    const foe = findActor(state, state.petFocus);
-    return Boolean(foe && foe.alive && foe.kind === 'mob' && !foe.pet);
-  }
-  const player = getPlayer(state);
-  const marked = findActor(state, state.targetId);
-  return Boolean(marked && marked.alive && marked.kind === 'mob' && !marked.pet && !isSafe(map, player.x, player.y));
+  if (state.petOrder === 'attack' && liveFoe(findActor(state, state.petFocus))) return true;
+  if (!petDefends(state)) return false;
+  if (playerEngagedFoe(state, map)) return true;
+  return nearestAttacker(state, pet) !== null;
 }
 
 /** Same sit, stand, level, and town curve as the hero, scaled to this pet's pool against its level-1 body. */
 function petHpPerSec(state: GameState, content: ContentDb, map: MapData, pet: Actor): number {
-  const rate = postureRate(state, content, map, content.tuning.sitHpPerSec, content.tuning.standHpPerSec, pet.level);
+  const resting = state.sitting || state.petStance === 'sit';
+  const rate = postureRate(state, content, map, content.tuning.sitHpPerSec, content.tuning.standHpPerSec, pet.level, resting);
   const body = Math.max(1, content.mobs[pet.defId]?.hp ?? pet.maxHp);
   return rate * (Math.max(1, pet.maxHp) / body);
 }

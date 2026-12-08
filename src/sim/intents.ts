@@ -47,7 +47,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         return;
       }
       case 'moveTo': {
-        if (state.dead || busy) return;
+        if (state.dead || busy || !state.tapToMove) return;
         standUp(state, emit);
         state.input.dest = { x: intent.x, y: intent.y };
         state.input.pendingInteract = null;
@@ -101,6 +101,22 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'setAutoOffOnKill': {
         state.autoAttackOffOnKill = intent.on;
+        return;
+      }
+      case 'setTapMove': {
+        state.tapToMove = intent.on;
+        if (!intent.on && !state.input.pendingInteract && !state.input.pendingSign) {
+          state.input.dest = null;
+          player.path = [];
+        }
+        return;
+      }
+      case 'setAutoMove': {
+        state.autoMoveTarget = intent.on;
+        if (!intent.on && state.autoAttack && !state.input.pendingInteract && !state.input.pendingSign) {
+          state.input.dest = null;
+          player.path = [];
+        }
         return;
       }
       case 'toggleAutoAttack': {
@@ -458,6 +474,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.petAway = true;
           state.petHold = null;
           state.petFocus = null;
+          state.petYield = false;
+          state.petStance = 'follow';
           state.petOrder = 'follow';
           state.actors = state.actors.filter((actor) => !actor.pet);
           emit({ type: 'log', text: state.classId === 'warden' ? 'Your wolf slips back into the trees.' : 'The ember fades.' });
@@ -475,6 +493,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.petAway = false;
           state.petHold = null;
           state.petFocus = null;
+          state.petYield = false;
+          state.petStance = 'follow';
           state.petOrder = 'follow';
           syncCompanion(state, content);
           emit({ type: 'log', text: state.classId === 'warden' ? 'Your wolf comes back to your side.' : 'The ember takes shape again.' });
@@ -501,25 +521,42 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.petAway = false;
           syncCompanion(state, content);
         }
-        state.petOrder = intent.order;
         const pet = state.actors.find((actor) => actor.pet && actor.alive);
-        if (intent.order === 'stay' && pet) state.petHold = { x: pet.x, y: pet.y };
-        else state.petHold = null;
+        if (intent.order === 'backoff') {
+          state.petOrder = state.petStance;
+          state.petFocus = null;
+          state.petYield = true;
+          emit({ type: 'log', text: `${voice} backs off.` });
+          return;
+        }
         if (intent.order === 'attack') {
+          state.petYield = false;
           const target = findActor(state, state.targetId);
           if (!target || target.kind !== 'mob' || !target.alive || target.pet) {
             emit({ type: 'log', text: `${voice} has nothing to attack.` });
-            state.petOrder = 'follow';
+            state.petOrder = state.petStance;
             state.petFocus = null;
             return;
           }
+          state.petOrder = 'attack';
           state.petFocus = target.id;
           emit({ type: 'log', text: `${voice} goes for ${target.name}.` });
           return;
         }
+        state.petStance = intent.order;
+        state.petOrder = intent.order;
         state.petFocus = null;
+        state.petYield = false;
+        if ((intent.order === 'guard' || intent.order === 'sit') && pet) state.petHold = { x: pet.x, y: pet.y };
+        else state.petHold = null;
         const line =
-          intent.order === 'stay' ? `${voice} holds.` : intent.order === 'backoff' ? `${voice} backs off.` : `${voice} follows.`;
+          intent.order === 'guard'
+            ? `${voice} guards here.`
+            : intent.order === 'sit'
+              ? `${voice} sits.`
+              : intent.order === 'hold'
+                ? `${voice} holds.`
+                : `${voice} follows.`;
         emit({ type: 'log', text: line });
         return;
       }
@@ -564,13 +601,17 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         abandonQuest(state, content, intent.id, emit);
         return;
       }
-      case 'openPack':
+      case 'openPack': {
         if (state.dead) return;
+        const modal = state.ui.panel !== 'none' && state.ui.panel !== 'pack';
+        if (!intent.quiet && typeof window !== 'undefined') window.dispatchEvent(new Event('aldmoor-pack'));
+        if (modal) return;
         state.ui = { panel: 'pack', npcId: null, nodeId: null, title: null, body: null };
         state.input.x = 0;
         state.input.y = 0;
         state.input.dest = null;
         return;
+      }
       case 'openHelp':
         state.ui = { panel: 'help', npcId: null, nodeId: null, title: null, body: null };
         state.input.x = 0;

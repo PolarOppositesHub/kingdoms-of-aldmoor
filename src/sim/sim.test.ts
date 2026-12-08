@@ -12,6 +12,7 @@ import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
 import { classListLabel, classesForAbility } from './wear';
 import { itemIconKey } from './icons';
 import { bodyBlocked, isSwimming, nearestStand, placeName } from './map';
+import { gearRowForSex, raceGearRow } from './appearance';
 import { applyHero, blankActor, commitZone, configurePlayer, createWorld, getPlayer, refreshGear, refreshMobActivity } from './state';
 import abilitiesJson from '../content/abilities.json';
 import iconMeta from '../assets/icons.json';
@@ -104,6 +105,7 @@ describe('simulation', () => {
     const player = getPlayer(state);
     player.x = 40;
     player.y = 12 * 16 + 8;
+    state.tapToMove = true;
     applyIntent(state, { type: 'moveTo', x: 18 * 16 + 8, y: 12 * 16 + 8 }, content, map);
     for (let i = 0; i < 240; i++) step(state, content, map);
     expect(player.x).toBeGreaterThan(16 * 14);
@@ -624,8 +626,9 @@ describe('bags, charts, pets, and respawn', () => {
     warden.targetId = 'nobody';
     applyIntent(warden, { type: 'pet', order: 'attack' }, content, arena());
     expect(warden.petOrder).toBe('follow');
-    applyIntent(warden, { type: 'pet', order: 'stay' }, content, arena());
-    expect(warden.petOrder).toBe('stay');
+    applyIntent(warden, { type: 'pet', order: 'guard' }, content, arena());
+    expect(warden.petOrder).toBe('guard');
+    expect(warden.petStance).toBe('guard');
     expect(warden.petHold).toBeTruthy();
 
     const follower = createWorld(content, arena(), 8);
@@ -949,10 +952,11 @@ describe('levels, rest, and ability icons', () => {
       }),
     );
     for (let i = 0; i < 180; i++) step(petFight.state, content, petFight.map);
-    expect(petFight.pet.hp).toBe(8);
+    expect(petFight.pet.hp).toBeLessThanOrEqual(8);
+    const bitten = petFight.pet.hp;
     petFight.state.actors = petFight.state.actors.filter((actor) => actor.id !== 'foe_pet');
     for (let i = 0; i < 120; i++) step(petFight.state, content, petFight.map);
-    expect(petFight.pet.hp).toBeGreaterThan(8);
+    expect(petFight.pet.hp).toBeGreaterThan(bitten);
 
     const ordered = wardenAt(46);
     ordered.pet.hp = 8;
@@ -988,7 +992,7 @@ describe('levels, rest, and ability icons', () => {
     ordered.state.autoAttack = false;
     ordered.state.targetId = quarry.id;
     for (let i = 0; i < 120; i++) regen(ordered.state, content, ordered.map);
-    expect(ordered.pet.hp).toBe(8);
+    expect(ordered.pet.hp).toBeGreaterThan(8);
 
     getPlayer(ordered.state).x = 40;
     getPlayer(ordered.state).y = 40;
@@ -1098,10 +1102,13 @@ describe('pet window commands', () => {
     warden.targetId = foe.id;
     applyIntent(warden, { type: 'pet', order: 'attack' }, content, map);
     expect(warden.petOrder).toBe('attack');
-    applyIntent(warden, { type: 'pet', order: 'stay' }, content, map);
-    expect(warden.petOrder).toBe('stay');
+    applyIntent(warden, { type: 'pet', order: 'guard' }, content, map);
+    expect(warden.petOrder).toBe('guard');
+    expect(warden.petStance).toBe('guard');
     applyIntent(warden, { type: 'pet', order: 'backoff' }, content, map);
-    expect(warden.petOrder).toBe('backoff');
+    expect(warden.petOrder).toBe('guard');
+    expect(warden.petFocus).toBeNull();
+    expect(warden.petYield).toBe(true);
     applyIntent(warden, { type: 'pet', order: 'follow' }, content, map);
     expect(warden.petOrder).toBe('follow');
     applyIntent(warden, { type: 'pet', order: 'taunt' }, content, map);
@@ -2375,6 +2382,46 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
     expect(atlas.people.rows.durgan).toBeGreaterThanOrEqual(0);
   });
 
+  it('gives women a cut of chest and leg armor without touching the male rows', () => {
+    expect(gearRowForSex('chest_cloth', 'female')).toBe('chest_cloth_f');
+    expect(gearRowForSex('legs_plate', 'male')).toBe('legs_plate');
+    expect(gearRowForSex('weapon_axe', 'female')).toBe('weapon_axe');
+    expect(raceGearRow('high_elf', gearRowForSex('chest_plate', 'female'))).toBe('high_elf_chest_plate_f');
+    expect(raceGearRow('barbarian', 'body_f')).toBe('body_f');
+    const png = PNG.sync.read(readFileSync(join(process.cwd(), 'src', 'assets', 'hero.png')));
+    expect(png.width).toBeLessThanOrEqual(4096);
+    expect(png.height).toBeLessThanOrEqual(4096);
+    const parts = ['chest_leather', 'chest_cloth', 'chest_chain', 'chest_plate', 'chest_fur', 'legs_leather', 'legs_cloth', 'legs_chain', 'legs_plate'];
+    for (const race of ['barbarian', 'human', 'dwarf', 'high_elf', 'wood_elf', 'ogre', 'halfling', 'dark_elf', 'troll', 'zasarizian']) {
+      for (const part of parts) {
+        const row = race === 'barbarian' ? `${part}_f` : `${race}_${part}_f`;
+        expect(atlas.hero.rows[row as keyof typeof atlas.hero.rows], row).toBeGreaterThanOrEqual(0);
+        expect(atlas.portrait.rows[row as keyof typeof atlas.portrait.rows], row).toBeGreaterThanOrEqual(0);
+      }
+    }
+    const portrait = PNG.sync.read(readFileSync(join(process.cwd(), 'src', 'assets', 'portrait.png')));
+    const frameW = atlas.portrait.frameW;
+    const frameH = atlas.portrait.frameH;
+    const changed = (maleName: string, femaleName: string) => {
+      const male = atlas.portrait.rows[maleName as keyof typeof atlas.portrait.rows];
+      const female = atlas.portrait.rows[femaleName as keyof typeof atlas.portrait.rows];
+      let n = 0;
+      for (let y = 0; y < frameH; y++) {
+        for (let x = 0; x < frameW; x++) {
+          const im = ((male * frameH + y) * portrait.width + x) * 4;
+          const iff = ((female * frameH + y) * portrait.width + x) * 4;
+          if (portrait.data[im] !== portrait.data[iff] || portrait.data[im + 3] !== portrait.data[iff + 3]) n += 1;
+        }
+      }
+      return n;
+    };
+    expect(changed('body_m', 'body_f')).toBeGreaterThan(40);
+    expect(changed('body_human_m', 'body_human_f')).toBeGreaterThan(40);
+    expect(changed('body_dwarf_m', 'body_dwarf_f')).toBeGreaterThan(20);
+    expect(changed('body_ogre_m', 'body_ogre_f')).toBeGreaterThan(20);
+    expect(changed('body_zasarizian_m', 'body_zasarizian_f')).toBeGreaterThan(20);
+  });
+
   it('gives every playable body a crouch, a seat, a fall, and a death', () => {
     const hero = atlas.hero as { poses?: string[]; rows: Record<string, number>; framesPerDir: number };
     expect(hero.poses).toEqual(['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead', 'swim0', 'swim1']);
@@ -2734,6 +2781,305 @@ describe('camera zoom save', () => {
     expect(migrateSave(wide)?.level).toBe(state.level);
     expect(migrateSave({ ...junk, cameraZoom: 99 })?.cameraZoom).toBe(5);
     expect(migrateSave({ ...junk, cameraZoom: 0.2 })?.cameraZoom).toBe(1.75);
+  });
+});
+
+describe('pet orders and movement assists', () => {
+  const placeWarden = (seed = 5) => {
+    const map = arena();
+    const state = createWorld(content, map, seed);
+    expect(applyHero(state, content, 'barbarian', 'warden', bonus)).toBe(true);
+    const player = getPlayer(state);
+    const pet = state.actors.find((actor) => actor.pet);
+    expect(pet).toBeTruthy();
+    player.x = 220;
+    player.y = 200;
+    pet!.x = 210;
+    pet!.y = 210;
+    pet!.attackMs = 0;
+    return { map, state, player, pet: pet! };
+  };
+  const addFoe = (state: ReturnType<typeof createWorld>, id: string, x: number, y: number, hp = 80) => {
+    const mob = blankActor({
+      id,
+      kind: 'mob',
+      defId: 'young_wolf',
+      name: 'young wolf',
+      sprite: 'young_wolf',
+      x,
+      y,
+      hp,
+      maxHp: hp,
+      alive: true,
+      level: 2,
+      social: '',
+    });
+    state.actors.push(mob);
+    return mob;
+  };
+
+  it('does not send the pet when a target is only selected', () => {
+    const { map, state, pet } = placeWarden(11);
+    const foe = addFoe(state, 'marked', 360, 210);
+    foe.stunMs = 60_000;
+    applyIntent(state, { type: 'pet', order: 'guard' }, content, map);
+    state.targetId = foe.id;
+    state.autoAttack = false;
+    const spot = pet.x;
+    for (let i = 0; i < 40; i++) step(state, content, map);
+    expect(state.petFocus).toBeNull();
+    expect(state.petOrder).toBe('guard');
+    expect(foe.hp).toBe(foe.maxHp);
+    expect(Math.abs(pet.x - spot)).toBeLessThan(12);
+  });
+
+  it('attacks once, stops when that foe dies, and does not take the next target', () => {
+    const { map, state, pet } = placeWarden(12);
+    applyIntent(state, { type: 'pet', order: 'guard' }, content, map);
+    const foe = addFoe(state, 'first', 224, 210, 40);
+    const next = addFoe(state, 'second', 360, 80, 40);
+    next.stunMs = 60_000;
+    state.targetId = foe.id;
+    applyIntent(state, { type: 'pet', order: 'attack' }, content, map);
+    expect(state.petOrder).toBe('attack');
+    expect(state.petStance).toBe('guard');
+    expect(state.petFocus).toBe(foe.id);
+    foe.alive = false;
+    foe.hp = 0;
+    step(state, content, map);
+    expect(state.petOrder).toBe('guard');
+    expect(state.petFocus).toBeNull();
+    state.targetId = next.id;
+    const hp = next.hp;
+    for (let i = 0; i < 30; i++) step(state, content, map);
+    expect(state.petOrder).toBe('guard');
+    expect(state.petFocus).toBeNull();
+    expect(next.hp).toBe(hp);
+    expect(pet.alive).toBe(true);
+  });
+
+  it('guards in place and engages only when the player fights or something attacks', () => {
+    const { map, state, player, pet } = placeWarden(13);
+    applyIntent(state, { type: 'pet', order: 'guard' }, content, map);
+    const hold = { ...state.petHold! };
+    const foe = addFoe(state, 'quarry', 300, 210, 200);
+    state.targetId = foe.id;
+    state.autoAttack = true;
+    for (let i = 0; i < 50; i++) step(state, content, map);
+    expect(state.petFocus).toBe(foe.id);
+    expect(pet.x).toBeGreaterThan(hold.x + 12);
+    foe.alive = false;
+    foe.hp = 0;
+    foe.hate = [];
+    state.autoAttack = false;
+    state.targetId = null;
+    state.petFocus = null;
+    for (let i = 0; i < 80; i++) step(state, content, map);
+    expect(state.petOrder).toBe('guard');
+    expect(Math.abs(pet.x - hold.x)).toBeLessThan(18);
+    expect(Math.abs(pet.y - hold.y)).toBeLessThan(18);
+
+    const incoming = addFoe(state, 'bites', 230, 210, 80);
+    state.autoAttack = false;
+    state.targetId = null;
+    incoming.hate = [{ id: player.id, amount: 6 }];
+    step(state, content, map);
+    expect(state.petFocus).toBe(incoming.id);
+
+    incoming.alive = false;
+    incoming.hate = [];
+    state.petFocus = null;
+    step(state, content, map);
+    expect(state.petFocus).toBeNull();
+
+    const struck = addFoe(state, 'struck', 360, 80, 80);
+    struck.stunMs = 60_000;
+    resolveStrike(state, content, map, player, struck, { n: 1, sides: 1, bonus: 2 }, 40, true, 'shoots', () => undefined);
+    step(state, content, map);
+    expect(state.petFocus).toBe(struck.id);
+  });
+
+  it('backs off immediately and will not rejoin that fight', () => {
+    const { map, state } = placeWarden(14);
+    const foe = addFoe(state, 'foe', 360, 210, 80);
+    foe.stunMs = 60_000;
+    state.targetId = foe.id;
+    applyIntent(state, { type: 'pet', order: 'attack' }, content, map);
+    expect(state.petOrder).toBe('attack');
+    applyIntent(state, { type: 'pet', order: 'backoff' }, content, map);
+    expect(state.petOrder).toBe('follow');
+    expect(state.petFocus).toBeNull();
+    expect(state.petYield).toBe(true);
+    state.autoAttack = true;
+    const hp = foe.hp;
+    for (let i = 0; i < 25; i++) step(state, content, map);
+    expect(state.petFocus).toBeNull();
+    expect(foe.hp).toBe(hp);
+    state.autoAttack = false;
+    foe.hate = [];
+    step(state, content, map);
+    expect(state.petYield).toBe(false);
+    state.autoAttack = true;
+    step(state, content, map);
+    expect(state.petFocus).toBe(foe.id);
+  });
+
+  it('holds without engaging, and sits for a faster mend', () => {
+    const { map, state, player, pet } = placeWarden(15);
+    const foe = addFoe(state, 'foe', 360, 210, 80);
+    foe.stunMs = 60_000;
+    applyIntent(state, { type: 'pet', order: 'hold' }, content, map);
+    state.autoAttack = true;
+    state.targetId = foe.id;
+    foe.hate = [{ id: player.id, amount: 8 }];
+    for (let i = 0; i < 20; i++) step(state, content, map);
+    expect(state.petOrder).toBe('hold');
+    expect(state.petFocus).toBeNull();
+    expect(foe.hp).toBe(foe.maxHp);
+    applyIntent(state, { type: 'pet', order: 'attack' }, content, map);
+    expect(state.petOrder).toBe('attack');
+    expect(state.petFocus).toBe(foe.id);
+    expect(state.petStance).toBe('hold');
+
+    const resting = placeWarden(16);
+    resting.pet.hp = 10;
+    resting.state.petRegenBank = 0;
+    resting.state.sitting = false;
+    const followGain = (() => {
+      const start = resting.pet.hp;
+      for (let i = 0; i < 120; i++) regen(resting.state, content, resting.map);
+      return resting.pet.hp - start;
+    })();
+    resting.pet.hp = 10;
+    resting.state.petRegenBank = 0;
+    applyIntent(resting.state, { type: 'pet', order: 'sit' }, content, resting.map);
+    for (let i = 0; i < 120; i++) regen(resting.state, content, resting.map);
+    expect(resting.pet.hp - 10).toBeGreaterThan(followGain + 3);
+    expect(resting.state.petStance).toBe('sit');
+  });
+
+  it('uses the same orders for a charmed foe', () => {
+    const map = arena();
+    const state = createWorld(content, map, 17);
+    expect(applyHero(state, content, 'high_elf', 'enchanter', bonus)).toBe(true);
+    const player = getPlayer(state);
+    player.x = 220;
+    player.y = 200;
+    const charmed = addFoe(state, 'thrall', 230, 200, 40);
+    charmed.pet = true;
+    charmed.charmMs = 20_000;
+    const foe = addFoe(state, 'other', 360, 80, 40);
+    foe.stunMs = 60_000;
+    state.targetId = foe.id;
+    for (let i = 0; i < 15; i++) step(state, content, map);
+    expect(state.petFocus).toBeNull();
+    expect(foe.hp).toBe(foe.maxHp);
+    applyIntent(state, { type: 'pet', order: 'attack' }, content, map);
+    expect(state.petOrder).toBe('attack');
+    expect(state.petFocus).toBe(foe.id);
+  });
+
+  it('keeps ground taps and target approaches off until asked, and leaves them out of the save', () => {
+    const map = arena();
+    const state = createWorld(content, map, 18);
+    expect(state.tapToMove).toBe(false);
+    expect(state.autoMoveTarget).toBe(false);
+    const player = getPlayer(state);
+    player.x = 220;
+    player.y = 200;
+    applyIntent(state, { type: 'moveTo', x: 300, y: 200 }, content, map);
+    expect(state.input.dest).toBeNull();
+    for (let i = 0; i < 20; i++) step(state, content, map);
+    expect(player.x).toBe(220);
+    applyIntent(state, { type: 'move', x: 1, y: 0 }, content, map);
+    for (let i = 0; i < 20; i++) step(state, content, map);
+    expect(player.x).toBeGreaterThan(230);
+    state.input.x = 0;
+    state.input.y = 0;
+
+    const foe = addFoe(state, 'far', 340, 200, 80);
+    state.targetId = foe.id;
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBe(foe.id);
+    state.autoAttack = true;
+    player.attackMs = 40;
+    const x = player.x;
+    for (let i = 0; i < 25; i++) step(state, content, map);
+    expect(state.input.dest).toBeNull();
+    expect(player.x).toBeCloseTo(x, 0);
+    expect(foe.hp).toBe(foe.maxHp);
+
+    foe.x = player.x + 16;
+    foe.y = player.y;
+    player.attackMs = 1;
+    const swung = step(state, content, map);
+    expect(player.attackMs).toBeGreaterThan(1);
+    expect(swung.some((event) => event.type === 'swing' || event.type === 'damage' || event.type === 'miss')).toBe(true);
+
+    const caster = createWorld(content, map, 19);
+    expect(applyHero(caster, content, 'high_elf', 'wizard', bonus)).toBe(true);
+    const mage = getPlayer(caster);
+    mage.x = 220;
+    mage.y = 80;
+    caster.learned = ['shardbolt'];
+    caster.loadout = ['shardbolt', '', '', '', ''];
+    caster.mana = caster.maxMana;
+    const bolt = addFoe(caster, 'bolt', 300, 80, 80);
+    caster.targetId = bolt.id;
+    const castAt = mage.x;
+    applyIntent(caster, { type: 'ability', id: 'shardbolt' }, content, map);
+    expect(bolt.hp).toBeLessThan(bolt.maxHp);
+    expect(mage.x).toBe(castAt);
+    const far = addFoe(caster, 'farbolt', 16, 80, 80);
+    caster.targetId = far.id;
+    caster.cooldowns.shardbolt = 0;
+    caster.mana = caster.maxMana;
+    applyIntent(caster, { type: 'ability', id: 'shardbolt' }, content, map);
+    expect(far.hp).toBe(far.maxHp);
+    expect(mage.x).toBe(castAt);
+    expect(caster.log.at(-1)).toMatch(/too far/);
+
+    state.autoMoveTarget = true;
+    state.autoAttack = true;
+    state.targetId = foe.id;
+    foe.x = 360;
+    foe.y = player.y;
+    foe.alive = true;
+    foe.hp = foe.maxHp;
+    state.input.dest = null;
+    player.path = [];
+    const chase = player.x;
+    for (let i = 0; i < 40; i++) step(state, content, map);
+    expect(player.x).toBeGreaterThan(chase + 20);
+
+    state.tapToMove = true;
+    state.autoMoveTarget = true;
+    const saved = captureSave(state);
+    expect(saved).not.toHaveProperty('tapToMove');
+    expect(saved).not.toHaveProperty('autoMoveTarget');
+    const resumed = createWorld(content, map, 20);
+    resumed.tapToMove = true;
+    resumed.autoMoveTarget = false;
+    applySave(resumed, content, map, saved);
+    expect(resumed.tapToMove).toBe(true);
+    expect(resumed.autoMoveTarget).toBe(false);
+
+    const legacy = captureSave(resumed);
+    legacy.petOrder = 'stay' as typeof legacy.petOrder;
+    delete legacy.petStance;
+    const migrated = migrateSave(legacy);
+    expect(migrated?.petStance).toBe('guard');
+    expect(migrated?.petOrder).toBe('guard');
+    const attackSave = captureSave(resumed);
+    attackSave.petOrder = 'attack';
+    delete attackSave.petStance;
+    expect(migrateSave(attackSave)?.petStance).toBe('follow');
+    const loaded = createWorld(content, map, 21);
+    expect(applySave(loaded, content, map, legacy)).not.toBeNull();
+    expect(loaded.petStance).toBe('guard');
+    expect(loaded.petOrder).toBe('guard');
+    expect(loaded.tapToMove).toBe(false);
+    expect(loaded.autoMoveTarget).toBe(false);
   });
 });
 

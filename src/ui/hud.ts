@@ -3,23 +3,22 @@ import { controls, pushIntent } from '../game/controls';
 import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
-import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand, type QuestDef } from '../sim/types';
-import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl } from './hudLayout';
+import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
+import { bindHudLayout, placedGearLayout, resolveHotbarStyle, type HudLayoutCtl, type SheetId } from './hudLayout';
+import { merchantRowsFor } from './inventoryLayout';
+import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, merchantPageHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
 import { itemIconKey } from '../sim/icons';
-import { armorLabel, classListLabel, gripLabel, inspectGear, SLOT_LABEL, wearRefusal } from '../sim/wear';
-import { askPrice, knownAbilities } from '../sim/systems';
+import { classListLabel } from '../sim/wear';
+import { knownAbilities } from '../sim/systems';
 import { dockById, fareOf, levelWarning, portById, routesForBoard } from '../sim/sea';
 import { countItem, firstConsumable } from '../sim/bags';
 import { readDps } from '../sim/dps';
-import { bodySprite, playerVisuals, raceScale } from '../sim/appearance';
 import iconsUrl from '../assets/icons.png?url';
 import iconMeta from '../assets/icons.json';
-import actorsUrl from '../assets/actors.png?url';
-import portraitUrl from '../assets/portrait.png?url';
-import atlas from '../assets/atlas.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
+import { AUTO_MOVE_KEY, TAP_MOVE_KEY, writePlayToggle } from '../game/playSettings';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -131,15 +130,6 @@ function applyFill(on: boolean): void {
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
-type ItemFocus = {
-  itemId: string;
-  source: 'worn' | 'bag' | 'shop';
-  bag?: number;
-  slot?: number;
-  equipSlot?: EquipSlot;
-};
-type PanelFocus = ItemFocus | { emptySlot: EquipSlot } | null;
-
 function readFocus(host: HTMLElement): PanelFocus {
   const itemId = host.dataset.item || host.dataset.inspect || '';
   const equipSlot = host.dataset.equipSlot as EquipSlot | undefined;
@@ -151,13 +141,29 @@ function readFocus(host: HTMLElement): PanelFocus {
   const source: ItemFocus['source'] = raw === 'shop' || raw === 'worn' || raw === 'bag' ? raw : host.dataset.action === 'focus-slot' ? 'worn' : 'bag';
   const bag = host.dataset.bag;
   const slot = host.dataset.slot;
+  const holder = host.dataset.holder;
   return {
     itemId,
     source,
-    bag: bag !== undefined && bag !== '' ? Number(bag) : undefined,
+    bag: bag !== undefined && bag !== '' ? Number(bag) : holder !== undefined && holder !== '' ? Number(holder) : undefined,
     slot: slot !== undefined && slot !== '' ? Number(slot) : undefined,
     equipSlot,
+    holder: holder !== undefined && holder !== '' && (slot === undefined || slot === '') ? Number(holder) : undefined,
   };
+}
+
+function focusKeyOf(focus: PanelFocus): string {
+  if (!focus) return '';
+  if ('emptySlot' in focus) return `empty:${focus.emptySlot}`;
+  return `${focus.source}:${focus.itemId}:${focus.bag ?? ''}:${focus.slot ?? ''}:${focus.equipSlot ?? ''}:${focus.holder ?? ''}`;
+}
+
+function liveInset(): { top: number; right: number; bottom: number; left: number } {
+  const read = (name: string) => {
+    const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name));
+    return Number.isFinite(value) ? value : 0;
+  };
+  return { top: read('--sat'), right: read('--sar'), bottom: read('--sab'), left: read('--sal') };
 }
 
 function inspectHost(target: EventTarget | null): HTMLElement | null {
@@ -171,6 +177,7 @@ export function mountHud(api: GameApi): void {
   const panel = document.getElementById('panel');
   const toast = document.getElementById('toast');
   if (!root || !panel || !toast) return;
+  panel.innerHTML = '<div id="window-host"></div><div id="item-popover" class="item-popover" role="dialog" hidden></div>';
   const levelUp = document.getElementById('level-up') ?? document.createElement('p');
   if (!levelUp.isConnected) {
     levelUp.id = 'level-up';
@@ -207,9 +214,11 @@ export function mountHud(api: GameApi): void {
       <div class="bar hp pet-hp" aria-label="Pet health"><span id="pet-fill"></span><em id="pet-num"></em></div>
       <div class="pet-commands">
         <button type="button" data-pet="attack">Attack</button>
-        <button type="button" data-pet="backoff">Back off</button>
+        <button type="button" data-pet="backoff">Back Off</button>
         <button type="button" data-pet="follow">Follow</button>
-        <button type="button" data-pet="stay" aria-label="Guard or sit">Guard</button>
+        <button type="button" data-pet="guard">Guard</button>
+        <button type="button" data-pet="sit">Sit</button>
+        <button type="button" data-pet="hold">Hold</button>
         <button type="button" data-pet="taunt" hidden>Taunt</button>
         <button type="button" data-pet="dismiss" data-pet-role="recall">Dismiss</button>
       </div>
@@ -371,7 +380,6 @@ export function mountHud(api: GameApi): void {
   tools.querySelector('#maps')!.addEventListener('click', () => pushIntent({ type: 'openMaps' }));
   tools.querySelector('#pack')!.addEventListener('click', () => {
     detail = null;
-    openBag = 0;
     pushIntent({ type: 'openPack' });
   });
   root.querySelectorAll<HTMLButtonElement>('.atk').forEach((button) => {
@@ -456,12 +464,24 @@ export function mountHud(api: GameApi): void {
   });
   root.querySelector('#help')!.addEventListener('click', () => pushIntent({ type: 'openHelp' }));
   let detail: PanelFocus = null;
+  let moreStats = false;
+  let merchantNpc: string | null = null;
   let suppressUntil = 0;
   let abandonId = '';
   let journalFolds: JournalFolds = parseJournalFolds(readSetting(JOURNAL_FOLD_KEY, ''));
   let bookPick = '';
-  let openBag = 0;
   let dragged = false;
+  let reopenQueued = false;
+  window.addEventListener('aldmoor-pack', () => {
+    layoutCtl?.setGearWindows(['character', 'bags']);
+    panelKey = '';
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    layoutCtl?.setGearWindows([]);
+    detail = null;
+    moreStats = false;
+  });
 
   const loadoutSlots = (): string[] => {
     const live = api.getState().loadout;
@@ -494,7 +514,16 @@ export function mountHud(api: GameApi): void {
     if (!button || button.classList.contains('resize-handle') || button.classList.contains('drag-handle')) return;
     const action = button.dataset.action;
     if (action === 'close') {
+      const kind = button.closest<HTMLElement>('[data-sheet]')?.dataset.sheet;
       detail = null;
+      moreStats = false;
+      if (kind === 'gear') return;
+      if (kind === 'character' || kind === 'bags') {
+        const next = (layoutCtl?.gearWindows() ?? []).filter((id) => id !== kind);
+        layoutCtl?.setGearWindows(next);
+        if (!next.length && api.getState().ui.panel === 'pack') pushIntent({ type: 'close' });
+        return;
+      }
       abandonId = '';
       pushIntent({ type: 'close' });
     } else if (action === 'choice') pushIntent({ type: 'choice', index: Number(button.dataset.index) });
@@ -524,10 +553,25 @@ export function mountHud(api: GameApi): void {
     else if (action === 'sell-bag') pushIntent({ type: 'sellBag', holder: Number(button.dataset.holder) });
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
-    else if (action === 'open-bag') openBag = Number(button.dataset.holder);
+    else if (action === 'open-bag') {
+      const layout = placedGearLayout(window.innerWidth, window.innerHeight, liveInset());
+      layoutCtl?.setBagPage(bagPageForHolder(api.getState(), layout, Number(button.dataset.holder)));
+    } else if (action === 'bag-page' || action === 'shop-page') {
+      const dir = Number(button.dataset.dir) || 0;
+      if (action === 'bag-page') layoutCtl?.setBagPage((layoutCtl?.bagPage() ?? 0) + dir);
+      else merchantPageLive = Math.max(0, merchantPageLive + dir);
+    } else if (action === 'more-stats') moreStats = true;
     else if (action === 'unequip') pushIntent({ type: 'unequip', slot: (button.dataset.equipSlot ?? 'head') as EquipSlot });
-    else if (action === 'focus-item' || action === 'focus-slot' || action === 'inspect') detail = readFocus(button);
-    else if (action === 'clear-inspect') detail = null;
+    else if (action === 'focus-item' || action === 'focus-slot' || action === 'inspect') {
+      const next = readFocus(button);
+      const same = focusKeyOf(detail) === focusKeyOf(next) && focusKeyOf(next) !== '';
+      const hover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      detail = same && !hover ? null : next;
+      if (!detail) moreStats = false;
+    } else if (action === 'clear-inspect') {
+      detail = null;
+      moreStats = false;
+    }
     else if (action === 'book-pick') {
       const id = button.dataset.ability ?? '';
       bookPick = bookPick === id ? '' : id;
@@ -580,8 +624,16 @@ export function mountHud(api: GameApi): void {
       const widget = document.getElementById('dps');
       if (widget) widget.hidden = !next;
       layoutCtl?.refresh();
-    } else if (action === 'toggle-aa-kill') {
+    }     else if (action === 'toggle-aa-kill') {
       pushIntent({ type: 'setAutoOffOnKill', on: !api.getState().autoAttackOffOnKill });
+    } else if (action === 'toggle-tap-move') {
+      const on = !api.getState().tapToMove;
+      writePlayToggle(TAP_MOVE_KEY, on);
+      pushIntent({ type: 'setTapMove', on });
+    } else if (action === 'toggle-auto-move') {
+      const on = !api.getState().autoMoveTarget;
+      writePlayToggle(AUTO_MOVE_KEY, on);
+      pushIntent({ type: 'setAutoMove', on });
     }
     else if (action === 'toggle-lock') layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
     else if (action === 'reset-layout') layoutCtl?.reset();
@@ -592,7 +644,8 @@ export function mountHud(api: GameApi): void {
     } else if (action === 'ui-race') {
       pushIntent({ type: 'setUi', prefs: defaultUi(api.getState().raceId) });
     }
-    panelKey = '';
+    const focusOnly = action === 'focus-item' || action === 'focus-slot' || action === 'inspect' || action === 'clear-inspect';
+    if (!focusOnly) panelKey = '';
   });
 
   let panelKey = '';
@@ -611,6 +664,20 @@ export function mountHud(api: GameApi): void {
   bindGearHold(panel, (host) => {
     suppressUntil = performance.now() + 500;
     detail = readFocus(host);
+    moreStats = false;
+  });
+  const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  panel.addEventListener('pointerover', (event) => {
+    if (!finePointer()) return;
+    const host = inspectHost(event.target);
+    if (!host || !host.dataset.item) return;
+    detail = readFocus(host);
+  });
+  panel.addEventListener('pointerout', (event) => {
+    if (!finePointer()) return;
+    const next = event.relatedTarget;
+    if (next instanceof Element && (next.closest('#item-popover') || next.closest('#window-host') || next.closest('.sheet'))) return;
+    detail = null;
   });
   bindBookDrag(panel, api, () => {
     dragged = true;
@@ -686,27 +753,41 @@ export function mountHud(api: GameApi): void {
     if (!hintedStart && state.tick > 0) {
       hintedStart = true;
       const hints: Record<string, string> = {
-        barbarian: 'Tap the ground to walk, or use the pad. North of the gate is the Frostmere Wilds.',
-        human: 'Tap the ground to walk, or use the pad. You are in Thornhaven. The east gate leads to the south lane.',
-        dwarf: 'Tap the ground to walk, or use the pad. You are in Brightforge. The slopes start at the south gate.',
-        high_elf: 'Tap the ground to walk, or use the pad. North of the wall is the Eldenweald.',
-        wood_elf: 'Tap the ground to walk, or use the pad. You are in Canipure. The Greenreach is west.',
-        ogre: 'Tap the ground to walk, or use the pad. You are in Grokthul Hold. The valley is outside the fire.',
-        halfling: 'Tap the ground to walk, or use the pad. You are in Bramblebrook. The rows start outside the green.',
-        dark_elf: 'Tap the ground to walk, or use the pad. You are in Illindral. Hares and moths stand just outside the north gate.',
-        troll: 'Tap the ground to walk, or use the pad. You are in Rotmaw. Toads and rats are just outside the gate.',
-        zasarizian: 'Tap the ground to walk, or use the pad. You are in Zasar. Dust lizards stand just outside the north gate.',
+        barbarian: 'The pad walks. Tap to move is in Settings. North of the gate is the Frostmere Wilds.',
+        human: 'The pad walks. Tap to move is in Settings. You are in Thornhaven. The east gate leads to the south lane.',
+        dwarf: 'The pad walks. Tap to move is in Settings. You are in Brightforge. The slopes start at the south gate.',
+        high_elf: 'The pad walks. Tap to move is in Settings. North of the wall is the Eldenweald.',
+        wood_elf: 'The pad walks. Tap to move is in Settings. You are in Canipure. The Greenreach is west.',
+        ogre: 'The pad walks. Tap to move is in Settings. You are in Grokthul Hold. The valley is outside the fire.',
+        halfling: 'The pad walks. Tap to move is in Settings. You are in Bramblebrook. The rows start outside the green.',
+        dark_elf: 'The pad walks. Tap to move is in Settings. You are in Illindral. Hares and moths stand just outside the north gate.',
+        troll: 'The pad walks. Tap to move is in Settings. You are in Rotmaw. Toads and rats are just outside the gate.',
+        zasarizian: 'The pad walks. Tap to move is in Settings. You are in Zasar. Dust lizards stand just outside the north gate.',
       };
-      showToast(hints[state.raceId] ?? 'Tap the ground to walk, or use the pad.');
+      showToast(hints[state.raceId] ?? 'The pad walks. Tap to move is in Settings.');
     }
     paintVitals(root, state, api);
     paintDps(root, state);
-    const focusKey = detail && 'itemId' in detail ? `${detail.source}:${detail.itemId}:${detail.bag ?? ''}:${detail.slot ?? ''}:${detail.equipSlot ?? ''}` : detail && 'emptySlot' in detail ? detail.emptySlot : '';
-    const key = `${panelSignature(state)}|${focusKey}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}|${openBag}`;
+    if (state.ui.npcId !== merchantNpc) {
+      merchantNpc = state.ui.npcId;
+      merchantPageLive = 0;
+    }
+    const gear = layoutCtl?.gearWindows().join(',') ?? '';
+    const playing = document.getElementById('gate')?.hidden === true;
+    if (playing && gear && state.ui.panel === 'none' && !state.dead) {
+      if (!reopenQueued) {
+        reopenQueued = true;
+        pushIntent({ type: 'openPack', quiet: true });
+      }
+    } else reopenQueued = false;
+    const view = `${window.innerWidth}x${window.innerHeight}`;
+    const focusKey = focusKeyOf(detail);
+    const key = `${panelSignature(state)}|${gear}|${layoutCtl?.bagPage() ?? 0}|${merchantPageLive}|${moreStats ? 1 : 0}|${view}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}`;
     if (key !== panelKey) {
       panelKey = key;
-      paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, openBag);
+      merchantPageLive = paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, moreStats);
     }
+    paintPopover(panel, state, api, detail);
     if (!hintedFight && state.ui.panel === 'none' && !isSafe(api.map, getXY(state).x, getXY(state).y)) {
       hintedFight = true;
       if (state.maxMana > 0) showToast('Tap a wolf, then Shard. Rime slows a pack. The blue bar is mana.');
@@ -1158,7 +1239,12 @@ function paintPet(root: HTMLElement, state: GameState, api: GameApi, panel: HTML
     }
     button.disabled = state.petAway && button.dataset.petRole !== 'recall';
     const stance = button.dataset.pet;
-    const pressed = !state.petAway && (stance === 'attack' || stance === 'backoff' || stance === 'follow' || stance === 'stay') && stance === state.petOrder;
+    const attacking = state.petOrder === 'attack';
+    const pressed =
+      !state.petAway &&
+      (stance === 'attack'
+        ? attacking
+        : (stance === 'follow' || stance === 'guard' || stance === 'sit' || stance === 'hold') && state.petStance === stance && !attacking);
     button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
   });
 }
@@ -1201,7 +1287,20 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}`;
+}
+
+function windowHost(panel: HTMLElement): HTMLElement {
+  return panel.querySelector<HTMLElement>('#window-host') ?? panel;
+}
+
+function openSheetIds(state: GameState, showDetail: boolean): SheetId[] {
+  if (document.getElementById('gate')?.hidden !== true) return [];
+  const ids: SheetId[] = [];
+  for (const id of layoutCtl?.gearWindows() ?? []) ids.push(id);
+  if (state.ui.panel !== 'none' && state.ui.panel !== 'pack') ids.push(state.ui.panel);
+  if (showDetail) ids.push('gear');
+  return ids;
 }
 
 function paintPanel(
@@ -1212,48 +1311,117 @@ function paintPanel(
   abandonId: string,
   journalFolds: JournalFolds,
   bookPick: string,
-  openBag: number,
-): void {
-  if (state.ui.panel === 'none') {
+  showDetail: boolean,
+): number {
+  const host = windowHost(panel);
+  const ids = openSheetIds(state, showDetail && Boolean(focus && 'itemId' in focus));
+  if (!ids.length) {
     panel.hidden = true;
-    panel.innerHTML = '';
+    host.innerHTML = '';
     delete panel.dataset.kind;
+    return 0;
+  }
+  const kept = new Map<string, number>();
+  host.querySelectorAll<HTMLElement>('.sheet').forEach((sheet) => {
+    const kind = sheet.dataset.sheet ?? '';
+    if (kind === 'character' || kind === 'bags' || kind === 'merchant' || kind === 'gear') return;
+    const body = sheet.querySelector<HTMLElement>('.sheet-body');
+    if (body) kept.set(kind, body.scrollTop);
+  });
+  const layout = placedGearLayout(window.innerWidth, window.innerHeight, liveInset());
+  let shopPage = 0;
+  const parts: string[] = [];
+  for (const id of ids) {
+    if (id === 'character') parts.push(characterHtml(state, api, layout));
+    else if (id === 'bags') {
+      const bags = bagsHtml(state, api, layout, layoutCtl?.bagPage() ?? 0);
+      if (bags.page !== (layoutCtl?.bagPage() ?? 0)) layoutCtl?.setBagPage(bags.page);
+      parts.push(bags.html);
+    } else if (id === 'merchant') {
+      const shop = merchantPageHtml(state, api, readMerchantPage(), merchantRowsFor(merchantBoxHeight()));
+      shopPage = shop.page;
+      parts.push(shop.html);
+    } else if (id === 'gear' && focus && 'itemId' in focus) {
+      parts.push(detailHtml(state, api, focus, window.innerHeight < 520));
+    } else if (id === 'dialogue') parts.push(dialogueHtml(state, api));
+    else if (id === 'voyage') parts.push(voyageHtml(state, api));
+    else if (id === 'maps') parts.push(mapsHtml(state, api));
+    else if (id === 'journal') parts.push(journalHtml(state, api, abandonId, journalFolds));
+    else if (id === 'book') parts.push(bookHtml(state, api, bookPick));
+    else if (id === 'inspect') parts.push(inspectHtml(state));
+    else if (id === 'settings') parts.push(settingsHtml(state, api));
+    else if (id === 'help') parts.push(helpHtml(state, api));
+  }
+  panel.hidden = false;
+  panel.dataset.panel = ids.join(',');
+  delete panel.dataset.kind;
+  host.innerHTML = parts.join('');
+  if (ids.includes('maps')) paintCharts(host, state, api);
+  for (const sheet of host.querySelectorAll<HTMLElement>('.sheet')) {
+    const kind = sheet.dataset.sheet;
+    if (!kind) continue;
+    layoutCtl?.mountSheet(sheet, kind as SheetId);
+    const body = sheet.querySelector<HTMLElement>('.sheet-body');
+    const top = kept.get(kind);
+    if (body && top) body.scrollTop = top;
+  }
+  return shopPage;
+}
+
+let merchantPageLive = 0;
+
+function readMerchantPage(): number {
+  return merchantPageLive;
+}
+
+function merchantBoxHeight(): number {
+  return Math.max(32, window.innerHeight - liveInset().top - liveInset().bottom - 16);
+}
+
+function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus: PanelFocus): void {
+  const tip = panel.querySelector<HTMLElement>('#item-popover');
+  if (!tip) return;
+  panel.querySelectorAll<HTMLElement>('.is-focus').forEach((node) => node.classList.remove('is-focus'));
+  const anchor = focusAnchor(panel, focus);
+  if (!focus || !anchor) {
+    tip.hidden = true;
+    delete tip.dataset.stamp;
     return;
   }
-  const samePanel = panel.dataset.panel === state.ui.panel;
-  const scrollTops = samePanel ? [...panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body')].map((node) => node.scrollTop) : [];
-  panel.hidden = false;
-  panel.dataset.panel = state.ui.panel;
-  panel.dataset.kind = state.ui.panel === 'pack' ? 'paper' : '';
-  if (state.ui.panel === 'dialogue') panel.innerHTML = dialogueHtml(state, api);
-  else if (state.ui.panel === 'voyage') panel.innerHTML = voyageHtml(state, api);
-  else if (state.ui.panel === 'merchant') panel.innerHTML = merchantHtml(state, api, focus);
-  else if (state.ui.panel === 'pack') panel.innerHTML = inventoryHtml(state, api, focus, openBag);
-  else if (state.ui.panel === 'maps') {
-    panel.innerHTML = mapsHtml(state, api);
-    paintCharts(panel, state, api);
+  anchor.classList.add('is-focus');
+  const qty = 'itemId' in focus && focus.bag !== undefined && focus.slot !== undefined ? chosenSellQty(focus.bag, focus.slot, stackQty(state, focus.bag, focus.slot)) : 1;
+  const stamp = `${focusKeyOf(focus)}|${qty}|${state.ui.panel}|${state.copper}`;
+  if (tip.dataset.stamp !== stamp) {
+    tip.dataset.stamp = stamp;
+    tip.innerHTML = popoverHtml(state, api, focus, qty);
   }
-  else if (state.ui.panel === 'journal') panel.innerHTML = journalHtml(state, api, abandonId, journalFolds);
-  else if (state.ui.panel === 'book') panel.innerHTML = bookHtml(state, api, bookPick);
-  else if (state.ui.panel === 'inspect') panel.innerHTML = inspectHtml(state);
-  else if (state.ui.panel === 'settings') panel.innerHTML = settingsHtml(state, api);
-  else panel.innerHTML = helpHtml(state, api);
-  const sheet = panel.querySelector<HTMLElement>('.sheet');
-  if (sheet) layoutCtl?.mountSheet(sheet, state.ui.panel);
-  const restoreScroll = () => {
-    const card = panel.querySelector('.gear-inspect');
-    if (!samePanel) return;
-    panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body').forEach((node, index) => {
-      if (card && node.classList.contains('sheet-body')) {
-        node.scrollTop = 0;
-        return;
-      }
-      const top = scrollTops[index];
-      if (top) node.scrollTop = top;
-    });
-  };
-  restoreScroll();
-  requestAnimationFrame(restoreScroll);
+  tip.hidden = false;
+  const rect = anchor.getBoundingClientRect();
+  const width = 220;
+  let left = rect.right + 8;
+  if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
+  tip.style.width = `${width}px`;
+  tip.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, left))}px`;
+  const top = Math.max(8, Math.min(window.innerHeight - 8 - tip.offsetHeight, rect.top));
+  tip.style.top = `${top}px`;
+}
+
+function stackQty(state: GameState, bag: number, slot: number): number {
+  return state.bags[bag]?.slots[slot]?.qty ?? 1;
+}
+
+function focusAnchor(panel: HTMLElement, focus: PanelFocus): HTMLElement | null {
+  if (!focus) return null;
+  if ('emptySlot' in focus) return panel.querySelector(`[data-equip-slot="${focus.emptySlot}"]`);
+  if (focus.holder !== undefined && focus.slot === undefined) return panel.querySelector(`[data-holder="${focus.holder}"]`);
+  if (focus.source === 'shop') return panel.querySelector(`.shop-row [data-item="${cssEscape(focus.itemId)}"]`);
+  if (focus.source === 'worn' && focus.equipSlot) return panel.querySelector(`[data-equip-slot="${focus.equipSlot}"]`);
+  if (focus.bag !== undefined && focus.slot !== undefined) return panel.querySelector(`[data-bag="${focus.bag}"][data-slot="${focus.slot}"]`);
+  return panel.querySelector(`[data-item="${cssEscape(focus.itemId)}"]`);
+}
+
+function cssEscape(value: string): string {
+  return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replaceAll('"', '');
 }
 
 function windowHtml(title: string, sub: string, body: string, kind = '', pin = ''): string {
@@ -1348,46 +1516,6 @@ function dialogueHtml(state: GameState, api: GameApi): string {
   return windowHtml(def.name, def.title, `<p class="speech">${escapeHtml(node.text)}</p><div class="choice-list">${choices}</div>`);
 }
 
-function gearHint(item: ItemDef): string {
-  if (item.kind === 'weapon' || item.kind === 'armor') {
-    const type = item.armorType ? armorLabel(item.armorType) : item.grip ? gripLabel(item.grip) : item.kind === 'weapon' ? 'Weapon' : 'Armor';
-    return `${item.slot ? SLOT_LABEL[item.slot] : 'Gear'} · ${type}`;
-  }
-  return item.blurb;
-}
-
-function merchantHtml(state: GameState, api: GameApi, focus: PanelFocus): string {
-  const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
-  const vendor = api.content.merchant.vendors.find((entry) => entry.npcId === npc?.defId);
-  const known = new Set(knownAbilities(state, api.content));
-  const groups = new Map<string, string[]>();
-  for (const row of vendor?.stock ?? []) {
-    const item = api.content.items[row.itemId];
-    if (!item) continue;
-    if (row.races && !row.races.includes(state.raceId)) continue;
-    const taught = item.teaches ? api.content.abilities[item.teaches] : undefined;
-    const locked = Boolean(taught && state.level < taught.level);
-    const already = Boolean(taught && known.has(taught.id));
-    const key = item.armorType ? armorLabel(item.armorType) : item.teaches ? 'Training' : item.kind === 'weapon' ? 'Weapons' : 'Goods';
-    const who = taught ? classListLabel(api.content, taught.id) : '';
-    const note = locked ? `Requires level ${taught?.level}` : gearHint(item);
-    const selected = Boolean(focus && 'itemId' in focus && focus.source === 'shop' && focus.itemId === item.id);
-    const button = locked
-      ? `<button type="button" disabled>Requires level ${taught?.level}</button>`
-      : already
-        ? `<button type="button" disabled>Known</button>`
-        : `<button type="button" data-action="buy" data-item="${item.id}">${formatCoin(askPrice(npc?.defId ?? '', row.price), api.content.economy)}</button>`;
-    const line = `<li class="${locked ? 'is-locked' : ''}${selected ? ' is-on' : ''}" data-inspect="${item.id}" data-source="shop">
-        <button type="button" class="inspect-name" data-action="inspect" data-item="${item.id}" data-source="shop" data-inspect="${item.id}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="Inspect ${escapeHtml(item.name)}">${iconHtml(item.id)}<span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(note)}</small>${who ? `<small class="class-line">${escapeHtml(who)}</small>` : ''}</span></button>
-        ${button}</li>`;
-    const list = groups.get(key) ?? [];
-    list.push(line);
-    groups.set(key, list);
-  }
-  const stock = [...groups.entries()].map(([name, rows]) => `<h3>${escapeHtml(name)}</h3><ul class="trade">${rows.join('')}</ul>`).join('');
-  const hint = 'Tap an item to inspect it. Hold a row on a touch screen.';
-  return windowHtml(vendor?.title ?? 'Goods', `Your coin: ${formatCoin(state.copper, api.content.economy)}`, `${focusCard(state, api, focus)}<p class="empty">${hint}</p>${stock}<h3>Your pack</h3>${bagRows(state, api, true, focus)}`);
-}
 
 function iconStyle(id: string): string | null {
   const key = itemIconKey(id, iconMeta.frames);
@@ -1403,176 +1531,6 @@ function iconHtml(itemId: string, className = 'icon'): string {
   return `<span class="${className}" style="${style}"></span>`;
 }
 
-const DOLL_SCALE = 2;
-const portrait = (atlas as { portrait?: { frameW: number; frameH: number; dirs: string[]; framesPerDir: number; rows: Record<string, number> } }).portrait;
-
-function actorLayerStyle(rowName: string): string {
-  const sheet = portrait ?? { ...atlas.actors, rows: atlas.actors.rows as Record<string, number> };
-  const row = sheet.rows[rowName] ?? 0;
-  const frameW = sheet.frameW * DOLL_SCALE;
-  const frameH = sheet.frameH * DOLL_SCALE;
-  const cols = sheet.dirs.length * sheet.framesPerDir;
-  const sheetW = cols * frameW;
-  const sheetH = Object.keys(sheet.rows).length * frameH;
-  const frameY = row * frameH;
-  const url = portrait ? portraitUrl : actorsUrl;
-  return `--frame-y:-${frameY}px;--step:${frameW}px;width:${frameW}px;height:${frameH}px;background-image:url(${url});background-size:${sheetW}px ${sheetH}px;`;
-}
-
-function dollFigure(state: GameState, api: GameApi): string {
-  const body = bodySprite(state.raceId, state.sex);
-  const layers = playerVisuals(state, api.content)
-    .map((visual) => `<span class="doll-layer" style="${actorLayerStyle(visual.row)}"></span>`)
-    .join('');
-  const scale = Math.min(1.45, raceScale(api.content, state.raceId));
-  return `<div class="doll-stage" style="transform:scale(${scale});transform-origin:bottom center">
-    <span class="doll-shadow"></span>
-    <span class="doll-layer doll-body" style="${actorLayerStyle(body)}"></span>
-    ${layers}
-  </div>`;
-}
-
-function slotButton(state: GameState, api: GameApi, slot: EquipSlot, focus: PanelFocus): string {
-  const id = state.equipment[slot];
-  const item = id ? api.content.items[id] : undefined;
-  const selected =
-    (focus && 'itemId' in focus && focus.source === 'worn' && focus.equipSlot === slot) ||
-    (focus && 'emptySlot' in focus && !id && focus.emptySlot === slot);
-  return `<button type="button" class="slot-frame slot-${slot}${selected ? ' is-on' : ''}" data-action="focus-slot" data-source="worn" data-equip-slot="${slot}" data-item="${id ?? ''}" data-inspect="${id ?? ''}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="${SLOT_LABEL[slot]}${item ? `, ${item.name}` : ', empty'}">
-    <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
-    <small>${SLOT_LABEL[slot]}</small>
-  </button>`;
-}
-
-function inventoryHtml(state: GameState, api: GameApi, focus: PanelFocus, openBag: number): string {
-  const holders = state.bags
-    .map((bag, index) => {
-      const item = bag ? api.content.items[bag.itemId] : undefined;
-      const on = index === openBag ? ' is-on' : '';
-      return `<button type="button" class="slot-frame holder${on}" data-action="open-bag" data-holder="${index}" data-drag="bag" data-drop="bag" aria-label="${item ? item.name : 'Empty bag slot'}">
-        <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
-        <small>${item ? item.slots ?? bag?.slots.length : 'Bag'}</small>
-      </button>`;
-    })
-    .join('');
-  const held = state.bags[openBag];
-  const cells = held
-    ? held.slots
-        .map((stack, index) => {
-          const item = stack ? api.content.items[stack.itemId] : undefined;
-          const selected = Boolean(item && focus && 'itemId' in focus && focus.source === 'bag' && focus.bag === openBag && focus.slot === index);
-          return `<button type="button" class="slot-frame bag-cell${selected ? ' is-on' : ''}" data-action="focus-item" data-source="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-bag="${openBag}" data-slot="${index}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}, ${stack?.qty}` : 'Empty'}">
-            <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
-            <small>${stack ? `×${stack.qty}` : ''}</small>
-          </button>`;
-        })
-        .join('')
-    : '<p class="empty">This holder is empty. Bags from Brenna or Signe sit here.</p>';
-  const hero = state.actors.find((actor) => actor.id === state.playerId);
-  const heroName = hero?.name?.trim() || 'Hero';
-  const raceName = api.content.roster.races.find((entry) => entry.id === state.raceId)?.name ?? state.raceId;
-  const className = api.content.classes[state.classId]?.name ?? state.classId;
-  return windowHtml(heroName, `Inventory · Level ${state.level} ${raceName} ${className} · ${formatCoin(state.copper, api.content.economy)}`, `
-    ${focusCard(state, api, focus)}
-    <p class="empty">Tap a slot or an item. Hold it on a touch screen.</p>
-    <p class="doll-caption">${escapeHtml(heroName)}</p>
-    <div class="paper-doll">
-      ${slotButton(state, api, 'head', focus)}
-      ${slotButton(state, api, 'chest', focus)}
-      ${dollFigure(state, api)}
-      ${slotButton(state, api, 'hands', focus)}
-      ${slotButton(state, api, 'legs', focus)}
-      ${slotButton(state, api, 'feet', focus)}
-      ${slotButton(state, api, 'primary', focus)}
-      ${slotButton(state, api, 'secondary', focus)}
-    </div>
-    <h3>Bags</h3>
-    <p class="empty">Eight holders. Drag a bag or an item. Weight-light bags are not sold yet.</p>
-    <div class="holder-row">${holders}</div>
-    <div class="bag-grid">${cells}</div>`, 'paper');
-}
-
-function findHeld(state: GameState, itemId: string): { bag: number; slot: number } | null {
-  for (let bag = 0; bag < state.bags.length; bag++) {
-    const held = state.bags[bag];
-    if (!held) continue;
-    for (let slot = 0; slot < held.slots.length; slot++) {
-      if (held.slots[slot]?.itemId === itemId) return { bag, slot };
-    }
-  }
-  return null;
-}
-
-function shopAsk(state: GameState, api: GameApi, itemId: string): number | null {
-  if (state.ui.panel !== 'merchant') return null;
-  const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
-  const vendor = npc ? api.content.merchant.vendors.find((entry) => entry.npcId === npc.defId) : undefined;
-  const row = vendor?.stock.find((entry) => entry.itemId === itemId);
-  if (!row) return null;
-  return askPrice(npc?.defId ?? '', row.price);
-}
-
-function focusCard(state: GameState, api: GameApi, focus: PanelFocus): string {
-  if (!focus) return '';
-  if ('emptySlot' in focus) {
-    return `<article class="item-card gear-inspect">
-      <header><div><h3>${SLOT_LABEL[focus.emptySlot]}</h3><p class="inspect-kicker">Empty</p></div>
-      <button type="button" class="inspect-x" data-action="clear-inspect" aria-label="Close item details"><span aria-hidden="true">×</span></button></header>
-      <p>Nothing is worn here.</p>
-    </article>`;
-  }
-  const item = api.content.items[focus.itemId];
-  if (!item) return '';
-  return itemCard(state, api, item, focus);
-}
-
-function itemCard(state: GameState, api: GameApi, item: ItemDef, focus: ItemFocus): string {
-  const wornId = item.slot ? state.equipment[item.slot] : null;
-  const worn = wornId ? api.content.items[wornId] : undefined;
-  const wearing = focus.source === 'worn' && wornId === item.id;
-  const view = inspectGear(state, item, worn ?? null, wearing);
-  const flag = !view.canEquip ? 'is-no' : wearing ? 'is-worn' : 'is-yes';
-  const lines = view.lines
-    .map((line) => {
-      const value = line.label === 'Value' ? formatCoin(Number(line.value), api.content.economy) : line.value;
-      return `<div><dt>${escapeHtml(line.label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
-    })
-    .join('');
-  const taught = item.teaches ? classListLabel(api.content, item.teaches) : '';
-  const teach = taught ? `<p class="class-line"><strong>${escapeHtml(taught)}</strong></p>` : '';
-  const heal = item.heal ? `<p><strong>Health.</strong> Restores ${item.heal}</p>` : '';
-  const compare = view.compareTitle
-    ? `<section class="inspect-compare"><h4>${escapeHtml(view.compareTitle)}</h4>${
-        view.compare.length
-          ? `<ul>${view.compare
-              .map(
-                (row) =>
-                  `<li class="is-${row.tone}"><span>${escapeHtml(row.label)}</span><span>${escapeHtml(row.change)}</span><em>${escapeHtml(row.delta)}</em></li>`,
-              )
-              .join('')}</ul>`
-          : ''
-      }</section>`
-    : '';
-  const loc = focus.bag !== undefined && focus.slot !== undefined ? { bag: focus.bag, slot: focus.slot } : findHeld(state, item.id);
-  const refusal = wearRefusal(state, item);
-  const ask = focus.source === 'shop' ? shopAsk(state, api, item.id) : null;
-  const actions = [
-    wearing && focus.equipSlot ? `<button type="button" data-action="unequip" data-equip-slot="${focus.equipSlot}">Unequip</button>` : '',
-    focus.source === 'bag' && item.slot && loc && !refusal ? `<button type="button" data-action="equip" data-bag="${loc.bag}" data-slot="${loc.slot}">Equip</button>` : '',
-    focus.source === 'bag' && item.kind === 'consumable' && loc ? `<button type="button" data-action="use" data-bag="${loc.bag}" data-slot="${loc.slot}">Use</button>` : '',
-    ask !== null ? `<button type="button" data-action="buy" data-item="${item.id}">Buy ${formatCoin(ask, api.content.economy)}</button>` : '',
-  ].join('');
-  return `<article class="item-card gear-inspect">
-    <header>${iconHtml(item.id)}<div><h3>${escapeHtml(view.name)}</h3><p class="inspect-kicker">${escapeHtml(view.kicker)}</p></div>
-      <button type="button" class="inspect-x" data-action="clear-inspect" aria-label="Close item details"><span aria-hidden="true">×</span></button></header>
-    <p class="equip-flag ${flag}" role="status">${escapeHtml(view.banner)}</p>
-    <div class="row-actions inspect-actions">${actions}</div>
-    <p>${escapeHtml(view.blurb)}</p>
-    <dl class="inspect-grid">${lines}</dl>
-    ${teach}${heal}
-    ${compare}
-  </article>`;
-}
 
 function journalCard(state: GameState, quest: QuestDef, abandonId: string): string {
   const progress = state.quests[quest.id];
@@ -1630,40 +1588,6 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
     journalFold('done', 'Completed Quests', folds.done, done.length, doneBody),
   ].join('');
   return windowHtml('Quest Journal', 'Active quests first. Completed quests stay tucked until you open them.', body);
-}
-
-function packHtml(state: GameState, api: GameApi, selling: boolean): string {
-  return windowHtml('Pack', `${api.content.items[state.equipment.primary ?? '']?.name ?? 'Empty hands'} · ${formatCoin(state.copper, api.content.economy)}`, bagRows(state, api, selling, null));
-}
-
-function bagRows(state: GameState, api: GameApi, selling: boolean, focus: PanelFocus): string {
-  const rows: string[] = [];
-  state.bags.forEach((bag, bagIndex) => {
-    if (!bag) return;
-    const bagItem = api.content.items[bag.itemId];
-    const empty = bag.slots.every((slot) => !slot);
-    if (selling && empty && bagItem) {
-      rows.push(`<li><span><strong>${escapeHtml(bagItem.name)}</strong><small>Empty bag</small></span><span class="row-actions"><button type="button" data-action="sell-bag" data-holder="${bagIndex}">Sell ${formatCoin(bagItem.value, api.content.economy)}</button></span></li>`);
-    }
-    bag.slots.forEach((stack, slot) => {
-      if (!stack) return;
-      const item = api.content.items[stack.itemId];
-      if (!item) return;
-      const total = countItem(state, item.id);
-      const shown = chosenSellQty(bagIndex, slot, total);
-      const buttons = [
-        item.kind === 'consumable' ? `<button type="button" data-action="use" data-bag="${bagIndex}" data-slot="${slot}">Use</button>` : '',
-        item.kind === 'weapon' || item.kind === 'armor' ? `<button type="button" data-action="equip" data-bag="${bagIndex}" data-slot="${slot}">Equip</button>` : '',
-        selling
-          ? `<span class="qty-ctl"><span class="qty-label">Qty</span><button type="button" data-action="qty" data-dir="-1" data-bag="${bagIndex}" data-slot="${slot}" aria-label="Fewer">−</button><input class="qty-input" type="number" inputmode="numeric" min="1" max="${total}" value="${shown}" data-bag="${bagIndex}" data-slot="${slot}" data-unit="${item.value}" aria-label="Qty"><button type="button" data-action="qty" data-dir="1" data-bag="${bagIndex}" data-slot="${slot}" aria-label="More">+</button></span><button type="button" data-action="sell" data-bag="${bagIndex}" data-slot="${slot}">Sell ${formatCoin(item.value * shown, api.content.economy)}</button>`
-          : '',
-      ].join('');
-      const selected = Boolean(focus && 'itemId' in focus && focus.source === 'bag' && focus.bag === bagIndex && focus.slot === slot);
-      rows.push(`<li class="${selected ? 'is-on' : ''}" data-inspect="${item.id}" data-source="bag" data-bag="${bagIndex}" data-slot="${slot}"><button type="button" class="inspect-name" data-action="inspect" data-item="${item.id}" data-inspect="${item.id}" data-source="bag" data-bag="${bagIndex}" data-slot="${slot}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="Inspect ${escapeHtml(item.name)}">${iconHtml(item.id)}<span><strong>${escapeHtml(item.name)} ×${stack.qty}</strong><small>${escapeHtml(gearHint(item))}</small></span></button><span class="row-actions">${buttons}</span></li>`);
-    });
-  });
-  if (!rows.length) return `<p class="empty">Nothing in the bags.</p>`;
-  return `<ul class="trade">${rows.join('')}</ul>`;
 }
 
 function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
@@ -1736,7 +1660,7 @@ function bindGearHold(panel: HTMLElement, onHold: (host: HTMLElement) => void): 
     timer = window.setTimeout(() => {
       onHold(host);
       timer = 0;
-    }, 460);
+    }, 450);
     const move = (ev: PointerEvent) => {
       if (ev.pointerId !== pointer) return;
       if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) window.clearTimeout(timer);
@@ -1800,6 +1724,10 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => bool
     if (!hit) return;
     if (current.kind === 'bag' && hit.dataset.drop === 'bag') {
       pushIntent({ type: 'moveBag', from: current.bag, to: Number(hit.dataset.holder) });
+      return;
+    }
+    if (current.kind === 'item' && hit.dataset.drop === 'equip') {
+      pushIntent({ type: 'equip', bag: current.bag, slot: current.slot });
       return;
     }
     if (current.kind === 'item' && hit.dataset.drop === 'item') {
@@ -1904,11 +1832,11 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, ambience, and music. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
+      <li>Stick or D-pad walks. Tap the ground walks only when Tap to move is on. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds Tap to move, Auto-move to target, and the layout lock. Audio has a mute switch and sliders for master, effects, ambience, and music. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
-      <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
+      <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A wolf, an ember, or a charmed foe uses one window: Attack, Back Off, Follow, Guard, Sit, and Hold. Attack sends it at your target once. It stops when that foe falls, or when you press Back Off, and it does not pick the next one. Follow and Guard step in only when you attack, or when something attacks you or the pet. Hold will not. Sit rests it. Dismiss sends a wolf or ember away, and Call brings it back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Harbor masters, dock hands, and the pier signs charter other coastal boats for coin. A crossing plays for a few seconds, and a tap brings you ashore. The Dread March and Morzul are walked, not sailed. Zasar is the Zasarizian circle. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
@@ -1940,6 +1868,8 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <div class="settings">
         <button type="button" data-action="set-move" data-value="stick" aria-pressed="${move === 'stick' ? 'true' : 'false'}">Stick</button>
         <button type="button" data-action="set-move" data-value="dpad" aria-pressed="${move === 'dpad' ? 'true' : 'false'}">D-pad</button>
+        <button type="button" data-action="toggle-tap-move" aria-pressed="${state.tapToMove ? 'true' : 'false'}">Tap to move</button>
+        <button type="button" data-action="toggle-auto-move" aria-pressed="${state.autoMoveTarget ? 'true' : 'false'}">Auto-move to target</button>
         <button type="button" data-action="toggle-aa-kill" aria-pressed="${aaOff ? 'true' : 'false'}">Auto-attack off on kill</button>
       </div>
     </section>
@@ -1982,7 +1912,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <label class="slider">Accent <input type="color" value="${prefs.accent || '#e6c15a'}" data-ui="accent"></label>
       <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     </section>
-    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
+    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Tap to move and Auto-move to target stay off until you turn them on, and that choice stays on this device. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
   );
 }
 

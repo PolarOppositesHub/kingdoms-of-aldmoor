@@ -3,6 +3,7 @@ import {
   HUD_DESIGN,
   HUD_IDS,
   HUD_LIMITS,
+  placedGearLayout,
   clampHudBox,
   clampHudPoint,
   defaultHotbarStyle,
@@ -11,6 +12,7 @@ import {
   defaultSheetBox,
   hudContentScale,
   parseHudLayout,
+  resolveSafeInset,
   resetHudLayout,
   resizeHudBox,
   resolveHotbarStyle,
@@ -345,12 +347,26 @@ describe('hud layout', () => {
     expect(fresh.h).toBeLessThanOrEqual(32);
   });
 
+  it('reads a safe-area inset from env() when the custom property does not resolve', () => {
+    expect(resolveSafeInset('env(safe-area-inset-top, 0px)', 59)).toBe(59);
+    expect(resolveSafeInset('', 47)).toBe(47);
+    expect(resolveSafeInset('0px', 59)).toBe(59);
+    expect(resolveSafeInset('47px', 0)).toBe(47);
+    expect(resolveSafeInset('54px', 47)).toBe(54);
+    expect(resolveSafeInset('not a length', Number.NaN)).toBe(0);
+  });
+
   it('keeps the safe area clear and still hugs the corners', () => {
     const inset: HudInset = { top: 47, right: 20, bottom: 34, left: 16 };
     const screens: Array<[number, number, HudMode]> = [
       [390, 844, 'portrait'],
       [844, 390, 'wide'],
       [1440, 900, 'wide'],
+      [832, 1036, 'portrait'],
+      [900, 1100, 'portrait'],
+      [669, 902, 'portrait'],
+      [1024, 768, 'wide'],
+      [820, 1180, 'portrait'],
     ];
     for (const [width, height, mode] of screens) {
       const hotbar = defaultHotbarStyle(width, height);
@@ -371,6 +387,69 @@ describe('hud layout', () => {
         for (let j = i + 1; j < visible.length; j += 1) {
           expect(windowsOverlap(boxes[visible[i]], boxes[visible[j]]), `${width}x${height} inset ${visible[i]} ${visible[j]}`).toBe(false);
         }
+      }
+    }
+  });
+
+  it('keeps the menu button clear of the map buttons on short portrait screens', () => {
+    const phone: HudInset = { top: 47, right: 0, bottom: 34, left: 0 };
+    const land: HudInset = { top: 0, right: 47, bottom: 21, left: 47 };
+    const none: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
+    const screens: Array<[number, number, HudInset]> = [
+      [320, 390, none],
+      [340, 390, none],
+      [360, 580, none],
+      [360, 580, phone],
+      [382, 580, none],
+      [382, 580, phone],
+      [382, 618, none],
+      [382, 618, phone],
+      [594, 368, none],
+      [594, 368, land],
+      [594, 406, none],
+      [669, 867, none],
+      [669, 867, phone],
+      [669, 902, none],
+      [669, 951, none],
+      [951, 585, none],
+      [951, 620, none],
+      [951, 669, none],
+      [320, 700, none],
+      [340, 760, none],
+      [375, 667, phone],
+      [390, 844, phone],
+      [844, 390, land],
+      [820, 1180, none],
+      [1024, 768, none],
+    ];
+    for (const [width, height, inset] of screens) {
+      const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
+      const hotbar = defaultHotbarStyle(width, height);
+      const boxes = Object.fromEntries(
+        HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, inset, { hotbar })]),
+      ) as Record<HudId, HudBoxOf>;
+      const hidden: HudId = hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
+      const visible = HUD_IDS.filter((id) => id !== hidden && id !== 'pet' && id !== 'dps');
+      for (let i = 0; i < visible.length; i += 1) {
+        for (let j = i + 1; j < visible.length; j += 1) {
+          expect(
+            windowsOverlap(boxes[visible[i]], boxes[visible[j]]),
+            `${width}x${height} inset ${inset.top} ${visible[i]} overlaps ${visible[j]}`,
+          ).toBe(false);
+        }
+      }
+      const menu = boxes.menu;
+      const lock = { x: width - inset.right - 36, y: inset.top + 6, w: 30, h: 30 };
+      const help = { x: width - inset.right - 38, y: inset.top + 74, w: 32, h: 32 };
+      expect(windowsOverlap(menu, lock), `${width}x${height} menu under the lock`).toBe(false);
+      expect(windowsOverlap(menu, help), `${width}x${height} menu under help`).toBe(false);
+      const cx = menu.x + menu.w / 2;
+      const cy = menu.y + menu.h / 2;
+      for (const id of visible) {
+        if (id === 'menu') continue;
+        const box = boxes[id];
+        const inside = cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h;
+        expect(inside, `${width}x${height} menu center is inside ${id}`).toBe(false);
       }
     }
   });
@@ -422,6 +501,54 @@ describe('hud layout', () => {
     expect(landSettings.y + landSettings.h).toBeLessThanOrEqual(390);
     expect(packSheet.w).toBeLessThan(defaultSheetBox('pack', 1440, 900).w);
     expect(packSheet.h).toBeLessThan(defaultSheetBox('pack', 1024, 1366).h);
+  });
+
+  it('keeps open inventory windows and the bag page on this device without touching an old layout', () => {
+    const old = parseHudLayout(JSON.stringify({ v: 1, locked: true, portrait: { vitals: { x: 4, y: 8 } }, wide: {}, sheets: { pack: { w: 300, h: 400 } } }));
+    expect(old.windows).toEqual([]);
+    expect(old.bagPage).toBe(0);
+    expect(old.sheets.pack).toEqual({ w: 300, h: 400 });
+    const next = parseHudLayout(JSON.stringify({ ...old, windows: ['bags', 'character', 'bags', 'nope'], bagPage: 2.9 }));
+    expect(next.windows).toEqual(['bags', 'character']);
+    expect(next.bagPage).toBe(2);
+    expect(defaultSheetBox('character', 390, 844).h).toBe(280);
+    expect(defaultSheetBox('character', 390, 844).y).toBeLessThan(defaultSheetBox('bags', 390, 844).y);
+    expect(defaultSheetBox('character', 844, 390).x).toBeLessThan(defaultSheetBox('bags', 844, 390).x);
+    expect(resetHudLayout(next).windows).toEqual([]);
+    expect(resetHudLayout(next).bagPage).toBe(0);
+    expect(resetHudLayout(next).v).toBe(1);
+  });
+
+  it('keeps the menu, map buttons, and inventory windows apart', () => {
+    const none: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
+    const phone: HudInset = { top: 47, right: 0, bottom: 34, left: 0 };
+    const duo: HudInset = { top: 59, right: 0, bottom: 34, left: 0 };
+    const screens: Array<[number, number, HudInset]> = [
+      [320, 700, none],
+      [382, 580, none],
+      [382, 580, phone],
+      [390, 844, none],
+      [390, 844, phone],
+      [669, 867, none],
+      [669, 867, phone],
+      [669, 902, none],
+      [669, 902, duo],
+      [844, 390, none],
+    ];
+    for (const [width, height, inset] of screens) {
+      const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
+      const menu = defaultHudBox('menu', mode, width, height, inset);
+      const maps = defaultHudBox('maps', mode, width, height, inset);
+      const gear = placedGearLayout(width, height, inset);
+      const label = `${width}x${height} top ${inset.top}`;
+      expect(windowsOverlap(menu, gear.character), `${label} menu/character`).toBe(false);
+      expect(windowsOverlap(menu, gear.bags), `${label} menu/bags`).toBe(false);
+      expect(windowsOverlap(maps, gear.character), `${label} maps/character`).toBe(false);
+      expect(windowsOverlap(maps, gear.bags), `${label} maps/bags`).toBe(false);
+      expect(windowsOverlap(gear.character, gear.bags), `${label} character/bags`).toBe(false);
+      expect(gear.cell, label).toBeGreaterThanOrEqual(44);
+      expect(gear.slot, label).toBeGreaterThanOrEqual(44);
+    }
   });
 });
 

@@ -18,6 +18,7 @@ const TUSK = hex('#efe6c8');
 const TUSK_SH = hex('#b7aa84');
 const EAR_INNER = hex('#e8a0a0');
 const EYE_OGRE = hex('#d4c46a');
+const LIP = hex('#a85a62');
 const WATER_DEEP = hex('#1a4d66');
 const WATER_HI = hex('#7ec8e8');
 const WATER_EDGE = hex('#143f54');
@@ -74,8 +75,11 @@ const GEAR_PARTS = [
   'weapon_bow',
 ];
 
+/** Chest and legs have a female cut. Other gear is shared, so old saves still find their rows. */
+export const FEMALE_GEAR_PARTS = GEAR_PARTS.filter((part) => part.startsWith('chest_') || part.startsWith('legs_'));
+
 /** Unprefixed rows are the barbarian, which is what older saves still name body_m / body_f. */
-export const GEAR_ROWS = ['body_m', 'wolf_helm_m', 'body_f', 'wolf_helm_f', ...GEAR_PARTS];
+export const GEAR_ROWS = ['body_m', 'wolf_helm_m', 'body_f', 'wolf_helm_f', ...GEAR_PARTS, ...FEMALE_GEAR_PARTS.map((part) => `${part}_f`)];
 
 function tone(spec) {
   const c = (h) => hex(h);
@@ -502,6 +506,255 @@ function roundEars(img, cx, hy, s, hh, skin, hi) {
   }
 }
 
+function sturdyRace(id) {
+  return id === 'ogre' || id === 'troll' || id === 'dwarf';
+}
+
+/** long, braid, pony, curl, thick, frill. Picked so each people reads at phone zoom. */
+function hairStyle(id) {
+  if (id === 'high_elf' || id === 'dark_elf') return 'long';
+  if (id === 'wood_elf' || id === 'dwarf') return 'braid';
+  if (id === 'ogre' || id === 'troll') return 'thick';
+  if (id === 'zasarizian') return 'frill';
+  if (id === 'halfling') return 'curl';
+  return 'pony';
+}
+
+function waistOf(sh, s, sturdy) {
+  const pinch = sturdy ? s : Math.min(2 * s, Math.max(s, sh - 3 * s));
+  return Math.max(2 * s, sh - pinch);
+}
+
+/** A column of hair. Curls wobble. Braids alternate a highlight. Stops before a hand. */
+function hairColumn(img, x, y0, y1, s, hair, hairHi, style, stopAt) {
+  const end = Math.max(y0, Math.min(y1, stopAt));
+  for (let y = y0; y < end; y += s) {
+    const i = Math.floor((y - y0) / s);
+    const wobble = style === 'curl' ? (i % 2) * s : 0;
+    const ink = style === 'braid' ? (Math.floor(i / 2) % 2 === 0 ? hairHi : hair) : i % 3 === 0 ? hairHi : hair;
+    box(img, x + wobble, y, s, s, ink);
+  }
+}
+
+/**
+ * Feminine hair that stays outside the torso, so a chest layer cannot cover it.
+ * Front, side, and back each keep a lock or a tail.
+ */
+function femaleHair(img, o) {
+  const { race, cx, hy, hh, sh, hip, s, dir, hair, hairHi, chestTop, chestH, armH, palm } = o;
+  const style = hairStyle(race.id);
+  if (style === 'frill') {
+    // Gold cheek fins to the shoulder, and a longer crest behind.
+    const fin = chestTop + 4 * s;
+    for (let y = hy + s; y < fin; y += s) {
+      const i = Math.floor((y - hy) / s);
+      const kick = i % 2 === 0 ? s : 0;
+      box(img, cx - sh - s - kick, y, s, s, i % 2 ? hairHi : hair);
+      box(img, cx + sh + kick, y, s, s, i % 2 ? hairHi : hair);
+    }
+    if (dir !== 's') {
+      box(img, cx - s, hy + 2 * s, 2 * s, hip - hy, hair);
+      for (let y = hy + 3 * s; y < hip; y += 2 * s) box(img, cx, y, s, s, hairHi);
+    }
+    return;
+  }
+  if (style === 'thick') {
+    // A tied topknot and a braid. Side room is one pixel on an ogre, so the braid crosses the chest.
+    const tie = race.bandHi;
+    const yStart = hy + 4 * s;
+    const wrist = chestTop + armH;
+    const handL = cx - 9 * s;
+    const handR = cx + 6 * s;
+    box(img, cx - s, hy - 4 * s, 2 * s, 3 * s, hair);
+    box(img, cx - 2 * s, hy - 3 * s, s, 2 * s, hairHi);
+    box(img, cx + s, hy - 3 * s, s, 2 * s, hairHi);
+    box(img, cx - s, hy - 2 * s, 2 * s, s, tie);
+    for (const x of [cx - sh - 2 * s, cx - sh - s, cx + sh - s, cx + sh]) {
+      for (let y = yStart; y < hip; y += s) {
+        const i = Math.floor((y - yStart) / s);
+        if (y >= wrist && ((x >= handL && x < handL + palm) || (x >= handR && x < handR + palm))) break;
+        box(img, x, y, s, s, i % 3 === 2 ? tie : hair);
+      }
+    }
+    if (dir === 's') {
+      for (let y = chestTop; y < hip; y += s) {
+        const i = Math.floor((y - chestTop) / s);
+        box(img, cx - s, y, s, s, i % 2 === 0 ? tie : hair);
+        box(img, cx, y, s, s, i % 2 === 0 ? hair : hairHi);
+      }
+    }
+    if (dir === 'n') {
+      box(img, cx - s, hy + 2 * s, 2 * s, hip - hy, hair);
+      for (let y = hy + 4 * s; y < hip; y += 3 * s) box(img, cx - s, y, 2 * s, s, tie);
+    }
+    return;
+  }
+  const wrist = chestTop + armH;
+  const reach = style === 'thick'
+    ? chestTop + Math.max(4 * s, chestH - s)
+    : style === 'pony' || style === 'curl'
+      ? Math.min(hip, wrist + 2 * s)
+      : Math.min(hip + s, wrist + 4 * s);
+  const y0 = hy + 4 * s;
+  const handL = cx - 9 * s;
+  const handR = cx + 6 * s;
+  const blocks = (x, y) => y >= wrist && ((x >= handL && x < handL + palm) || (x >= handR && x < handR + palm));
+  const stop = (x) => (blocks(x, wrist) ? wrist : reach + s);
+  // Outer arm pixel, then one pixel further out. The weapon sits on the right, so the left lock is the long one.
+  const left = [cx - sh - 2 * s, cx - sh - s];
+  const right = [cx + sh - s, cx + sh];
+  const drawSide = (xs, far) => {
+    xs.forEach((x) => {
+      const y1 = far ? y0 + 5 * s : reach;
+      hairColumn(img, x, y0, y1, s, hair, hairHi, style, stop(x));
+    });
+  };
+  if (dir === 'e') {
+    // Ponytail behind the skull, outside the chest. West is this frame flipped.
+    hairColumn(img, cx - sh - 2 * s, hy + 2 * s, reach, s, hair, hairHi, style, stop(cx - sh - 2 * s));
+    hairColumn(img, cx - sh - s, hy + 2 * s, reach, s, hair, hairHi, style, stop(cx - sh - s));
+    box(img, cx - hh - s, hy + s, s, 3 * s, hair);
+    box(img, cx + hh - 2 * s, hy, 2 * s, 2 * s, hair);
+    return;
+  }
+  const shortRight = style === 'pony' || style === 'curl';
+  drawSide(left, false);
+  drawSide(right, shortRight);
+  // Join the locks to the temples so they read as hair, not stripes.
+  box(img, cx - hh - s, hy + 2 * s, s, 4 * s, hair);
+  box(img, cx + hh, hy + 2 * s, s, 4 * s, hairHi);
+  if (style === 'curl') {
+    box(img, cx - hh - 2 * s, hy + 3 * s, s, s, hairHi);
+    box(img, cx + hh + s, hy + 3 * s, s, s, hairHi);
+    box(img, cx - hh - s, hy + 5 * s, s, s, hair);
+    box(img, cx + hh, hy + 5 * s, s, hair);
+  }
+  if (dir === 'n') {
+    const tail = style === 'thick' ? 3 * s : 2 * s;
+    box(img, cx - s, hy + 2 * s, tail, reach - hy, hair);
+    for (let y = hy + 3 * s; y < reach; y += 2 * s) box(img, cx, y, s, s, hairHi);
+  }
+}
+
+/** Back-view tail drawn on the chest layer so the robe does not hide it. */
+function femaleBackTail(img, cx, chestTop, reach, s, hair, hairHi, style) {
+  const tail = style === 'thick' ? 3 * s : 2 * s;
+  box(img, cx - s, chestTop, tail, Math.max(s, reach - chestTop), hair);
+  for (let y = chestTop; y < reach; y += 2 * s) box(img, cx, y, s, s, hairHi);
+}
+
+function paintFemaleTorso(img, cx, chestTop, sh, chestH, s, sturdy, skinSh, skin, dir, raceId) {
+  const waist = waistOf(sh, s, sturdy);
+  const bustH = Math.max(2 * s, Math.floor(chestH * 0.55));
+  const lowerH = Math.max(s, chestH - bustH);
+  box(img, cx - sh, chestTop, sh * 2, bustH, skinSh);
+  box(img, cx - sh + s, chestTop + s, Math.max(s, sh * 2 - 2 * s), Math.max(s, bustH - s), skin);
+  box(img, cx - waist, chestTop + bustH, waist * 2, lowerH, skinSh);
+  box(img, cx - waist + s, chestTop + bustH, Math.max(s, waist * 2 - 2 * s), lowerH, skin);
+  if (dir === 's' && raceId !== 'ogre' && raceId !== 'troll') {
+    const y = chestTop + bustH - s;
+    box(img, cx - 2 * s, y, s, s, skin);
+    box(img, cx + s, y, s, s, skin);
+    box(img, cx - 2 * s, y + s, s, s, skinSh);
+    box(img, cx + s, y + s, s, s, skinSh);
+  }
+  if (dir === 'e' && !sturdy) {
+    const y = chestTop + 2 * s;
+    box(img, cx + sh, y, s, 2 * s, skin);
+    box(img, cx + sh, y + 2 * s, s, s, skinSh);
+  }
+}
+
+function paintFemaleChest(img, o) {
+  const { cx, chestTop, sh, chestH, s, hip, foot, pair, part, dir, race, hair, hairHi, palm } = o;
+  const sturdy = sturdyRace(race.id);
+  const waist = waistOf(sh, s, sturdy);
+  const armorH = Math.max(2 * s, chestH - s);
+  const bustH = Math.max(2 * s, Math.floor(armorH * 0.5));
+  const lowerH = Math.max(s, armorH - bustH);
+  const fill = (x, y, w, h) => {
+    box(img, x, y, w, h, pair[0]);
+    if (w > 2 * s && h > s) box(img, x + s, y, Math.max(s, w - 2 * s), Math.max(s, h - s), pair[1]);
+  };
+  fill(cx - sh, chestTop, sh * 2, bustH);
+  fill(cx - waist, chestTop + bustH, waist * 2, lowerH);
+  if (part === 'chest_plate') box(img, cx - s, chestTop + 2 * s, 2 * s, Math.max(s, bustH - s), pair[1]);
+  if (part === 'chest_fur') box(img, cx - sh, chestTop, 2 * s, 2 * s, pair[1]);
+  if (dir === 's' && part !== 'chest_plate' && race.id !== 'ogre' && race.id !== 'troll') {
+    const y = chestTop + bustH - s;
+    box(img, cx - 2 * s, y, s, s, pair[1]);
+    box(img, cx + s, y, s, s, pair[1]);
+    box(img, cx - 2 * s, y + s, s, s, pair[0]);
+    box(img, cx + s, y + s, s, s, pair[0]);
+  }
+  if (dir === 'e' && !sturdy) {
+    const y = chestTop + 2 * s;
+    box(img, cx + sh, y, s, 2 * s, pair[0]);
+    box(img, cx + sh, y + 2 * s, s, s, pair[1]);
+  }
+  const hemY = chestTop + armorH - s;
+  if (part === 'chest_cloth' && !sturdy) {
+    const flare = 2 * s;
+    const top = chestTop + chestH - s;
+    const hem = Math.min(foot - 6 * s, hip + 4 * s);
+    const handL = cx - 9 * s + palm;
+    const handR = cx + 6 * s;
+    const left = Math.max(handL, cx - waist - flare);
+    const right = Math.min(handR, cx + waist + flare);
+    const width = Math.max(waist * 2, right - left);
+    const h = Math.max(2 * s, hem - top);
+    fill(left, top, width, h);
+    box(img, left, top + h - s, width, s, pair[0]);
+  } else {
+    const flare = s;
+    box(img, cx - waist - flare, hemY, (waist + flare) * 2, s, pair[0]);
+  }
+  const style = hairStyle(race.id);
+  if (dir === 's' && style === 'thick') {
+    const tie = race.bandHi;
+    for (let y = chestTop; y < hip; y += s) {
+      const i = Math.floor((y - chestTop) / s);
+      box(img, cx - s, y, s, s, i % 2 === 0 ? tie : hair);
+      box(img, cx, y, s, s, i % 2 === 0 ? hair : hairHi);
+    }
+  }
+  if (dir === 'n' || (dir === 'e' && style === 'frill')) {
+    const reach = style === 'frill' || style === 'thick'
+      ? hip
+      : Math.min(hip + s, chestTop + chestH + 8 * s);
+    femaleBackTail(img, cx, chestTop, reach, s, hair, style === 'thick' ? race.bandHi : hairHi, style);
+  }
+}
+
+function paintFemaleLegs(img, o) {
+  const { cx, hip, foot, legW, s, step, pair, part, race } = o;
+  const sturdy = sturdyRace(race.id);
+  const rightInk = pair[1] ?? pair[0];
+  const len = Math.max(s, foot - hip - 2 * s);
+  if (part === 'legs_cloth' && !sturdy) {
+    const skirtH = Math.max(4 * s, Math.floor(len * 0.6));
+    const flare = 2 * s;
+    const left = cx - legW - flare;
+    const width = (legW + flare) * 2 + s;
+    box(img, left, hip, width, skirtH, pair[0]);
+    box(img, left + s, hip + s, Math.max(s, width - 2 * s), s, pair[1]);
+    box(img, left, hip + skirtH - s, width, s, pair[0]);
+    const y2 = hip + skirtH;
+    const rest = Math.max(s, foot - y2 - 2 * s);
+    box(img, cx - legW - Math.max(0, step), y2, legW, rest, pair[0]);
+    box(img, cx + s + Math.max(0, -step), y2, legW, rest, pair[0]);
+    return;
+  }
+  const flare = s;
+  const topH = Math.min(2 * s, len);
+  box(img, cx - legW - flare - Math.max(0, step), hip, legW + flare, topH, pair[0]);
+  box(img, cx + s - flare + Math.max(0, -step), hip, legW + flare, topH, rightInk);
+  const y2 = hip + topH;
+  const rest = Math.max(s, foot - y2 - 2 * s);
+  box(img, cx - legW - Math.max(0, step), y2, legW, rest, pair[0]);
+  box(img, cx + s + Math.max(0, -step), y2, legW, rest, rightInk);
+}
+
 function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
   const img = createImage(w, h);
   const race = RACE_LOOK[raceId] ?? RACE_LOOK.barbarian;
@@ -536,6 +789,7 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
     if (part === 'body') {
       box(img, 1 * s, ground, 18 * s, 3 * s, skinSh);
       box(img, 1 * s, ground - 4 * s, 5 * s, 4 * s, hair);
+      if (female) box(img, 5 * s, ground - 2 * s, 4 * s, 2 * s, hairHi);
       img.set(2 * s, ground - 2 * s, race.eye);
       img.set(4 * s, ground - 2 * s, race.eye);
       if (race.id === 'zasarizian') box(img, 16 * s, ground, 6 * s, 2 * s, skinSh);
@@ -553,14 +807,21 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
   }
 
   if (part === 'body') {
-    box(img, cx - legW - Math.max(0, step), hip, legW, Math.max(s, foot - hip - 2 * s), skinSh);
-    box(img, cx + s + Math.max(0, -step), hip, legW, Math.max(s, foot - hip - 2 * s), skin);
+    if (female) {
+      paintFemaleLegs(img, { cx, hip, foot, legW, s, step, pair: [skinSh, skin], part: 'body', race });
+    } else {
+      box(img, cx - legW - Math.max(0, step), hip, legW, Math.max(s, foot - hip - 2 * s), skinSh);
+      box(img, cx + s + Math.max(0, -step), hip, legW, Math.max(s, foot - hip - 2 * s), skin);
+    }
     const bootH = race.bigFeet ? 5 * s : 3 * s;
     const bootExtra = race.bigFeet ? 2 * s : 0;
     box(img, cx - legW - s - bootExtra - Math.max(0, step), foot - bootH, legW + s + bootExtra, bootH, race.boot);
     box(img, cx + Math.max(0, -step), foot - bootH, legW + s + bootExtra, bootH, race.boot);
-    box(img, cx - sh, chestTop, sh * 2, chestH, skinSh);
-    box(img, cx - sh + s, chestTop + s, Math.max(s, sh * 2 - 2 * s), Math.max(s, chestH - 2 * s), skin);
+    if (female) paintFemaleTorso(img, cx, chestTop, sh, chestH, s, sturdyRace(race.id), skinSh, skin, dir, race.id);
+    else {
+      box(img, cx - sh, chestTop, sh * 2, chestH, skinSh);
+      box(img, cx - sh + s, chestTop + s, Math.max(s, sh * 2 - 2 * s), Math.max(s, chestH - 2 * s), skin);
+    }
     if (race.id === 'ogre') {
       img.set(cx - 3 * s, chestTop + 3 * s, skinHi);
       img.set(cx + 2 * s, chestTop + 2 * s, skinSh);
@@ -605,10 +866,6 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       box(img, cx - hh - s, hy, s, 4 * s, hair);
       box(img, cx + hh, hy, s, 4 * s, hair);
     }
-    if (female && race.beardKind !== 'huge' && race.id !== 'zasarizian') {
-      box(img, cx - hh - s, hy + 2 * s, s, 7 * s, hair);
-      box(img, cx + hh, hy + 2 * s, s, 7 * s, hairHi);
-    }
     const eyeY = hy + (race.brow ? 3 * s : 2 * s);
     const gap = race.id === 'ogre' ? s : 2 * s;
     img.set(cx - gap, eyeY, race.eye);
@@ -618,12 +875,15 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       img.set(cx + gap, eyeY - s, WHITE);
     }
     if (race.brow) box(img, cx - hh + s, eyeY - 2 * s, Math.max(s, hh * 2 - 2 * s), race.brow * s, race.browColor);
-    if (race.beardKind === 'huge' && beardInk) {
+    if (race.beardKind === 'huge' && beardInk && !female) {
       box(img, cx - hh - s, hy + 3 * s, hh * 2 + 2 * s, 7 * s, beardInk);
       box(img, cx - hh + s, hy + 9 * s, Math.max(s, hh * 2 - 2 * s), 5 * s, beardInk);
       box(img, cx - s, hy + 13 * s, 2 * s, 3 * s, beardInk);
-      if (female) box(img, cx, hy + 4 * s, s, 10 * s, hairHi);
-      else box(img, cx - s, hy + 5 * s, s, 8 * s, hairHi);
+      box(img, cx - s, hy + 5 * s, s, 8 * s, hairHi);
+    } else if (race.beardKind === 'huge' && beardInk && female) {
+      box(img, cx - 2 * s, hy + 5 * s, 4 * s, 2 * s, beardInk);
+      box(img, cx - s, hy + 7 * s, 2 * s, 2 * s, beardInk);
+      box(img, cx, hy + 6 * s, s, s, hairHi);
     } else if (!female && race.beardKind === 'wild' && beardInk) {
       box(img, cx - hh, hy + 4 * s, hh * 2, 4 * s, beardInk);
       box(img, cx - s, hy + 8 * s, 2 * s, 3 * s, beardInk);
@@ -716,6 +976,17 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       box(img, cx + hh - s, hy + s, 2 * s, 3 * s, skinHi);
       if (race.ears === 'point') pointedEars(img, cx, hy, s, hh, skin, skinHi, EAR_INNER, 'e');
     }
+    if (female && dir !== 'n') {
+      const lashY = race.brow >= 2 ? eyeY : eyeY - s;
+      box(img, cx - gap - s, lashY, s, s, INK);
+      box(img, cx + gap + s, lashY, s, s, INK);
+      const lips = dir === 's' && race.beardKind !== 'huge' && !race.tusks && !race.ugly && race.id !== 'zasarizian';
+      if (lips) box(img, cx - s, eyeY + 3 * s, 2 * s, s, LIP);
+    }
+    if (female) {
+      const palm = (race.id === 'ogre' || race.id === 'troll' ? 4 : 3) * s;
+      femaleHair(img, { race, cx, hy, hh, sh, hip, s, dir, hair, hairHi, chestTop, chestH, armH, palm });
+    }
   } else if (part === 'wolf_helm') {
     box(img, cx - hh - s, hy - 3 * s, hh * 2 + 2 * s, 4 * s, hex('#8a8178'));
     box(img, cx - hh - 2 * s, hy - 5 * s, 2 * s, 3 * s, hex('#c8c0b6'));
@@ -727,10 +998,15 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
   } else if (part.startsWith('chest_')) {
     const key = part.slice('chest_'.length);
     const pair = race[key] ?? race.leather;
-    box(img, cx - sh, chestTop, sh * 2, Math.max(s, chestH - s), pair[0]);
-    box(img, cx - sh + 2 * s, chestTop + s, Math.max(s, sh * 2 - 4 * s), Math.max(s, chestH - 3 * s), pair[1]);
-    if (part === 'chest_plate') box(img, cx - s, chestTop + 2 * s, 2 * s, Math.max(s, chestH - 4 * s), pair[1]);
-    if (part === 'chest_fur') box(img, cx - sh, chestTop, 2 * s, 2 * s, pair[1]);
+    if (female) {
+      const palm = (race.id === 'ogre' || race.id === 'troll' ? 4 : 3) * s;
+      paintFemaleChest(img, { cx, chestTop, sh, chestH, s, hip, foot, pair, part, dir, race, hair, hairHi, palm });
+    } else {
+      box(img, cx - sh, chestTop, sh * 2, Math.max(s, chestH - s), pair[0]);
+      box(img, cx - sh + 2 * s, chestTop + s, Math.max(s, sh * 2 - 4 * s), Math.max(s, chestH - 3 * s), pair[1]);
+      if (part === 'chest_plate') box(img, cx - s, chestTop + 2 * s, 2 * s, Math.max(s, chestH - 4 * s), pair[1]);
+      if (part === 'chest_fur') box(img, cx - sh, chestTop, 2 * s, 2 * s, pair[1]);
+    }
     if (race.id === 'wood_elf' && part === 'chest_cloth') {
       img.set(cx - 2 * s, chestTop + 2 * s, race.leafHi);
       img.set(cx + s, chestTop + 3 * s, race.leaf);
@@ -741,8 +1017,11 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
   } else if (part.startsWith('legs_')) {
     const key = part.slice('legs_'.length);
     const pair = race[key] ?? race.leather;
-    box(img, cx - legW - Math.max(0, step), hip, legW, Math.max(s, foot - hip - 2 * s), pair[0]);
-    box(img, cx + s + Math.max(0, -step), hip, legW, Math.max(s, foot - hip - 2 * s), pair[0]);
+    if (female) paintFemaleLegs(img, { cx, hip, foot, legW, s, step, pair: [pair[0], pair[0]], part, race });
+    else {
+      box(img, cx - legW - Math.max(0, step), hip, legW, Math.max(s, foot - hip - 2 * s), pair[0]);
+      box(img, cx + s + Math.max(0, -step), hip, legW, Math.max(s, foot - hip - 2 * s), pair[0]);
+    }
   } else if (part === 'feet_boot' || part === 'feet_shoe') {
     const c = part === 'feet_shoe' ? SHOE : BOOT;
     box(img, cx - legW - s - Math.max(0, step), foot - 4 * s, legW + s, 4 * s, c);
@@ -800,6 +1079,7 @@ function rowPlan() {
     { name: 'wolf_helm_f', part: 'wolf_helm', sex: 'female', race: 'barbarian' },
   ];
   for (const part of GEAR_PARTS) rows.push({ name: part, part, sex: 'male', race: 'barbarian' });
+  for (const part of FEMALE_GEAR_PARTS) rows.push({ name: `${part}_f`, part, sex: 'female', race: 'barbarian' });
   for (const race of RACE_IDS) {
     if (race === 'barbarian') continue;
     rows.push({ name: `body_${race}_m`, part: 'body', sex: 'male', race });
@@ -807,6 +1087,7 @@ function rowPlan() {
     rows.push({ name: `${race}_wolf_helm_m`, part: 'wolf_helm', sex: 'male', race });
     rows.push({ name: `${race}_wolf_helm_f`, part: 'wolf_helm', sex: 'female', race });
     for (const part of GEAR_PARTS) rows.push({ name: `${race}_${part}`, part, sex: 'male', race });
+    for (const part of FEMALE_GEAR_PARTS) rows.push({ name: `${race}_${part}_f`, part, sex: 'female', race });
   }
   return rows;
 }
@@ -818,10 +1099,17 @@ function sheet(kind) {
   const per = dirs.length * poses.length;
   const plan = rowPlan();
   // Field sheets are one WebGL texture. Pack frames left to right so the
-  // sheet stays under 4096px tall. Frame index is still row * per + pose.
-  const columns = kind === 'field' ? per * 3 : per;
+  // sheet stays under 4096px. Frame index is still row * per + pose, because
+  // frames are stored with no gaps: Phaser's index equals that number.
   const total = plan.length * per;
+  let columns = per;
+  if (kind === 'field') {
+    const maxLines = Math.floor(4096 / h);
+    columns = Math.ceil(total / maxLines);
+    if (columns * w > 4096) throw new Error(`hero sheet needs ${columns} columns of ${w}px`);
+  }
   const lines = Math.ceil(total / columns);
+  if (kind === 'field' && lines * h > 4096) throw new Error(`hero sheet is ${lines * h}px tall`);
   const out = createImage(columns * w, lines * h);
   plan.forEach((row, index) => {
     let local = 0;
