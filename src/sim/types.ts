@@ -98,6 +98,12 @@ export interface ItemDef {
   tier?: 1 | 2 | 3 | 4;
   /** Class ids allowed to equip this. Omitted means no class limit. */
   wearers?: string[];
+  /** Race ids allowed to equip this. Omitted means every race. */
+  races?: string[];
+  /** Minimum level to equip. Omitted means no level requirement. */
+  reqLevel?: number;
+  /** Resist bonuses shown on the item panel. Combat does not read these yet. */
+  resists?: Partial<Record<'magic' | 'fire' | 'cold' | 'poison' | 'disease', number>>;
   /** Faction standing required to equip. No current item sets this. */
   faction?: FactionNeed;
   /** Race id of a later, better craft (dwarf, high_elf, human). Hoffender stock leaves this unset. */

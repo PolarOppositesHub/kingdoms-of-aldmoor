@@ -376,10 +376,6 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           emit({ type: 'log', text: refusal });
           return;
         }
-        if (state.classId === 'warden' && item.slot === 'primary' && item.grip !== 'fist' && item.grip !== 'staff') {
-          emit({ type: 'log', text: 'A warden fights with fists, hand-wraps, or a staff.' });
-          return;
-        }
         const slot = item.slot;
         const previous = state.equipment[slot];
         removeOne(state, intent.bag, intent.slot);
