@@ -535,7 +535,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.input.dest = null;
         return;
       case 'abandonQuest': {
-        abandonQuest(state, intent.id, emit);
+        abandonQuest(state, content, intent.id, emit);
         return;
       }
       case 'openPack':

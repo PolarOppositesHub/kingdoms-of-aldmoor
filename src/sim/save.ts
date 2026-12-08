@@ -88,13 +88,25 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
   };
 }
 
+function readGranted(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const granted: Record<string, number> = {};
+  for (const [itemId, qty] of Object.entries(raw as Record<string, unknown>)) {
+    if (!itemId || typeof qty !== 'number' || !Number.isFinite(qty) || qty <= 0) continue;
+    granted[itemId] = Math.floor(qty);
+  }
+  return Object.keys(granted).length ? granted : undefined;
+}
+
 function migrateQuests(raw: CharacterSave['quests'] | undefined): CharacterSave['quests'] {
   const quests: CharacterSave['quests'] = {};
   if (raw && typeof raw === 'object') {
     for (const [id, quest] of Object.entries(raw)) {
       if (!quest || typeof quest !== 'object') continue;
       const stage = quest.stage === 'active' || quest.stage === 'done' ? quest.stage : 'none';
-      quests[id] = { stage, progress: typeof quest.progress === 'number' ? quest.progress : 0 };
+      const progress = typeof quest.progress === 'number' && Number.isFinite(quest.progress) ? quest.progress : 0;
+      const granted = readGranted(quest.granted);
+      quests[id] = granted ? { stage, progress, granted } : { stage, progress };
     }
   }
   if (!quests.wolf_pelts) quests.wolf_pelts = { stage: 'none', progress: 0 };
