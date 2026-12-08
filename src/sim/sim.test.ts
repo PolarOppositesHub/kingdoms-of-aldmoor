@@ -5,7 +5,7 @@ import { loadContent } from './content';
 import { PNG } from 'pngjs';
 import atlas from '../assets/atlas.json';
 import { conColor, formatCoin, maxFocus, maxHp, petStrike, xpLossFraction, xpToNext, xpYield } from './formulas';
-import { applyIntent } from './intents';
+import { TARGET_GRACE_MS, applyIntent } from './intents';
 import { askPrice, ivarIsBusy, mobRespawnDelay, RAGE_DECAY_PER_SEC, RAGE_GRACE_MS, regen, resolveStrike, turnInPelts } from './systems';
 import { addItem, countItem, findStack, moveItem } from './bags';
 import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
@@ -2999,6 +2999,7 @@ describe('pet orders and movement assists', () => {
 
     const foe = addFoe(state, 'far', 340, 200, 80);
     state.targetId = foe.id;
+    state.targetAt = state.timeMs;
     applyIntent(state, { type: 'target', id: foe.id }, content, map);
     expect(state.targetId).toBe(foe.id);
     state.autoAttack = true;
@@ -3080,6 +3081,147 @@ describe('pet orders and movement assists', () => {
     expect(loaded.petOrder).toBe('guard');
     expect(loaded.tapToMove).toBe(false);
     expect(loaded.autoMoveTarget).toBe(false);
+  });
+});
+
+describe('tap again to clear a target', () => {
+  const foeOf = (id: string, x: number, y: number) =>
+    blankActor({
+      id,
+      kind: 'mob',
+      defId: 'young_wolf',
+      name: 'young wolf',
+      sprite: 'young_wolf',
+      x,
+      y,
+      hp: 20,
+      maxHp: 20,
+      alive: true,
+      level: 1,
+      social: '',
+      stunMs: 60_000,
+    });
+
+  it('ignores a second tap inside the grace window and clears once it ends', () => {
+    const map = arena();
+    const state = createWorld(content, map, 3);
+    const foe = foeOf('wolf', 220, 200);
+    const other = foeOf('other', 280, 200);
+    state.actors.push(foe, other);
+    state.timeMs = 0;
+    state.autoAttack = true;
+    state.petOrder = 'attack';
+    state.petStance = 'guard';
+    state.petFocus = foe.id;
+    state.petYield = false;
+    state.tapToMove = false;
+
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBe(foe.id);
+    expect(state.targetAt).toBe(0);
+    expect(state.autoAttack).toBe(true);
+
+    state.timeMs = TARGET_GRACE_MS - 1;
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBe(foe.id);
+    expect(state.autoAttack).toBe(true);
+    expect(state.petOrder).toBe('attack');
+    expect(state.petStance).toBe('guard');
+    expect(state.petFocus).toBe(foe.id);
+
+    state.timeMs = TARGET_GRACE_MS;
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBeNull();
+    expect(state.autoAttack).toBe(false);
+    expect(state.petOrder).toBe('attack');
+    expect(state.petStance).toBe('guard');
+    expect(state.petFocus).toBe(foe.id);
+    expect(state.petYield).toBe(false);
+    expect(state.tapToMove).toBe(false);
+
+    applyIntent(state, { type: 'target', id: other.id }, content, map);
+    expect(state.targetId).toBe(other.id);
+    expect(state.targetAt).toBe(TARGET_GRACE_MS);
+    state.timeMs = TARGET_GRACE_MS;
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBe(foe.id);
+    expect(state.targetAt).toBe(TARGET_GRACE_MS);
+  });
+
+  it('keeps the stick and both tap-to-move settings from selecting or clearing', () => {
+    const map = arena();
+    const state = createWorld(content, map, 4);
+    const player = getPlayer(state);
+    player.x = 80;
+    player.y = 200;
+    const foe = foeOf('wolf', 220, 200);
+    state.actors.push(foe);
+    state.timeMs = 5_000;
+    state.tapToMove = false;
+    state.autoMoveTarget = false;
+
+    applyIntent(state, { type: 'move', x: 1, y: 0 }, content, map);
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBe(foe.id);
+    expect(state.input.x).toBe(1);
+    expect(state.input.dest).toBeNull();
+    for (let i = 0; i < 8; i++) step(state, content, map);
+    expect(player.x).toBeGreaterThan(80);
+    expect(state.targetId).toBe(foe.id);
+
+    state.tapToMove = true;
+    state.autoAttack = true;
+    state.input.dest = { x: 300, y: 200 };
+    state.timeMs = 5_000 + TARGET_GRACE_MS;
+    applyIntent(state, { type: 'target', id: foe.id }, content, map);
+    expect(state.targetId).toBeNull();
+    expect(state.autoAttack).toBe(false);
+    expect(state.input.dest).toBeNull();
+    expect(state.input.x).toBe(1);
+    expect(state.tapToMove).toBe(true);
+
+    applyIntent(state, { type: 'moveTo', x: 160, y: 200 }, content, map);
+    expect(state.input.dest).toEqual({ x: 160, y: 200 });
+    expect(state.targetId).toBeNull();
+  });
+
+  it('selects an NPC on the first tap and clears them after the grace window', () => {
+    const map = arena();
+    const state = createWorld(content, map, 5);
+    const player = getPlayer(state);
+    player.x = 40;
+    player.y = 40;
+    const npc = blankActor({
+      id: 'greeter',
+      kind: 'npc',
+      defId: 'freya',
+      name: 'Freya',
+      sprite: 'freya',
+      x: 300,
+      y: 200,
+    });
+    state.actors.push(npc);
+    state.timeMs = 0;
+    state.autoAttack = true;
+    state.petOrder = 'follow';
+
+    applyIntent(state, { type: 'talkTo', id: npc.id }, content, map);
+    expect(state.targetId).toBe(npc.id);
+    expect(state.input.dest).toEqual({ x: npc.x, y: npc.y });
+    expect(state.ui.panel).toBe('none');
+
+    state.timeMs = 400;
+    applyIntent(state, { type: 'talkTo', id: npc.id }, content, map);
+    expect(state.targetId).toBe(npc.id);
+    expect(state.autoAttack).toBe(true);
+    expect(state.petOrder).toBe('follow');
+
+    state.timeMs = TARGET_GRACE_MS;
+    applyIntent(state, { type: 'talkTo', id: npc.id }, content, map);
+    expect(state.targetId).toBeNull();
+    expect(state.autoAttack).toBe(false);
+    expect(state.petOrder).toBe('follow');
+    expect(captureSave(state)).not.toHaveProperty('targetAt');
   });
 });
 
