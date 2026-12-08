@@ -1,6 +1,7 @@
 /** Per-device HUD positions and sizes. Kept out of the character save so old heroes still load. */
 
 import { clampGearMove, detailBox, gearLayout, merchantBox, type GearLayout } from './inventoryLayout';
+import { PET_MIN_H } from './actionScale';
 import {
   clearBoxOfExclusion,
   seatSheet,
@@ -10,6 +11,7 @@ import {
   TOP_RIGHT_EXCLUSION_MIN_HEIGHT,
   TOP_RIGHT_EXCLUSION_WIDTH,
 } from './exclusionZone';
+import { scaleReflowWindow, scheduleLabelFit, setButtonLabel } from './fitButtons';
 
 export {
   clearBoxOfExclusion,
@@ -58,7 +60,7 @@ const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
 export const HUD_LIMITS: Record<HudId, HudLimits> = {
   vitals: { minW: 92, minH: 40, maxW: 420, maxH: 220 },
   target: { minW: 100, minH: 56, maxW: 460, maxH: 240 },
-  pet: { minW: 96, minH: 64, maxW: 1600, maxH: 640 },
+  pet: { minW: 96, minH: PET_MIN_H, maxW: 1600, maxH: 640 },
   'hotbar-a': { minW: 108, minH: 48, maxW: 1600, maxH: 320 },
   'hotbar-b': { minW: 96, minH: 104, maxW: 380, maxH: 420 },
   pad: { minW: 56, minH: 56, maxW: 200, maxH: 200, square: true },
@@ -91,8 +93,9 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
 };
 
 /**
- * Windows whose buttons must wrap with the real box instead of scaling as a picture.
- * Wide: one row stretched across the window. Narrow: more rows, each control at least 44px.
+ * Windows whose buttons wrap with the real box and scale down to fit it.
+ * Wide: one row stretched across the window. Narrow: more rows. Short: each
+ * control shrinks toward 28px so the grid stays inside the window.
  */
 export const REFLOW_HUD: ReadonlySet<HudId> = new Set(['pet', 'util', 'hotbar-a']);
 
@@ -601,14 +604,15 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
         x: left + width + g,
         y: target.y,
         w: Math.max(HUD_LIMITS.pet.minW, Math.min(188, hotClear - g - (left + width + g))),
-        h: Math.max(HUD_LIMITS.pet.minH, Math.min(petH, pad.y - g - target.y)),
+        h: Math.min(Math.max(32, pad.y - g - target.y), Math.max(Math.min(HUD_LIMITS.pet.minH, Math.max(32, pad.y - g - target.y)), Math.min(petH, Math.max(32, pad.y - g - target.y)))),
       }
     : { x: left, y: target.y + target.h + g, w: width, h: petH };
   if (!beside) {
     const roomW = Math.min(HUD_LIMITS.pet.maxW, right - pet.x);
     const roomH = pad.y - g - pet.y;
     pet.w = Math.max(pet.w, Math.min(188, roomW));
-    pet.h = Math.max(HUD_LIMITS.pet.minH, Math.min(pet.h, roomH));
+    const roomCap = Math.max(32, roomH);
+    pet.h = Math.min(roomCap, Math.max(Math.min(HUD_LIMITS.pet.minH, roomCap), Math.min(pet.h, roomCap)));
   }
 
   const reserve: HudBox = { x: reserveX, y: Math.round(frame.top) + 4, w: 78, h: 112 };
@@ -1005,7 +1009,7 @@ function paintLock(locked: boolean): void {
   if (reset) reset.hidden = locked;
   for (const toggle of document.querySelectorAll<HTMLButtonElement>('[data-action="toggle-lock"]')) {
     toggle.setAttribute('aria-pressed', locked ? 'true' : 'false');
-    toggle.textContent = locked ? 'Unlock layout' : 'Lock layout';
+    setButtonLabel(toggle, locked ? 'Unlock layout' : 'Lock layout');
   }
 }
 
@@ -1056,6 +1060,10 @@ function fitHudScale(el: HTMLElement, id: HudId): void {
     scaleEl.style.transform = 'none';
     scaleEl.style.width = '100%';
     scaleEl.style.height = '100%';
+    if (REFLOW_HUD.has(id)) {
+      scaleReflowWindow(el, id);
+      scheduleLabelFit();
+    }
     if (id !== 'menu') return;
     const view = viewSize();
     const cardW = Math.min(360, Math.max(1, view.width - 16));

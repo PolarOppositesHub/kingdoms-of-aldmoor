@@ -3,6 +3,7 @@ import { listSlots } from '../game/storage';
 import { randomFantasyName, validateCharacterName } from '../sim/names';
 import type { Stats } from '../sim/types';
 import { bodySprite, gearRowForSex, raceGearRow, raceScale } from '../sim/appearance';
+import { setButtonLabel } from './fitButtons';
 import { applyTheme, defaultUi } from './theme';
 import atlas from '../assets/atlas.json';
 import portraitUrl from '../assets/portrait.png?url';
@@ -184,7 +185,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
       })
       .join('');
     blurb.textContent = roster.classes.find((cls) => cls.id === classId)?.blurb ?? '';
-    const enter = document.getElementById('enter');
+    const enter = document.getElementById('enter') as HTMLButtonElement | null;
     const gates: Record<string, string> = {
       high_elf: 'Enter Eldenmoor',
       dwarf: 'Enter Brightforge',
@@ -197,7 +198,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
       zasarizian: 'Enter Zasar',
     };
     applyTheme(defaultUi(raceId), raceId);
-    if (enter) enter.textContent = gates[raceId] ?? 'Enter Hoffender';
+    if (enter) setButtonLabel(enter, gates[raceId] ?? 'Enter Hoffender');
     points.textContent = `Bonus points left: ${roster.points - spent()}`;
     list.innerHTML = STATS.map((key) => {
       const total = baseOf(key) + bonus[key];

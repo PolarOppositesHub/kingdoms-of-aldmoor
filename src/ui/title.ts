@@ -3,6 +3,7 @@ import { canCreate, cancelNewSlot, deleteSlot, listSlots, loadRoster, renameSlot
 import { validateCharacterName } from '../sim/names';
 import type { CharacterSave } from '../sim/save';
 import { bodySprite, gearRowForSex, raceGearRow, raceScale } from '../sim/appearance';
+import { setButtonLabel } from './fitButtons';
 import { obsidianUi, applyTheme } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import atlas from '../assets/atlas.json';
@@ -77,7 +78,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
 
   const paintPlay = () => {
     const slots = listSlots();
-    if (playBtn) playBtn.textContent = slots.length ? 'Continue' : 'Play';
+    if (playBtn instanceof HTMLButtonElement) setButtonLabel(playBtn, slots.length ? 'Continue' : 'Play');
     if (newBtn) newBtn.disabled = !canCreate();
     if (create) create.disabled = !canCreate();
   };
@@ -150,7 +151,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     dpad?.setAttribute('aria-pressed', stored === 'dpad' ? 'true' : 'false');
     fill?.setAttribute('aria-pressed', filled ? 'true' : 'false');
     sound?.setAttribute('aria-pressed', api.audio.muted ? 'true' : 'false');
-    if (sound) sound.textContent = api.audio.muted ? 'Sound off' : 'Sound on';
+    if (sound instanceof HTMLButtonElement) setButtonLabel(sound, api.audio.muted ? 'Sound off' : 'Sound on');
     const prefs = api.audio.prefs;
     for (const bus of ['master', 'sfx', 'ambience', 'music'] as const) {
       const input = document.querySelector<HTMLInputElement>(`#title-audio [data-audio="${bus}"]`);

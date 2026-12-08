@@ -16,6 +16,7 @@ No names, text, maps, sprites, UI, or sounds are copied from EverQuest or any ot
 | Ambience | `public/audio/ambience/` | CC0 field recordings. See the ambience table below. |
 | Music | `public/audio/music/` | CC0, CC BY 4.0, and the Soundimage license. See the music table below. |
 | UI type | `src/style.css` | Body text uses system serif faces (Palatino, Georgia). Window titles and stat labels use Press Start 2P, listed below. |
+| Button glyphs | `src/ui/buttonIcons.ts` | Original 16×16 marks drawn for this project, used when a control is too small for its short label. Not taken from another game. |
 
 ## Fonts
 
