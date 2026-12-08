@@ -3,6 +3,7 @@ import { collect } from './events';
 import { dist } from './formulas';
 import { findActor, getPlayer, applyHero, refreshGear, syncCompanion } from './state';
 import { defaultUi, normalizeUi } from '../ui/theme';
+import { isSwimming } from './map';
 import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, standUp, turnInPelts, turnInQuest } from './systems';
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
@@ -78,6 +79,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'toggleSit': {
         if (state.dead || busy) return;
+        if (isSwimming(map, player.x, player.y)) {
+          state.sitting = false;
+          emit({ type: 'log', text: "You can't sit in the water." });
+          return;
+        }
         if (state.sitting) {
           state.sitting = false;
           emit({ type: 'log', text: 'You stand.' });
@@ -98,6 +104,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'toggleAutoAttack': {
         if (state.dead || busy) return;
+        if (isSwimming(map, player.x, player.y)) {
+          state.autoAttack = false;
+          emit({ type: 'log', text: "You can't fight in the water." });
+          return;
+        }
         state.autoAttack = !state.autoAttack;
         if (state.autoAttack) standUp(state, emit);
         if (!state.autoAttack) return;

@@ -1,4 +1,11 @@
 import type { MapData, Spawn } from './types';
+import { deriveSwim } from './swim';
+
+export type { SwimSource } from './swim';
+export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
+
+/** Who is moving. Foot is a townsfolk or a saved hero on land. Swim is the player or a pet. */
+export type Passage = 'foot' | 'mob' | 'swim';
 
 interface TiledProp {
   name: string;
@@ -41,6 +48,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
   const collision = Uint8Array.from(collisionLayer.data, (cell) => (cell ? 1 : 0));
   const safe = Uint8Array.from(safeLayer.data, (cell) => (cell ? 1 : 0));
   const ground = Uint16Array.from(groundLayer.data);
+  const swim = deriveSwim({ width: raw.width, height: raw.height, collision, ground });
   const sceneryLayer = raw.layers.find((layer) => layer.name === 'scenery');
   const scenery = Uint8Array.from(sceneryLayer?.data ?? new Array(raw.width * raw.height).fill(0), (cell) => cell & 255);
   const spawns: Spawn[] = [];
@@ -73,6 +81,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
     height: raw.height,
     tileWidth: raw.tilewidth,
     collision,
+    swim,
     safe,
     ground,
     scenery,
@@ -106,6 +115,29 @@ export function tileOf(map: MapData, x: number, y: number): { tx: number; ty: nu
 export function solidTile(map: MapData, tx: number, ty: number): boolean {
   if (!inBounds(map, tx, ty)) return true;
   return map.collision[ty * map.width + tx] !== 0;
+}
+
+export function swimTile(map: MapData, tx: number, ty: number): boolean {
+  if (!map.swim || !inBounds(map, tx, ty)) return false;
+  return map.swim[ty * map.width + tx] !== 0;
+}
+
+/** The hero or a pet is in the water when their feet stand on a swim tile. */
+export function isSwimming(map: MapData, x: number, y: number): boolean {
+  const { tx, ty } = tileOf(map, x, y);
+  return swimTile(map, tx, ty);
+}
+
+function passageOf(forMob: boolean, passage?: Passage): Passage {
+  return passage ?? (forMob ? 'mob' : 'foot');
+}
+
+function tileClosed(map: MapData, tx: number, ty: number, passage: Passage): boolean {
+  if (!inBounds(map, tx, ty)) return true;
+  if (passage === 'swim' && swimTile(map, tx, ty)) return false;
+  if (solidTile(map, tx, ty)) return true;
+  if (passage === 'mob' && safeTile(map, tx, ty)) return true;
+  return false;
 }
 
 export function safeTile(map: MapData, tx: number, ty: number): boolean {
@@ -162,7 +194,8 @@ export function nearestStand(map: MapData, x: number, y: number): { x: number; y
   return null;
 }
 
-export function bodyBlocked(map: MapData, x: number, y: number, rx: number, ry: number, forMob: boolean): boolean {
+export function bodyBlocked(map: MapData, x: number, y: number, rx: number, ry: number, forMob: boolean, passage?: Passage): boolean {
+  const mode = passageOf(forMob, passage);
   const points: Array<[number, number]> = [
     [x - rx, y - ry],
     [x + rx, y - ry],
@@ -172,8 +205,7 @@ export function bodyBlocked(map: MapData, x: number, y: number, rx: number, ry: 
   ];
   for (const [px, py] of points) {
     const { tx, ty } = tileOf(map, px, py);
-    if (solidTile(map, tx, ty)) return true;
-    if (forMob && safeTile(map, tx, ty)) return true;
+    if (tileClosed(map, tx, ty, mode)) return true;
   }
   return false;
 }
@@ -187,10 +219,21 @@ export function tryMove(
   rx: number,
   ry: number,
   forMob: boolean,
+  passage?: Passage,
 ): { x: number; y: number } {
-  if (!bodyBlocked(map, x + dx, y + dy, rx, ry, forMob)) return { x: x + dx, y: y + dy };
-  if (!bodyBlocked(map, x + dx, y, rx, ry, forMob)) return { x: x + dx, y };
-  if (!bodyBlocked(map, x, y + dy, rx, ry, forMob)) return { x, y: y + dy };
+  const mode = passageOf(forMob, passage);
+  // A wide body catches the cliff beside a shore and cannot step back out.
+  // In the water the feet only care about the tile under them.
+  let useRx = rx;
+  let useRy = ry;
+  if (mode === 'swim' && (isSwimming(map, x, y) || isSwimming(map, x + dx, y + dy))) {
+    useRx = Math.min(rx, 2);
+    useRy = Math.min(ry, 1);
+  }
+  const blocked = (px: number, py: number) => bodyBlocked(map, px, py, useRx, useRy, forMob, mode);
+  if (!blocked(x + dx, y + dy)) return { x: x + dx, y: y + dy };
+  if (!blocked(x + dx, y)) return { x: x + dx, y };
+  if (!blocked(x, y + dy)) return { x, y: y + dy };
   return { x, y };
 }
 
@@ -234,15 +277,12 @@ export function findPath(
   toX: number,
   toY: number,
   forMob: boolean,
+  passage?: Passage,
 ): { x: number; y: number }[] {
+  const mode = passageOf(forMob, passage);
   const start = tileOf(map, fromX, fromY);
   let goal = tileOf(map, toX, toY);
-  const openTile = (tx: number, ty: number) => {
-    if (!inBounds(map, tx, ty)) return false;
-    if (solidTile(map, tx, ty)) return false;
-    if (forMob && safeTile(map, tx, ty)) return false;
-    return true;
-  };
+  const openTile = (tx: number, ty: number) => !tileClosed(map, tx, ty, mode);
   if (!openTile(goal.tx, goal.ty)) {
     let best: { tx: number; ty: number; d: number } | null = null;
     for (let ty = goal.ty - 2; ty <= goal.ty + 2; ty++) {

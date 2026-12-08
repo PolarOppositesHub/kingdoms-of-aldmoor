@@ -1,7 +1,7 @@
 import type { GameApi } from '../game/api';
 import { controls, pushIntent } from '../game/controls';
 import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
-import { isSafe, placeName, tileOf } from '../sim/map';
+import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand, type QuestDef } from '../sim/types';
 import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl } from './hudLayout';
@@ -747,11 +747,13 @@ function paintAttack(root: HTMLElement, state: GameState, api: GameApi): void {
   const art = weaponId ? iconStyle(weaponId) : '';
   const grip = weaponId ? api.content.items[weaponId]?.grip : undefined;
   const ranged = grip === 'bow' || grip === 'thrown' || grip === 'sling';
+  const wet = isSwimming(api.map, player.x, player.y);
   root.querySelectorAll<HTMLButtonElement>('.atk').forEach((button) => {
     button.style.setProperty('--cd', String(Math.round(frac * 100)));
     button.setAttribute('aria-pressed', state.autoAttack ? 'true' : 'false');
-    button.setAttribute('aria-label', ranged ? 'Shoot' : 'Attack');
+    button.setAttribute('aria-label', wet ? "Can't fight in the water" : ranged ? 'Shoot' : 'Attack');
     button.classList.toggle('is-selected', state.autoAttack);
+    button.classList.toggle('is-wet', wet);
     if (button.classList.contains('util-atk')) button.textContent = ranged ? 'SHOT' : 'ATK';
     const icon = button.querySelector<HTMLElement>('.weapon-art');
     if (icon) icon.setAttribute('style', art ?? '');
@@ -787,8 +789,10 @@ function paintSpell(button: HTMLButtonElement, id: string | undefined, state: Ga
   const cooling = cd > 0;
   const frac = ability.cooldownMs > 0 ? Math.max(0, Math.min(1, cd / ability.cooldownMs)) : 0;
   button.style.setProperty('--cd', String(Math.round(frac * 100)));
+  const wet = isSwimming(api.map, state.actors.find((actor) => actor.id === state.playerId)?.x ?? 0, state.actors.find((actor) => actor.id === state.playerId)?.y ?? 0);
   button.classList.toggle('is-cooling', cooling);
   button.classList.toggle('is-dry', dry);
+  button.classList.toggle('is-wet', wet);
   button.classList.toggle('is-selected', index === selected);
   if (art) art.setAttribute('style', iconStyle(id) ?? '');
   if (timer) timer.textContent = cooling ? `${Math.ceil(cd / 1000)}s` : '';
@@ -1050,9 +1054,11 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   paintAttack(root, state, api);
   const selected = Number(root.dataset.selected ?? '0');
   spells.forEach((button) => paintSpell(button, state.loadout[Number(button.dataset.spell)], state, api, selected));
+  const wet = isSwimming(api.map, state.actors.find((actor) => actor.id === state.playerId)?.x ?? 0, state.actors.find((actor) => actor.id === state.playerId)?.y ?? 0);
   root.querySelectorAll<HTMLButtonElement>('.sit-btn').forEach((button) => {
     button.setAttribute('aria-pressed', state.sitting ? 'true' : 'false');
-    button.setAttribute('aria-label', state.sitting ? 'Stand up' : 'Sit and rest');
+    button.setAttribute('aria-label', wet ? "Can't sit in the water" : state.sitting ? 'Stand up' : 'Sit and rest');
+    button.classList.toggle('is-wet', wet);
     const label = button.querySelector('.sit-label');
     if (label) label.textContent = state.sitting ? 'UP' : 'SIT';
   });
@@ -1863,7 +1869,7 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
+      <li>Stick or D-pad, or tap the ground, walks. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>

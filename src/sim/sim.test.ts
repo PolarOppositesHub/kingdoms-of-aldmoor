@@ -11,7 +11,7 @@ import { addItem, countItem, findStack, moveItem } from './bags';
 import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
 import { classListLabel, classesForAbility } from './wear';
 import { itemIconKey } from './icons';
-import { bodyBlocked, nearestStand, placeName } from './map';
+import { bodyBlocked, isSwimming, nearestStand, placeName } from './map';
 import { applyHero, blankActor, commitZone, configurePlayer, createWorld, getPlayer, refreshGear, refreshMobActivity } from './state';
 import abilitiesJson from '../content/abilities.json';
 import iconMeta from '../assets/icons.json';
@@ -47,6 +47,7 @@ function arena(): MapData {
     safe,
     ground: new Uint16Array(width * height).fill(1),
     scenery: new Uint8Array(width * height),
+    swim: new Uint8Array(width * height),
     spawns: [],
     bind: { x: 40, y: 40 },
     zoneId: 'test',
@@ -2127,7 +2128,8 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     const moved = createWorld(content, map, 19);
     applySave(moved, content, map, legacy);
     const body = getPlayer(moved);
-    expect(bodyBlocked(map, body.x, body.y, 5, 3, false)).toBe(false);
+    // A save in shallow water keeps swimming (swimming PR); anywhere else it is moved to open ground.
+    expect(isSwimming(map, body.x, body.y) || !bodyBlocked(map, body.x, body.y, 5, 3, false)).toBe(true);
     const stood = Math.max(Math.abs(body.x - waterX), Math.abs(body.y - waterY));
     expect(stood).toBeLessThanOrEqual(16 * 8);
     expect(moved.level).toBe(24);
@@ -2375,8 +2377,8 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
 
   it('gives every playable body a crouch, a seat, a fall, and a death', () => {
     const hero = atlas.hero as { poses?: string[]; rows: Record<string, number>; framesPerDir: number };
-    expect(hero.poses).toEqual(['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead']);
-    expect(hero.framesPerDir).toBe(8);
+    expect(hero.poses).toEqual(['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead', 'swim0', 'swim1']);
+    expect(hero.framesPerDir).toBe(10);
     for (const race of ['barbarian', 'human', 'dwarf', 'high_elf', 'wood_elf', 'ogre', 'halfling', 'dark_elf', 'troll', 'zasarizian']) {
       const male = race === 'barbarian' ? 'body_m' : `body_${race}_m`;
       const female = race === 'barbarian' ? 'body_f' : `body_${race}_f`;

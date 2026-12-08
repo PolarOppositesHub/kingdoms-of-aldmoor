@@ -3212,6 +3212,16 @@ function drawItemIcons() {
 }
 
 async function main() {
+  if (process.argv.includes('--hero')) {
+    const hero = buildHeroArt();
+    await writePng(join(assetDir, 'hero.png'), hero.field.sheet);
+    const atlasPath = join(assetDir, 'atlas.json');
+    const atlas = JSON.parse(readFileSync(atlasPath, 'utf8'));
+    atlas.hero = hero.field.meta;
+    writeFileSync(atlasPath, `${JSON.stringify(atlas, null, 2)}\n`);
+    console.log(`hero ${hero.field.sheet.w}x${hero.field.sheet.h} poses ${hero.field.meta.poses.join(',')}`);
+    return;
+  }
   const mapsOnly = process.argv.includes('--maps');
   mkdirSync(assetDir, { recursive: true });
   mkdirSync(join(publicDir, 'icons'), { recursive: true });

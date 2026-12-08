@@ -23,6 +23,7 @@ function arena(): MapData {
     height,
     tileWidth: 16,
     collision: new Uint8Array(width * height),
+    swim: new Uint8Array(width * height),
     safe: new Uint8Array(width * height),
     ground: new Uint16Array(width * height).fill(1),
     scenery: new Uint8Array(width * height),

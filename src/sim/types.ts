@@ -622,6 +622,8 @@ export interface MapData {
   height: number;
   tileWidth: number;
   collision: Uint8Array;
+  /** 1 where a player or pet may swim. Water stays set in collision, so mobs and townsfolk still walk around it. */
+  swim: Uint8Array;
   safe: Uint8Array;
   /** Ground tile ids, row-major. Used to draw purchased charts. */
   ground: Uint16Array;

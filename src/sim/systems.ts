@@ -3,7 +3,8 @@ import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { exitFacing } from './crossings';
-import { bodyBlocked, findPath, isSafe, lineOfSight, tileOf, tryMove } from './map';
+import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
+import { SWIM_SPEED } from './swim';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
 import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
@@ -124,6 +125,10 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   const known = knownAbilities(state, content).includes(abilityId) && state.loadout.includes(abilityId);
   if (!ability || !known || state.level < ability.level) return;
   if ((state.cooldowns[ability.id] ?? 0) > 0) return;
+  if (isSwimming(map, getPlayer(state).x, getPlayer(state).y)) {
+    emit({ type: 'log', text: "You can't fight in the water." });
+    return;
+  }
   standUp(state, emit);
   const player = getPlayer(state);
   const kind = ability.kind ?? 'strike';
@@ -731,13 +736,15 @@ function scatter(state: GameState, map: MapData, x: number, y: number): { x: num
 
 
 function unstickPet(map: MapData, mob: Actor, rx: number, ry: number): void {
-  if (!bodyBlocked(map, mob.x, mob.y, rx, ry, false)) return;
+  // A pet in the water is not stuck. Pulling them ashore would leave them behind the swimmer.
+  if (isSwimming(map, mob.x, mob.y)) return;
+  if (!bodyBlocked(map, mob.x, mob.y, rx, ry, false, 'swim')) return;
   for (let radius = 8; radius <= 48; radius += 8) {
     for (let step = 0; step < 8; step++) {
       const angle = (step / 8) * Math.PI * 2;
       const x = mob.x + Math.cos(angle) * radius;
       const y = mob.y + Math.sin(angle) * radius;
-      if (bodyBlocked(map, x, y, rx, ry, false)) continue;
+      if (bodyBlocked(map, x, y, rx, ry, false, 'swim')) continue;
       mob.x = x;
       mob.y = y;
       mob.path = [];
@@ -747,10 +754,19 @@ function unstickPet(map: MapData, mob: Actor, rx: number, ry: number): void {
   }
 }
 
-function followPath(map: MapData, actor: Actor, goal: { x: number; y: number }, speed: number, forMob: boolean, rx: number, ry: number): void {
+function followPath(
+  map: MapData,
+  actor: Actor,
+  goal: { x: number; y: number },
+  speed: number,
+  forMob: boolean,
+  rx: number,
+  ry: number,
+  passage?: Passage,
+): void {
   const goalTile = tileOf(map, goal.x, goal.y);
   if (actor.pathTx !== goalTile.tx || actor.pathTy !== goalTile.ty) {
-    actor.path = findPath(map, actor.x, actor.y, goal.x, goal.y, forMob);
+    actor.path = findPath(map, actor.x, actor.y, goal.x, goal.y, forMob, passage);
     actor.pathTx = goalTile.tx;
     actor.pathTy = goalTile.ty;
     actor.stuck = 0;
@@ -770,7 +786,7 @@ function followPath(map: MapData, actor: Actor, goal: { x: number; y: number }, 
   const step = Math.min(speed, distance);
   const beforeX = actor.x;
   const beforeY = actor.y;
-  const moved = tryMove(map, actor.x, actor.y, (dx / distance) * step, (dy / distance) * step, rx, ry, forMob);
+  const moved = tryMove(map, actor.x, actor.y, (dx / distance) * step, (dy / distance) * step, rx, ry, forMob, passage);
   actor.facing = facingOf(moved.x - actor.x, moved.y - actor.y, actor.facing);
   actor.x = moved.x;
   actor.y = moved.y;
@@ -796,8 +812,10 @@ function approachPoint(from: Actor, target: Actor, range: number): { x: number; 
 export function movement(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   const player = getPlayer(state);
   const tuning = content.tuning;
-  const speed = tuning.playerSpeed * (TICK_MS / 1000);
+  const wet = isSwimming(map, player.x, player.y);
+  const speed = tuning.playerSpeed * (wet ? SWIM_SPEED : 1) * (TICK_MS / 1000);
   const steering = state.input.x !== 0 || state.input.y !== 0;
+  if (wet && state.sitting) standUp(state, emit);
   if (state.sitting && (steering || state.input.dest)) standUp(state, emit);
   if (steering) {
     state.input.dest = null;
@@ -814,6 +832,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
       tuning.footRx,
       tuning.footRy,
       false,
+      'swim',
     );
     player.facing = facingOf(moved.x - player.x, moved.y - player.y, player.facing);
     player.x = moved.x;
@@ -821,7 +840,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
     return;
   }
 
-  if (state.autoAttack && state.targetId && !state.input.dest && !isSafe(map, player.x, player.y)) {
+  if (state.autoAttack && !wet && state.targetId && !state.input.dest && !isSafe(map, player.x, player.y)) {
     const target = findActor(state, state.targetId);
     if (target?.alive && target.kind === 'mob') {
       const profile = weaponProfile(state, content);
@@ -861,7 +880,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
   }
 
   if (!state.input.dest) return;
-  followPath(map, player, state.input.dest, speed, false, tuning.footRx, tuning.footRy);
+  followPath(map, player, state.input.dest, speed, false, tuning.footRx, tuning.footRy, 'swim');
   if (dist(player, state.input.dest) < 6) {
     state.input.dest = null;
     player.path = [];
@@ -1099,13 +1118,15 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     if (mob.pet) {
       // Pets are not hostiles. Safe tiles block mobs, which left the wolf stuck in the yard and unable to follow anyone out of Hoffender.
-      const speed = Math.max(def.speed ?? 60, tuning.playerSpeed + 8) * (TICK_MS / 1000);
+      const petWet = isSwimming(map, mob.x, mob.y);
+      const masterWet = isSwimming(map, player.x, player.y);
+      const speed = Math.max(def.speed ?? 60, tuning.playerSpeed + 8) * (petWet ? SWIM_SPEED : 1) * (TICK_MS / 1000);
       mob.homeX = player.x;
       mob.homeY = player.y;
       mob.dormant = false;
       unstickPet(map, mob, tuning.footRx, tuning.footRy);
       const order = state.petOrder;
-      const stepTo = (goal: { x: number; y: number }) => followPath(map, mob, goal, speed, false, tuning.footRx, tuning.footRy);
+      const stepTo = (goal: { x: number; y: number }) => followPath(map, mob, goal, speed, false, tuning.footRx, tuning.footRy, 'swim');
       if (order === 'stay' && state.petHold) {
         if (dist(mob, state.petHold) > 8) stepTo(state.petHold);
         else mob.path = [];
@@ -1126,8 +1147,13 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
         const marked = findActor(state, state.targetId);
         if (marked && marked.alive && marked.kind === 'mob' && !marked.pet && !isSafe(map, player.x, player.y)) foe = marked;
       }
+      if (masterWet) {
+        if (dist(mob, player) > 26) stepTo(approachPoint(mob, player, 18));
+        else mob.path = [];
+        continue;
+      }
       if (foe) {
-        if (dist(mob, foe) > tuning.meleeRange) {
+        if (petWet || dist(mob, foe) > tuning.meleeRange) {
           stepTo(foe);
         } else {
           mob.path = [];
@@ -1204,7 +1230,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
 export function combat(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   const player = getPlayer(state);
   const tuning = content.tuning;
-  if (state.autoAttack && state.targetId && !state.dead) {
+  if (state.autoAttack && state.targetId && !state.dead && !isSwimming(map, player.x, player.y)) {
     const target = findActor(state, state.targetId);
     const profile = weaponProfile(state, content);
     const los = !profile.ranged || lineOfSight(map, player.x, player.y, target?.x ?? 0, target?.y ?? 0);
