@@ -26,6 +26,24 @@ export function raceGearRow(raceId: string, row: string): string {
   return `${raceId}_${row}`;
 }
 
+const FEMALE_CUT = new Set([
+  'chest_leather',
+  'chest_cloth',
+  'chest_chain',
+  'chest_plate',
+  'chest_fur',
+  'legs_leather',
+  'legs_cloth',
+  'legs_chain',
+  'legs_plate',
+]);
+
+/** Chest and leg rows have a female cut. Shared gear keeps the old row name. */
+export function gearRowForSex(row: string, sex: 'male' | 'female'): string {
+  if (sex !== 'female' || !FEMALE_CUT.has(row)) return row;
+  return `${row}_f`;
+}
+
 function materialRow(prefix: string, item: ItemDef): string {
   const material = item.armorType === 'scale' ? 'chain' : item.armorType;
   if (material === 'plate' || material === 'chain' || material === 'leather' || material === 'cloth') {
@@ -83,6 +101,6 @@ export function playerVisuals(state: GameState, content: ContentDb): GearVisual[
   if (found.get('hands') === 'hands_wrap') found.delete('weapon');
   return LAYER_ORDER.filter((layer) => found.has(layer)).map((layer) => ({
     layer,
-    row: raceGearRow(state.raceId, found.get(layer)!),
+    row: raceGearRow(state.raceId, gearRowForSex(found.get(layer)!, state.sex)),
   }));
 }

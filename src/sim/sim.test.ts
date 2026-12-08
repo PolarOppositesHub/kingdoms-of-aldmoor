@@ -12,6 +12,7 @@ import { applySave, captureSave, migrateSave, normalizeLoadout } from './save';
 import { classListLabel, classesForAbility } from './wear';
 import { itemIconKey } from './icons';
 import { bodyBlocked, isSwimming, nearestStand, placeName } from './map';
+import { gearRowForSex, raceGearRow } from './appearance';
 import { applyHero, blankActor, commitZone, configurePlayer, createWorld, getPlayer, refreshGear, refreshMobActivity } from './state';
 import abilitiesJson from '../content/abilities.json';
 import iconMeta from '../assets/icons.json';
@@ -2373,6 +2374,46 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
     expect(atlas.people.rows.grukka).toBeGreaterThanOrEqual(0);
     expect(atlas.people.rows.vaela).toBeGreaterThanOrEqual(0);
     expect(atlas.people.rows.durgan).toBeGreaterThanOrEqual(0);
+  });
+
+  it('gives women a cut of chest and leg armor without touching the male rows', () => {
+    expect(gearRowForSex('chest_cloth', 'female')).toBe('chest_cloth_f');
+    expect(gearRowForSex('legs_plate', 'male')).toBe('legs_plate');
+    expect(gearRowForSex('weapon_axe', 'female')).toBe('weapon_axe');
+    expect(raceGearRow('high_elf', gearRowForSex('chest_plate', 'female'))).toBe('high_elf_chest_plate_f');
+    expect(raceGearRow('barbarian', 'body_f')).toBe('body_f');
+    const png = PNG.sync.read(readFileSync(join(process.cwd(), 'src', 'assets', 'hero.png')));
+    expect(png.width).toBeLessThanOrEqual(4096);
+    expect(png.height).toBeLessThanOrEqual(4096);
+    const parts = ['chest_leather', 'chest_cloth', 'chest_chain', 'chest_plate', 'chest_fur', 'legs_leather', 'legs_cloth', 'legs_chain', 'legs_plate'];
+    for (const race of ['barbarian', 'human', 'dwarf', 'high_elf', 'wood_elf', 'ogre', 'halfling', 'dark_elf', 'troll', 'zasarizian']) {
+      for (const part of parts) {
+        const row = race === 'barbarian' ? `${part}_f` : `${race}_${part}_f`;
+        expect(atlas.hero.rows[row as keyof typeof atlas.hero.rows], row).toBeGreaterThanOrEqual(0);
+        expect(atlas.portrait.rows[row as keyof typeof atlas.portrait.rows], row).toBeGreaterThanOrEqual(0);
+      }
+    }
+    const portrait = PNG.sync.read(readFileSync(join(process.cwd(), 'src', 'assets', 'portrait.png')));
+    const frameW = atlas.portrait.frameW;
+    const frameH = atlas.portrait.frameH;
+    const changed = (maleName: string, femaleName: string) => {
+      const male = atlas.portrait.rows[maleName as keyof typeof atlas.portrait.rows];
+      const female = atlas.portrait.rows[femaleName as keyof typeof atlas.portrait.rows];
+      let n = 0;
+      for (let y = 0; y < frameH; y++) {
+        for (let x = 0; x < frameW; x++) {
+          const im = ((male * frameH + y) * portrait.width + x) * 4;
+          const iff = ((female * frameH + y) * portrait.width + x) * 4;
+          if (portrait.data[im] !== portrait.data[iff] || portrait.data[im + 3] !== portrait.data[iff + 3]) n += 1;
+        }
+      }
+      return n;
+    };
+    expect(changed('body_m', 'body_f')).toBeGreaterThan(40);
+    expect(changed('body_human_m', 'body_human_f')).toBeGreaterThan(40);
+    expect(changed('body_dwarf_m', 'body_dwarf_f')).toBeGreaterThan(20);
+    expect(changed('body_ogre_m', 'body_ogre_f')).toBeGreaterThan(20);
+    expect(changed('body_zasarizian_m', 'body_zasarizian_f')).toBeGreaterThan(20);
   });
 
   it('gives every playable body a crouch, a seat, a fall, and a death', () => {

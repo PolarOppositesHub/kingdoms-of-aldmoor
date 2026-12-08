@@ -50,12 +50,16 @@ function center(map: ReturnType<typeof parseTiledMap>, tx: number, ty: number): 
   return { x: tx * map.tileWidth + map.tileWidth / 2, y: ty * map.tileWidth + map.tileWidth / 2 };
 }
 
+let heroColumns = 1;
+
 function heroOrigin(rowName: string, poseName: string, dir = 0): { x: number; y: number } {
   const hero = atlas.hero;
   const row = hero.rows[rowName as keyof typeof hero.rows];
   const pose = hero.poses.indexOf(poseName);
   const per = hero.dirs.length * hero.framesPerDir;
-  const columns = per * 3;
+  // The field sheet is packed with no gaps. Column count follows the PNG so a
+  // taller pose list still addresses the same frame index the game uses.
+  const columns = heroColumns;
   const index = row * per + dir * hero.framesPerDir + pose;
   return { x: (index % columns) * hero.frameW, y: Math.floor(index / columns) * hero.frameH };
 }
@@ -342,6 +346,7 @@ describe('swimming', () => {
     expect(hero.poses).toContain('swim0');
     expect(hero.poses).toContain('swim1');
     const png = PNG.sync.read(readFileSync(join(process.cwd(), 'src', 'assets', 'hero.png')));
+    heroColumns = png.width / atlas.hero.frameW;
     const alpha = (x: number, y: number) => png.data[(y * png.width + x) * 4 + 3] ?? 0;
     const races = ['barbarian', 'human', 'dwarf', 'high_elf', 'wood_elf', 'ogre', 'halfling', 'dark_elf', 'troll', 'zasarizian'];
     for (const race of races) {
