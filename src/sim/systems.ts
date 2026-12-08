@@ -1209,12 +1209,58 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
   state.ground = kept;
 }
 
-function postureRate(state: GameState, content: ContentDb, map: MapData, sittingRate: number, standingRate: number): number {
+function postureRate(state: GameState, content: ContentDb, map: MapData, sittingRate: number, standingRate: number, level = state.level): number {
   const player = getPlayer(state);
-  const growth = 1 + Math.max(0, state.level - 1) * content.tuning.regenLevelGrowth;
+  const growth = 1 + Math.max(0, level - 1) * content.tuning.regenLevelGrowth;
   const town = isSafe(map, player.x, player.y) ? content.tuning.townPostureMult : 1;
   const base = state.sitting ? sittingRate : standingRate;
   return base * growth * town;
+}
+
+function ownerInCombat(state: GameState): boolean {
+  const player = getPlayer(state);
+  if (state.autoAttack) {
+    const marked = findActor(state, state.targetId);
+    if (marked && marked.alive && marked.kind === 'mob' && !marked.pet) return true;
+  }
+  return state.actors.some((actor) => actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === player.id));
+}
+
+/** Attack orders and an owner's marked foe outside town match the pet's own swing target. */
+function petInCombat(state: GameState, map: MapData, pet: Actor): boolean {
+  const hunted = state.actors.some(
+    (actor) => actor !== pet && actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === pet.id),
+  );
+  if (hunted) return true;
+  const order = state.petOrder;
+  if (order === 'stay' || order === 'backoff') return false;
+  if (order === 'attack') {
+    const foe = findActor(state, state.petFocus);
+    return Boolean(foe && foe.alive && foe.kind === 'mob' && !foe.pet);
+  }
+  const player = getPlayer(state);
+  const marked = findActor(state, state.targetId);
+  return Boolean(marked && marked.alive && marked.kind === 'mob' && !marked.pet && !isSafe(map, player.x, player.y));
+}
+
+/** Same sit, stand, level, and town curve as the hero, scaled to this pet's pool against its level-1 body. */
+function petHpPerSec(state: GameState, content: ContentDb, map: MapData, pet: Actor): number {
+  const rate = postureRate(state, content, map, content.tuning.sitHpPerSec, content.tuning.standHpPerSec, pet.level);
+  const body = Math.max(1, content.mobs[pet.defId]?.hp ?? pet.maxHp);
+  return rate * (Math.max(1, pet.maxHp) / body);
+}
+
+function regenPets(state: GameState, content: ContentDb, map: MapData): void {
+  const pet = state.actors.find((actor) => actor.pet && actor.alive && actor.hp < actor.maxHp);
+  if (!pet || ownerInCombat(state) || petInCombat(state, map, pet)) {
+    state.petRegenBank = 0;
+    return;
+  }
+  state.petRegenBank += (petHpPerSec(state, content, map, pet) * TICK_MS) / 1000;
+  if (state.petRegenBank < 1) return;
+  const heal = Math.floor(state.petRegenBank);
+  state.petRegenBank -= heal;
+  pet.hp = Math.min(pet.maxHp, pet.hp + heal);
 }
 
 export function regen(state: GameState, content: ContentDb, map: MapData): void {
@@ -1237,6 +1283,7 @@ export function regen(state: GameState, content: ContentDb, map: MapData): void 
       if (amount > 0) player.hp += amount;
     }
   }
+  regenPets(state, content, map);
   if (player.hp >= player.maxHp) return;
   const hpRate = postureRate(state, content, map, content.tuning.sitHpPerSec, content.tuning.standHpPerSec);
   state.regenBank += (hpRate * TICK_MS) / 1000;

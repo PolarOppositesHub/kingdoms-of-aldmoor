@@ -143,6 +143,7 @@ export function companionMobId(state: GameState): string | null {
 }
 
 export function syncCompanion(state: GameState, content: ContentDb): void {
+  state.petRegenBank = 0;
   const charmed = state.actors.filter((actor) => actor.pet && actor.charmMs > 0);
   state.actors = state.actors.filter((actor) => !actor.pet);
   state.actors.push(...charmed);
@@ -396,6 +397,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     itemLockMs: 0,
     outOfCombatMs: 0,
     regenBank: 0,
+    petRegenBank: 0,
     invulnMs: 0,
     input: { x: 0, y: 0, dest: null, pendingInteract: null, pendingSign: null },
     ui: { panel: 'none', npcId: null, nodeId: null, title: null, body: null },
