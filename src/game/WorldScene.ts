@@ -470,9 +470,24 @@ export class WorldScene extends Phaser.Scene {
         controls.queue.push({ type: 'talkTo', id: hit.id });
         return;
       }
+      const self = this.pickSelf(world.x, world.y);
+      if (self) {
+        this.dragging = false;
+        controls.queue.push({ type: 'target', id: self.id });
+        return;
+      }
       this.dragging = true;
     }
     controls.dest = { x: world.x, y: world.y };
+  }
+
+  private pickSelf(x: number, y: number): Actor | null {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId && actor.alive);
+    if (!player) return null;
+    const scale = player.scale || 1;
+    const top = 40 * scale;
+    if (x < player.x - 14 || x > player.x + 14 || y > player.y + 6 || y < player.y - top) return null;
+    return player;
   }
 
   private pickActor(x: number, y: number): Actor | null {

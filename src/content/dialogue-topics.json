@@ -1,0 +1,2827 @@
+{
+  "folk": {
+    "holm_venn": [
+      {
+        "key": "watch",
+        "ask": "Who else watches the yard?",
+        "answer": "I do, so the gate is not the only pair of eyes. Soren keeps the gate. Jarl Freya wants the road clear, not a war."
+      },
+      {
+        "key": "wilds",
+        "ask": "Where do the wilds start?",
+        "answer": "The moment the palisade stops. North of the gate is the Frostmere road, and the young wolves use it. Walk back if two of them look at you."
+      }
+    ],
+    "runa_keel": [
+      {
+        "key": "cups",
+        "ask": "Is the mead hall still pouring?",
+        "answer": "It is. The mead is hot, and Hilda has the beds. I carry the cups. Do not block the hall door."
+      },
+      {
+        "key": "sit",
+        "ask": "Where should I sit?",
+        "answer": "By the fire, if you are not standing in my path. The inn door is the one with the fire. The wilds are north, and they do not serve cups."
+      }
+    ],
+    "torsten_ash": [
+      {
+        "key": "pelts",
+        "ask": "You buy pelts out here?",
+        "answer": "Only when Brenna is busy, and I do not haggle in the street. Good fur year or not, take them to her counter."
+      },
+      {
+        "key": "hall",
+        "ask": "Which hall has the counter?",
+        "answer": "Brenna's goods, off the yard. Keep the door clear. I walk and talk. She names the price."
+      }
+    ],
+    "elda_frost": [
+      {
+        "key": "yard",
+        "ask": "How long has the palisade stood?",
+        "answer": "Since it was new timber, and I have watched the yard the whole time. The cold is a neighbor. Treat it like one."
+      },
+      {
+        "key": "gate",
+        "ask": "What lies past the gate?",
+        "answer": "North is wolves. South is mud, and Thornhaven after that. Freya rules from the mead hall. She would rather trade than raise a war-band."
+      }
+    ],
+    "bram_salt": [
+      {
+        "key": "bay",
+        "ask": "The bay still gives fish?",
+        "answer": "It does, if you do not shout at it. The tide is turning. There is salt on the wind. I fish. I am not a counter."
+      },
+      {
+        "key": "dock",
+        "ask": "Where is the dock?",
+        "answer": "West of the gate. Small boats, not the golden route. That ship is far south of here."
+      }
+    ],
+    "sif_reed": [
+      {
+        "key": "inn",
+        "ask": "Which door is the inn?",
+        "answer": "The one with the fire. Hilda keeps it. Mind the cart on the way. I grew up between these halls, and the children know every door."
+      },
+      {
+        "key": "north",
+        "ask": "And the wilds?",
+        "answer": "North, the moment you leave the palisade. That is Frostmere. South is the road to Thornhaven."
+      }
+    ],
+    "tamsin_quay": [
+      {
+        "key": "route",
+        "ask": "This is not the golden route?",
+        "answer": "It is not. I only tie the small boats. The quay holds. Tova counts the ropes. The ship to Eldenmoor leaves Valdoria's east dock."
+      },
+      {
+        "key": "lane",
+        "ask": "Where do the young ones train?",
+        "answer": "Not on my ropes. The south lane, east of the castle, is hares first. King Aldric rules from this castle yard."
+      }
+    ],
+    "pell_net": [
+      {
+        "key": "nets",
+        "ask": "Do the mud flats still feed you?",
+        "answer": "They do, if you work them quietly. The nets are mended. I sell nothing from my hands. The counters are inside the castle."
+      },
+      {
+        "key": "lane",
+        "ask": "Where is that south lane?",
+        "answer": "East of this castle. Hares first, then wolves. Stay off it if you are not ready for a hare."
+      }
+    ],
+    "oda_salt": [
+      {
+        "key": "nets",
+        "ask": "You mend the nets?",
+        "answer": "I do. Salt in the thread, and the tide does the rest of the talking. Pell fishes. I mend. Neither of us is the king."
+      },
+      {
+        "key": "king",
+        "ask": "Where is King Aldric?",
+        "answer": "In the Thornhaven castle yard, not out on the quay. The king does not fish. Odda keeps Graymoor, inland."
+      }
+    ],
+    "ned_cooper": [
+      {
+        "key": "barrels",
+        "ask": "Who are the barrels for?",
+        "answer": "The harbor and the hold. The staves are straight. A barrel is not a chair. I do not sell from the street. The counters do."
+      },
+      {
+        "key": "rooms",
+        "ask": "Why are some rooms empty?",
+        "answer": "A shut door here is only a room nobody has named yet. The castle is open. Walk through."
+      }
+    ],
+    "cira_venn": [
+      {
+        "key": "yard",
+        "ask": "This yard is Graymoor?",
+        "answer": "It is. I keep it for Odda. King Aldric rules from Thornhaven, the coastal castle west of here. The yard is safe."
+      },
+      {
+        "key": "lane",
+        "ask": "Where do the young train?",
+        "answer": "The south lane, east of Thornhaven. Hares, then wolves. This yard is not that road."
+      }
+    ],
+    "martin_ash": [
+      {
+        "key": "banner",
+        "ask": "What banner is that?",
+        "answer": "Blue and gold. Valdoria. Hold it high. Gold thread frays in the mud, but the kingdom does not."
+      },
+      {
+        "key": "king",
+        "ask": "Where does the king rule?",
+        "answer": "From Thornhaven, the coastal castle west of this hold. This is Graymoor. Odda keeps it. Aldric keeps the kingdom."
+      }
+    ],
+    "lise_gold": [
+      {
+        "key": "cloth",
+        "ask": "You sell cloth out here?",
+        "answer": "I talk about cloth. Blue sells. The real vendors have counters. Do not stand in a stall and call it shopping."
+      },
+      {
+        "key": "rumor",
+        "ask": "Any rumor worth the walk?",
+        "answer": "The king is in Thornhaven, west of Graymoor. The south lane is where the young swing at hares. That is the useful one."
+      }
+    ],
+    "ena_page": [
+      {
+        "key": "king",
+        "ask": "Where do I find the king?",
+        "answer": "Thornhaven, west of Graymoor, in the castle yard. I run messages, not errands for bandits. He is in."
+      },
+      {
+        "key": "lane",
+        "ask": "What is the south lane for?",
+        "answer": "Hares, then wolves, then the harder fields. It is the young road east of the castle. Do not start in the middle of it."
+      }
+    ],
+    "aden_pine": [
+      {
+        "key": "tower",
+        "ask": "Who answers for the tower?",
+        "answer": "Osric answers for the tower. King Aldric answers for the kingdom. I answer for this stretch of cobble. The pines are close."
+      },
+      {
+        "key": "road",
+        "ask": "Is the road safe?",
+        "answer": "The court is. The pines are not a garden. Brigands like the road. Captain Malrek is the name people use when they come back limping."
+      }
+    ],
+    "nessa_loom": [
+      {
+        "key": "court",
+        "ask": "The court is the safe ground?",
+        "answer": "It is. Looms need light, and the yard has it. The pines are not a garden. You knew that if you walked up from Thornhaven."
+      },
+      {
+        "key": "dock",
+        "ask": "Where is the dock?",
+        "answer": "East. The golden trade ship leaves there for Eldenmoor. You do not walk the water."
+      }
+    ],
+    "corin_bale": [
+      {
+        "key": "cloth",
+        "ask": "You are not the clothier?",
+        "answer": "I sell nothing from my hands. The clothier keeps the counter. Prices hold. I keep the gossip. Mind the crate."
+      },
+      {
+        "key": "gossip",
+        "ask": "What gossip?",
+        "answer": "Malrek is still east, on the water road. Osric wants that name ended. I only repeat it."
+      }
+    ],
+    "ilda_ward": [
+      {
+        "key": "ring",
+        "ask": "What is the free-passage ring?",
+        "answer": "The wood elves' word, older than my name. It is not a wall you can see. Be polite if you meet them. The ring holds."
+      },
+      {
+        "key": "tower",
+        "ask": "Who keeps the tower?",
+        "answer": "Osric is fair, and he answers to King Aldric. I remember when this was a clearing. The court is the safe part."
+      }
+    ],
+    "joss_keel": [
+      {
+        "key": "ship",
+        "ask": "Where does the ship go?",
+        "answer": "Eldenmoor, on Vaelmoor, by the wood elf coast. The dock is not a road. You do not walk the water."
+      },
+      {
+        "key": "back",
+        "ask": "And the way back?",
+        "answer": "The same ship comes back to this dock. North of the tower is Thornhaven. West, at the pines' edge, is Saltmere."
+      }
+    ],
+    "tam_court": [
+      {
+        "key": "doors",
+        "ask": "Are the doors locked?",
+        "answer": "They open. An empty room is waiting on a name, not on a lock. Step aside if a guard is in the door. The yard is watched."
+      },
+      {
+        "key": "watch",
+        "ask": "Who watches the yard?",
+        "answer": "We do, for Osric. The court is safe. The pines outside are the part that is not."
+      }
+    ],
+    "hed_holt": [
+      {
+        "key": "dragons",
+        "ask": "The dragons are awake?",
+        "answer": "They are. Ysolde's winter ended, and the peaks are nests again. That is why the guard is thick. Eyes on the north gate."
+      },
+      {
+        "key": "west",
+        "ask": "Which road leaves west?",
+        "answer": "The west road is Hoffender, through the Frostmere Wilds. Do not confuse it with the north climb. The north is not a stroll."
+      }
+    ],
+    "mira_ash": [
+      {
+        "key": "moors",
+        "ask": "The moors burned a camp?",
+        "answer": "They burned my cousin's camp. I live in the court now. The cobbles are warm. Brynn has the chain. I have the walking."
+      },
+      {
+        "key": "train",
+        "ask": "Who should I not block?",
+        "answer": "A trainer. The captains in the court sell the high drills. Do not stand in their door. Vess has the steel."
+      }
+    ],
+    "os_vend": [
+      {
+        "key": "steel",
+        "ask": "You do not sell the steel?",
+        "answer": "Vess has the real steel. I have stories and no counter. Pack light. The north climb is not a stroll."
+      },
+      {
+        "key": "elder",
+        "ask": "What elder?",
+        "answer": "Vyrmathax, on the roost past the Last Step. I have no wish to meet him. Brynn is the one who asks it."
+      }
+    ],
+    "bren_old": [
+      {
+        "key": "peaks",
+        "ask": "The peaks were graves?",
+        "answer": "They were, while Ysolde's winter held. The cold is thinner now. The peaks are nests again. I saw both."
+      },
+      {
+        "key": "bind",
+        "ask": "Where should I bind?",
+        "answer": "The court fire, if you mean to fall here. Brynn can set it. I only remember. The west road still reaches Hoffender."
+      }
+    ],
+    "kal_gate": [
+      {
+        "key": "east",
+        "ask": "What is east of the gate?",
+        "answer": "The Grokthul, if you find the road. They fight the dragons. They are not Vargan's highland ogres. Name yourself if you linger."
+      },
+      {
+        "key": "west",
+        "ask": "And west?",
+        "answer": "The Frostmere road, and Hoffender at the end of it. The gate is clear. Do not mix the two ogre clans."
+      }
+    ],
+    "pia_lamp": [
+      {
+        "key": "lamps",
+        "ask": "Why so many lamps?",
+        "answer": "So the trainers can see their lists. The lamps are fed. The high drills are bought in the court, not given for growing older."
+      },
+      {
+        "key": "rooms",
+        "ask": "The quiet rooms?",
+        "answer": "Off the yard, and quiet on purpose. Someone will name them later. Watch the step. They are not locked against you."
+      }
+    ],
+    "ren_hollen": [
+      {
+        "key": "lord",
+        "ask": "Who does Lord Edric answer to?",
+        "answer": "King Aldric Valdor. Every castle lord does. The lord is in. I keep the court from becoming a pasture. West is Blackpine."
+      },
+      {
+        "key": "south",
+        "ask": "What is south of the court?",
+        "answer": "The hills, and they are the harder road. Old Marrow is out there. Learn the difference before you leave the cobbles."
+      }
+    ],
+    "sal_mead": [
+      {
+        "key": "castle",
+        "ask": "A castle, not a camp?",
+        "answer": "Good cobble, a lord, and a court. Not a camp. The hills bite if you go south looking for a shortcut."
+      },
+      {
+        "key": "north",
+        "ask": "The north road goes to the elves?",
+        "answer": "If you stay on it. West is Blackpine. East is the Greenreach, and Canipure is the city in those trees."
+      }
+    ],
+    "wim_cart": [
+      {
+        "key": "haul",
+        "ask": "You haul to the tower?",
+        "answer": "Grain, between the keep and Blackpine. The cart is loaded. I do not haul heroes. Mind the wheel."
+      },
+      {
+        "key": "gate",
+        "ask": "Which gate?",
+        "answer": "The one you are standing in, if you are not careful. It is wide enough. The north road runs both ways."
+      }
+    ],
+    "etta_hill": [
+      {
+        "key": "marrow",
+        "ask": "Who is Old Marrow?",
+        "answer": "The bear in the hills, and not a careful one. Edric is the careful lord. The court is the safe ground. Learn the difference first."
+      },
+      {
+        "key": "charts",
+        "ask": "Who sells the charts?",
+        "answer": "Bessa, in the court. She does not sell Blackpine. Osric does. I only remember which hill bites."
+      }
+    ],
+    "nils_post": [
+      {
+        "key": "road",
+        "ask": "West or east on the north road?",
+        "answer": "Both ways. West to Blackpine Tower. East into the Greenreach. The road is open. I have said it until the stones know it."
+      },
+      {
+        "key": "hills",
+        "ask": "Are the hills for a newcomer?",
+        "answer": "No. Do not wander them at the start. South of the court is the harder road. The court is the part that is safe."
+      }
+    ],
+    "calla_reed": [
+      {
+        "key": "fence",
+        "ask": "What is the fence for?",
+        "answer": "So the boars do not vote on the herbs. The herbs are up. Shut the garden gate. That is the whole of the work."
+      },
+      {
+        "key": "boars",
+        "ask": "Boars, this close?",
+        "answer": "On the hills and the fields, not in the court if the gate stays shut. Odda counts them. I count leaves."
+      }
+    ],
+    "sira_dawn": [
+      {
+        "key": "halls",
+        "ask": "Who do the halls teach?",
+        "answer": "High elves. The outer court is for guests. Mind the stair. An empty room is a house waiting on a family, not a refusal."
+      },
+      {
+        "key": "walk",
+        "ask": "May others walk here?",
+        "answer": "They may. The streets are not particular. The halls are. Bread and a bind are not the same as a page of spells."
+      }
+    ],
+    "lisse_aur": [
+      {
+        "key": "queen",
+        "ask": "Where is the queen?",
+        "answer": "Not in the yard. Halden Cour stands for her. The castle is the center ring. Soft stone, quiet feet."
+      },
+      {
+        "key": "north",
+        "ask": "What is north?",
+        "answer": "The north gate is the weald. Hares and wolves, then the deeper trees. The ship dock is east, back to Maerthun."
+      }
+    ],
+    "quen_lil": [
+      {
+        "key": "silk",
+        "ask": "You are not the merchant?",
+        "answer": "Tael has the goods. I have silk, rumor, and a walk. Pearl dye holds. Do not brush the banner."
+      },
+      {
+        "key": "rumor",
+        "ask": "What rumor?",
+        "answer": "The queen does not stand in the yard. Halden does. The weald is north. That is the rumor that keeps you from being lost."
+      }
+    ],
+    "elder_ith": [
+      {
+        "key": "tiers",
+        "ask": "Tiers before it was a story?",
+        "answer": "Travelers outside, trades in the next ring, the city after that, the castle at the center. Be quiet in the court."
+      },
+      {
+        "key": "welcome",
+        "ask": "Who is welcome?",
+        "answer": "High elves are welcome. Others may bind and buy bread. The weald is the place for noise, and for wolves. The court is not."
+      }
+    ],
+    "cael_star": [
+      {
+        "key": "lamps",
+        "ask": "What do you tend?",
+        "answer": "The lamps between the halls. They are even. The empty rooms are not lost. They are simply not written yet."
+      },
+      {
+        "key": "ship",
+        "ask": "Where is the ship?",
+        "answer": "The dock is east. It crosses to Valdoria and comes back. The castle court is inward, if you want Halden instead of a lamp."
+      }
+    ],
+    "mira_veil": [
+      {
+        "key": "streets",
+        "ask": "May a guest walk the streets?",
+        "answer": "Yes. Welcome, quietly. The streets are not particular. The halls are. They teach high elves."
+      },
+      {
+        "key": "court",
+        "ask": "Where is the castle court?",
+        "answer": "Inward, the center ring. Halden stands there. The queen does not stand in the yard. The north gate is the weald."
+      }
+    ],
+    "dorr_keel": [
+      {
+        "key": "hold",
+        "ask": "Whose ground is this?",
+        "answer": "Lightbrune. King Durgan is in the court. North is Graymoor, through the pass. Do not stand in the anvil door."
+      },
+      {
+        "key": "shut",
+        "ask": "What is shut?",
+        "answer": "The deep doors are seams, not doors. Ashdeep and Veilspire are south. The Deeproad joins them when you are ready."
+      }
+    ],
+    "fina_ash": [
+      {
+        "key": "slopes",
+        "ask": "The south slopes are for the young?",
+        "answer": "Hares, beetles, wolves. Kragg is the named trouble. Mind the rune on the way out. The yard is safe."
+      },
+      {
+        "key": "seams",
+        "ask": "Seams, not doors?",
+        "answer": "The deep stays shut until the king says otherwise. I have not seen those seams open into a parlor."
+      }
+    ],
+    "kem_ore": [
+      {
+        "key": "ore",
+        "ask": "You price ore in the street?",
+        "answer": "Rock that Henge will not touch. Good vein gossip, nothing you can buy from my hands. The real plate is on his counter."
+      },
+      {
+        "key": "counter",
+        "ask": "Where is that counter?",
+        "answer": "Henge's, in the hold. Do not block the stair. I talk. He sells. Durgan rules."
+      }
+    ],
+    "olda_flint": [
+      {
+        "key": "pass",
+        "ask": "The pass was a goat track?",
+        "answer": "I remember it so. Durgan kept the hold anyway. North through that pass is Graymoor and Thornhaven."
+      },
+      {
+        "key": "clans",
+        "ask": "What about the other clans?",
+        "answer": "Ashdeep and Veilspire can wait. They are south. Sit the fire if you mean to fall here. The slopes are the young road."
+      }
+    ],
+    "bram_lamp": [
+      {
+        "key": "lamps",
+        "ask": "Why so many lamps?",
+        "answer": "They are how you find the door you meant. Oil is stocked. Watch your beard on the flame. Empty rooms still have lamps."
+      },
+      {
+        "key": "rooms",
+        "ask": "Empty rooms?",
+        "answer": "Waiting on names, not on locks. The hold is bronze and iron. If you can see the lamp, you can find the yard."
+      }
+    ],
+    "nessa_rune": [
+      {
+        "key": "runes",
+        "ask": "May I lean on the runes?",
+        "answer": "No. I walk them so they do not fade. Read them or not, you are welcome. Do not lean."
+      },
+      {
+        "key": "say",
+        "ask": "What do they say?",
+        "answer": "Bronze and iron. That is the hold. Lightbrune ground, Durgan's court, and a pass north that used to be a goat track."
+      }
+    ],
+    "len_bough": [
+      {
+        "key": "teach",
+        "ask": "Who is taught here?",
+        "answer": "Wood elves, and high elves are welcome in the halls. Others may bind, buy bread, and keep walking. The bough is watched."
+      },
+      {
+        "key": "west",
+        "ask": "What is west?",
+        "answer": "The Greenreach, the young wood. Ironhollow is at the far end of that forest if you stay on the road. Do not cut a stair."
+      }
+    ],
+    "silo_leaf": [
+      {
+        "key": "dock",
+        "ask": "The dock faces Vaelmoor?",
+        "answer": "It does. The ship goes to Eldenmoor. The city is the trees, not the mud. The leaves are loud today. That is weather, not a warning."
+      },
+      {
+        "key": "stair",
+        "ask": "May I cut through the stairs?",
+        "answer": "No. The rope bridge is a road. Come down for water if you must, then go back up like a guest."
+      }
+    ],
+    "pemma_seed": [
+      {
+        "key": "seeds",
+        "ask": "You sell seeds?",
+        "answer": "Gossip and seeds, and nothing Moss would call a counter. The seeds are dry. The real stores are the bough with the sign."
+      },
+      {
+        "key": "moss",
+        "ask": "Where is Moss?",
+        "answer": "The signed bough. Bread, bandages, charts. The rope bridge is a road. I am the walk, not the price."
+      }
+    ],
+    "orin_root": [
+      {
+        "key": "wood",
+        "ask": "Young wood and old city?",
+        "answer": "The Greenreach is the young wood, west of here. This city is the old one. Be gentle with both. The roots hold."
+      },
+      {
+        "key": "guest",
+        "ask": "Who is a guest?",
+        "answer": "High elves are guests. The rest are tolerated: bind, bread, and a quiet walk. The halls are not a market for every road."
+      }
+    ],
+    "ves_moss": [
+      {
+        "key": "lamps",
+        "ask": "Why lanterns in the trees?",
+        "answer": "So you can find the door after dark. The wicks are cut. Mind the rope. A dark tree city is a good way to meet the ground."
+      },
+      {
+        "key": "nests",
+        "ask": "Empty nests?",
+        "answer": "Waiting on names, not on locks. Someone will live there. Until then the lamps still lead to them."
+      }
+    ],
+    "tae_fern": [
+      {
+        "key": "fence",
+        "ask": "What is the little fence for?",
+        "answer": "So a boar does not become a gardener. The moss is thick. Shut the little gate. Patience does the rest."
+      },
+      {
+        "key": "boars",
+        "ask": "Boars in a tree city?",
+        "answer": "In the Greenreach, west, if the gate fails. Not in the moss if you shut it. I would like to keep it that way."
+      }
+    ],
+    "urg_hold": [
+      {
+        "key": "clan",
+        "ask": "You are not Vargan's clan?",
+        "answer": "We fight dragons. Vargan's ogres are a long way west, in the Frostfang. Do not mix the names. The fire is fed."
+      },
+      {
+        "key": "young",
+        "ask": "Where do the young train?",
+        "answer": "The valley south. The peaks are not a young road. Do not stand in the pit door. The trainers are in there."
+      }
+    ],
+    "grit_mud": [
+      {
+        "key": "yard",
+        "ask": "The yard is safe?",
+        "answer": "It is. The mud is the floor. Both are honest. Big feet, small doors. Mind them. My knees hate sitting, so I walk."
+      },
+      {
+        "key": "unsafe",
+        "ask": "What is not safe?",
+        "answer": "The valley if you are careless, and the peaks if you are early. South is young work. North is the dragons we hunt."
+      }
+    ],
+    "oga_hide": [
+      {
+        "key": "hides",
+        "ask": "You sell hides?",
+        "answer": "I talk about hides. Ugga has the stores. The hide is curing. I have opinions and a walk, and neither is a price."
+      },
+      {
+        "key": "skulls",
+        "ask": "The skulls on the lodges?",
+        "answer": "Warnings, not hats. Taken fairly. Leave them. The empty lodges are for kin who have not come home yet."
+      }
+    ],
+    "old_grak": [
+      {
+        "key": "side",
+        "ask": "The clan chose a side?",
+        "answer": "Against the waking dragons, not with them. I saw the sleep and the wake. Remember which side if you walk north."
+      },
+      {
+        "key": "fall",
+        "ask": "Where should a fall bring me?",
+        "answer": "The fire, if you bind here. South is the valley and the young road. Vargan is not our north."
+      }
+    ],
+    "bruk_not": [
+      {
+        "key": "trainer",
+        "ask": "You are not the trainer?",
+        "answer": "I am not Bruk, and I do not sell drills. I watch the yard so the trainers can teach. The pit is theirs."
+      },
+      {
+        "key": "valley",
+        "ask": "Where is the young road?",
+        "answer": "The valley, south. The peaks are the other way, and they are not for a first swing. Leave the doorway clear."
+      }
+    ],
+    "mag_bone": [
+      {
+        "key": "bones",
+        "ask": "Whose bones are those?",
+        "answer": "Ours, taken fairly. They are counted. They are not hats, and not trophies for guests. Leave them on the lodge."
+      },
+      {
+        "key": "lodges",
+        "ask": "Empty lodges?",
+        "answer": "For kin who have not come home yet. Leave the doorway clear. The yard is the safe ground until they do."
+      }
+    ],
+    "ken_ember": [
+      {
+        "key": "south",
+        "ask": "South is the castle?",
+        "answer": "Wyrmrest. Emberwatch is a fire on burned ground between you and worse. Ash on the wind. The yard is safe."
+      },
+      {
+        "key": "north",
+        "ask": "What is north?",
+        "answer": "Korrag's country, then the canyon, then the roosts. I walk the yard so the fire is not the only bright thing. Do not stroll north."
+      }
+    ],
+    "dol_flint": [
+      {
+        "key": "stay",
+        "ask": "You stayed with the scouts?",
+        "answer": "The walk back is long. I came up and I am still here. Korrag is north. I am not."
+      },
+      {
+        "key": "gate",
+        "ask": "Which gate?",
+        "answer": "The palisade gate. Mind it. South is Wyrmrest if you want a castle instead of a fire."
+      }
+    ],
+    "arin_pack": [
+      {
+        "key": "vendor",
+        "ask": "You are not the vendor?",
+        "answer": "Water and hard bread in a story. Keel has the counter. I complain in a useful direction, which is toward the stores."
+      },
+      {
+        "key": "fire",
+        "ask": "May I stand at the fire?",
+        "answer": "Not in the door of it. The yard is the safe bit. North of the stakes is not."
+      }
+    ],
+    "essa_ash": [
+      {
+        "key": "buried",
+        "ask": "You buried friends here?",
+        "answer": "On this heath. I am not in a hurry to add myself. Sit if you bind here, so a fall brings you to the fire and not to them."
+      },
+      {
+        "key": "castle",
+        "ask": "Where is the castle?",
+        "answer": "South. Wyrmrest. North is Korrag and the things that burned the heath. The yard is the part I recommend."
+      }
+    ],
+    "thorn_rest": [
+      {
+        "key": "ruin",
+        "ask": "A ruin you are using?",
+        "answer": "Thane's Rest. The walls still stand. The yard is safe. The canyon is kobolds. I walk so you can tell the difference."
+      },
+      {
+        "key": "south",
+        "ask": "What is south?",
+        "answer": "Emberwatch, then the castle. South is the way back down. North is the matriarch, and she is not a stroll."
+      }
+    ],
+    "gret_kiln": [
+      {
+        "key": "steam",
+        "ask": "Why the steam?",
+        "answer": "The canyon boils. Steam lies about distance. I am staying by the fire. The matriarch is north. I am not."
+      },
+      {
+        "key": "gate",
+        "ask": "Which way is the gate?",
+        "answer": "It faces south, toward Emberwatch. Stay on this side of it if you wanted a rest and not a mine full of kobolds."
+      }
+    ],
+    "ord_pick": [
+      {
+        "key": "picks",
+        "ask": "Do you sell picks?",
+        "answer": "If you ask, I talk about them. I am not a counter. Iron is dear. The real stores are the waystation's, not my hands."
+      },
+      {
+        "key": "trouble",
+        "ask": "Who sells the trouble?",
+        "answer": "The canyon. Kobolds mine for the dragons. Do not nap in the door. Skreeva is north, and she does not take coin."
+      }
+    ],
+    "mal_deep": [
+      {
+        "key": "ours",
+        "ask": "It was yours before?",
+        "answer": "Before the dragons hired kobolds. It is ours again in the small way that matters: we can sit."
+      },
+      {
+        "key": "north",
+        "ask": "Is north a stroll?",
+        "answer": "No. Skreeva calls the canyon a mine. South is Emberwatch. Sit here if a fall should bring you back to the ruin."
+      }
+    ],
+    "len_step": [
+      {
+        "key": "seal",
+        "ask": "What is the seal?",
+        "answer": "Not a door. I walk the yard so nobody mistakes it for one. The elder is north of the safe ground."
+      },
+      {
+        "key": "safe",
+        "ask": "Where is safe?",
+        "answer": "This yard, the Last Step. Past it is wyverns and the elder. South is the vale and the way down."
+      }
+    ],
+    "ora_wind": [
+      {
+        "key": "vale",
+        "ask": "South is the vale?",
+        "answer": "The Scalded Vale, then the moors, then the castle. Thin air and a thick wall. I would not go north for the view."
+      },
+      {
+        "key": "bind",
+        "ask": "Should I bind here?",
+        "answer": "Sit if you bind here. A fall from the roosts is a long walk if you wake at the castle. The yard is small. Share it."
+      }
+    ],
+    "cam_oil": [
+      {
+        "key": "lamps",
+        "ask": "Why lamps up here?",
+        "answer": "A kindness. The dark is worse at this height. The yard is small. Share it, and do not drink the lamp."
+      },
+      {
+        "key": "door",
+        "ask": "The sealed door?",
+        "answer": "Leave it. It is not a kindness and not a shortcut. The elder is the trouble that is already outside."
+      }
+    ],
+    "nes_high": [
+      {
+        "key": "nests",
+        "ask": "You found nests, not graves?",
+        "answer": "I came up for the old dead and found the wakened. The peaks are awake. I walk because sitting makes the height louder."
+      },
+      {
+        "key": "down",
+        "ask": "How do I get down?",
+        "answer": "South is the way down. The vale, then the moors, then Wyrmrest. North of this yard is the roost, not a view."
+      }
+    ],
+    "tuk_watch": [
+      {
+        "key": "hunt",
+        "ask": "You hunt dragons?",
+        "answer": "We do. The watch looks at Wyrmrest and at the peaks. Vargan's clan is a different mountain. Do not bring his name here as a compliment."
+      },
+      {
+        "key": "west",
+        "ask": "What is west?",
+        "answer": "The castle, Wyrmrest. South is the hold and the young valley. The fire is the safe bit of this yard."
+      }
+    ],
+    "ogr_ash": [
+      {
+        "key": "walk",
+        "ask": "You walk instead of stretching?",
+        "answer": "The peaks are no place to stretch. I keep to the yard. The fire is the safe bit."
+      },
+      {
+        "key": "south",
+        "ask": "South is home?",
+        "answer": "The hold, and the valley where the young learn. This yard is for people who already know why the peaks are loud."
+      }
+    ],
+    "yag_hide": [
+      {
+        "key": "counter",
+        "ask": "No counter?",
+        "answer": "Skaal has the watch and the chart. I have a walk. Hide smells of smoke. That is the whole of my trade."
+      },
+      {
+        "key": "maw",
+        "ask": "Cindermaw?",
+        "answer": "Not a pet. The named one on the roost. Leave the gate clear, and do not go looking for a story you can carry home."
+      }
+    ],
+    "amm_old": [
+      {
+        "key": "sleep",
+        "ask": "You remember the dragons sleeping?",
+        "answer": "I do. I do not miss it. The clan chose to hunt what woke. This yard is the place you fall back to. Use it."
+      },
+      {
+        "key": "home",
+        "ask": "Which way is home?",
+        "answer": "South, the hold. West is Wyrmrest if you want a human castle. The peaks are the job, not the bed."
+      }
+    ],
+    "kel_holm": [
+      {
+        "key": "fire",
+        "ask": "Whose fire is this?",
+        "answer": "Kara's. Freya's patience sent it, not a war-band. I walk the stakes so the ogres remember there is a fence."
+      },
+      {
+        "key": "south",
+        "ask": "What is south?",
+        "answer": "The wilds, and Hoffender after them. This yard is the safe one. The Fang is further north, and it is not a fence."
+      }
+    ],
+    "ann_keel": [
+      {
+        "key": "water",
+        "ask": "You boil water?",
+        "answer": "Someone should. The water is hot. Orm scouts. Do not block the fire while I am using it."
+      },
+      {
+        "key": "pass",
+        "ask": "The pass stays a pass?",
+        "answer": "Between Orm's eyes and a pot of water, yes. South is Hoffender. North is ogres, trolls, and Vargan at the stone mouth."
+      }
+    ],
+    "jor_hide": [
+      {
+        "key": "mend",
+        "ask": "You mend hides?",
+        "answer": "What the ridge tears. Thread is scarce. Kara sells the real goods. I complain, which is cheaper than a counter."
+      },
+      {
+        "key": "gate",
+        "ask": "Which way does the gate face?",
+        "answer": "South, toward the wilds. If you wanted the stores, find Kara in the yard."
+      }
+    ],
+    "mav_old": [
+      {
+        "key": "road",
+        "ask": "You came when the road opened?",
+        "answer": "When Freya opened the line and did not send a war-band. I stayed because the walk back is the same walk. The fang is further."
+      },
+      {
+        "key": "safe",
+        "ask": "Where is it safe to fall?",
+        "answer": "This yard. Sit if you bind here, at Kara's fire. South is the wilds. North does not get kinder."
+      }
+    ],
+    "ash_guard": [
+      {
+        "key": "rival",
+        "ask": "Brightforge is a rival?",
+        "answer": "Not an enemy. Darkbrune and Lightbrune. The forge is hot. Keep the court clear, and leave the rivalry to the kings."
+      },
+      {
+        "key": "south",
+        "ask": "What is south?",
+        "answer": "The slope, then Veilspire in the mist. Grum Ashhand works the bandits on that slope. The yard is not the slope."
+      }
+    ],
+    "ash_folk": [
+      {
+        "key": "slope",
+        "ask": "The slope is for bandits?",
+        "answer": "That is why I walk the court. Kell has the counter. Stay off the south road if you wanted a stroll."
+      },
+      {
+        "key": "west",
+        "ask": "What is west?",
+        "answer": "The Deeproad, the mine under the mountains. It joins Brightforge and, further, Veilspire. I prefer the court."
+      }
+    ],
+    "ash_merch": [
+      {
+        "key": "sell",
+        "ask": "You do not sell?",
+        "answer": "Kell does. Ore in, iron out. I count carts and complain about Brightforge, which is a rival and not an enemy."
+      },
+      {
+        "key": "north",
+        "ask": "North is Brightforge?",
+        "answer": "Back to the Lightbrune. South is Veilspire. The gate faces north. I complain in the court so I do not have to do it on the slope."
+      }
+    ],
+    "ash_elder": [
+      {
+        "key": "mine",
+        "ask": "The mine door was shut?",
+        "answer": "I remember when it was. It is not shut. The Deeproad is open. Sit the fire if you mean to fall here."
+      },
+      {
+        "key": "veil",
+        "ask": "And Veilspire?",
+        "answer": "South, in the mist. Brightforge is north. Brom keeps this court. I keep the memory of the shut door."
+      }
+    ],
+    "mist_guard": [
+      {
+        "key": "mist",
+        "ask": "The mist is not a welcome?",
+        "answer": "Veilspire watches. The mist is weather and a warning. The court is the welcome. East is the high road."
+      },
+      {
+        "key": "east",
+        "ask": "East goes where?",
+        "answer": "Toward the Ashfall Moors, if you are ready for that climb. The mine is west. The court is the part that is safe."
+      }
+    ],
+    "mist_folk": [
+      {
+        "key": "wind",
+        "ask": "The peak is loud?",
+        "answer": "With wind. I walk because standing still makes it louder. Mistra sees. I do not."
+      },
+      {
+        "key": "north",
+        "ask": "What is north?",
+        "answer": "Ashdeep. South drops toward the coast and Saltmere. I keep to the court, where the wind is only a rumor."
+      }
+    ],
+    "mist_merch": [
+      {
+        "key": "charts",
+        "ask": "No charts from you?",
+        "answer": "The seer keeps the court. Ink fades up here. I keep a walk. If you want a chart, ask the one with the counter."
+      },
+      {
+        "key": "mine",
+        "ask": "The mine?",
+        "answer": "West, the Deeproad. North is Ashdeep. I do not sell either of them. I only know which way the mist is lying."
+      }
+    ],
+    "mist_elder": [
+      {
+        "key": "up",
+        "ask": "The mist did not stop you?",
+        "answer": "I came up when the door opened. Sit if you bind here. The mist is not a wall, and it is not a friend."
+      },
+      {
+        "key": "south",
+        "ask": "South drops where?",
+        "answer": "Toward the coast. Saltmere is the castle on that water. East climbs to the moors. I am in no hurry to go down."
+      }
+    ],
+    "brook_guard": [
+      {
+        "key": "green",
+        "ask": "The green is safe?",
+        "answer": "It is. The rows are not. Rats like the south gate. Mind the round doors. We keep our rows and the king's peace."
+      },
+      {
+        "key": "rule",
+        "ask": "Who rules the town?",
+        "answer": "Mayor Posy, and she answers to King Aldric the same as Ironhollow and Saltmere. I keep the hedge. She keeps the green."
+      }
+    ],
+    "brook_folk": [
+      {
+        "key": "drills",
+        "ask": "The burrows are full of drills?",
+        "answer": "Hob, Pip, Burr, Daisy, and Milo sell them. Nothing arrives because you grew. I am full of news, which is mostly beans."
+      },
+      {
+        "key": "south",
+        "ask": "What is south?",
+        "answer": "Saltmere, the coast castle. North is Ironhollow. I walk the green because the burrows are crowded with people who teach."
+      }
+    ],
+    "brook_merch": [
+      {
+        "key": "berry",
+        "ask": "Berry has the counter?",
+        "answer": "The real one. I have a basket. The boar is south. Ironhollow is north. Do not buy a rumor from a basket and call it a chart."
+      },
+      {
+        "key": "boar",
+        "ask": "Bramblejack?",
+        "answer": "The boar in the rows. Posy counts that one. I only warn you. Berry sells the bread."
+      }
+    ],
+    "brook_elder": [
+      {
+        "key": "mud",
+        "ask": "The valley was mud?",
+        "answer": "I remember when it was only mud. Posy keeps it now. Sit the fire if you mean to fall here."
+      },
+      {
+        "key": "east",
+        "ask": "What is east?",
+        "answer": "The wood, and Canipure if you stay with it. West is Ashdeep. South is Saltmere. The green is the part for beginners."
+      }
+    ],
+    "salt_guard": [
+      {
+        "key": "maren",
+        "ask": "Lady Maren keeps the castle?",
+        "answer": "For King Aldric. I keep the yard. The tide is in. The beach is not the yard. Wreckers like the sand."
+      },
+      {
+        "key": "west",
+        "ask": "Where is Valdoria?",
+        "answer": "West, through the pines. North is Veilspire and the river road to Bramblebrook. The south pier is the ship to Vescara."
+      }
+    ],
+    "salt_folk": [
+      {
+        "key": "banners",
+        "ask": "You prefer the banners?",
+        "answer": "I do. The court smells better than the dock. Valdoria is west if you want more pines than banners."
+      },
+      {
+        "key": "harbor",
+        "ask": "Who keeps the harbor?",
+        "answer": "Lady Maren, and Captain Pell has the stores. I only walk. The wreckers are a beach problem, not a cobble problem."
+      }
+    ],
+    "salt_merch": [
+      {
+        "key": "mend",
+        "ask": "You mend, and Pell sells?",
+        "answer": "That is the arrangement. The wreckers cut more nets than fish do. I am not the counter."
+      },
+      {
+        "key": "dock",
+        "ask": "Which way is the dock?",
+        "answer": "South. The ship there crosses to Sunder Landing and comes back. Pell keeps the books. I keep the thread."
+      }
+    ],
+    "salt_elder": [
+      {
+        "key": "house",
+        "ask": "You have served this house long?",
+        "answer": "Since Maren was small. The king is Aldric. The coast knows it. The castle holds. Sit if you bind here."
+      },
+      {
+        "key": "road",
+        "ask": "The river road?",
+        "answer": "North to Bramblebrook. West is Valdoria. The south pier is Vescara. I have said those three until the banners could say them."
+      }
+    ],
+    "bad_guard": [
+      {
+        "key": "names",
+        "ask": "Grokthul, not Zorvath?",
+        "answer": "This yard is ours. The dry ground south is Zorvath. Do not mix the names. They are enemies, and they are not Vargan."
+      },
+      {
+        "key": "south",
+        "ask": "What is south?",
+        "answer": "Not ours. Raiders, then the warlord, and he stays down a long while. The hold is north if you want the young valley."
+      }
+    ],
+    "bad_folk": [
+      {
+        "key": "stretch",
+        "ask": "A bad place to stretch?",
+        "answer": "The dry ground is. I walk the mud in the yard. The fire is the safe bit. Rukka has the watch."
+      },
+      {
+        "key": "hold",
+        "ask": "The hold is north?",
+        "answer": "It is. The peaks are east if you are already tall enough for them. I am staying by the fire."
+      }
+    ],
+    "bad_merch": [
+      {
+        "key": "counter",
+        "ask": "No counter?",
+        "answer": "Rukka sells the little things. Hide cracks in the sun. I complain about the Zorvath, which is free and accurate."
+      },
+      {
+        "key": "peaks",
+        "ask": "The peaks?",
+        "answer": "East, when you are ready. North is the hold. South is the clan I am complaining about."
+      }
+    ],
+    "bad_elder": [
+      {
+        "key": "watch",
+        "ask": "The watch is new?",
+        "answer": "The yard is. The dust is old. The clan south is not new. The Grokthul chose this edge anyway."
+      },
+      {
+        "key": "down",
+        "ask": "Zorvath stays down?",
+        "answer": "A long while, when he falls. He is not Vargan. Sit if you mean to fall here, so you wake at the watch and not in his camp."
+      }
+    ],
+    "deep_guard": [
+      {
+        "key": "safe",
+        "ask": "Safe station, unsafe tunnels?",
+        "answer": "That is the whole sign. Three holds, one tunnel. Dorr keeps the book. I keep the lamp. The mine is not a place for chatting."
+      },
+      {
+        "key": "holds",
+        "ask": "Which three holds?",
+        "answer": "Brightforge north, Ashdeep east, Veilspire south. The station is the part where you may chat."
+      }
+    ],
+    "deep_folk": [
+      {
+        "key": "beetles",
+        "ask": "Beetles in the dark?",
+        "answer": "Enough of them. I walk the station. The glow is enough. North is Brightforge if you want a sky again."
+      },
+      {
+        "key": "stay",
+        "ask": "You stay in the station?",
+        "answer": "I do. The tunnels are a mine. Cavegrinder took a side shaft. I have no business in a side shaft."
+      }
+    ],
+    "deep_merch": [
+      {
+        "key": "carts",
+        "ask": "You count carts?",
+        "answer": "Ore moves. Dorr sells. I count. Cavegrinder does not pay a toll. It takes one. That is why I count from the station."
+      },
+      {
+        "key": "east",
+        "ask": "East is Ashdeep?",
+        "answer": "It is. North is Brightforge. South is Veilspire. I do not walk you there. I tell you which cart went."
+      }
+    ],
+    "deep_elder": [
+      {
+        "key": "dug",
+        "ask": "You dug when the doors were shut?",
+        "answer": "I did. They are open now. Sit the fire if a fall should bring you back under the stone and not into a beetle."
+      },
+      {
+        "key": "veil",
+        "ask": "Which way is Veilspire?",
+        "answer": "South. Brightforge is north. Ashdeep is east. The station is the safe room between them."
+      }
+    ],
+    "drinker_human_a": [
+      {
+        "key": "stool",
+        "ask": "Is the stool free?",
+        "answer": "Borrowed, like mine. Sit if there is room. The mug is mine. Do not block the door while you decide."
+      },
+      {
+        "key": "ale",
+        "ask": "Is the ale honest?",
+        "answer": "Honest enough. I came in out of the weather. To the king, and the lane can wait until the mug is quieter."
+      }
+    ],
+    "drinker_human_b": [
+      {
+        "key": "mud",
+        "ask": "You came in out of the mud?",
+        "answer": "Thornhaven's, or Graymoor's, depending on the week. Another pour and I might remember. The lane can wait."
+      },
+      {
+        "key": "leave",
+        "ask": "When do you leave?",
+        "answer": "When the mug is empty. It is not yet. Do not stand in the door and call that a plan."
+      }
+    ],
+    "drinker_barb_a": [
+      {
+        "key": "news",
+        "ask": "That is the whole of the news?",
+        "answer": "The hall is warm and the mug is full. The yard is colder. If you wanted a jarl, Freya is in the mead hall, not in my cup."
+      },
+      {
+        "key": "cold",
+        "ask": "Cold outside?",
+        "answer": "The yard, then the wilds. I am drinking here so I do not have to explain the wolves."
+      }
+    ],
+    "drinker_barb_b": [
+      {
+        "key": "stand",
+        "ask": "You drink standing?",
+        "answer": "The stools are for people with less pride and better knees. Leave the keg where I can see it. It is cold outside."
+      },
+      {
+        "key": "yard",
+        "ask": "Any news from the yard?",
+        "answer": "It is colder than this room. Soren has the gate. I have the mug. Between us the hold is still a hold."
+      }
+    ],
+    "drinker_elf_a": [
+      {
+        "key": "quiet",
+        "ask": "Quiet on purpose?",
+        "answer": "The wine is pale and the talk is quieter than the street. A small glass. The lamps are kind. That is the whole invitation."
+      },
+      {
+        "key": "city",
+        "ask": "The city outside?",
+        "answer": "Rings, and a queen who does not stand in the yard. Halden does. I am drinking, not guiding. Mind the bar."
+      }
+    ],
+    "drinker_elf_b": [
+      {
+        "key": "window",
+        "ask": "Better from the window?",
+        "answer": "The city is better when you are not walking it. I keep this stool. Mind the bar if you want your own."
+      },
+      {
+        "key": "news",
+        "ask": "Any news?",
+        "answer": "The lamps are even and the weald is north. I did not go. The window is doing the traveling for me."
+      }
+    ],
+    "drinker_wood_a": [
+      {
+        "key": "wine",
+        "ask": "Leaf-wine?",
+        "answer": "What the boughs spare. The grove is loud. Sit lightly. I am not in a hurry, and the root is not a throne."
+      },
+      {
+        "key": "above",
+        "ask": "The city above?",
+        "answer": "Trees, rope, and a dock that faces Vaelmoor. I came down to drink. The door is not a reason to rush me."
+      }
+    ],
+    "drinker_wood_b": [
+      {
+        "key": "taste",
+        "ask": "It tastes like rain?",
+        "answer": "And a little like pride. I drink what the boughs spare, and they have not asked for it back. The door is a rope."
+      },
+      {
+        "key": "stores",
+        "ask": "Who keeps the stores?",
+        "answer": "Moss, on the signed bough. I am not a counter. Sit lightly and do not block the rope."
+      }
+    ],
+    "drinker_dwarf_a": [
+      {
+        "key": "ale",
+        "ask": "Stone ale?",
+        "answer": "It keeps. So do I, until the mug gives up. To the hold. Mind the anvil door on your way out."
+      },
+      {
+        "key": "hold",
+        "ask": "Which hold?",
+        "answer": "Whichever court you walked in from. The ale does not take sides. I am sitting this one out."
+      }
+    ],
+    "drinker_dwarf_b": [
+      {
+        "key": "visit",
+        "ask": "One cup became a visit?",
+        "answer": "That is how a yard turns into an evening. The keg is not a seat. I am not sorry."
+      },
+      {
+        "key": "yard",
+        "ask": "The yard can wait?",
+        "answer": "It has waited this long. The forge will be hot when I go back. One more cup is not a tunnel."
+      }
+    ],
+    "drinker_ogre_a": [
+      {
+        "key": "mug",
+        "ask": "The mug is small?",
+        "answer": "I make do. The fire is the point. Leave the pit door clear. The trainers are working, and I am not."
+      },
+      {
+        "key": "fire",
+        "ask": "Whose fire?",
+        "answer": "The clan's. Grokthul, not Vargan. If you wanted a war-story, ask an elder. I am busy with a small mug."
+      }
+    ],
+    "drinker_ogre_b": [
+      {
+        "key": "stools",
+        "ask": "The stools are a joke?",
+        "answer": "For a frame like mine. I stand. The drink is not a joke. The yard is safe, which is why I am in here."
+      },
+      {
+        "key": "yard",
+        "ask": "Any news from the yard?",
+        "answer": "The fire is fed and the pit is teaching. South is the valley if you are young. I am standing. That is my report."
+      }
+    ],
+    "ill_guard": [
+      {
+        "key": "queen",
+        "ask": "No queen here?",
+        "answer": "A council of Houses. Speaker Veyra stands for the sitting. I walk so the gates stay doors. North is the night road."
+      },
+      {
+        "key": "north",
+        "ask": "The night road?",
+        "answer": "Hares first, then worse. Silkmaw is the named one just north. The court is the safe ground."
+      }
+    ],
+    "ill_folk": [
+      {
+        "key": "quarter",
+        "ask": "The east quarter is trolls?",
+        "answer": "Hired, not housed in my stair. Bog and Yawk sell drills there. Do not block a House door on the way."
+      },
+      {
+        "key": "speak",
+        "ask": "Who speaks for the city?",
+        "answer": "Veyra, for the council. Nocturne, Vire, and Sable keep the old names. I only come down for the lamps."
+      }
+    ],
+    "ill_merch": [
+      {
+        "key": "counter",
+        "ask": "Vell has the counter?",
+        "answer": "And the charts. I carry bolts between the Houses. Silk does not shout. The quarter smells of fen."
+      },
+      {
+        "key": "fen",
+        "ask": "The fen quarter?",
+        "answer": "East. Trolls hired by the Houses. The road from Rotmaw comes in that gate. I carry silk, not axes."
+      }
+    ],
+    "ill_elder": [
+      {
+        "key": "speakers",
+        "ask": "Three Speakers?",
+        "answer": "I have watched them. Veyra is the one standing. Sit if a fall should bring you back to this court."
+      },
+      {
+        "key": "gate",
+        "ask": "What is outside the gate?",
+        "answer": "Hares, not in the yard. Further north, the dark lands. East is the fen road to Rotmaw."
+      }
+    ],
+    "ill_quarter": [
+      {
+        "key": "rot",
+        "ask": "You came from Rotmaw?",
+        "answer": "With a pack and a price. Bog sells the axe drills in the quarter. The court is not my fire. Coin is coin."
+      },
+      {
+        "key": "rule",
+        "ask": "Who rules you here?",
+        "answer": "The Houses hire. They do not crown us. Gul still keeps the camp in the fen. I am the one who walked."
+      }
+    ],
+    "ill_watch": [
+      {
+        "key": "small",
+        "ask": "Small outside, then not?",
+        "answer": "Hares and moths first. Further north they are brave. The gate is shut to weather, not to you."
+      },
+      {
+        "key": "which",
+        "ask": "East or north?",
+        "answer": "I have the north gate. East is the troll quarter and the road to Rotmaw. Do not ask the hares for directions."
+      }
+    ],
+    "rot_guard": [
+      {
+        "key": "fire",
+        "ask": "The fire is safe?",
+        "answer": "Rotmaw's is. The fen is not. Gul is the chief. I am the one who says move. West is the elf city."
+      },
+      {
+        "key": "west",
+        "ask": "West is Illindral?",
+        "answer": "Their quarter, then their court. They hire trolls. They do not rule this fire. Move if you are standing in the gate."
+      }
+    ],
+    "rot_folk": [
+      {
+        "key": "teeth",
+        "ask": "The water has teeth?",
+        "answer": "That is why I live by the fire. Miregullet is the big one. It stays down. The pot is on."
+      },
+      {
+        "key": "toads",
+        "ask": "Toads at the gate?",
+        "answer": "The south side. Gul counts them. I count the pot. North climbs out of the mud if you want trees instead of fen."
+      }
+    ],
+    "rot_merch": [
+      {
+        "key": "scrape",
+        "ask": "Gnat sells, and you scrape?",
+        "answer": "Hide stinks less when it is dry. Gnat has the counter. The dark elves pay for trolls who can stand in a street."
+      },
+      {
+        "key": "west",
+        "ask": "The quarter is west?",
+        "answer": "Illindral's east side. Bog and Yawk there, if you want drills in a street. I am staying with the hides."
+      }
+    ],
+    "rot_elder": [
+      {
+        "key": "sticks",
+        "ask": "Rotmaw was a pile of sticks?",
+        "answer": "I remember when it was. The council in Illindral pays us and does not rule us. Sit if you bind here."
+      },
+      {
+        "key": "north",
+        "ask": "North climbs?",
+        "answer": "Out of the mud, into the dark elf woods. West is their city. The fire is the part that is ours."
+      }
+    ],
+    "zas_guard": [
+      {
+        "key": "lizards",
+        "ask": "Lizards at the wall?",
+        "answer": "The moment it stops. I walk the circle so the gate is not the only pair of eyes. Vessk wants the gate clear."
+      },
+      {
+        "key": "vessk",
+        "ask": "Who is Vessk?",
+        "answer": "Chieftain of the circle. We are scale, and we are not the Shadow King's. North is the Scalebreak when the lizards are old news."
+      }
+    ],
+    "zas_folk": [
+      {
+        "key": "lost",
+        "ask": "If I am lost, where is the fire?",
+        "answer": "The circle. Mind the forge on the way. The Scalebreak is north. Skarn does not sell to outsiders."
+      },
+      {
+        "key": "skarn",
+        "ask": "Skarn's forge?",
+        "answer": "Scale armor, plate-thick, for Zasarizians. Warriors and berserkers wear it. I live between the halls. I do not sell it."
+      }
+    ],
+    "zas_merch": [
+      {
+        "key": "kesh",
+        "ask": "Kesh has the counter?",
+        "answer": "Rations and charts. I scrape hides and listen. Scales dull if you ignore them. The ferry is not in this yard."
+      },
+      {
+        "key": "ferry",
+        "ask": "Where is the ferry?",
+        "answer": "East, at Sunder Landing. North of the circle is young work. Take the Scalebreak east. You cannot walk the sea."
+      }
+    ],
+    "zas_elder": [
+      {
+        "key": "story",
+        "ask": "The story under Morzul?",
+        "answer": "A dragon-serpent older than the gods, bound under the city. The story is still true. The vault stays shut."
+      },
+      {
+        "key": "ferry",
+        "ask": "The ferry is new?",
+        "answer": "Sunder Landing, east. Sit if you bind here. Morzul is not a neighbor. The circle is the place to wake up."
+      }
+    ],
+    "sun_guard": [
+      {
+        "key": "piers",
+        "ask": "Two piers?",
+        "answer": "North pier, Saltmere. Southwest pier, Eldenmoor. Each ship comes back to its own pier. Do not block a pier. The fort is the safe part."
+      },
+      {
+        "key": "west",
+        "ask": "The west road?",
+        "answer": "The Scalebreak, back toward Zasar. South of the fort is the Dread March. The harbor road is not the fort."
+      }
+    ],
+    "sun_folk": [
+      {
+        "key": "count",
+        "ask": "You count people, not ships?",
+        "answer": "Isk counts the ships. I count the people who miss them. I came down from Zasar. South is the march."
+      },
+      {
+        "key": "miss",
+        "ask": "People miss the ships?",
+        "answer": "They step on and forget the pier. North is Saltmere. Southwest is Eldenmoor. Both come back."
+      }
+    ],
+    "sun_merch": [
+      {
+        "key": "brask",
+        "ask": "Brask has the counter?",
+        "answer": "Rations and charts. I sell rumors. The west road is the Scalebreak if you want a fact instead."
+      },
+      {
+        "key": "rumor",
+        "ask": "Morzul does not stay dead?",
+        "answer": "That is the rumor. King Vaelen sits there and is a long time returning. The march is south of this fort. I am not the one who checks."
+      }
+    ],
+    "sun_elder": [
+      {
+        "key": "ferries",
+        "ask": "The ferries come back?",
+        "answer": "Both of them, to the pier they left. Bind in the fort. Crabs on the sand, not on the pier."
+      },
+      {
+        "key": "march",
+        "ask": "The march?",
+        "answer": "South. It does not get kinder because you waited. Morzul is the far end. The fort is the place I recommend for waking up."
+      }
+    ],
+    "mor_guard": [
+      {
+        "key": "camp",
+        "ask": "The camp is safe?",
+        "answer": "It is. The throne road is not. Vaelen sits the north, and he is a long time returning. Read the stones before you call that a dare."
+      },
+      {
+        "key": "stones",
+        "ask": "The stones?",
+        "answer": "They name what is under the seal. Vel can read them. I can tell you the camp is the safe part."
+      }
+    ],
+    "mor_folk": [
+      {
+        "key": "sleep",
+        "ask": "The city does not sleep?",
+        "answer": "That is why I sleep in the camp. The seal east of the road is not a door. Vel can read it. I cannot."
+      },
+      {
+        "key": "seal",
+        "ask": "Not a door?",
+        "answer": "A sealed chasm. Heat, and a warning older than the king on the throne. Leave it. The camp is as far as I walk for bread."
+      }
+    ],
+    "mor_merch": [
+      {
+        "key": "nim",
+        "ask": "Nim has the counter?",
+        "answer": "Rations and the chart. The well is south. I carry water. I do not carry anyone to the throne."
+      },
+      {
+        "key": "knights",
+        "ask": "Knights on the climb?",
+        "answer": "On the road north. The camp is the safe yard. I turn around at the well. You do not have to."
+      }
+    ],
+    "mor_elder": [
+      {
+        "key": "kharn",
+        "ask": "The Kharn were right?",
+        "answer": "Something older than the gods is under the seal. I came to see. Vaelen is only the king on top of it. The chasm stays shut."
+      },
+      {
+        "key": "fall",
+        "ask": "Where should a fall bring me?",
+        "answer": "To this camp, if you bind here, and not to the throne. The seal is not a door. I am done testing that."
+      }
+    ]
+  },
+  "service": {
+    "durgan": [
+      {
+        "on": "done",
+        "key": "talk_bear",
+        "ask": "Another bear will grow?",
+        "answer": "The slopes will. Old Slate was the rare one, and the doors under us stay shut until I say otherwise. The young road is still the south gate.",
+        "back": "And the hold stays shut."
+      }
+    ],
+    "dunn": [
+      {
+        "on": "start",
+        "key": "talk_gate",
+        "ask": "The gate is shut to trouble?",
+        "answer": "To trouble, and open to you. North is Graymoor. The slopes outside are not a yard. Do not take them for one.",
+        "back": "Which way is Graymoor?"
+      },
+      {
+        "on": "start",
+        "key": "talk_north",
+        "ask": "North is Graymoor?",
+        "answer": "Through the pass. Thornhaven is beyond that hold. South of this gate is the young road, hares and wolves, and it is not the court.",
+        "back": "Then I will watch my feet."
+      }
+    ],
+    "otta": [
+      {
+        "on": "start",
+        "key": "talk_gate",
+        "ask": "You watch the south gate?",
+        "answer": "I do. Sella counts the wolves. I count who comes back. The slopes are the young road. The yard is the part that stays put.",
+        "back": "Who is Sella?"
+      },
+      {
+        "on": "start",
+        "key": "talk_sella",
+        "ask": "Sella counts the wolves?",
+        "answer": "Eight, before she will talk about Kragg. I only watch the gate. If you come back walking, I notice.",
+        "back": "I will try to come back walking."
+      }
+    ],
+    "brim": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "Nothing is learned by getting older?",
+        "answer": "Not from me. This is the same list Eirik sells in Hoffender. If the line says the level, you are early. The anvil does not care how tall you grew.",
+        "back": "Then the list is the lock."
+      }
+    ],
+    "kelda": [
+      {
+        "on": "start",
+        "key": "talk_path",
+        "ask": "Dwarves and high elves both?",
+        "answer": "Both may walk the cleric path. Plate, a mend, and the drills. The list still waits on your level. I do not hand a page over for a birthday.",
+        "back": "So the lamp hall waits."
+      }
+    ],
+    "orrin": [
+      {
+        "on": "start",
+        "key": "talk_oath",
+        "ask": "The same list Adel sells?",
+        "answer": "Oaths, a shield, and the drills. I sell the same list she keeps in Eldenmoor. Level is the lock. Growing older does not open it.",
+        "back": "Then I will read the level."
+      }
+    ],
+    "nala": [
+      {
+        "on": "start",
+        "key": "talk_early",
+        "ask": "Requires level means I am early?",
+        "answer": "It does. Speak quietly. The stair sells what Sable sells. If the line says Requires level, come back when you are that old.",
+        "back": "I will keep my voice down."
+      }
+    ],
+    "bram": [
+      {
+        "on": "start",
+        "key": "talk_rage",
+        "ask": "Rage is a tool?",
+        "answer": "It is. The red gallery sells Hroth's list, through the last of it. You buy it. The gallery does not hand it to you for standing in the door.",
+        "back": "Then the list, not the temper."
+      }
+    ],
+    "henge": [
+      {
+        "on": "start",
+        "key": "talk_deep",
+        "ask": "The deep clans do not sell here?",
+        "answer": "They do not. I keep rations, the two Brightforge charts, and Lightbrune plate. Ashdeep and Veilspire have their own doors, and those doors are shut to my counter.",
+        "back": "So this counter is Lightbrune."
+      }
+    ],
+    "merric": [
+      {
+        "on": "start",
+        "key": "talk_court",
+        "ask": "The court is safe, the fields are not?",
+        "answer": "Graymoor is a castle, not a camp. Odda is warden. I just keep the gate. The fields south of the cobbles are the part that bites.",
+        "back": "Who is Odda?"
+      },
+      {
+        "on": "start",
+        "key": "talk_odda",
+        "ask": "Odda is warden here?",
+        "answer": "She keeps Graymoor for King Aldric. He rules from Thornhaven, west of this hold. I keep the people in the yard from becoming a pasture.",
+        "back": "Then the yard is the safe part."
+      }
+    ],
+    "edda": [
+      {
+        "on": "start",
+        "key": "talk_roads",
+        "ask": "Those are four different roads?",
+        "answer": "East is the Lightbrune Pass and Brightforge. West is the harbor. South is Valdoria. North is the snow. None of them is the same road. Pick one.",
+        "back": "Which one leaves the hold?"
+      },
+      {
+        "on": "start",
+        "key": "talk_east",
+        "ask": "East is Brightforge?",
+        "answer": "Through the pass. Dwarves of the Lightbrune. West is Thornhaven's harbor if you want water instead of stone.",
+        "back": "I will choose one road."
+      }
+    ],
+    "harl": [
+      {
+        "on": "start",
+        "key": "talk_forge",
+        "ask": "You work the castle forge?",
+        "answer": "Plate and chain, at the price on the slate. Ivar in Hoffender is a cousin of the trade, not of the blood. His price is his own.",
+        "back": "So the slate is the price."
+      }
+    ],
+    "tova": [
+      {
+        "on": "start",
+        "key": "talk_harbor",
+        "ask": "This is not the golden route?",
+        "answer": "This is the west harbor of Thornhaven. The golden trade ship leaves the east dock of Valdoria and crosses to Eldenmoor, by the wood elf coast.",
+        "back": "Where is that dock?"
+      },
+      {
+        "on": "start",
+        "key": "talk_dock",
+        "ask": "The ship leaves Valdoria?",
+        "answer": "The east dock, not this water. I count ropes here. Joren watches that other dock. Do not ask a small boat to cross an ocean.",
+        "back": "Then I will not ask it."
+      }
+    ],
+    "pike": [
+      {
+        "on": "start",
+        "key": "talk_court",
+        "ask": "The court is safe?",
+        "answer": "Blackpine Tower is the castle in the central pines. The court is safe. The ring of free passage is the wood elves' word, and it is not a wall you can see.",
+        "back": "What is that ring?"
+      },
+      {
+        "on": "start",
+        "key": "talk_ring",
+        "ask": "A ring I cannot see?",
+        "answer": "The wood elves allow passage. Be polite if you meet them. Osric keeps the tower for King Aldric. The pines outside are not the court.",
+        "back": "I will be polite."
+      }
+    ],
+    "cress": [
+      {
+        "on": "start",
+        "key": "talk_south",
+        "ask": "South is not Eldenmoor?",
+        "answer": "South is pines, then Saltmere. The ship east is Eldenmoor. Saltmere's own ship crosses to Vescara. Do not walk south and call it the elf city.",
+        "back": "Where is the east ship?"
+      },
+      {
+        "on": "start",
+        "key": "talk_ship",
+        "ask": "The east ship is Eldenmoor?",
+        "answer": "From Valdoria's dock, across to Vaelmoor. It comes back the same way. Saltmere is the coast castle if you stay on the land road south.",
+        "back": "I will not mix the roads."
+      }
+    ],
+    "wynn": [
+      {
+        "on": "start",
+        "key": "talk_needle",
+        "ask": "You keep the needle?",
+        "answer": "Cloth and leather for the castle. Osric keeps the charts and the yard. I keep the needle. The counter is the cloth, not the map.",
+        "back": "Then the cloth, not the map."
+      }
+    ],
+    "joren": [
+      {
+        "on": "start",
+        "key": "talk_ship",
+        "ask": "This ship crosses to Vaelmoor?",
+        "answer": "It is the golden trade route. It lands at Eldenmoor. Step on it when you mean to go. It comes back the same way.",
+        "back": "It comes back here?"
+      },
+      {
+        "on": "start",
+        "key": "talk_back",
+        "ask": "It comes back the same way?",
+        "answer": "To this dock. Do not look for a road across the water. North of the tower is Thornhaven. The ship is the way to the elf city.",
+        "back": "Then I will wait for the ship."
+      }
+    ],
+    "brynn": [
+      {
+        "on": "korrag_active",
+        "key": "talk_watch",
+        "ask": "Where is Emberwatch?",
+        "answer": "South of the castle, on the burned heath. The scouts there know the packs. Korrag is still on the moors. Come back when he is ended.",
+        "back": "Then I know which fire to ask."
+      },
+      {
+        "on": "skreeva_active",
+        "key": "talk_canyon",
+        "ask": "She holds the canyon?",
+        "answer": "She is not a miner. The kobolds mine. Skreeva stays down until you change that. Thane's Rest is the safe yard in that steam. She is north of it.",
+        "back": "Then the rest, not the mine."
+      },
+      {
+        "on": "elder_active",
+        "key": "talk_step",
+        "ask": "The Last Step is safe?",
+        "answer": "It is the yard under the roosts. Past it is not. The elder is still up there. The seal behind him is not a door. Do not mistake it for one.",
+        "back": "I will not call the seal a door."
+      }
+    ],
+    "vess": [
+      {
+        "on": "start",
+        "key": "talk_stores",
+        "ask": "The drills are not your counter?",
+        "answer": "Ashforged plate, scorched chain, wyrmhide, cinder cloth, and the weapons above level thirty. The captains in the court sell the drills. I sell the steel.",
+        "back": "So the captains teach."
+      }
+    ],
+    "ember_keel": [
+      {
+        "on": "start",
+        "key": "talk_north",
+        "ask": "North is Korrag's country?",
+        "answer": "It is. Emberwatch is the yard on the burned heath. South is Wyrmrest. Dwarves and a barbarian scout keep this fire. Sit here if the moors are where you expect to fall.",
+        "back": "South is the castle, then."
+      }
+    ],
+    "ember_scout": [
+      {
+        "on": "start",
+        "key": "talk_wolves",
+        "ask": "The ash wolves run in packs?",
+        "answer": "They do. The cultists do not run. The young drakes are the ones that still think they are large. I came out of Hoffender's gate a long way from it.",
+        "back": "And the cultists stand?"
+      },
+      {
+        "on": "start",
+        "key": "talk_cult",
+        "ask": "The cultists do not run?",
+        "answer": "They hold. The wolves are the ones that move. Korrag is the named trouble on this heath. Brynn, back at the castle, wants him ended.",
+        "back": "Then I will not chase the wrong one."
+      }
+    ],
+    "thane_rest": [
+      {
+        "on": "start",
+        "key": "talk_safe",
+        "ask": "The waystation is safe?",
+        "answer": "Thane's Rest is. The kobolds are not. Skreeva sits the north of the canyon and calls it a mine for the dragons. I am old because the ruin is older.",
+        "back": "North is her mine."
+      }
+    ],
+    "gate_holm": [
+      {
+        "on": "start",
+        "key": "talk_road",
+        "ask": "The west road is the Frostmere?",
+        "answer": "It is. Hoffender is at the other end of that cold. Do not confuse it with the north gate. North is the burned heath.",
+        "back": "North is the heath?"
+      },
+      {
+        "on": "start",
+        "key": "talk_north",
+        "ask": "North is not Hoffender?",
+        "answer": "North is Ashfall, and Emberwatch, and worse after that. West is the wilds and the barbarian town. I have the west gate. Read the stones before you pick a compass.",
+        "back": "I will read the gate first."
+      }
+    ],
+    "gate_moss": [
+      {
+        "on": "start",
+        "key": "talk_castle",
+        "ask": "A castle, not a camp?",
+        "answer": "Wyrmrest is the king's castle under the peaks. The court is safe. The peaks are why the castle is here. The dragons woke when the Black Ice broke.",
+        "back": "The peaks are the reason?"
+      },
+      {
+        "on": "start",
+        "key": "talk_peaks",
+        "ask": "The peaks woke?",
+        "answer": "Ysolde's winter ended. The nests are not graves anymore. The court is the safe ground. North of the north gate is not.",
+        "back": "Then I will learn the court first."
+      }
+    ],
+    "wry_warrior": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "Nothing arrives because I leveled?",
+        "answer": "Nothing on this list. Captain Darr sells the same drills the warrior hall first taught, through level fifty. If it says Requires level, you are early.",
+        "back": "Then the line is the lock."
+      }
+    ],
+    "wry_shaman": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "The list does not care that I grew?",
+        "answer": "It does not. Svala sells the shaman drills the first hall taught, through level fifty. Requires level means what it says.",
+        "back": "So I buy them when I may."
+      }
+    ],
+    "wry_rogue": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "Requires level means I am early?",
+        "answer": "It does. Isk sells the rogue list, the same one the first hall taught, through level fifty. Nothing on it arrives because you leveled.",
+        "back": "Then I will read the line."
+      }
+    ],
+    "wry_berserker": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "Rage is not a gift for growing?",
+        "answer": "It is not. Red Hroth sells the berserker list through level fifty. If the line says Requires level, you are early.",
+        "back": "Then the list, not the years."
+      }
+    ],
+    "wry_warden": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "The wolf is bought, not given?",
+        "answer": "The drills are. Pell Den sells the warden list the first hall taught, through level fifty. Leveling does not put them in your hands.",
+        "back": "So the line is the lock."
+      }
+    ],
+    "wry_wizard": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "The pages do not arrive on their own?",
+        "answer": "They do not. Ilen sells the wizard list through level fifty. If it says Requires level, you are early. The court captains do not make exceptions.",
+        "back": "Then I will wait on the line."
+      }
+    ],
+    "wry_cleric": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "A mend is not a birthday gift?",
+        "answer": "It is not. Sera sells the cleric list through level fifty. Nothing on it arrives because you leveled.",
+        "back": "So I buy the page."
+      }
+    ],
+    "wry_enchanter": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "The hush is bought?",
+        "answer": "It is. Vale sells the enchanter list through level fifty. Requires level is a closed door until you are that old.",
+        "back": "Then I will not argue with the line."
+      }
+    ],
+    "wry_paladin": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "The oath is not free with age?",
+        "answer": "It is not. Cor sells the paladin list through level fifty. If the line says Requires level, you are early.",
+        "back": "Then the list is the lock."
+      }
+    ],
+    "wry_magician": [
+      {
+        "on": "start",
+        "key": "talk_level",
+        "ask": "The ember does not come free?",
+        "answer": "Not from growing older. Ash sells the magician list through level fifty. The call is bought and spoken. The line says when.",
+        "back": "So I read the level first."
+      }
+    ],
+    "sigrid": [
+      {
+        "on": "start",
+        "key": "talk_hit",
+        "ask": "You keep what I hit with?",
+        "answer": "Axes, knives, hatchets, staves, and wraps. Ivar next door keeps the armor. If he will not look up, Marta inside sells the same plate.",
+        "back": "So the armor is next door."
+      }
+    ],
+    "marta": [
+      {
+        "on": "start",
+        "key": "talk_ivar",
+        "ask": "Ivar's price is kinder?",
+        "answer": "If he will talk. He works the forge outside. If he will not look up, I sell the same armor at the price on the slate. Either way the steel is the same.",
+        "back": "Then I will try the forge first."
+      }
+    ],
+    "sefa": [
+      {
+        "on": "start",
+        "key": "talk_ink",
+        "ask": "You ink the town, not the deep wilds?",
+        "answer": "Hoffender, the near roads, and the bay. Nils Reed, north of the gate, keeps the deep wilds. Neither of us sells every chart.",
+        "back": "Nils is north of the gate?"
+      }
+    ],
+    "nils": [
+      {
+        "on": "start",
+        "key": "talk_deep",
+        "ask": "You keep the deep charts?",
+        "answer": "Deep Frostmere, Whitepine, the Cairns, Rimeheart, and the Barrow. Sefa in the inn keeps the town and the bay. Frostfang is Kara's ink, at Hearthpass. I do not sell it.",
+        "back": "So Kara has the pass."
+      }
+    ],
+    "brand": [
+      {
+        "on": "start",
+        "key": "talk_pelts",
+        "ask": "You buy the pelts Sigrun sends?",
+        "answer": "I buy them, and I buy them again tomorrow. Sigrun sends the hunters. I pay them. Bring the pelts, not the story.",
+        "back": "So the payment is here."
+      }
+    ],
+    "yrsa": [
+      {
+        "on": "start",
+        "key": "talk_ore",
+        "ask": "You pay for iron ore?",
+        "answer": "From Whitepine, if you have it. I upgrade what Sigrid forges and what the cairns leave behind. Bring the ore. I pay.",
+        "back": "Then the ore, not the story."
+      }
+    ],
+    "vaela": [
+      {
+        "on": "outsider",
+        "key": "talk_yard",
+        "ask": "Bread and a bind, but not the work?",
+        "answer": "You are not of the trees. The stair will bind you, and Moss will sell bread. I do not give the grove's work to outsiders. The halls will not teach you. You may still walk the forest.",
+        "back": "I will walk softly."
+      },
+      {
+        "on": "done",
+        "key": "talk_coast",
+        "ask": "The coast still faces Vaelmoor?",
+        "answer": "It does. The forest will grow another stag. The dock is the way to Eldenmoor. The work I asked is done.",
+        "back": "And the dock is the way across."
+      }
+    ],
+    "sylven": [
+      {
+        "on": "outsider",
+        "key": "talk_cold",
+        "ask": "Cold welcome, but I may bind?",
+        "answer": "You may bind at the stair and buy what Moss calls bread. This city is for wood elves, and we stand with the high elves. The boughs will not train you. Walk softly.",
+        "back": "Then bread, not drills."
+      }
+    ],
+    "moss": [
+      {
+        "on": "start",
+        "key": "talk_elves",
+        "ask": "The staff and bow are for elves?",
+        "answer": "High elf or wood elf. Bread, bandages, and the two charts are for anyone who can pay. I do not sort the bread by blood.",
+        "back": "So a guest can still eat."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_bread",
+        "ask": "Bread, but not the staff?",
+        "answer": "A lost traveler is a worse neighbor than a rude one, so I will sell you bread, bandages, and the charts. The grove staff is not for you. The halls are not for you. The stair will still take your bind.",
+        "back": "Then the basics, not the staff."
+      }
+    ],
+    "oak": [
+      {
+        "on": "start",
+        "key": "talk_court",
+        "ask": "The court is safe?",
+        "answer": "It is. The Greenreach is not. If you are not an elf, be brief. West of the city is the young wood. The boughs are the old one.",
+        "back": "And the Greenreach?"
+      },
+      {
+        "on": "start",
+        "key": "talk_wood",
+        "ask": "The Greenreach is the young wood?",
+        "answer": "West of here, the same forest that runs to Ironhollow if you stay on the road. Wolves and worse. The court is the part where you may be brief in peace.",
+        "back": "I will be brief."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_lean",
+        "ask": "Do not lean on the boughs?",
+        "answer": "You can stand there. You did not build them. Be brief, buy bread from Moss if you must, and do not treat the court like a camp you raised.",
+        "back": "I will keep my hands off the wood."
+      }
+    ],
+    "fern": [
+      {
+        "on": "start",
+        "key": "talk_dock",
+        "ask": "The dock faces Vaelmoor?",
+        "answer": "It does. The west road is the forest. I watch both. The ship goes to Eldenmoor. The Greenreach is the other way.",
+        "back": "And the west road?"
+      },
+      {
+        "on": "start",
+        "key": "talk_west",
+        "ask": "The west road is the forest?",
+        "answer": "The Greenreach, then the long wood toward Ironhollow if you do not leave the road. The dock is the water. I watch so nobody mixes them.",
+        "back": "I will not mix them."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_pass",
+        "ask": "Bread from Moss, not the drills?",
+        "answer": "Pass. Moss sells the bread. The halls do not sell the drills to you. The dock and the road are still watched. Walk them quietly.",
+        "back": "Then I will pass quietly."
+      }
+    ],
+    "larkin": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "The same drills Bjorn sells?",
+        "answer": "The warden list, through the last of them. Nothing is learned by getting older. If it says Requires level, you are early.",
+        "back": "So the level is the lock."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_blood",
+        "ask": "Not outside the blood?",
+        "answer": "I do not teach you. High elves may buy, because we stand with them. You may not. Moss will still sell bread. The yard is as far as my lessons go.",
+        "back": "Then the yard, not the list."
+      }
+    ],
+    "thistle": [
+      {
+        "on": "start",
+        "key": "talk_door",
+        "ask": "Requires level is a closed door?",
+        "answer": "It is. The rogue list runs through level fifty. Quietly. Come back when the line says you may.",
+        "back": "I will not force the door."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_knife",
+        "ask": "The knife is not a souvenir?",
+        "answer": "No. King Aldric's road sends many travelers east. The list is not a gift for the trip. Elves may buy it. You get the yard.",
+        "back": "Then I will not ask again."
+      }
+    ],
+    "briar": [
+      {
+        "on": "start",
+        "key": "talk_buy",
+        "ask": "A mend and a root, bought?",
+        "answer": "A mend, a root, a rot that stays, and a bark you put on yourself. You buy them. Leveling does not hand them over. The list says Requires level until you are that old.",
+        "back": "So the list, not the years."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_words",
+        "ask": "The grove will not sell its words?",
+        "answer": "Not to you. Come back as an elf, or do not come back for this. Moss sells bread. I sell the druid list to the people of the trees.",
+        "back": "Then I know who to ask for bread."
+      }
+    ],
+    "rowan": [
+      {
+        "on": "start",
+        "key": "talk_bow",
+        "ask": "The bow is bought, not gifted?",
+        "answer": "The bow, a knife if they get close, a mark on the trail, and a call that beasts sometimes answer. Through level fifty. Requires level means what it says.",
+        "back": "Then I will read the line."
+      },
+      {
+        "on": "outsider",
+        "key": "talk_rack",
+        "ask": "The bow stays on the rack?",
+        "answer": "Elves may buy the drills. You get the yard. The rack is not a shop for every road that ends at the coast.",
+        "back": "Then the yard is the lesson."
+      }
+    ],
+    "oswin": [
+      {
+        "on": "start",
+        "key": "talk_chain",
+        "ask": "You answer to Lord Edric?",
+        "answer": "And he answers to King Aldric Valdor. That is the whole chain. The court is safe. The hills are not. Eight hill wolves before you go naming brigands.",
+        "back": "So the wolves come first."
+      },
+      {
+        "on": "rusk_active",
+        "key": "talk_rusk",
+        "ask": "Rusk is still out?",
+        "answer": "He is still collecting. The hills have not given him up. Come back when the toll he takes is finished. I am not sending you to a second name while the first is standing.",
+        "back": "Then I stay on Rusk."
+      }
+    ],
+    "cald": [
+      {
+        "on": "start",
+        "key": "talk_king",
+        "ask": "The forge is the king's, through Edric?",
+        "answer": "I work it for Lord Edric, and he works it for King Aldric Valdor. Plate and chain, at the price on the slate. The chain of command is not a discount.",
+        "back": "So the slate is the price."
+      }
+    ],
+    "bessa": [
+      {
+        "on": "start",
+        "key": "talk_wood",
+        "ask": "One wood from the tower to Canipure?",
+        "answer": "The forest north of the keep is that wood. I sell rations, bandages, and the two Ironhollow charts. Osric sells Blackpine. I do not.",
+        "back": "So Blackpine is his ink."
+      }
+    ],
+    "grukka": [
+      {
+        "on": "brug_active",
+        "key": "talk_toll",
+        "ask": "Brug is still on the road?",
+        "answer": "He is still taking the toll. The valley does not get a second errand while the first one is standing in it. Come back when the road is a road again.",
+        "back": "Then the toll first."
+      }
+    ],
+    "skaal": [
+      {
+        "on": "start",
+        "key": "talk_woke",
+        "ask": "The drakes woke with the Black Ice?",
+        "answer": "They did. We were already here. Tuskwatch looks west at Wyrmrest and south at a hold that is too young for what walks up here. Eight ash drakes.",
+        "back": "South is too young for this?"
+      },
+      {
+        "on": "maw_active",
+        "key": "talk_roost",
+        "ask": "Cindermaw is still up there?",
+        "answer": "On the roost. Not a pet, and not done. The yard is the safe bit. Come back when the roost is quieter.",
+        "back": "Then I leave the roost until it is."
+      }
+    ],
+    "bruk": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "The same list as Hoffender?",
+        "answer": "The warrior drills, through level fifty. If it says Requires level, you are early. The pit does not hand them over for growing larger.",
+        "back": "Then the level is the lock."
+      }
+    ],
+    "shala": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "Torunn's list, sold here?",
+        "answer": "Slows, mends, and the burn that stays. I sell it here. The level is the lock. The pit is not a shorter path around it.",
+        "back": "So the lock is the same."
+      }
+    ],
+    "ruk": [
+      {
+        "on": "start",
+        "key": "talk_rage",
+        "ask": "Rage, through the last of the list?",
+        "answer": "Hroth's list, to the end of it. Rage is a tool. You buy it. The pit does not gift it because you shouted.",
+        "back": "Then I will buy it, not shout."
+      }
+    ],
+    "ugga": [
+      {
+        "on": "start",
+        "key": "talk_chart",
+        "ask": "The peaks chart is Skaal's?",
+        "answer": "It is. I keep rations, the hold charts, and leather that fits a large chest. Skaal watches the high fire. I watch the stores.",
+        "back": "So the high chart is at the watch."
+      }
+    ],
+    "gash": [
+      {
+        "on": "start",
+        "key": "talk_yard",
+        "ask": "The yard is safe, the valley is not?",
+        "answer": "That is the sign. Vargan's ogres are a long way west of this fire. Do not mix us up. We hunt dragons. They are a different mountain.",
+        "back": "Not Vargan's clan?"
+      },
+      {
+        "on": "start",
+        "key": "talk_west",
+        "ask": "Vargan is west?",
+        "answer": "In the Frostfang, past a great deal of snow. This fire is Grokthul. The valley south is the young road. The peaks are not.",
+        "back": "Then I will not mix the names."
+      }
+    ],
+    "mara": [
+      {
+        "on": "start",
+        "key": "talk_north",
+        "ask": "North is the peaks?",
+        "answer": "And the dragons. South is where the young ones learn. I count who comes back. If you are counting on a stroll, pick south.",
+        "back": "South is the young road?"
+      },
+      {
+        "on": "start",
+        "key": "talk_south",
+        "ask": "South is where the young learn?",
+        "answer": "The valley, outside the hold. North is Tuskwatch and the things that woke. I stand here so I can see which way you meant.",
+        "back": "I will pick a direction."
+      }
+    ],
+    "wry_druid": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "The same list Briar sells?",
+        "answer": "The druid list, through level fifty. Nothing on it arrives because you leveled. If it says Requires level, you are early. Briar keeps the grove. I keep this court.",
+        "back": "So the court sells the same work."
+      }
+    ],
+    "wry_ranger": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "The level on the line is the lock?",
+        "answer": "It is. The ranger list, through the last arrow. Bought. Keel sells it here. The boughs do not mail it to you for growing older.",
+        "back": "Then I read the line."
+      }
+    ],
+    "posy": [
+      {
+        "on": "start",
+        "key": "talk_king",
+        "ask": "Bramblebrook answers to the king?",
+        "answer": "To King Aldric Valdor, the same as Ironhollow and Saltmere. The rows outside the gate are young work: rats, spiders, then wolves. Bramblejack is the boar. The burrows sell the drills.",
+        "back": "So the rows are the young work."
+      }
+    ],
+    "hob": [
+      {
+        "on": "start",
+        "key": "talk_buy",
+        "ask": "The axe and the kick are bought?",
+        "answer": "The heavy swing too. The list says Requires level until you are that old. Leveling does not hand them over. I sell them. I do not gift them.",
+        "back": "Then the list, not the years."
+      }
+    ],
+    "pip": [
+      {
+        "on": "start",
+        "key": "talk_buy",
+        "ask": "Sneak and the knife are bought?",
+        "answer": "A step aside as well. Through level fifty. Bought, not gifted. The line is the lock.",
+        "back": "So nothing arrives for free."
+      }
+    ],
+    "burr": [
+      {
+        "on": "start",
+        "key": "talk_wolf",
+        "ask": "The wolf is on the list?",
+        "answer": "Fists or a staff, a wolf, a light mend. You buy the drills. The level on the line is the lock. Growing does not call the wolf.",
+        "back": "Then I will read the level."
+      }
+    ],
+    "daisy": [
+      {
+        "on": "start",
+        "key": "talk_bark",
+        "ask": "Bark you wear, and you buy it?",
+        "answer": "A mend, a root, a rot, and bark you wear. Nothing is learned by growing. Buy it when the level says you may.",
+        "back": "So the grove work is for sale."
+      }
+    ],
+    "milo": [
+      {
+        "on": "start",
+        "key": "talk_dead",
+        "ask": "The dead take the mend worse?",
+        "answer": "They do. Plate and a quiet mend, and a harder word for bones. The list is for sale, and it runs to fifty.",
+        "back": "Then the pages, not a gift."
+      }
+    ],
+    "berry": [
+      {
+        "on": "start",
+        "key": "talk_feed",
+        "ask": "You feed, and the burrows teach?",
+        "answer": "Bread, bandages, and the charts of the valleys, the coast, and the holds south of here. Hob and the others teach. I feed.",
+        "back": "South is the coast?"
+      }
+    ],
+    "pell": [
+      {
+        "on": "start",
+        "key": "talk_ship",
+        "ask": "The south pier crosses to Vescara?",
+        "answer": "It does, and the ship comes back. Lady Maren keeps the castle. I keep the harbor books and the coast charts. Bread and bandages are on the counter. The wreckers are not.",
+        "back": "The wreckers stay off the counter."
+      }
+    ],
+    "brom": [
+      {
+        "on": "start",
+        "key": "talk_rival",
+        "ask": "Friendly rivals of Brightforge?",
+        "answer": "Proud miners. Ashdeep is the deep forge, south of the Lightbrune. The Deeproad is open. Veilspire is further, in the mist. Grum Ashhand leads the bandits on our slope.",
+        "back": "So the slope is the trouble."
+      }
+    ],
+    "kell": [
+      {
+        "on": "start",
+        "key": "talk_hot",
+        "ask": "The forge is hot, the counter is not?",
+        "answer": "Rations, bandages, and the charts of Ashdeep, the slopes, and the Deeproad. I do not sell arguments with Brightforge. I sell the stores.",
+        "back": "Then the charts, not the rivalry."
+      }
+    ],
+    "mistra": [
+      {
+        "on": "start",
+        "key": "talk_rune",
+        "ask": "Vellum does not answer the hold?",
+        "answer": "Vellum the Rune walks the mist and does not answer. We cut runes and we watch. The road east climbs toward the Ashfall Moors. The Deeproad is the mine under us.",
+        "back": "East climbs to the moors?"
+      }
+    ],
+    "dorr": [
+      {
+        "on": "start",
+        "key": "talk_bear",
+        "ask": "Cavegrinder took a side shaft?",
+        "answer": "It did. The Deeproad joins Brightforge, Ashdeep, and Veilspire. The waystation is safe. The tunnels are not. I keep the book. The bear does not.",
+        "back": "So the station is the safe room."
+      }
+    ],
+    "rukka": [
+      {
+        "on": "start",
+        "key": "talk_clan",
+        "ask": "The Zorvath are not Vargan's?",
+        "answer": "They are enemies of the Grokthul, and they rule the dry ground south of here. They are not the highland ogres. Warlord Zorvath keeps the far camp and stays down a long while.",
+        "back": "So south is their ground."
+      }
+    ],
+    "veyra": [
+      {
+        "on": "start",
+        "key": "talk_council",
+        "ask": "A council, not a crown?",
+        "answer": "The noble Houses sit, and I speak for the sitting. Nocturne, Vire, and Sable keep the old names. North of the gate the work is young. The east quarter is trolls. We hire them. We do not crown them.",
+        "back": "The east quarter is hired?"
+      }
+    ],
+    "nyx": [
+      {
+        "on": "start",
+        "key": "talk_pages",
+        "ask": "The same pages Eldenmoor teaches?",
+        "answer": "A staff and a pool of mana, bought here if you are a dark elf and a wizard. The list says Requires level until you are that old. Leveling does not hand them over.",
+        "back": "So the pages are bought."
+      }
+    ],
+    "quill": [
+      {
+        "on": "start",
+        "key": "talk_knife",
+        "ask": "Sneak and the knife, bought?",
+        "answer": "A step aside as well. Through level fifty. The list says Requires level until you are that old. I do not gift a quiet step.",
+        "back": "Then the line is the door."
+      }
+    ],
+    "cala": [
+      {
+        "on": "start",
+        "key": "talk_bones",
+        "ask": "A harder word for bones?",
+        "answer": "And a quiet mend. You buy the pages. The list says Requires level until you are that old. The dead do not get a discount, and neither does growing.",
+        "back": "So I buy the word."
+      }
+    ],
+    "whisper": [
+      {
+        "on": "start",
+        "key": "talk_hush",
+        "ask": "A hush, a slow, a borrowed foe?",
+        "answer": "The level on the line is the lock. You buy them. Nothing arrives because you grew. The hall is quiet on purpose.",
+        "back": "Then I will not argue with the lock."
+      }
+    ],
+    "kael": [
+      {
+        "on": "start",
+        "key": "talk_blade",
+        "ask": "A blade and a kick, bought here?",
+        "answer": "And the heavy swing. Dark elves buy them here. The list says Requires level until you are that old. The yard does not hand you a sword for arriving.",
+        "back": "So the list, not the gate."
+      }
+    ],
+    "vell": [
+      {
+        "on": "start",
+        "key": "talk_charts",
+        "ask": "Charts of the whole of Vaelmoor?",
+        "answer": "Illindral, the night gate, the dark lands, Kharn Dolum, the fens, and the roads back toward Eldenmoor. Rations and bandages as well. I ink the roads. I do not rule them.",
+        "back": "So the roads, not the Houses."
+      }
+    ],
+    "bog": [
+      {
+        "on": "start",
+        "key": "talk_coin",
+        "ask": "Axe drills for trolls on the coin?",
+        "answer": "The quarter's coin. A dark elf does not buy them from me. You buy them. The list says Requires level until you are that old.",
+        "back": "So the list is the same lock."
+      }
+    ],
+    "yawk": [
+      {
+        "on": "start",
+        "key": "talk_road",
+        "ask": "The road west is Rotmaw?",
+        "answer": "If you want the fen instead of the street. Knives are bought here. The list says Requires level until you are that old. The fen does not shorten it.",
+        "back": "Then the street sells, the fen does not."
+      }
+    ],
+    "gruk": [
+      {
+        "on": "start",
+        "key": "talk_fire",
+        "ask": "The same axe drills, at the fire?",
+        "answer": "Sold at Rotmaw. You buy them. The list says Requires level until you are that old. The fen does not hand them over for living in it.",
+        "back": "Then the fire has a counter."
+      }
+    ],
+    "mudd": [
+      {
+        "on": "start",
+        "key": "talk_rites",
+        "ask": "The rites are bought?",
+        "answer": "A slow, a mend, and a burn that stays. Mana. You buy them. The list says Requires level until you are that old. The mud is not a teacher.",
+        "back": "So the mud is not the list."
+      }
+    ],
+    "ragg": [
+      {
+        "on": "start",
+        "key": "talk_rage",
+        "ask": "Rage from the blows, and still bought?",
+        "answer": "Two hatchets. Bought, not gifted. The list says Requires level until you are that old. Landing a blow does not skip the line.",
+        "back": "Then the line stays."
+      }
+    ],
+    "snik": [
+      {
+        "on": "start",
+        "key": "talk_knife",
+        "ask": "The fen does not hand you the knife?",
+        "answer": "Sneak and a knife. You buy them. The list says Requires level until you are that old. Living in the mud is not a lesson.",
+        "back": "So I buy the quiet step."
+      }
+    ],
+    "gnat": [
+      {
+        "on": "start",
+        "key": "talk_west",
+        "ask": "Illindral is west, if I want a street?",
+        "answer": "It is. I sell rations, bandages, and the charts of Rotmaw and the fens. The street is their city. The fire is ours.",
+        "back": "Then the charts are the fen."
+      }
+    ],
+    "gul": [
+      {
+        "on": "start",
+        "key": "talk_hire",
+        "ask": "Illindral hires, and does not rule?",
+        "answer": "The fen is ours to hunt. West is their troll quarter. North climbs into the dark elf woods. Toads at the gate. Miregullet in the deep water, and it stays down a long while.",
+        "back": "So the fire stays yours."
+      }
+    ],
+    "brann": [
+      {
+        "on": "start",
+        "key": "talk_sleep",
+        "ask": "The stones name the sleeper?",
+        "answer": "A dragon-serpent older than the gods, under Morzul. The vault is still sealed. The ferry from Saltmere and from Eldenmoor can take you across. The Rune Wight walks this hold. Torvak is rarer still.",
+        "back": "The ferry, not the vault."
+      }
+    ],
+    "vessk": [
+      {
+        "on": "start",
+        "key": "talk_scale",
+        "ask": "Scale, and not the Shadow King's?",
+        "answer": "Zasar is our circle. North of the gate the work is young: dust lizards, scrub hares, then the Scalebreak. Skarn forges scale and does not sell it to outsiders. The ferry east is Sunder Landing.",
+        "back": "Skarn will not sell outside?"
+      }
+    ],
+    "sszar": [
+      {
+        "on": "start",
+        "key": "talk_axe",
+        "ask": "The axe and the kick, bought here?",
+        "answer": "And the heavy swing. Zasarizians buy them here. The list says Requires level until you are that old. Leveling does not hand them over.",
+        "back": "Then the list is the lock."
+      }
+    ],
+    "rassk": [
+      {
+        "on": "start",
+        "key": "talk_rage",
+        "ask": "Two hatchets, bought?",
+        "answer": "Rage from the blows you land. Bought, not gifted. The list says Requires level until you are that old. A good swing does not skip the line.",
+        "back": "So the line stays."
+      }
+    ],
+    "issha": [
+      {
+        "on": "start",
+        "key": "talk_rites",
+        "ask": "The rites are for sale?",
+        "answer": "A slow, a mend, and a burn that stays. Mana. You buy them. The list says Requires level until you are that old. The circle does not gift them.",
+        "back": "Then I buy the rite."
+      }
+    ],
+    "caliss": [
+      {
+        "on": "start",
+        "key": "talk_bones",
+        "ask": "A harder word for bones?",
+        "answer": "And a quiet mend. The pages are for sale. The list says Requires level until you are that old. Growing does not open the book.",
+        "back": "So the pages wait on the level."
+      }
+    ],
+    "syla": [
+      {
+        "on": "start",
+        "key": "talk_wolf",
+        "ask": "The wolf waits on the line?",
+        "answer": "A staff or fists, a wolf, a light mend. The level on the line is the lock. You buy them. The circle does not call the wolf for you.",
+        "back": "Then I read the lock."
+      }
+    ],
+    "kesh": [
+      {
+        "on": "start",
+        "key": "talk_charts",
+        "ask": "Charts from the circle to Morzul?",
+        "answer": "Zasar, the Scalebreak, the landing, the march, and Morzul. Rations and bandages as well. The ferry is not in this yard. It is east, at the landing.",
+        "back": "So the sea road starts east."
+      }
+    ],
+    "skarn": [
+      {
+        "on": "start",
+        "key": "talk_scale",
+        "ask": "Scale, and only for your people?",
+        "answer": "Plate-thick, and ours. Warriors and berserkers can wear it. I do not sell it off the island, and I do not sell it to a people who did not hatch here.",
+        "back": "So the forge stays in the circle."
+      }
+    ],
+    "isk": [
+      {
+        "on": "start",
+        "key": "talk_ships",
+        "ask": "Two ships, two piers?",
+        "answer": "North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. The west road is the Scalebreak. South is the Dread March.",
+        "back": "Each ship returns to its own pier?"
+      }
+    ],
+    "brask": [
+      {
+        "on": "start",
+        "key": "talk_counter",
+        "ask": "You have the counter, Isk the ships?",
+        "answer": "Rations, bandages, and the charts of the landing and the roads inland. He has the piers. I have the stores. Do not ask a chart to sail.",
+        "back": "Then the counter, not the pier."
+      }
+    ],
+    "cinder": [
+      {
+        "on": "start",
+        "key": "talk_rest",
+        "ask": "The one safe yard on the march?",
+        "answer": "Cinder Rest. North returns to Sunder Landing. South is Morzul. The Pale Cantor walks the ash and stays down a long while. Sit if you mean to wake here.",
+        "back": "South is the city?"
+      }
+    ],
+    "vel": [
+      {
+        "on": "start",
+        "key": "talk_seal",
+        "ask": "The vault has no door a sword can open?",
+        "answer": "Under Morzul a dragon-serpent older than the gods sleeps, bound, not dead. King Vaelen sits the throne above that seal. He is not the sleeper. Meet him if you must. Leave the chasm shut.",
+        "back": "Vaelen is not the sleeper."
+      }
+    ],
+    "nim": [
+      {
+        "on": "start",
+        "key": "talk_bread",
+        "ask": "Bread stops at the camp?",
+        "answer": "Rations and the Morzul chart. The camp is as far as bread goes. The throne is north, and the seal is east of that road. I do not deliver past the well.",
+        "back": "The seal is east of the road?"
+      }
+    ],
+    "nell": [
+      {
+        "on": "start",
+        "key": "talk_fences",
+        "ask": "You walk the fences Odda worries about?",
+        "answer": "The boars are hers to count. I walk the fences. If you are going south, do not take the pines for a garden. Valdoria starts when the mud gives up.",
+        "back": "South becomes Valdoria?"
+      },
+      {
+        "on": "start",
+        "key": "talk_south",
+        "ask": "The pines are not a garden?",
+        "answer": "They are the road south, and then Saltmere's country after the tower. Odda keeps Graymoor. Osric keeps Blackpine. I keep the fence in between.",
+        "back": "Then I will not picnic in the pines."
+      }
+    ],
+    "selne": [
+      {
+        "on": "start",
+        "key": "talk_page",
+        "ask": "Every page names its level?",
+        "answer": "A mend, a light that stays, a ward, and a spark that hates bones. I do not give them away for growing older. The chapel is quiet on purpose.",
+        "back": "So the page is the lock."
+      }
+    ],
+    "miris": [
+      {
+        "on": "start",
+        "key": "talk_list",
+        "ask": "Nothing arrives on its own?",
+        "answer": "A held foe, a slow, a tide of mana, and a will you can borrow. The list says the level. The hush hall does not whisper them into your pocket.",
+        "back": "Then I will read the list."
+      }
+    ],
+    "adel": [
+      {
+        "on": "start",
+        "key": "talk_oath",
+        "ask": "Buy the page, and the level is the lock?",
+        "answer": "A cut, a small grace, a bell that stops a foe, and a challenge that makes them look at you. The oath hall sells them. It does not award them.",
+        "back": "So the oath is bought."
+      }
+    ],
+    "quen": [
+      {
+        "on": "start",
+        "key": "talk_ember",
+        "ask": "The ember waits on the call?",
+        "answer": "A cinder bolt, a call that shapes an ember beside you, and a ration you did not cook. The ember does not come until you have bought the call and spoken it.",
+        "back": "So the call comes first."
+      }
+    ],
+    "tael": [
+      {
+        "on": "start",
+        "key": "talk_ink",
+        "ask": "Only two charts?",
+        "answer": "Eldenmoor, and the Eldenweald. Valdoria is Osric's ink. I do not draw the snow. Rations and bandages, yes. The whole of Maerthun, no.",
+        "back": "So the snow is not your ink."
+      }
+    ],
+    "halden": [
+      {
+        "on": "done",
+        "key": "talk_ship",
+        "ask": "Maerthun is the east ship?",
+        "answer": "If you are a wizard, Maeriel has the pages. The woods north of the gate are not that road. The ship at the east dock is. The court is quiet because the hart is done.",
+        "back": "And the woods are a different road."
+      }
+    ],
+    "wren": [
+      {
+        "on": "start",
+        "key": "talk_grove",
+        "ask": "The same work, sold in this yard?",
+        "answer": "I teach the grove path to Valdorians. The boughs in Canipure keep their own rule. My list is the same work. It is not a shorter path around their rule.",
+        "back": "So the list matches, the hall does not."
+      }
+    ],
+    "keel": [
+      {
+        "on": "start",
+        "key": "talk_bow",
+        "ask": "Bows for the kingdom, not the trees?",
+        "answer": "For those of the kingdom who want them. I do not teach the halls in the trees. I teach this yard. The line still says the level.",
+        "back": "Then this yard, and the line."
+      }
+    ]
+  }
+}

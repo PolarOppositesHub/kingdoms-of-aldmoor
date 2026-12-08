@@ -1,4 +1,6 @@
 import type { GameApi } from '../game/api';
+import { listSlots } from '../game/storage';
+import { randomFantasyName, validateCharacterName } from '../sim/names';
 import type { Stats } from '../sim/types';
 import { bodySprite, raceGearRow, raceScale } from '../sim/appearance';
 import { applyTheme, defaultUi } from './theme';
@@ -22,6 +24,7 @@ export interface HeroDraft {
   classId: string;
   sex: 'male' | 'female';
   bonus: Stats;
+  name: string;
 }
 
 function emptyBonus(): Stats {
@@ -35,6 +38,7 @@ export function loadHero(): HeroDraft | null {
     const parsed = JSON.parse(raw) as HeroDraft;
     if (!parsed.raceId || !parsed.classId || !parsed.bonus) return null;
     if (parsed.sex !== 'female') parsed.sex = 'male';
+    if (typeof parsed.name !== 'string') parsed.name = '';
     return parsed;
   } catch {
     return null;
@@ -49,8 +53,13 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
   const blurb = document.getElementById('class-blurb');
   const points = document.getElementById('points');
   const list = document.getElementById('stat-list');
+  const nameInput = document.getElementById('hero-name') as HTMLInputElement | null;
+  const nameError = document.getElementById('name-error');
+  const nameHint = document.getElementById('name-hint');
+  let nameFromRandom = false;
   const roster = api.content.roster;
   const saved = loadHero();
+  if (nameInput && saved?.name) nameInput.value = saved.name;
   let raceId = saved?.raceId && roster.races.some((race) => race.id === saved.raceId && race.playable) ? saved.raceId : 'barbarian';
   let sex: 'male' | 'female' = saved?.sex === 'female' ? 'female' : 'male';
   const wizardDraft = saved?.classId === 'wizard';
@@ -99,6 +108,36 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
     const sheetH = Object.keys(portraitRows ?? { x: 0 }).length * frameH;
     return `--frame-y:-${row * frameH}px;--step:${frameW}px;width:${frameW}px;height:${frameH}px;background-image:url(${portraitUrl});background-size:${sheetW}px ${sheetH}px;`;
   };
+  const takenNames = () => listSlots().map((slot) => slot.save.name).filter((name) => name.length > 0);
+  const currentName = () => nameInput?.value ?? '';
+  const paintCaption = () => {
+    const caption = document.querySelector('#race-preview p');
+    if (!caption) return;
+    const race = roster.races.find((entry) => entry.id === raceId)?.name ?? '';
+    const cls = roster.classes.find((entry) => entry.id === classId)?.name ?? '';
+    const name = currentName().trim();
+    caption.textContent = name ? `${name} · ${race} · ${cls}` : `${race} · ${cls}`;
+  };
+  const paintName = () => {
+    const verdict = validateCharacterName(currentName(), takenNames());
+    const pristine = currentName().trim() === '' && !nameFromRandom;
+    const showError = !pristine && !verdict.ok;
+    if (nameHint) nameHint.hidden = showError;
+    if (nameError) {
+      nameError.hidden = !showError;
+      nameError.textContent = showError && !verdict.ok ? verdict.error : '';
+    }
+    const enter = document.getElementById('enter') as HTMLButtonElement | null;
+    if (enter) enter.disabled = !verdict.ok;
+    if (nameInput) nameInput.setAttribute('aria-invalid', showError ? 'true' : 'false');
+    paintCaption();
+  };
+  const rollName = () => {
+    if (!nameInput) return;
+    nameInput.value = randomFantasyName(raceId, sex, Math.random, takenNames());
+    nameFromRandom = true;
+  };
+
   const paint = () => {
     if (!races || !classes || !blurb || !points || !list) return;
     const preview = document.getElementById('race-preview');
@@ -112,7 +151,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
         <span class="doll-shadow"></span>
         <span class="doll-layer doll-body" style="${layerStyle(bodySprite(raceId, sex))}"></span>
         ${layers}
-      </div><p>${race?.name ?? ''} · ${roster.classes.find((cls) => cls.id === classId)?.name ?? ''}</p>`;
+      </div><p></p>`;
     }
     if (sexes) {
       sexes.innerHTML = (['male', 'female'] as const)
@@ -164,6 +203,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
       const total = baseOf(key) + bonus[key];
       return `<li><span>${LABELS[key]}</span><button type="button" data-stat="${key}" data-dir="-1" ${bonus[key] <= 0 ? 'disabled' : ''}>−</button><strong>${total}</strong><button type="button" data-stat="${key}" data-dir="1" ${spent() >= roster.points ? 'disabled' : ''}>+</button></li>`;
     }).join('');
+    paintName();
   };
 
   sexes?.addEventListener('click', (event) => {
@@ -171,6 +211,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
     const id = button?.dataset.sex;
     if (id !== 'male' && id !== 'female') return;
     sex = id;
+    if (nameFromRandom) rollName();
     paint();
   });
   races?.addEventListener('click', (event) => {
@@ -184,6 +225,7 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
       classId = roster.classes.find((cls) => cls.playable && cls.races.includes(raceId))?.id ?? classId;
     }
     trimBonus();
+    if (nameFromRandom) rollName();
     paint();
   });
   classes?.addEventListener('click', (event) => {
@@ -204,13 +246,29 @@ export function mountCreate(api: GameApi): { read: () => HeroDraft; save: () => 
     if (dir > 0 && spent() < roster.points) bonus[key] += 1;
     paint();
   });
+  nameInput?.addEventListener('input', () => {
+    nameFromRandom = false;
+    paintName();
+  });
+  document.getElementById('random-name')?.addEventListener('click', () => {
+    rollName();
+    paint();
+  });
+  nameInput?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    if (validateCharacterName(currentName(), takenNames()).ok) document.getElementById('enter')?.click();
+  });
   paint();
 
   return {
-    read: () => ({ raceId, classId, sex, bonus: { ...bonus } }),
+    read: () => {
+      const verdict = validateCharacterName(currentName(), takenNames());
+      return { raceId, classId, sex, bonus: { ...bonus }, name: verdict.ok ? verdict.name : currentName().trim() };
+    },
     save: () => {
       try {
-        localStorage.setItem(KEY, JSON.stringify({ raceId, classId, sex, bonus }));
+        localStorage.setItem(KEY, JSON.stringify({ raceId, classId, sex, bonus, name: currentName() }));
       } catch {
         /* private mode */
       }
