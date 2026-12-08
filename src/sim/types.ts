@@ -558,7 +558,7 @@ export type SimEvent =
   | { type: 'bolt'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'shot'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'field'; x: number; y: number; radius: number }
-  | { type: 'zone'; zoneId: string; x: number; y: number }
+  | { type: 'zone'; zoneId: string; x: number; y: number; facing?: Dir }
   | { type: 'seam'; title: string }
   | { type: 'bark'; actorId: string; text: string };
 

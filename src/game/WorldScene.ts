@@ -20,10 +20,11 @@ import type { GameApi } from './api';
 import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
+import { settleCrossings } from '../sim/crossings';
 import { parseTiledMap, type TiledJson } from '../sim/map';
 import { commitZone, createWorld } from '../sim/state';
 import { step } from '../sim/step';
-import { TICK_MS, type Actor, type GameState, type MapData, type SimEvent } from '../sim/types';
+import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEvent } from '../sim/types';
 import { playerVisuals } from '../sim/appearance';
 
 interface Atlas {
@@ -109,7 +110,7 @@ export class WorldScene extends Phaser.Scene {
   private api!: GameApi;
   private tiled?: Phaser.Tilemaps.Tilemap;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
-  private swap: { zoneId: string; x: number; y: number; at: number; committed: boolean } | null = null;
+  private swap: { zoneId: string; x: number; y: number; facing?: Dir; at: number; committed: boolean } | null = null;
   private fade!: HTMLElement;
   private running = false;
   private acc = 0;
@@ -167,6 +168,7 @@ export class WorldScene extends Phaser.Scene {
     this.content = loadContent();
     this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
     for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
+    settleCrossings(this.zones);
     this.mapData = this.zones.hoffender;
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
@@ -521,7 +523,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.swap.committed && elapsed > 240) {
         const map = this.zones[this.swap.zoneId];
         if (map) {
-          commitZone(this.state, this.content, map, this.swap.x, this.swap.y);
+          commitZone(this.state, this.content, map, this.swap.x, this.swap.y, this.swap.facing);
           this.mapData = map;
           this.api.map = map;
           this.mountMap(map.zoneId);
@@ -610,7 +612,7 @@ export class WorldScene extends Phaser.Scene {
         this.fields.push({ g, life: 520 });
       } else if (event.type === 'zone') {
         if (!this.swap) {
-          this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, at: this.time.now, committed: false };
+          this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, facing: event.facing, at: this.time.now, committed: false };
           this.fade.classList.add('on');
         }
       } else if (event.type === 'seam') {

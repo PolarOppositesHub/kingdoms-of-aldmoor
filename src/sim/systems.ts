@@ -2,6 +2,7 @@ import type { AbilityDef, Actor, ContentDb, Dice, GameState, MapData, QuestDef }
 import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
+import { exitFacing } from './crossings';
 import { bodyBlocked, findPath, isSafe, lineOfSight, tileOf, tryMove } from './map';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
@@ -1573,7 +1574,13 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
   for (const spawn of map.spawns) {
     const gap = Math.hypot(player.x - spawn.x, player.y - spawn.y);
     if (spawn.kind === 'door' && spawn.toZone && gap < 14 && !state.input.pendingInteract && !state.input.pendingSign) {
-      emit({ type: 'zone', zoneId: spawn.toZone, x: spawn.toX ?? spawn.x, y: spawn.toY ?? spawn.y });
+      emit({
+        type: 'zone',
+        zoneId: spawn.toZone,
+        x: spawn.toX ?? spawn.x,
+        y: spawn.toY ?? spawn.y,
+        facing: exitFacing(map, spawn.x, spawn.y),
+      });
       state.portalLockMs = 800;
       player.path = [];
       state.input.dest = null;
