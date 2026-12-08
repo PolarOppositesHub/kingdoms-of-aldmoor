@@ -1397,13 +1397,35 @@ function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus:
   }
   tip.hidden = false;
   const rect = anchor.getBoundingClientRect();
-  const width = 220;
-  let left = rect.right + 8;
-  if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
+  const bagsRect = anchor.closest<HTMLElement>('[data-sheet="bags"]')?.getBoundingClientRect();
+  const screen = { left: 8, top: 8, right: window.innerWidth - 8, bottom: window.innerHeight - 8 };
+  const frame = bagsRect
+    ? {
+        left: Math.max(screen.left, bagsRect.left + 4),
+        top: Math.max(screen.top, bagsRect.top + 4),
+        right: Math.min(screen.right, bagsRect.right - 4),
+        bottom: Math.min(screen.bottom, bagsRect.bottom - 4),
+      }
+    : screen;
+  const width = Math.max(1, Math.min(248, Math.floor(frame.right - frame.left)));
   tip.style.width = `${width}px`;
-  tip.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, left))}px`;
-  const top = Math.max(8, Math.min(window.innerHeight - 8 - tip.offsetHeight, rect.top));
-  tip.style.top = `${top}px`;
+  tip.style.maxWidth = `${width}px`;
+  const usedW = tip.offsetWidth || width;
+  const usedH = tip.offsetHeight;
+  let left = rect.left + rect.width / 2 - usedW / 2;
+  let top = rect.bottom + 8;
+  left = Math.min(Math.max(frame.left, left), frame.right - usedW);
+  const vertical = usedH <= frame.bottom - frame.top ? frame : screen;
+  if (top + usedH > vertical.bottom) top = rect.top - usedH - 8;
+  top = Math.min(Math.max(vertical.top, top), Math.max(vertical.top, vertical.bottom - usedH));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+  const placed = tip.getBoundingClientRect();
+  if (placed.right > frame.right + 0.5) tip.style.left = `${Math.round(frame.right - placed.width)}px`;
+  if (tip.getBoundingClientRect().left < frame.left - 0.5) tip.style.left = `${Math.round(frame.left)}px`;
+  const parked = tip.getBoundingClientRect();
+  if (parked.bottom > screen.bottom + 0.5) tip.style.top = `${Math.round(screen.bottom - parked.height)}px`;
+  if (tip.getBoundingClientRect().top < screen.top) tip.style.top = `${Math.round(screen.top)}px`;
 }
 
 function stackQty(state: GameState, bag: number, slot: number): number {

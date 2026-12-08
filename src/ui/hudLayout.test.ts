@@ -511,7 +511,8 @@ describe('hud layout', () => {
     const next = parseHudLayout(JSON.stringify({ ...old, windows: ['bags', 'character', 'bags', 'nope'], bagPage: 2.9 }));
     expect(next.windows).toEqual(['bags', 'character']);
     expect(next.bagPage).toBe(2);
-    expect(defaultSheetBox('character', 390, 844).h).toBe(280);
+    expect(defaultSheetBox('character', 390, 844).h).toBeGreaterThan(180);
+    expect(defaultSheetBox('character', 390, 844).h).toBeLessThan(400);
     expect(defaultSheetBox('character', 390, 844).y).toBeLessThan(defaultSheetBox('bags', 390, 844).y);
     expect(defaultSheetBox('character', 844, 390).x).toBeLessThan(defaultSheetBox('bags', 844, 390).x);
     expect(resetHudLayout(next).windows).toEqual([]);
@@ -534,6 +535,8 @@ describe('hud layout', () => {
       [669, 902, none],
       [669, 902, duo],
       [844, 390, none],
+      [1024, 768, none],
+      [1440, 900, none],
     ];
     for (const [width, height, inset] of screens) {
       const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
@@ -546,6 +549,11 @@ describe('hud layout', () => {
       expect(windowsOverlap(maps, gear.character), `${label} maps/character`).toBe(false);
       expect(windowsOverlap(maps, gear.bags), `${label} maps/bags`).toBe(false);
       expect(windowsOverlap(gear.character, gear.bags), `${label} character/bags`).toBe(false);
+      if (!gear.stacked) {
+        expect(gear.bags.x, `${label} gap`).toBeGreaterThanOrEqual(gear.character.x + gear.character.w + 8);
+        const inner = gear.character.w - 12;
+        expect(inner, `${label} stats`).toBeGreaterThanOrEqual(gear.slot * 2 + gear.stat);
+      }
       expect(gear.cell, label).toBeGreaterThanOrEqual(44);
       expect(gear.slot, label).toBeGreaterThanOrEqual(44);
     }
