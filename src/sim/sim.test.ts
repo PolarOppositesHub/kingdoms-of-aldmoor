@@ -2697,6 +2697,44 @@ describe('quality of life combat rules', () => {
   });
 });
 
+describe('camera zoom save', () => {
+  it('round-trips a chosen zoom and still loads a save that never stored one', () => {
+    const map = arena();
+    const state = createWorld(content, map, 41);
+    expect(state.cameraZoom).toBeNull();
+    expect(captureSave(state).cameraZoom).toBeUndefined();
+
+    state.cameraZoom = 4.25;
+    const saved = captureSave(state);
+    expect(saved.cameraZoom).toBe(4.25);
+    const loaded = createWorld(content, map, 42);
+    applySave(loaded, content, map, saved);
+    expect(loaded.cameraZoom).toBe(4.25);
+    expect(loaded.level).toBe(state.level);
+    expect(loaded.zoneId).toBe(state.zoneId);
+
+    const legacy = captureSave(state);
+    delete legacy.cameraZoom;
+    legacy.version = 1;
+    const migrated = migrateSave(legacy);
+    expect(migrated).not.toBeNull();
+    expect(migrated?.cameraZoom).toBeUndefined();
+    expect(migrated?.classId).toBe(state.classId);
+    const kept = createWorld(content, map, 43);
+    kept.cameraZoom = 3.5;
+    applySave(kept, content, map, migrated);
+    expect(kept.cameraZoom).toBe(3.5);
+    expect(kept.classId).toBe(state.classId);
+
+    const junk = captureSave(state);
+    const wide = { ...junk, cameraZoom: 'wide' };
+    expect(migrateSave(wide)?.cameraZoom).toBeUndefined();
+    expect(migrateSave(wide)?.level).toBe(state.level);
+    expect(migrateSave({ ...junk, cameraZoom: 99 })?.cameraZoom).toBe(5);
+    expect(migrateSave({ ...junk, cameraZoom: 0.2 })?.cameraZoom).toBe(1.75);
+  });
+});
+
 describe('sim boundary', () => {
   it('does not reach for Phaser, wall-clock time, or Math.random', () => {
     const dir = join(process.cwd(), 'src', 'sim');

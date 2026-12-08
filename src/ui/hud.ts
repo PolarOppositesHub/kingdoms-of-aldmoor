@@ -1863,7 +1863,7 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
+      <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>

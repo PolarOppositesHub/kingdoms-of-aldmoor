@@ -480,6 +480,8 @@ export interface GameState {
   raceId: string;
   /** Window colors and scale. Old saves omit it and receive the race default. */
   uiPrefs: UiPrefs;
+  /** Camera zoom the player chose. Null until they pinch or use the wheel. Old saves omit it. */
+  cameraZoom: number | null;
   mana: number;
   maxMana: number;
   manaRegenBank: number;

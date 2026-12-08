@@ -4,6 +4,7 @@ import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
 import { shiftArrival } from './crossings';
 import { bodyBlocked, nearestStand } from './map';
+import { clampZoom } from '../game/camera';
 import { normalizeUi, type UiPrefs } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
 import { defaultCharacterName, validateCharacterName } from './names';
@@ -54,6 +55,8 @@ export interface CharacterSave {
   bindY?: number;
   /** Absent on saves from before window themes. Those heroes get their race default. */
   ui?: UiPrefs;
+  /** Absent until the player chooses a zoom. Old saves keep the device zoom, or the default. */
+  cameraZoom?: number;
   /** Absent on older saves. Those heroes still turn auto-attack off when the target dies. */
   autoAttackOffOnKill?: boolean;
 }
@@ -93,7 +96,13 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     bindY: state.bind.y,
     ui: state.uiPrefs,
     autoAttackOffOnKill: state.autoAttackOffOnKill,
+    ...(state.cameraZoom != null ? { cameraZoom: state.cameraZoom } : {}),
   };
+}
+
+function savedZoom(raw: unknown): number | undefined {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
+  return clampZoom(raw);
 }
 
 function readGranted(raw: unknown): Record<string, number> | undefined {
@@ -129,6 +138,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
   if (!row.raceId || !row.classId || !row.baseStats || !row.equipment) return null;
   if (!row.bags && !row.inventory) return null;
   const orders: PetOrder[] = ['follow', 'attack', 'stay', 'backoff'];
+  const cameraZoom = savedZoom(row.cameraZoom);
   const save: CharacterSave = {
     version: SAVE_VERSION,
     savedAt: row.savedAt ?? 0,
@@ -163,6 +173,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     bindY: typeof row.bindY === 'number' ? row.bindY : undefined,
     ui: normalizeUi(row.ui, row.raceId),
     autoAttackOffOnKill: row.autoAttackOffOnKill !== false,
+    ...(cameraZoom != null ? { cameraZoom } : {}),
   };
   if (save.raceId === 'barbarian' && save.classId === 'wizard') {
     save.classId = 'warrior';
@@ -241,6 +252,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.factions = { ...save.factions };
   state.uiPrefs = normalizeUi(save.ui, save.raceId);
   state.autoAttackOffOnKill = save.autoAttackOffOnKill !== false;
+  if (save.cameraZoom != null) state.cameraZoom = save.cameraZoom;
   state.dps = emptyDpsMeter();
   if (save.bindZone && typeof save.bindX === 'number' && typeof save.bindY === 'number') {
     state.bindZone = save.bindZone;

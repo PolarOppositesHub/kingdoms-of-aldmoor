@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, screenOf, type Rect } from './camera';
+import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, preferStoredZoom, screenOf, zoomForPlace, type Rect } from './camera';
+import { parseZoomRecord, readCameraZoom, serializeZoomRecord, writeCameraZoom, type ZoomStore } from './zoomStore';
 
 function overlaps(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -130,5 +131,152 @@ describe('interior camera', () => {
     const clear = clearRect(1024, 1366, blocks);
     expect(clear.y).toBeGreaterThan(200);
     expect(clear.w).toBeGreaterThan(700);
+  });
+});
+
+function memoryStore(): ZoomStore {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+  };
+}
+
+describe('camera zoom persistence', () => {
+  const phone = { viewW: 390, viewH: 844 };
+  const room = { mapW: 224, mapH: 176 };
+  const town = { mapW: 4800, mapH: 4800 };
+  const wilds = { mapW: 3600, mapH: 3200 };
+
+  it('keeps a chosen zoom across a zone, an interior, and a reload', () => {
+    const chosen = 4.25;
+    const clear = clearRect(phone.viewW, phone.viewH, hudBlocks(phone.viewW, phone.viewH));
+    const at = (mapW: number, mapH: number) => zoomForPlace(chosen, { ...phone, mapW, mapH, clear });
+    expect(at(town.mapW, town.mapH)).toBe(chosen);
+    expect(at(wilds.mapW, wilds.mapH)).toBe(chosen);
+    expect(at(room.mapW, room.mapH)).toBe(chosen);
+    expect(isTightRoom(room.mapW, room.mapH)).toBe(true);
+    expect(isTightRoom(wilds.mapW, wilds.mapH)).toBe(false);
+
+    const slot = 'hero-1';
+    const stored = serializeZoomRecord(chosen, slot);
+    const record = parseZoomRecord(stored);
+    expect(record).toEqual({ zoom: chosen, slotId: slot });
+    const reloaded = preferStoredZoom({
+      characterZoom: 3,
+      deviceZoom: record?.zoom ?? null,
+      deviceSlotId: record?.slotId ?? null,
+      activeSlotId: slot,
+    });
+    expect(reloaded).toBe(chosen);
+    expect(zoomForPlace(reloaded, { ...phone, ...room, clear })).toBe(chosen);
+    expect(zoomForPlace(reloaded, { ...phone, ...town, clear })).toBe(chosen);
+
+    expect(
+      preferStoredZoom({
+        characterZoom: 2.5,
+        deviceZoom: chosen,
+        deviceSlotId: slot,
+        activeSlotId: 'hero-2',
+      }),
+    ).toBe(2.5);
+    expect(
+      preferStoredZoom({
+        characterZoom: null,
+        deviceZoom: chosen,
+        deviceSlotId: slot,
+        activeSlotId: 'hero-2',
+      }),
+    ).toBe(chosen);
+
+    const disk = memoryStore();
+    writeCameraZoom(chosen, slot, disk);
+    expect(readCameraZoom(disk)).toEqual({ zoom: chosen, slotId: slot });
+    expect(readCameraZoom(memoryStore())).toBeNull();
+  });
+
+  it('clamps a zoom saved on one screen so it stays valid on another', () => {
+    const saved = 5;
+    const views = [
+      [320, 700],
+      [340, 760],
+      [375, 667],
+      [390, 844],
+      [844, 390],
+      [1024, 1366],
+      [1440, 900],
+    ];
+    for (const [viewW, viewH] of views) {
+      expect(clampZoomForView(saved, viewW, viewH), `${viewW}x${viewH}`).toBe(5);
+      expect(clampZoomForView(1.75, viewW, viewH), `${viewW}x${viewH}`).toBe(1.75);
+      expect(clampZoomForView(9, viewW, viewH), `${viewW}x${viewH}`).toBe(5);
+      expect(clampZoomForView(0.2, viewW, viewH), `${viewW}x${viewH}`).toBe(1.75);
+    }
+    expect(clampZoomForView(saved, 160, 400)).toBe(2.5);
+    expect(clampZoomForView(saved, 150, 400)).toBe(2.25);
+    expect(parseZoomRecord('9')).toEqual({ zoom: 5, slotId: null });
+    expect(parseZoomRecord('0.1')).toEqual({ zoom: 1.75, slotId: null });
+    expect(parseZoomRecord(null)).toBeNull();
+    expect(parseZoomRecord('')).toBeNull();
+    expect(parseZoomRecord('nope')).toBeNull();
+    expect(parseZoomRecord('{"zoom":null}')).toBeNull();
+    expect(parseZoomRecord('{"zoom":4.2,"slotId":"c1"}')).toEqual({ zoom: 4.25, slotId: 'c1' });
+  });
+
+  it('centers the hero in an interior at a zoom saved on a wider screen', () => {
+    const savedOnDesktop = 5;
+    const views = [
+      [320, 700],
+      [340, 760],
+      [375, 667],
+      [390, 844],
+      [844, 390],
+      [1024, 1366],
+      [1366, 1024],
+      [1440, 900],
+    ];
+    const heroX = 40;
+    const heroY = 130;
+    for (const [viewW, viewH] of views) {
+      const clear = clearRect(viewW, viewH, hudBlocks(viewW, viewH));
+      const zoom = zoomForPlace(savedOnDesktop, { mapW: room.mapW, mapH: room.mapH, viewW, viewH, clear });
+      const scroll = followScroll({
+        heroX,
+        heroY,
+        mapW: room.mapW,
+        mapH: room.mapH,
+        viewW,
+        viewH,
+        zoom,
+        clear,
+      });
+      const sx = screenOf(heroX, scroll.scrollX, viewW, zoom);
+      const sy = screenOf(heroY, scroll.scrollY, viewH, zoom);
+      const displayW = viewW / zoom;
+      const displayH = viewH / zoom;
+      const fits = room.mapW <= displayW + 0.5 && room.mapH <= displayH + 0.5;
+      const label = `${viewW}x${viewH}`;
+      if (!fits) {
+        expect(Math.abs(sx - (clear.x + clear.w / 2)), label).toBeLessThan(12);
+        expect(Math.abs(sy - (clear.y + clear.h / 2)), label).toBeLessThan(12);
+      } else {
+        const midX = screenOf(room.mapW / 2, scroll.scrollX, viewW, zoom);
+        const midY = screenOf(room.mapH / 2, scroll.scrollY, viewH, zoom);
+        expect(Math.abs(midX - (clear.x + clear.w / 2)), label).toBeLessThan(12);
+        expect(Math.abs(midY - (clear.y + clear.h / 2)), label).toBeLessThan(12);
+      }
+      expect(sx, label).toBeGreaterThan(-8);
+      expect(sy, label).toBeGreaterThan(-8);
+      expect(sx, label).toBeLessThan(viewW + 8);
+      expect(sy, label).toBeLessThan(viewH + 8);
+    }
+  });
+
+  it('uses the room fit and the outdoor default until the player chooses a zoom', () => {
+    const clear = clearRect(phone.viewW, phone.viewH, hudBlocks(phone.viewW, phone.viewH));
+    expect(zoomForPlace(null, { ...phone, ...room, clear })).toBe(interiorZoom(room.mapW, room.mapH, clear));
+    expect(zoomForPlace(null, { ...phone, ...town, clear })).toBe(defaultZoom(phone.viewW, phone.viewH));
   });
 });
