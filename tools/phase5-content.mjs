@@ -146,7 +146,8 @@ const dialogue = {
     ]),
   },
   isk: {
-    start: say('Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. The west road is the Scalebreak. South of the fort is the Dread March, and Morzul is the far end of that road.', [
+    start: say('Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. I charter farther, to Valdoria and Canipure, for coin. Not to Morzul. That road is the march. The west road is the Scalebreak. South of the fort is the Dread March.', [
+      { label: 'Charter a boat.', action: 'charter' },
       { label: 'Bind me in the fort.', action: 'bind' },
       close,
     ]),

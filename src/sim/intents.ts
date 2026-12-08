@@ -7,6 +7,7 @@ import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAb
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
 import { wearRefusal } from './wear';
+import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from './sea';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -165,6 +166,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         const sign = nearestSign(map, player.x, player.y, 36);
         if (sign) {
+          const berth = berthForSign(map.zoneId, sign.name);
+          if (berth) {
+            openVoyage(state, berth.portId, berth.dockId);
+            return;
+          }
           openInspect(state, sign.name, sign.text ?? sign.name);
           return;
         }
@@ -215,6 +221,15 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         if (choice.action === 'sellAll' && choice.itemId) {
           sellAllOf(state, content, choice.itemId, emit);
+          return;
+        }
+        if (choice.action === 'charter') {
+          const port = def ? portForClerk(def.id) : undefined;
+          if (!port) {
+            emit({ type: 'log', text: 'No boat is tied here.' });
+            return;
+          }
+          openVoyage(state, port.id, port.docks[0]?.id ?? null);
           return;
         }
         if (choice.action === 'bind') {
@@ -560,8 +575,33 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.uiPrefs = normalizeUi(intent.prefs, state.raceId);
         return;
       case 'close':
+        if (state.ui.panel === 'voyage') {
+          const shifted = stepOffBerth(map, player.x, player.y);
+          player.x = shifted.x;
+          player.y = shifted.y;
+          player.path = [];
+          state.portalLockMs = 1000;
+        }
         state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
         return;
+      case 'sail': {
+        const plan = planSail(state, intent.routeId);
+        if (!plan.ok) {
+          emit({ type: 'log', text: plan.reason });
+          return;
+        }
+        state.copper -= plan.fare;
+        state.portalLockMs = 2000;
+        if (plan.fare > 0) emit({ type: 'coin', copper: -plan.fare });
+        emit({ type: 'log', text: plan.log });
+        emit({ type: 'voyage', zoneId: plan.zoneId, x: plan.x, y: plan.y, title: plan.title, detail: plan.detail, ms: plan.ms });
+        state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
+        player.path = [];
+        state.input.dest = null;
+        state.input.x = 0;
+        state.input.y = 0;
+        return;
+      }
       case 'debugZone': {
         if (!state.debug) return;
         emit({ type: 'zone', zoneId: intent.zoneId, x: intent.x, y: intent.y });

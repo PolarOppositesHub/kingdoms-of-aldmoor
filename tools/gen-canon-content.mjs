@@ -290,11 +290,11 @@ const dialogue = {
   merric: { start: node('Merric Holt. Graymoor Hold is a castle, not a camp. The court is safe. The fields are not. Odda is warden. I just keep the gate.', [close()]) },
   edda: { start: node('Edda Venn. East is the Lightbrune Pass and Brightforge. West is the harbor. South is Valdoria. North is the snow. None of those are the same road.', [close()]) },
   harl: { start: node('Harl Smith. I work the castle forge. Plate and chain, at the price on the slate. Ivar in Hoffender is a cousin of the trade, not of the blood.', [{ label: 'Show me the steel.', action: 'merchant' }, close()]) },
-  tova: { start: node('Tova Quay. This is the west harbor of Thornhaven. The golden trade route is not this water. That ship leaves the east dock of Valdoria and crosses to Eldenmoor, on Vaelmoor, by way of the Wood Elf coast.', [close()]) },
+  tova: { start: node('Tova Quay. This is the west harbor of Thornhaven. The golden trade route is not this water. That ship leaves the east dock of Valdoria and crosses to Eldenmoor, on Vaelmoor, by way of the Wood Elf coast. I charter the coaster: north to Hoffender Bay, and south around the cape to Saltmere.', [{ label: 'Charter a boat.', action: 'charter' }, close()]) },
   pike: { start: node('Pike Rowan. Blackpine Tower is the castle in the central pines. The court is safe. The ring of free passage is the wood elves\' word, and it is not a wall you can see.', [close()]) },
   cress: { start: node('Cress Rowan. South is not Eldenmoor. South is pines, then Saltmere. The ship east is Eldenmoor. Saltmere\'s own ship crosses to Vescara.', [close()]) },
   wynn: { start: node('Wynn Linden. Cloth and leather for the castle. Osric keeps the charts and the yard. I keep the needle.', [{ label: 'Show me the cloth.', action: 'merchant' }, close()]) },
-  joren: { start: node('Joren Quill. The ship at this dock is the golden trade route. It crosses to Vaelmoor and lands at Eldenmoor. Step on it when you mean to go. It comes back the same way.', [close()]) },
+  joren: { start: node('Joren Quill. The ship at this dock is the golden trade route. It crosses to Vaelmoor and lands at Eldenmoor. Step on it when you mean to go. It comes back the same way. I also charter along the coast, to Canipure and Saltmere, and across to Sunder Landing.', [{ label: 'Charter a boat.', action: 'charter' }, close()]) },
   brynn: {
     start: node('Brynn Holt, castellan of Wyrmrest. The castle sits on the northern border, under the peaks, northeast of Hoffender. The dragons were laid to rest here after an old war. Ysolde\'s cold held them. The Black Ice is broken, and the heath is burned. Eight ash wolves, first.', [
       { label: 'I will take the ash pack.', action: 'acceptQuest', quest: 'ash_pack' },

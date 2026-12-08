@@ -451,7 +451,7 @@ function buildThornhaven() {
   });
   m.add('sign', 'Thornhaven harbor', 30, 124, {
     sprite: 'sign_wilds',
-    text: 'Thornhaven harbor, on the west coast. Tova keeps the quay. This water is not the golden trade route. That ship leaves the east dock of Valdoria, toward the Wood Elf coast, and crosses to Vaelmoor.',
+    text: 'Thornhaven harbor, on the west coast. Tova keeps the quay and charters the coaster: north to Hoffender Bay, south around the cape to Saltmere. This water is not the golden trade route. That ship leaves the east dock of Valdoria, toward the Wood Elf coast, and crosses to Vaelmoor.',
   });
   m.add('sign', 'South road', 136, 230, {
     sprite: 'sign_wilds',

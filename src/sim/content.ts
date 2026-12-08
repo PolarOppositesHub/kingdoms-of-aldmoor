@@ -6,10 +6,12 @@ import type {
   MobDef,
   NpcDef,
   MapChart,
+  DialogueChoice,
   QuestDef,
   Roster,
   VendorDef,
 } from './types';
+import { CLERK_IDS } from './sea';
 import itemsJson from '../content/items.json';
 import mobsJson from '../content/mobs.json';
 import npcsJson from '../content/npcs.json';
@@ -171,9 +173,10 @@ export function loadContent(): ContentDb {
             start: {
               text: folk.talk,
               choices: [
+                ...(CLERK_IDS.has(folk.id) ? [{ label: 'Charter a boat.', action: 'charter' as const }] : []),
                 { label: 'I will remember.', action: 'close' as const },
                 { label: 'What else is there?', next: 'more' },
-              ],
+              ] as DialogueChoice[],
             },
             more: {
               text: folk.barks[0] ?? folk.talk,

@@ -3,6 +3,7 @@ import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { bodyBlocked, findPath, isSafe, lineOfSight, tileOf, tryMove } from './map';
+import { berthForSign, openVoyage, seaDoorInfo } from './sea';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
 import { TICK_MS, type PeltReward } from './types';
@@ -779,6 +780,11 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
   if (state.input.pendingSign) {
     const sign = map.spawns.find((spawn) => spawn.kind === 'sign' && spawn.name === state.input.pendingSign);
     if (sign && dist(player, sign) <= 36) {
+      const berth = berthForSign(map.zoneId, sign.name);
+      if (berth) {
+        openVoyage(state, berth.portId, berth.dockId);
+        return;
+      }
       if (sign.name === 'Frozen journal') {
         const quest = state.quests.missing_scout;
         if (quest && quest.stage === 'active' && quest.progress < 1) {
@@ -1458,6 +1464,11 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
   for (const spawn of map.spawns) {
     const gap = Math.hypot(player.x - spawn.x, player.y - spawn.y);
     if (spawn.kind === 'door' && spawn.toZone && gap < 14 && !state.input.pendingInteract && !state.input.pendingSign) {
+      const sea = seaDoorInfo(map.zoneId, spawn);
+      if (sea) {
+        if (state.ui.panel === 'none' && !state.dead) openVoyage(state, sea.portId, sea.dockId);
+        return;
+      }
       emit({ type: 'zone', zoneId: spawn.toZone, x: spawn.toX ?? spawn.x, y: spawn.toY ?? spawn.y });
       state.portalLockMs = 800;
       player.path = [];

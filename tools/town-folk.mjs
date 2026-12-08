@@ -43,11 +43,11 @@ export const TOWN_FOLK = [
     ['runa_keel', 'Runa Keel', 'mead runner', 136, 149, 'Runa Keel. I carry cups from the mead hall to whoever is still standing. Sit if you are not.', 'The mead is hot.', 'Do not block the hall door.'],
     ['torsten_ash', 'Torsten Ash', 'fur buyer', 150, 142, 'Torsten Ash. I buy pelts when Brenna is busy, and I do not haggle in the street. The hall has the real counter.', 'Good fur year.', 'Keep the door clear.'],
     ['elda_frost', 'Elda Frost', 'elder', 102, 158, 'Elda Frost. I have watched this yard since the palisade was new timber. The cold is a neighbor. Treat it like one.', 'The yard remembers.', 'North is wolves. South is mud.'],
-    ['bram_salt', 'Bram Salt', 'fisher', 140, 158, 'Bram Salt. The bay still gives fish if you do not shout at it. The dock is west of the gate.', 'Tide is turning.', 'Salt on the wind.'],
+    ['bram_salt', 'Bram Salt', 'fisher', 140, 158, 'Bram Salt. The bay still gives fish if you do not shout at it. The dock is west of the gate. A coaster there runs to Thornhaven.', 'Tide is turning.', 'Salt on the wind.'],
     ['sif_reed', 'Sif Reed', 'townsfolk', 124, 146, 'Sif Reed. I grew up between the halls. If you are lost, the inn door is the one with the fire, and the wilds are north.', 'Mind the cart.', 'The children know every door.'],
   ]),
   ...pack('thornhaven', 'human', [
-    ['tamsin_quay', 'Tamsin Quay', 'dock hand', 36, 128, 'Tamsin Quay. This is Thornhaven harbor, not the golden route. That ship leaves Valdoria. I only tie the small boats.', 'The quay holds.', 'Tova counts the ropes.'],
+    ['tamsin_quay', 'Tamsin Quay', 'dock hand', 36, 128, 'Tamsin Quay. This is Thornhaven harbor, not the golden route. That ship leaves Valdoria. Tova charters the coaster, north to Hoffender and south around the cape to Saltmere.', 'The quay holds.', 'Tova counts the ropes.'],
     ['pell_net', 'Pell Net', 'fisher', 40, 142, 'Pell Net. The mud flats feed us. The south lane, east of this castle, is where the young learn to swing. Hares first.', 'Nets are mended.', 'Stay off the south lane if you are not ready for a hare.'],
     ['oda_salt', 'Oda Salt', 'net mender', 28, 150, 'Oda Salt. I mend nets and listen to the tide. King Aldric is in the Thornhaven castle yard, not out on the quay.', 'Salt in the thread.', 'The king does not fish.'],
     ['ned_cooper', 'Ned Cooper', 'cooper', 48, 124, 'Ned Cooper. Barrels for the harbor and the hold. If a door is shut to you, it is only because nobody has named the room yet.', 'Staves are straight.', 'A barrel is not a chair.'],

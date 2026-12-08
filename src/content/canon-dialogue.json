@@ -317,8 +317,12 @@
   },
   "tova": {
     "start": {
-      "text": "Tova Quay. This is the west harbor of Thornhaven. The golden trade route is not this water. That ship leaves the east dock of Valdoria and crosses to Eldenmoor, on Vaelmoor, by way of the Wood Elf coast.",
+      "text": "Tova Quay. This is the west harbor of Thornhaven. The golden trade route is not this water. That ship leaves the east dock of Valdoria and crosses to Eldenmoor, on Vaelmoor, by way of the Wood Elf coast. I charter the coaster: north to Hoffender Bay, and south around the cape to Saltmere.",
       "choices": [
+        {
+          "label": "Charter a boat.",
+          "action": "charter"
+        },
         {
           "label": "Another time.",
           "action": "close"
@@ -365,8 +369,12 @@
   },
   "joren": {
     "start": {
-      "text": "Joren Quill. The ship at this dock is the golden trade route. It crosses to Vaelmoor and lands at Eldenmoor. Step on it when you mean to go. It comes back the same way.",
+      "text": "Joren Quill. The ship at this dock is the golden trade route. It crosses to Vaelmoor and lands at Eldenmoor. Step on it when you mean to go. It comes back the same way. I also charter along the coast, to Canipure and Saltmere, and across to Sunder Landing.",
       "choices": [
+        {
+          "label": "Charter a boat.",
+          "action": "charter"
+        },
         {
           "label": "Another time.",
           "action": "close"

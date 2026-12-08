@@ -25,6 +25,7 @@ import { commitZone, createWorld } from '../sim/state';
 import { step } from '../sim/step';
 import { TICK_MS, type Actor, type GameState, type MapData, type SimEvent } from '../sim/types';
 import { playerVisuals } from '../sim/appearance';
+import { registerSeaZones } from '../sim/sea';
 
 interface Atlas {
   actors: {
@@ -110,6 +111,8 @@ export class WorldScene extends Phaser.Scene {
   private tiled?: Phaser.Tilemaps.Tilemap;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
   private swap: { zoneId: string; x: number; y: number; at: number; committed: boolean } | null = null;
+  private crossing: { until: number; skip: boolean } | null = null;
+  private voyageEl: HTMLElement | null = null;
   private fade!: HTMLElement;
   private running = false;
   private acc = 0;
@@ -168,11 +171,13 @@ export class WorldScene extends Phaser.Scene {
     this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
     for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
     this.mapData = this.zones.hoffender;
+    registerSeaZones(Object.values(this.zones));
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
     this.fade = document.createElement('div');
     this.fade.id = 'zone-fade';
     document.body.appendChild(this.fade);
+    this.mountVoyage();
 
     const tex = this.textures.get('props');
     for (const [name, frame] of Object.entries(atlas.props)) {
@@ -521,7 +526,11 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     const events: SimEvent[] = [];
-    if (this.running && !this.swap) {
+    if (this.crossing) {
+      const done = this.crossing.skip || this.time.now >= this.crossing.until;
+      if (done) this.endCrossing();
+    }
+    if (this.running && !this.swap && !this.crossing) {
       events.push(...applyIntent(this.state, { type: 'move', x: controls.moveX, y: controls.moveY }, this.content, this.mapData));
       if (controls.dest && this.state.ui.panel === 'none' && !this.state.dead) {
         events.push(...applyIntent(this.state, { type: 'moveTo', x: controls.dest.x, y: controls.dest.y }, this.content, this.mapData));
@@ -553,6 +562,86 @@ export class WorldScene extends Phaser.Scene {
     this.animateSnow(delta);
     this.animateFloaters(delta);
     this.animateBolts(delta);
+  }
+
+  private mountVoyage(): void {
+    document.getElementById('voyage')?.remove();
+    const root = document.createElement('div');
+    root.id = 'voyage';
+    root.hidden = true;
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-labelledby', 'voyage-title');
+    root.innerHTML = `
+      <div class="voyage-sky" aria-hidden="true"></div>
+      <div class="voyage-chart" aria-hidden="true">
+        <div class="land land-w"></div>
+        <div class="land land-e"></div>
+        <div class="route-dash"></div>
+      </div>
+      <div class="voyage-sea" aria-hidden="true">
+        <div class="ship">
+          <div class="sail"></div>
+          <div class="mast"></div>
+          <div class="hull"></div>
+          <div class="wake"></div>
+        </div>
+      </div>
+      <div class="voyage-card">
+        <p id="voyage-title"></p>
+        <p id="voyage-detail"></p>
+        <button type="button" id="voyage-skip">Tap to come ashore</button>
+      </div>`;
+    const skip = (event: Event) => {
+      event.preventDefault();
+      if (this.crossing) this.crossing.skip = true;
+    };
+    root.addEventListener('pointerdown', skip);
+    root.querySelector('#voyage-skip')?.addEventListener('click', skip);
+    window.addEventListener('keydown', (event) => {
+      if (!this.crossing || root.hidden) return;
+      if (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        this.crossing.skip = true;
+      }
+    });
+    document.body.appendChild(root);
+    this.voyageEl = root;
+  }
+
+  private startCrossing(event: Extract<SimEvent, { type: 'voyage' }>): void {
+    const root = this.voyageEl;
+    if (!root) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ms = reduce ? Math.min(event.ms, 700) : event.ms;
+    root.style.setProperty('--voyage-ms', `${ms}ms`);
+    const title = root.querySelector('#voyage-title');
+    const detail = root.querySelector('#voyage-detail');
+    if (title) title.textContent = event.title;
+    if (detail) detail.textContent = event.detail;
+    root.classList.remove('is-on');
+    root.hidden = false;
+    void root.offsetWidth;
+    root.classList.add('is-on');
+    this.crossing = { until: this.time.now + ms, skip: false };
+    const map = this.zones[event.zoneId];
+    if (map) {
+      commitZone(this.state, this.content, map, event.x, event.y);
+      this.mapData = map;
+      this.api.map = map;
+      this.mountMap(map.zoneId);
+      const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+      if (player) this.followHero(player.x, player.y);
+    }
+    root.querySelector<HTMLButtonElement>('#voyage-skip')?.focus();
+  }
+
+  private endCrossing(): void {
+    this.crossing = null;
+    if (this.voyageEl) {
+      this.voyageEl.classList.remove('is-on');
+      this.voyageEl.hidden = true;
+    }
   }
 
   private playEvents(events: SimEvent[]): void {
@@ -594,10 +683,12 @@ export class WorldScene extends Phaser.Scene {
         g.strokeCircle(event.x, event.y, event.radius);
         this.fields.push({ g, life: 520 });
       } else if (event.type === 'zone') {
-        if (!this.swap) {
+        if (!this.swap && !this.crossing) {
           this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, at: this.time.now, committed: false };
           this.fade.classList.add('on');
         }
+      } else if (event.type === 'voyage') {
+        this.startCrossing(event);
       } else if (event.type === 'seam') {
         this.fade.classList.add('on');
         this.time.delayedCall(200, () => this.fade.classList.remove('on'));
