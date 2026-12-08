@@ -1,6 +1,6 @@
 /** Per-device HUD positions and sizes. Kept out of the character save so old heroes still load. */
 
-import { detailBox, gearLayout, merchantBox, type GearLayout } from './inventoryLayout';
+import { clampGearMove, detailBox, gearLayout, merchantBox, type GearLayout } from './inventoryLayout';
 import {
   clearBoxOfExclusion,
   seatSheet,
@@ -224,8 +224,8 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
 }
 
 export function sheetLimits(kind: SheetId): HudLimits {
-  if (kind === 'character') return { minW: 160, minH: 180, maxW: 480, maxH: 1280 };
-  if (kind === 'bags') return { minW: 160, minH: 160, maxW: 1280, maxH: 1280 };
+  if (kind === 'character') return { minW: 220, minH: 180, maxW: 720, maxH: 1280 };
+  if (kind === 'bags') return { minW: 180, minH: 160, maxW: 1600, maxH: 1280 };
   if (kind === 'gear') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'merchant') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'pack') return { minW: 260, minH: 240, maxW: 520, maxH: 900 };
@@ -735,20 +735,77 @@ export function resolveHudBox(
   );
 }
 
-/** Character and Bags placed so they stay off the menu and the map buttons, and below the top-right dead corner. */
+/** Character and Bags placed so they stay off the menu and the map buttons. Header controls are then slid clear of the top-right dead corner without shrinking a window that still fits. */
 export function placedGearLayout(viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): GearLayout {
   const mode: HudMode = viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait';
   const menu = defaultHudBox('menu', mode, viewWidth, viewHeight, inset);
   const maps = defaultHudBox('maps', mode, viewWidth, viewHeight, inset);
-  return gearLayout(viewWidth, viewHeight, sheetFrameInset(viewWidth, viewHeight, inset), [menu, maps]);
+  const laid = gearLayout(viewWidth, viewHeight, inset, [menu, maps]);
+  return seatGearLayout(laid, viewWidth, viewHeight, inset, [menu, maps]);
+}
+
+function seatGearLayout(laid: GearLayout, viewWidth: number, viewHeight: number, inset: HudInset, blocks: readonly HudBox[]): GearLayout {
+  const obstacles = [...blocks, topRightExclusionZone(viewWidth, viewHeight, inset)];
+  let character = seatSheet(laid.character, 'character', viewWidth, viewHeight, inset);
+  let bags = seatSheet(laid.bags, 'bags', viewWidth, viewHeight, inset);
+  const gap = laid.stacked ? 4 : 12;
+  if (laid.stacked && windowsOverlap(character, bags)) bags = { ...bags, y: character.y + character.h + gap };
+  if (!laid.stacked && windowsOverlap(character, bags)) bags = { ...bags, x: character.x + character.w + gap };
+  const bottom = viewHeight - finiteInset(inset.bottom);
+  const right = viewWidth - finiteInset(inset.right);
+  if (character.y + character.h > bottom) character = { ...character, h: Math.max(32, bottom - character.y) };
+  if (bags.y + bags.h > bottom) bags = { ...bags, h: Math.max(32, bottom - bags.y) };
+  if (bags.x + bags.w > right) bags = { ...bags, w: Math.max(32, right - bags.x) };
+  character = seatSheet(clampGearMove(character, viewWidth, viewHeight, inset, obstacles), 'character', viewWidth, viewHeight, inset);
+  bags = seatSheet(clampGearMove(bags, viewWidth, viewHeight, inset, obstacles), 'bags', viewWidth, viewHeight, inset);
+  if (laid.stacked && windowsOverlap(character, bags)) bags = seatSheet({ ...bags, y: character.y + character.h + 4 }, 'bags', viewWidth, viewHeight, inset);
+  if (!laid.stacked && windowsOverlap(character, bags)) bags = seatSheet({ ...bags, x: character.x + character.w + 12 }, 'bags', viewWidth, viewHeight, inset);
+  return { ...laid, character, bags };
+}
+
+function gearObstacles(viewWidth: number, viewHeight: number, inset: HudInset): HudBox[] {
+  const current: HudMode = viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait';
+  return [
+    defaultHudBox('menu', current, viewWidth, viewHeight, inset),
+    defaultHudBox('maps', current, viewWidth, viewHeight, inset),
+    topRightExclusionZone(viewWidth, viewHeight, inset),
+  ];
+}
+
+/**
+ * Content-sized Character or Bags box. A saved origin wins. The window stays
+ * in the safe area, off Menu and the map buttons, and its header stays out of
+ * the top-right dead corner. Reset drops the saved origin and this default returns.
+ */
+export function resolveGearSheet(kind: 'character' | 'bags', saved: { x?: number; y?: number } | undefined, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
+  const base = placedGearLayout(viewWidth, viewHeight, inset)[kind];
+  return seatSheet(
+    clampGearMove(
+      { x: saved?.x ?? base.x, y: saved?.y ?? base.y, w: base.w, h: base.h },
+      viewWidth,
+      viewHeight,
+      inset,
+      gearObstacles(viewWidth, viewHeight, inset),
+    ),
+    kind,
+    viewWidth,
+    viewHeight,
+    inset,
+  );
+}
+
+/** Drag clamp for a sheet. Character and Bags keep their content size. */
+export function clampSheetMove(kind: SheetId, box: HudBox, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
+  if (kind === 'character' || kind === 'bags') {
+    return seatSheet(clampGearMove(box, viewWidth, viewHeight, inset, gearObstacles(viewWidth, viewHeight, inset)), kind, viewWidth, viewHeight, inset);
+  }
+  const point = clampHudPoint(box.x, box.y, box.w, box.h, viewWidth, viewHeight, inset);
+  return seatSheet({ ...point, w: box.w, h: box.h }, kind, viewWidth, viewHeight, inset);
 }
 
 export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
   const frameInset = sheetFrameInset(viewWidth, viewHeight, inset);
-  if (kind === 'character' || kind === 'bags') {
-    const layout = placedGearLayout(viewWidth, viewHeight, inset);
-    return seatSheet(clampHudBox(layout[kind], sheetLimits(kind), viewWidth, viewHeight, inset), kind, viewWidth, viewHeight, inset);
-  }
+  if (kind === 'character' || kind === 'bags') return resolveGearSheet(kind, undefined, viewWidth, viewHeight, inset);
   if (kind === 'merchant') {
     return seatSheet(clampHudBox(merchantBox(viewWidth, viewHeight, frameInset), sheetLimits(kind), viewWidth, viewHeight, inset), kind, viewWidth, viewHeight, inset);
   }
@@ -805,6 +862,7 @@ export function resolveSheetBox(
   viewHeight: number,
   inset: HudInset = EMPTY_INSET,
 ): HudBox {
+  if (kind === 'character' || kind === 'bags') return resolveGearSheet(kind, saved, viewWidth, viewHeight, inset);
   const base = defaultSheetBox(kind, viewWidth, viewHeight, inset);
   return seatSheet(
     clampHudBox(
@@ -1090,7 +1148,7 @@ function applyFile(file: HudLayoutFile): void {
 }
 
 function paintSheet(sheet: HTMLElement, kind: SheetId, file: HudLayoutFile, width: number, height: number, edge: HudInset): void {
-  ensureResizeHandle(sheet, 'Resize window');
+  if (kind !== 'character' && kind !== 'bags') ensureResizeHandle(sheet, 'Resize window');
   if (!sheet.querySelector('.drag-handle')) {
     sheet.insertAdjacentHTML('afterbegin', dragHandle('Move window'));
   }
@@ -1103,8 +1161,24 @@ function paintSheet(sheet: HTMLElement, kind: SheetId, file: HudLayoutFile, widt
   sheet.style.left = `${box.x}px`;
   sheet.style.top = `${box.y}px`;
   sheet.style.width = `${box.w}px`;
-  sheet.style.height = `${box.h}px`;
   sheet.style.maxHeight = 'none';
+  if (kind === 'bags') fitBagsWindow(sheet, box.h);
+  else sheet.style.height = `${box.h}px`;
+}
+
+/** The bag grid only draws the rows on this page. The window hugs that grid, including when a pager sits in the header. */
+function fitBagsWindow(sheet: HTMLElement, fallback: number): void {
+  const body = sheet.querySelector<HTMLElement>('.sheet-body');
+  if (body) {
+    body.style.flex = 'none';
+    body.style.height = 'auto';
+  }
+  sheet.style.height = 'auto';
+  const measured = Math.ceil(sheet.getBoundingClientRect().height);
+  const height = measured >= 80 ? measured : fallback;
+  sheet.style.height = `${height}px`;
+  const overflow = Math.max(0, sheet.scrollHeight - sheet.clientHeight, body ? body.scrollHeight - body.clientHeight : 0);
+  if (overflow > 0) sheet.style.height = `${height + overflow}px`;
 }
 
 type Gesture = {
@@ -1119,6 +1193,7 @@ type Gesture = {
   w: number;
   h: number;
   moved: boolean;
+  grip: boolean;
 };
 
 export function bindHudLayout(): HudLayoutCtl {
@@ -1126,6 +1201,7 @@ export function bindHudLayout(): HudLayoutCtl {
   let gesture: Gesture | null = null;
   let frame = 0;
   let pending: { x: number; y: number } | null = null;
+  let lastGrip: { id: string; time: number } | null = null;
 
   const refresh = () => {
     file = store();
@@ -1149,18 +1225,15 @@ export function bindHudLayout(): HudLayoutCtl {
       if (current.sheet && isSheetId(current.id)) return seatSheet(resized, current.id, width, height, edge);
       return resized;
     }
-    const point = clampHudPoint(
-      current.originX + clientX - current.x,
-      current.originY + clientY - current.y,
-      current.w,
-      current.h,
-      width,
-      height,
-      edge,
-    );
-    const moved = { ...point, w: current.w, h: current.h };
-    if (current.sheet && isSheetId(current.id)) return seatSheet(moved, current.id, width, height, edge);
-    return moved;
+    const point = {
+      x: current.originX + clientX - current.x,
+      y: current.originY + clientY - current.y,
+      w: current.w,
+      h: current.h,
+    };
+    if (current.sheet && isSheetId(current.id)) return clampSheetMove(current.id, point, width, height, edge);
+    const clamped = clampHudPoint(point.x, point.y, current.w, current.h, width, height, edge);
+    return { ...clamped, w: current.w, h: current.h };
   };
 
   const paintGesture = (current: Gesture, clientX: number, clientY: number) => {
@@ -1221,8 +1294,11 @@ export function bindHudLayout(): HudLayoutCtl {
       if (!host) return;
       const resizing = Boolean(target.closest('.resize-handle'));
       const sheet = Boolean(host.dataset.sheet);
+      const gearId = host.dataset.sheet;
+      const gearGrip = sheet && !resizing && (gearId === 'character' || gearId === 'bags') && Boolean(target.closest('.drag-handle'));
+      if (resizing && (gearId === 'character' || gearId === 'bags')) return;
       if (sheet && !handle) return;
-      if (file.locked) return;
+      if (file.locked && !gearGrip) return;
       if (!resizing && target.closest('.resize-handle')) return;
       const id = sheet ? host.dataset.sheet : host.dataset.hud;
       if (!id || (sheet ? !isSheetId(id) : !isHudId(id))) return;
@@ -1241,6 +1317,7 @@ export function bindHudLayout(): HudLayoutCtl {
         w: rect.width,
         h: rect.height,
         moved: false,
+        grip: gearGrip,
       };
       host.setPointerCapture(event.pointerId);
     },
@@ -1268,7 +1345,22 @@ export function bindHudLayout(): HudLayoutCtl {
     pending = null;
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
+    if (!current.moved && current.grip && (current.id === 'character' || current.id === 'bags') && isSheetId(current.id)) {
+      const now = performance.now();
+      if (lastGrip && lastGrip.id === current.id && now - lastGrip.time < 400) {
+        lastGrip = null;
+        const next = store();
+        delete next.sheets[current.id];
+        file = next;
+        persist(next);
+        applyFile(next);
+        return;
+      }
+      lastGrip = { id: current.id, time: now };
+      return;
+    }
     if (!current.moved) return;
+    lastGrip = null;
     commit(current, event.clientX, event.clientY);
   };
   document.addEventListener('pointerup', endGesture);
@@ -1308,6 +1400,15 @@ export function bindHudLayout(): HudLayoutCtl {
       const saved = live.sheets[kind];
       paintSheet(sheet, kind, live, width, height, edge);
       if (!saved) continue;
+      if (kind === 'character' || kind === 'bags') {
+        const box = resolveGearSheet(kind, saved, width, height, edge);
+        const next: SheetSpot = { w: box.w, h: box.h, x: box.x, y: box.y };
+        if (next.w !== saved.w || next.h !== saved.h || next.x !== saved.x || next.y !== saved.y) {
+          live.sheets[kind] = next;
+          changed = true;
+        }
+        continue;
+      }
       const box = resolveSheetBox(kind, saved, width, height, edge);
       const next: SheetSpot = { w: box.w, h: box.h };
       if (saved.x !== undefined) next.x = box.x;

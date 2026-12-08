@@ -735,7 +735,7 @@ export function mountHud(api: GameApi): void {
       return;
     }
     const audioBus = target.dataset.audio;
-    if (audioBus === 'master' || audioBus === 'sfx' || audioBus === 'ambience') {
+    if (audioBus === 'master' || audioBus === 'sfx' || audioBus === 'ambience' || audioBus === 'music') {
       api.audio.setVolume(audioBus, Number(target.value) / 100);
       const readout = target.closest('.slider')?.querySelector('[data-audio-readout]');
       if (readout) readout.textContent = `${Math.round(Number(target.value))}%`;
@@ -761,7 +761,7 @@ export function mountHud(api: GameApi): void {
   });
   panel.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement;
-    if (target.dataset.audio !== 'master' && target.dataset.audio !== 'sfx' && target.dataset.audio !== 'ambience') return;
+    if (target.dataset.audio !== 'master' && target.dataset.audio !== 'sfx' && target.dataset.audio !== 'ambience' && target.dataset.audio !== 'music') return;
     api.audio.unlock();
     api.audio.play('ui');
   });
@@ -1432,23 +1432,44 @@ function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus:
   }
   tip.hidden = false;
   const rect = anchor.getBoundingClientRect();
-  const width = 220;
-  let left = rect.right + 8;
-  if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
+  const bagsRect = anchor.closest<HTMLElement>('[data-sheet="bags"]')?.getBoundingClientRect();
+  const screen = { left: 8, top: 8, right: window.innerWidth - 8, bottom: window.innerHeight - 8 };
+  const frame = bagsRect
+    ? {
+        left: Math.max(screen.left, bagsRect.left + 4),
+        top: Math.max(screen.top, bagsRect.top + 4),
+        right: Math.min(screen.right, bagsRect.right - 4),
+        bottom: Math.min(screen.bottom, bagsRect.bottom - 4),
+      }
+    : screen;
+  const width = Math.max(1, Math.min(248, Math.floor(frame.right - frame.left)));
   tip.style.width = `${width}px`;
-  const placed = clearBoxOfExclusion(
-    {
-      x: Math.max(8, Math.min(window.innerWidth - width - 8, left)),
-      y: Math.max(8, Math.min(window.innerHeight - 8 - tip.offsetHeight, rect.top)),
-      w: width,
-      h: tip.offsetHeight,
-    },
+  tip.style.maxWidth = `${width}px`;
+  const usedW = tip.offsetWidth || width;
+  const usedH = tip.offsetHeight;
+  let left = rect.left + rect.width / 2 - usedW / 2;
+  let top = rect.bottom + 8;
+  left = Math.min(Math.max(frame.left, left), frame.right - usedW);
+  const vertical = usedH <= frame.bottom - frame.top ? frame : screen;
+  if (top + usedH > vertical.bottom) top = rect.top - usedH - 8;
+  top = Math.min(Math.max(vertical.top, top), Math.max(vertical.top, vertical.bottom - usedH));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+  const placed = tip.getBoundingClientRect();
+  if (placed.right > frame.right + 0.5) tip.style.left = `${Math.round(frame.right - placed.width)}px`;
+  if (tip.getBoundingClientRect().left < frame.left - 0.5) tip.style.left = `${Math.round(frame.left)}px`;
+  const parked = tip.getBoundingClientRect();
+  if (parked.bottom > screen.bottom + 0.5) tip.style.top = `${Math.round(screen.bottom - parked.height)}px`;
+  if (tip.getBoundingClientRect().top < screen.top) tip.style.top = `${Math.round(screen.top)}px`;
+  const box = tip.getBoundingClientRect();
+  const clear = clearBoxOfExclusion(
+    { x: box.left, y: box.top, w: box.width, h: box.height },
     window.innerWidth,
     window.innerHeight,
     liveInset(),
   );
-  tip.style.left = `${placed.x}px`;
-  tip.style.top = `${placed.y}px`;
+  tip.style.left = `${Math.round(clear.x)}px`;
+  tip.style.top = `${Math.round(clear.y)}px`;
 }
 
 function stackQty(state: GameState, bag: number, slot: number): number {
@@ -1882,7 +1903,7 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad walks. Tap the ground walks only when Tap to move is on. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds Tap to move, Auto-move to target, and the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
+      <li>Stick or D-pad walks. Tap the ground walks only when Tap to move is on. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds Tap to move, Auto-move to target, and the layout lock. Audio has a mute switch and sliders for master, effects, ambience, and music. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
@@ -1951,6 +1972,8 @@ function settingsHtml(state: GameState, api: GameApi): string {
       ${audioSlider('Master', 'master', audio.master)}
       ${audioSlider('SFX', 'sfx', audio.sfx)}
       ${audioSlider('Ambience', 'ambience', audio.ambience)}
+      ${audioSlider('Music', 'music', audio.music)}
+      <p class="credits-note">Secret Catacombs by Eric Matyas, www.soundimage.org. Village Consort, Lord of the Land, Clash Defiant, Drums of the Deep, Dark Times, Ossuary 5 – Rest, and Temple of the Manes by Kevin MacLeod (incompetech.com), CC BY 4.0. The Old Tower Inn by RandomMind, CC0.</p>
     </section>
     <section class="settings-group">
       <h3>Theme &amp; Colors</h3>
@@ -1968,7 +1991,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
   );
 }
 
-function audioSlider(label: string, bus: 'master' | 'sfx' | 'ambience', value: number): string {
+function audioSlider(label: string, bus: 'master' | 'sfx' | 'ambience' | 'music', value: number): string {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return `<label class="slider"><span class="slider-head">${label} <span data-audio-readout="${bus}">${pct}%</span></span><input type="range" min="0" max="100" step="1" value="${pct}" data-audio="${bus}" aria-label="${label} volume"></label>`;
 }

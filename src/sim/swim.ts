@@ -148,3 +148,83 @@ export function deriveSwim(map: SwimSource): Uint8Array {
   }
   return swim;
 }
+
+/**
+ * Chebyshev distance in tiles to the nearest ocean water. Inland lakes and
+ * rivers stay far (32767) so gulls do not play beside a pond.
+ */
+export function coastDistance(map: SwimSource): Int16Array {
+  const w = map.width;
+  const h = map.height;
+  const n = w * h;
+  const dist = new Int16Array(n);
+  dist.fill(32767);
+  if (w < 3 || h < 3) return dist;
+  const water = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const id = map.ground[i] ?? 0;
+    if (id === 7 || id === 8) water[i] = 1;
+  }
+  const ocean = new Uint8Array(n);
+  const seen = new Uint8Array(n);
+  const stack: number[] = [];
+  const comp: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!water[i] || seen[i]) continue;
+    stack.length = 0;
+    comp.length = 0;
+    stack.push(i);
+    seen[i] = 1;
+    let coastal = false;
+    while (stack.length) {
+      const c = stack.pop() ?? 0;
+      comp.push(c);
+      const x = c % w;
+      const y = (c / w) | 0;
+      if (Math.min(x, y, w - 1 - x, h - 1 - y) <= 2) coastal = true;
+      if (x > 0 && water[c - 1] && !seen[c - 1]) {
+        seen[c - 1] = 1;
+        stack.push(c - 1);
+      }
+      if (x + 1 < w && water[c + 1] && !seen[c + 1]) {
+        seen[c + 1] = 1;
+        stack.push(c + 1);
+      }
+      if (y > 0 && water[c - w] && !seen[c - w]) {
+        seen[c - w] = 1;
+        stack.push(c - w);
+      }
+      if (y + 1 < h && water[c + w] && !seen[c + w]) {
+        seen[c + w] = 1;
+        stack.push(c + w);
+      }
+    }
+    if (!coastal) continue;
+    for (const c of comp) ocean[c] = 1;
+  }
+  const queue: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!ocean[i]) continue;
+    dist[i] = 0;
+    queue.push(i);
+  }
+  for (let qi = 0; qi < queue.length; qi++) {
+    const i = queue[qi] ?? 0;
+    const d = dist[i] ?? 0;
+    const x = i % w;
+    const y = (i / w) | 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const ni = ny * w + nx;
+        if ((dist[ni] ?? 32767) <= d + 1) continue;
+        dist[ni] = d + 1;
+        queue.push(ni);
+      }
+    }
+  }
+  return dist;
+}

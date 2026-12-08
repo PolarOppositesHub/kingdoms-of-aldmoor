@@ -1,9 +1,10 @@
 /**
  * Original audio for Kingdoms of Aldmoor.
  *
- * Every buffer in this file is synthesized here. Nothing is sampled from
- * another recording, game, or library. The WAVs are thrown away after ffmpeg
- * encodes them to mono AAC (.m4a) so the shipped files stay small.
+ * Every effect in this file is synthesized here. Nothing is sampled from
+ * another recording, game, or library. Ambience and music are licensed
+ * recordings kept in public/audio and are not rebuilt here. The WAVs are
+ * thrown away after ffmpeg encodes the effects to mono AAC (.m4a).
  *
  * License: original work for this project. Commercial use inside the app is
  * allowed by the project owners. No third-party audio license applies.
@@ -42,20 +43,6 @@ function wave(type, phase) {
   if (type === 'triangle') return p < 0.5 ? 4 * p - 1 : 3 - 4 * p;
   if (type === 'saw') return p * 2 - 1;
   return Math.sin(2 * Math.PI * p);
-}
-
-/** Frequency that completes an integer number of cycles across this buffer. */
-function fit(freq, samples) {
-  const seconds = secondsOf(samples);
-  return Math.max(1, Math.round(freq * seconds) / seconds);
-}
-
-function addOsc(into, freq, type, gain, tremCycles = 0) {
-  const f = fit(freq, into);
-  for (let i = 0; i < into.length; i++) {
-    const trem = tremCycles ? 0.84 + 0.16 * Math.sin((2 * Math.PI * tremCycles * i) / into.length) : 1;
-    into[i] += wave(type, f * (i / SR)) * gain * trem;
-  }
 }
 
 function addNote(into, start, dur, freq, type, gain) {
@@ -98,20 +85,6 @@ function highpass(samples, cutoff) {
     prevX = samples[i];
     prevY = y;
     out[i] = y;
-  }
-  return out;
-}
-
-/** Noise whose first and last samples meet, so a loop does not click. */
-function loopedNoise(seconds, rand) {
-  const n = Math.floor(SR * seconds);
-  const fade = Math.floor(SR * 0.2);
-  const raw = new Float32Array(n + fade);
-  for (let i = 0; i < raw.length; i++) raw[i] = rand() * 2 - 1;
-  const out = raw.slice(0, n);
-  for (let i = 0; i < fade; i++) {
-    const k = i / fade;
-    out[i] = raw[i] * k + raw[n + i] * (1 - k);
   }
   return out;
 }
@@ -182,11 +155,6 @@ function applyEnv(samples, attack, release) {
 
 function finishSfx(samples, bits = 12) {
   return normalize(crush(softClip(samples, 1.35), bits), 0.89);
-}
-
-function finishBed(samples) {
-  const faded = applyEnv(samples, 0.02, 0.02);
-  return normalize(crush(softClip(lowpass(faded, 4800), 1.15), 12), 0.72);
 }
 
 function hit() {
@@ -339,89 +307,6 @@ function renderOsc(seconds, freq, type) {
   return out;
 }
 
-function town() {
-  const rand = mulberry32(0x7101);
-  const out = make(8);
-  addOsc(out, 65.41, 'square', 0.16, 1);
-  addOsc(out, 130.81, 'triangle', 0.1, 1);
-  addOsc(out, 164.81, 'triangle', 0.08, 2);
-  addOsc(out, 196.0, 'triangle', 0.07, 1);
-  addOsc(out, 261.63, 'sine', 0.04, 2);
-  const melody = [
-    [0.45, 523.25],
-    [0.95, 659.25],
-    [1.45, 783.99],
-    [1.95, 659.25],
-    [2.5, 440],
-    [3.0, 523.25],
-    [3.5, 659.25],
-    [4.05, 587.33],
-    [4.6, 349.23],
-    [5.1, 440],
-    [5.6, 523.25],
-    [6.1, 440],
-    [6.55, 392],
-    [7.0, 493.88],
-  ];
-  for (const [time, freq] of melody) addNote(out, time, 0.42, freq, 'square', 0.07);
-  mix(out, lowpass(loopedNoise(8, rand), 500), 0.045);
-  return finishBed(out);
-}
-
-function wilds() {
-  const rand = mulberry32(0x7102);
-  const out = make(8);
-  addOsc(out, 55, 'triangle', 0.14, 1);
-  addOsc(out, 110, 'sine', 0.1, 1);
-  addOsc(out, 164.81, 'triangle', 0.06, 2);
-  addOsc(out, 220, 'sine', 0.035, 1);
-  addNote(out, 1.2, 0.7, 659.25, 'triangle', 0.06);
-  addNote(out, 3.4, 0.8, 523.25, 'triangle', 0.05);
-  addNote(out, 5.8, 0.7, 440, 'sine', 0.05);
-  const wind = lowpass(loopedNoise(8, rand), 700);
-  for (let i = 0; i < out.length; i++) {
-    const gust = 0.55 + 0.45 * Math.sin((2 * Math.PI * i) / out.length);
-    out[i] += wind[i] * 0.2 * gust;
-  }
-  return finishBed(out);
-}
-
-function dungeon() {
-  const rand = mulberry32(0x7103);
-  const out = make(8);
-  addOsc(out, 51.91, 'triangle', 0.16, 1);
-  addOsc(out, 73.42, 'saw', 0.05, 1);
-  addOsc(out, 77.78, 'sine', 0.08, 2);
-  addOsc(out, 103.83, 'triangle', 0.05, 1);
-  mix(out, lowpass(loopedNoise(8, rand), 280), 0.08);
-  const dripAt = [0.7, 2.15, 3.05, 4.8, 6.4, 7.15];
-  dripAt.forEach((time, index) => {
-    const drop = decay(highpass(noiseBurst(0.12, mulberry32(0x7200 + index)), 1400), 30);
-    const tone = decay(renderOsc(0.12, 900 + index * 70, 'sine'), 24);
-    const at = Math.floor(time * SR);
-    for (let i = 0; i < drop.length && at + i < out.length; i++) out[at + i] += drop[i] * 0.16 + tone[i] * 0.05;
-  });
-  return finishBed(out);
-}
-
-function sea() {
-  const rand = mulberry32(0x7104);
-  const out = make(8);
-  addOsc(out, 98, 'sine', 0.1, 1);
-  addOsc(out, 146.83, 'triangle', 0.08, 1);
-  addOsc(out, 196, 'sine', 0.05, 2);
-  const surf = lowpass(loopedNoise(8, rand), 550);
-  for (let i = 0; i < out.length; i++) {
-    const t = i / out.length;
-    const swell = 0.35 + 0.65 * (0.5 - 0.5 * Math.cos(2 * Math.PI * t));
-    const chop = 0.75 + 0.25 * Math.sin(4 * Math.PI * t);
-    out[i] += surf[i] * 0.28 * swell * chop;
-  }
-  addNote(out, 2.2, 1.1, 392, 'sine', 0.04);
-  addNote(out, 5.4, 1.1, 329.63, 'triangle', 0.04);
-  return finishBed(out);
-}
-
 function wavBytes(samples) {
   const n = samples.length;
   const buf = Buffer.alloc(44 + n * 2);
@@ -459,9 +344,7 @@ function encode(samples, outPath, bitrate) {
 }
 
 const sfxDir = join(ROOT, 'public/audio/sfx');
-const bedDir = join(ROOT, 'public/audio/ambience');
 mkdirSync(sfxDir, { recursive: true });
-mkdirSync(bedDir, { recursive: true });
 
 const sfx = {
   hit: hit(),
@@ -481,7 +364,4 @@ const sfx = {
 
 for (const [name, samples] of Object.entries(sfx)) encode(samples, join(sfxDir, `${name}.m4a`), '48k');
 
-const beds = { town: town(), wilds: wilds(), dungeon: dungeon(), sea: sea() };
-for (const [name, samples] of Object.entries(beds)) encode(samples, join(bedDir, `${name}.m4a`), '32k');
-
-console.log('wrote original AAC effects and ambience');
+console.log('wrote original AAC effects');

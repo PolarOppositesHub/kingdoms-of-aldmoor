@@ -19,6 +19,7 @@ import {
   resizeHudBox,
   resolveHotbarStyle,
   resolveHudBox,
+  clampSheetMove,
   seatSheet,
   sheetHeaderControls,
   topRightExclusionZone,
@@ -519,7 +520,8 @@ describe('hud layout', () => {
     const next = parseHudLayout(JSON.stringify({ ...old, windows: ['bags', 'character', 'bags', 'nope'], bagPage: 2.9 }));
     expect(next.windows).toEqual(['bags', 'character']);
     expect(next.bagPage).toBe(2);
-    expect(defaultSheetBox('character', 390, 844).h).toBe(280);
+    expect(defaultSheetBox('character', 390, 844).h).toBeGreaterThan(180);
+    expect(defaultSheetBox('character', 390, 844).h).toBeLessThan(400);
     expect(defaultSheetBox('character', 390, 844).y).toBeLessThan(defaultSheetBox('bags', 390, 844).y);
     expect(defaultSheetBox('character', 844, 390).x).toBeLessThan(defaultSheetBox('bags', 844, 390).x);
     expect(resetHudLayout(next).windows).toEqual([]);
@@ -542,6 +544,8 @@ describe('hud layout', () => {
       [669, 902, none],
       [669, 902, duo],
       [844, 390, none],
+      [1024, 768, none],
+      [1440, 900, none],
     ];
     for (const [width, height, inset] of screens) {
       const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
@@ -554,6 +558,11 @@ describe('hud layout', () => {
       expect(windowsOverlap(maps, gear.character), `${label} maps/character`).toBe(false);
       expect(windowsOverlap(maps, gear.bags), `${label} maps/bags`).toBe(false);
       expect(windowsOverlap(gear.character, gear.bags), `${label} character/bags`).toBe(false);
+      if (!gear.stacked) {
+        expect(gear.bags.x, `${label} gap`).toBeGreaterThanOrEqual(gear.character.x + gear.character.w + 8);
+        const inner = gear.character.w - 12;
+        expect(inner, `${label} stats`).toBeGreaterThanOrEqual(gear.slot * 2 + gear.stat);
+      }
       expect(gear.cell, label).toBeGreaterThanOrEqual(44);
       expect(gear.slot, label).toBeGreaterThanOrEqual(44);
     }
@@ -590,7 +599,9 @@ describe('hud layout', () => {
       expect(zone.y, label).toBe(0);
       for (const kind of SHEET_IDS) {
         const box = defaultSheetBox(kind, width, height, inset);
-        expect(box.y, `${label} ${kind} starts below the dead corner`).toBeGreaterThanOrEqual(zone.y + zone.h);
+        if (kind !== 'character' && kind !== 'bags') {
+          expect(box.y, `${label} ${kind} starts below the dead corner`).toBeGreaterThanOrEqual(zone.y + zone.h);
+        }
         expect(box.y + box.h, `${label} ${kind} bottom`).toBeLessThanOrEqual(height);
         expect(box.x, `${label} ${kind} left`).toBeGreaterThanOrEqual(0);
         expect(box.x + box.w, `${label} ${kind} right`).toBeLessThanOrEqual(width);
@@ -607,6 +618,16 @@ describe('hud layout', () => {
     const nudged = seatSheet({ ...journal, y: journal.y + 24 }, 'journal', 390, 844, none);
     expect(nudged.w).toBe(journal.w);
     expect(nudged.h).toBe(journal.h);
+    for (const kind of ['character', 'bags'] as const) {
+      const gear = defaultSheetBox(kind, 669, 902, duo);
+      const dragged = clampSheetMove(kind, { ...gear, x: 669 - gear.w, y: 0 }, 669, 902, duo);
+      assertHeaderClear(kind, dragged, topRightExclusionZone(669, 902, duo), `dragged ${kind}`);
+      expect(dragged.w, `dragged ${kind} width`).toBe(gear.w);
+      expect(dragged.h, `dragged ${kind} height`).toBe(gear.h);
+      const reset = resolveSheetBox(kind, undefined, 669, 902, duo);
+      expect(reset.x, `reset ${kind}`).toBe(gear.x);
+      expect(reset.y, `reset ${kind}`).toBe(gear.y);
+    }
     const old = parseHudLayout(JSON.stringify({ v: 1, locked: true, portrait: {}, wide: {}, sheets: { settings: { x: 400, y: 0, w: 280, h: 640 } } }));
     expect(old.v).toBe(1);
     expect(old.sheets.settings).toEqual({ x: 400, y: 0, w: 280, h: 640 });

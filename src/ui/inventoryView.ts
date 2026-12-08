@@ -43,8 +43,7 @@ function iconStyle(id: string): string | null {
   const key = itemIconKey(id, iconMeta.frames);
   const frame = key ? iconMeta.frames[key as keyof typeof iconMeta.frames] : undefined;
   if (!frame) return null;
-  const scale = 2;
-  return `background-image:url(${iconsUrl});background-position:-${frame.x * scale}px -${frame.y * scale}px;background-size:${iconMeta.sheetW * scale}px ${iconMeta.sheetH * scale}px;`;
+  return `--fx:${frame.x};--fy:${frame.y};--sw:${iconMeta.sheetW};--sh:${iconMeta.sheetH};background-image:url(${iconsUrl})`;
 }
 
 function iconHtml(itemId: string, className = 'icon'): string {
@@ -65,23 +64,31 @@ function actorLayerStyle(rowName: string): string {
   return `--frame-y:-${row * frameH}px;--step:${frameW}px;width:${frameW}px;height:${frameH}px;background-image:url(${url});background-size:${sheetW}px ${sheetH}px;`;
 }
 
-function dollFigure(state: GameState, api: GameApi): string {
+function dollFigure(state: GameState, api: GameApi, layout: GearLayout): string {
   const body = bodySprite(state.raceId, state.sex);
   const layers = playerVisuals(state, api.content)
     .map((visual) => `<span class="doll-layer" style="${actorLayerStyle(visual.row)}"></span>`)
     .join('');
-  const scale = Math.min(0.62, raceScale(api.content, state.raceId) * 0.48);
-  return `<div class="doll-stage"><div class="doll-fit" style="transform:scale(${scale});transform-origin:bottom center">
+  const race = raceScale(api.content, state.raceId);
+  const base = (layout.slot * 2 + 4) / 160;
+  const scale = Math.max(0.35, base * Math.min(race, 1.05) / Math.max(race, 1));
+  return `<div class="doll-stage"><div class="doll-fit" style="transform:scale(${scale.toFixed(3)});transform-origin:bottom center">
     <span class="doll-shadow"></span>
     <span class="doll-layer doll-body" style="${actorLayerStyle(body)}"></span>
     ${layers}
   </div></div>`;
 }
 
-function sheetChrome(kind: string, title: string, body: string, style: string, extra = ''): string {
+function grip(label: string): string {
+  return `<button type="button" class="drag-handle" aria-label="${escapeHtml(label)}"><span class="grip" aria-hidden="true"></span></button>`;
+}
+
+function sheetChrome(kind: string, title: string, sub: string, body: string, style: string, extra = '', pager = ''): string {
   return `<div class="sheet gear ${extra}" data-sheet="${kind}" style="${style}">
     <header class="sheet-bar">
-      <div class="sheet-titles"><h2>${escapeHtml(title)}</h2></div>
+      ${grip(`Move ${title}`)}
+      <div class="sheet-titles"><h2>${escapeHtml(title)}</h2>${sub ? `<p>${escapeHtml(sub)}</p>` : ''}</div>
+      ${pager}
       <button type="button" class="sheet-x" data-action="close" aria-label="Close ${escapeHtml(title)}"><span aria-hidden="true">×</span></button>
     </header>
     <div class="sheet-body">${body}</div>
@@ -89,49 +96,57 @@ function sheetChrome(kind: string, title: string, body: string, style: string, e
 }
 
 function gearVars(layout: GearLayout, which: 'character' | 'bags'): string {
-  if (which === 'character') return `--slot:${layout.slot}px`;
-  return `--cell:${layout.cell}px;--cols:${layout.cols};--rows:${layout.rows};--holder-cols:${layout.holderCols};--holder-rows:${layout.holderRows};--holder-gap:${layout.holderGap}px`;
+  const icon = `--icon:${layout.icon}px`;
+  if (which === 'character') return `--slot:${layout.slot}px;--doll:${layout.doll}px;--stat:${layout.stat}px;${icon}`;
+  return `--cell:${layout.cell}px;--cols:${layout.cols};--rows:${layout.rows};--holder:${layout.holder}px;--holder-cols:${layout.holderCols};--holder-rows:${layout.holderRows};--holder-gap:${layout.holderGap}px;${icon}`;
 }
 
 export function characterHtml(state: GameState, api: GameApi, layout: GearLayout): string {
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const name = player?.name?.trim() || 'Hero';
-  const hp = player ? `${Math.round(player.hp)}/${player.maxHp}` : '—';
+  const hp = player ? String(Math.round(player.hp)) : '—';
+  const raceName = api.content.roster.races.find((entry) => entry.id === state.raceId)?.name ?? state.raceId;
+  const className = api.content.classes[state.classId]?.name ?? state.classId;
   const coin = formatCoin(state.copper, api.content.economy);
   const slot = (id: EquipSlot) => {
     const worn = state.equipment[id];
     const item = worn ? api.content.items[worn] : undefined;
     return `<button type="button" class="slot-frame slot-${id}" data-action="focus-slot" data-source="worn" data-equip-slot="${id}" data-item="${worn ?? ''}" data-inspect="${worn ?? ''}" data-drop="equip" aria-label="${SLOT_LABEL[id]}${item ? `, ${item.name}` : ', empty'}">
       <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
+      <small>${SLOT_LABEL[id]}</small>
     </button>`;
   };
-  const body = `<div class="char-stats">
-      <span>AC <b>${state.ac}</b></span>
-      <span>HP <b>${hp}</b></span>
-      <span>STR <b>${state.stats.str}</b></span>
-      <span>STA <b>${state.stats.sta}</b></span>
-      <span class="char-coin">${escapeHtml(coin)}</span>
-    </div>
+  const stat = (label: string, value: string) => `<div class="stat-box"><span>${label}</span><b>${escapeHtml(value)}</b></div>`;
+  const body = `<div class="char-body">
     <div class="paper-doll">
       ${slot('head')}
       ${slot('chest')}
-      ${dollFigure(state, api)}
+      ${dollFigure(state, api, layout)}
       ${slot('hands')}
       ${slot('legs')}
       ${slot('feet')}
       ${slot('primary')}
       ${slot('secondary')}
-    </div>`;
-  return sheetChrome('character', name, body, gearVars(layout, 'character'), 'char-sheet');
+    </div>
+    <div class="stat-col">
+      ${stat('AC', String(state.ac))}
+      ${stat('HP', hp)}
+      ${stat('STR', String(state.stats.str))}
+      ${stat('STA', String(state.stats.sta))}
+      <p class="char-coin">${escapeHtml(coin)}</p>
+    </div>
+  </div>`;
+  return sheetChrome('character', 'Character', `${name} · Lv ${state.level} ${raceName} ${className}`, body, gearVars(layout, 'character'), 'char-sheet');
 }
 
 function pager(action: string, page: number, pages: number, label: string): string {
+  if (pages <= 1) return '';
   const prev = page <= 0 ? 'disabled' : '';
   const next = page >= pages - 1 ? 'disabled' : '';
   return `<div class="bag-pager">
-    <button type="button" data-action="${action}" data-dir="-1" ${prev} aria-label="Previous ${label}">Prev</button>
-    <span>${page + 1} / ${pages}</span>
-    <button type="button" data-action="${action}" data-dir="1" ${next} aria-label="Next ${label}">Next</button>
+    <button type="button" data-action="${action}" data-dir="-1" ${prev} aria-label="Previous ${label}">‹</button>
+    <span>${page + 1}/${pages}</span>
+    <button type="button" data-action="${action}" data-dir="1" ${next} aria-label="Next ${label}">›</button>
   </div>`;
 }
 
@@ -141,11 +156,17 @@ export function bagsHtml(state: GameState, api: GameApi, layout: GearLayout, pag
   const pages = pageCount(cells.length, pageSize);
   const current = clampPage(page, pages);
   const slice = cells.slice(current * pageSize, current * pageSize + pageSize);
+  let used = 0;
+  let total = 0;
+  for (const bag of state.bags) {
+    if (!bag) continue;
+    total += bag.slots.length;
+    for (const stack of bag.slots) if (stack) used += 1;
+  }
   const holders = state.bags
     .map((bag, index) => {
       const item = bag ? api.content.items[bag.itemId] : undefined;
-      const onPage = slice.some((cell) => cell.bag === index);
-      return `<button type="button" class="slot-frame holder${onPage ? ' is-on' : ''}" data-action="open-bag" data-holder="${index}" data-drag="bag" data-drop="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-source="bag" aria-label="${item ? `${item.name}, bag ${index + 1}` : `Empty bag slot ${index + 1}`}">
+      return `<button type="button" class="slot-frame holder${item ? '' : ' is-empty'}" data-action="open-bag" data-holder="${index}" data-drag="bag" data-drop="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-source="bag" aria-label="${item ? `${item.name}, bag ${index + 1}` : `Empty bag slot ${index + 1}`}">
         <span class="bag-no">${index + 1}</span>
         <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
       </button>`;
@@ -154,18 +175,19 @@ export function bagsHtml(state: GameState, api: GameApi, layout: GearLayout, pag
   const grid = slice.length
     ? slice.map((cell) => bagCell(state, api, cell)).join('')
     : '<p class="empty bag-empty">No bags equipped.</p>';
-  const body = `<div class="holder-row">${holders}</div>${pager('bag-page', current, pages, 'bag page')}<div class="bag-grid">${grid}</div>`;
-  return { html: sheetChrome('bags', 'Bags', body, gearVars(layout, 'bags'), 'bags-sheet'), page: current };
+  const body = `<div class="holder-row">${holders}</div><hr class="bag-rule"><div class="bag-grid">${grid}</div>`;
+  const sub = `All bags · ${used} / ${total} slots`;
+  return { html: sheetChrome('bags', 'Bags', sub, body, gearVars(layout, 'bags'), 'bags-sheet', pager('bag-page', current, pages, 'bag page')), page: current };
 }
 
 function bagCell(state: GameState, api: GameApi, cell: BagSlotRef): string {
   const stack = state.bags[cell.bag]?.slots[cell.slot];
   const item = stack ? api.content.items[stack.itemId] : undefined;
   const tint = `bag-tint-${cell.bag % 8}`;
-  return `<button type="button" class="slot-frame bag-cell ${tint}" data-action="focus-item" data-source="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-bag="${cell.bag}" data-slot="${cell.slot}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}, bag ${cell.bagNo}, ${stack?.qty}` : `Empty, bag ${cell.bagNo}`}">
+  return `<button type="button" class="slot-frame bag-cell ${tint}${item ? '' : ' is-empty'}" data-action="focus-item" data-source="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-bag="${cell.bag}" data-slot="${cell.slot}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}, bag ${cell.bagNo}, ${stack?.qty}` : `Empty, bag ${cell.bagNo}`}">
     <span class="bag-no">${cell.bagNo}</span>
     <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
-    <small>${stack && stack.qty > 1 ? `×${stack.qty}` : ''}</small>
+    <small>${stack && stack.qty > 1 ? stack.qty : ''}</small>
   </button>`;
 }
 
@@ -216,10 +238,14 @@ export function merchantPageHtml(state: GameState, api: GameApi, page: number, r
   };
 }
 
+function popClose(): string {
+  return `<button type="button" class="pop-x" data-action="clear-inspect" aria-label="Close item details"><span aria-hidden="true">×</span></button>`;
+}
+
 export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, sellQty = 1): string {
   if (!focus) return '';
   if ('emptySlot' in focus) {
-    return `<strong>${SLOT_LABEL[focus.emptySlot]}</strong><small>Empty</small><p>Nothing is worn here.</p>`;
+    return `<div class="pop-top"><div class="pop-titles"><strong class="pop-name">${SLOT_LABEL[focus.emptySlot]}</strong><small>Empty</small></div>${popClose()}</div><p>Nothing is worn here.</p>`;
   }
   const item = api.content.items[focus.itemId];
   if (!item) return '';
@@ -229,27 +255,30 @@ export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, s
     const sell = state.ui.panel === 'merchant' && empty
       ? `<button type="button" data-action="sell-bag" data-holder="${focus.holder}">Sell ${formatCoin(item.value, api.content.economy)}</button>`
       : '';
-    return `<strong>${escapeHtml(item.name)}</strong><small>Bag ${focus.holder + 1}${item.slots ? ` · ${item.slots} slots` : ''}</small><div class="pop-actions">${sell}</div>`;
+    return `<div class="pop-top">${iconHtml(item.id, 'icon pop-icon')}<div class="pop-titles"><strong class="pop-name">${escapeHtml(item.name)}</strong><small>Bag ${focus.holder + 1}${item.slots ? ` · ${item.slots} slots` : ''}</small></div>${popClose()}</div><div class="pop-actions">${sell}</div>`;
   }
   const wornId = item.slot ? state.equipment[item.slot] : null;
   const worn = wornId ? api.content.items[wornId] : undefined;
   const wearing = focus.source === 'worn' && wornId === item.id;
   const view = inspectGear(state, item, worn ?? null, wearing);
-  const stats = keyStats(item, view.compare)
-    .map((stat) => {
-      const delta = stat.delta ? `<em class="is-${stat.tone ?? 'up'}">${escapeHtml(stat.delta)}</em>` : '';
-      return `<li><span>${escapeHtml(stat.label)}</span><b>${escapeHtml(stat.value)}</b>${delta}</li>`;
-    })
-    .join('');
   const kicker = item.kind === 'weapon' || item.kind === 'armor'
     ? `${item.slot ? SLOT_LABEL[item.slot] : 'Gear'} · ${item.armorType ? armorLabel(item.armorType) : item.grip ? gripLabel(item.grip) : item.kind}`
     : view.kicker;
   const loc = focus.bag !== undefined && focus.slot !== undefined ? { bag: focus.bag, slot: focus.slot } : findHeld(state, item.id);
   const refusal = wearRefusal(state, item);
   const ask = focus.source === 'shop' ? priced(state, api, item.id) : null;
+  const rows = keyStats(item, view.compare)
+    .map((stat) => {
+      const delta = stat.delta ? `<td class="delta is-${stat.tone ?? 'up'}">${escapeHtml(stat.delta)}</td>` : '<td class="delta"></td>';
+      return `<tr><th>${escapeHtml(stat.label)}</th><td>${escapeHtml(stat.value)}</td>${delta}</tr>`;
+    })
+    .join('');
+  const note = worn && !wearing && view.compare.some((row) => row.delta)
+    ? `<p class="pop-note">green = change vs ${escapeHtml(worn.name)}</p>`
+    : '';
   const actions = [
     wearing && focus.equipSlot ? `<button type="button" data-action="unequip" data-equip-slot="${focus.equipSlot}">Unequip</button>` : '',
-    focus.source === 'bag' && item.slot && loc && !refusal ? `<button type="button" data-action="equip" data-bag="${loc.bag}" data-slot="${loc.slot}">Equip</button>` : '',
+    focus.source === 'bag' && item.slot && loc && !refusal ? `<button type="button" class="pop-equip" data-action="equip" data-bag="${loc.bag}" data-slot="${loc.slot}">Equip</button>` : '',
     focus.source === 'bag' && item.kind === 'consumable' && loc ? `<button type="button" data-action="use" data-bag="${loc.bag}" data-slot="${loc.slot}">Use</button>` : '',
     focus.source === 'bag' && loc && state.ui.panel === 'merchant'
       ? sellControls(state, api, item, loc.bag, loc.slot, sellQty)
@@ -257,7 +286,7 @@ export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, s
     ask !== null ? `<button type="button" data-action="buy" data-item="${item.id}">Buy ${formatCoin(ask, api.content.economy)}</button>` : '',
     `<button type="button" data-action="more-stats">More stats</button>`,
   ].join('');
-  return `<strong>${escapeHtml(view.name)}</strong><small>${escapeHtml(kicker)}</small>${stats ? `<ul class="pop-stats">${stats}</ul>` : ''}<div class="pop-actions">${actions}</div>`;
+  return `<div class="pop-top">${iconHtml(item.id, 'icon pop-icon')}<div class="pop-titles"><strong class="pop-name">${escapeHtml(view.name)}</strong><small>${escapeHtml(kicker)}</small></div>${popClose()}</div>${rows ? `<table class="pop-table"><tbody>${rows}</tbody></table>` : ''}${note}<div class="pop-actions">${actions}</div>`;
 }
 
 function sellControls(state: GameState, api: GameApi, item: ItemDef, bag: number, slot: number, qty: number): string {
@@ -313,6 +342,7 @@ export function detailHtml(state: GameState, api: GameApi, focus: ItemFocus, sho
   return sheetChrome(
     'gear',
     view.name,
+    '',
     `<p class="equip-flag ${view.canEquip ? (wearing ? 'is-worn' : 'is-yes') : 'is-no'}">${escapeHtml(view.banner)}</p>
      ${short ? '' : `<p class="gear-blurb">${escapeHtml(view.blurb)}</p>`}
      ${taught ? `<p class="class-line">${escapeHtml(taught)}</p>` : ''}
