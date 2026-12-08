@@ -152,7 +152,7 @@ export function mountHud(api: GameApi): void {
     <section class="vitals hud-widget" data-hud="vitals">
       ${dragHandle('Move player bars')}
       <div class="vitals-top">
-        <span id="who">Lv 1 Warrior</span>
+        <span id="who">Warrior</span>
         <span id="coin">0c</span>
       </div>
       <div id="place" class="place">Hoffender</div>
@@ -937,7 +937,9 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   if (!who || !place || !coin || !hpNum || !hpFill || !log || spells.length < LOADOUT_CAP || !actions || !item || !targetName || !targetMeta || !targetFill || !targetNum || !death) return;
 
   const className = api.content.classes[state.classId]?.name ?? 'Warrior';
-  who.textContent = `Lv ${state.level} ${className}`;
+  const heroName = player.name?.trim() || className;
+  who.textContent = `${heroName} · Lv ${state.level} ${className}`;
+  who.setAttribute('title', who.textContent);
   const bookBtn = root.querySelector('#book');
   if (bookBtn) bookBtn.textContent = api.content.classes[state.classId]?.resource === 'mana' ? 'Spells' : 'Abilities';
   place.textContent = placeName(api.map, player.x, player.y);
@@ -992,13 +994,22 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   }
 
   const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);
-  if (!target || target.kind === 'player') {
+  if (!target) {
     targetName.textContent = 'No target';
     targetName.style.color = '#cbbba8';
     targetMeta.textContent = '';
     targetFill.style.width = '0%';
     targetNum.textContent = '—';
     targetBar?.setAttribute('aria-label', 'Target health');
+  } else if (target.kind === 'player') {
+    const pct = Math.round(Math.max(0, Math.min(100, (target.hp / Math.max(1, target.maxHp)) * 100)));
+    targetName.textContent = target.name;
+    targetName.style.color = '#f0c56a';
+    targetMeta.textContent = `You · Lv ${state.level} ${className}`;
+    targetMeta.style.color = '#cbbba8';
+    targetFill.style.width = `${pct}%`;
+    targetNum.textContent = `${pct}%`;
+    targetBar?.setAttribute('aria-label', `Your health ${pct} percent`);
   } else if (target.kind === 'mob') {
     const color = conColor(state.level, target.level);
     const pct = Math.round(Math.max(0, Math.min(100, (target.hp / Math.max(1, target.maxHp)) * 100)));
@@ -1100,7 +1111,7 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
 }
 
 function paintPanel(
@@ -1340,7 +1351,12 @@ function inventoryHtml(state: GameState, api: GameApi, focus: { itemId: string }
     : focus && 'emptySlot' in focus
       ? `<article class="item-card"><h3>${SLOT_LABEL[focus.emptySlot]}</h3><p>Nothing is worn here.</p></article>`
       : '';
-  return windowHtml('Inventory', formatCoin(state.copper, api.content.economy), `
+  const hero = state.actors.find((actor) => actor.id === state.playerId);
+  const heroName = hero?.name?.trim() || 'Hero';
+  const raceName = api.content.roster.races.find((entry) => entry.id === state.raceId)?.name ?? state.raceId;
+  const className = api.content.classes[state.classId]?.name ?? state.classId;
+  return windowHtml(heroName, `Inventory · Level ${state.level} ${raceName} ${className} · ${formatCoin(state.copper, api.content.economy)}`, `
+    <p class="doll-caption">${escapeHtml(heroName)}</p>
     <div class="paper-doll">
       ${slotButton(state, api, 'head', focus)}
       ${slotButton(state, api, 'chest', focus)}
