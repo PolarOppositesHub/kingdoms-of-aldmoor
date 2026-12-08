@@ -226,6 +226,9 @@ export const T = {
   KHARN_DMR: 215,
   KHARN_DBL: 216,
   KHARN_DBR: 217,
+  // Shore autotiles. Add a 4-bit mask of cardinal water (N=1, E=2, S=4, W=8).
+  SAND_SHORE: 218,
+  ROCK_SHORE: 234,
 };
 
 const W = 256;
