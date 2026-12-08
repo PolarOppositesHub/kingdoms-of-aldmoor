@@ -152,7 +152,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     sound?.setAttribute('aria-pressed', api.audio.muted ? 'true' : 'false');
     if (sound) sound.textContent = api.audio.muted ? 'Sound off' : 'Sound on';
     const prefs = api.audio.prefs;
-    for (const bus of ['master', 'sfx', 'ambience'] as const) {
+    for (const bus of ['master', 'sfx', 'ambience', 'music'] as const) {
       const input = document.querySelector<HTMLInputElement>(`#title-audio [data-audio="${bus}"]`);
       const readout = document.querySelector<HTMLElement>(`#title-audio [data-audio-readout="${bus}"]`);
       const pct = Math.round(prefs[bus] * 100);
@@ -304,7 +304,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   document.getElementById('title-audio')?.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
     const bus = target.dataset.audio;
-    if (bus !== 'master' && bus !== 'sfx' && bus !== 'ambience') return;
+    if (bus !== 'master' && bus !== 'sfx' && bus !== 'ambience' && bus !== 'music') return;
     api.audio.unlock();
     api.audio.setVolume(bus, Number(target.value) / 100);
     const readout = target.closest('.slider')?.querySelector('[data-audio-readout]');
