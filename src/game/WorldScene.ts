@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { clampZoom, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, type Rect } from './camera';
 import atlasJson from '../assets/atlas.json';
 import actorsUrl from '../assets/actors.png?url';
+import actorsSwimUrl from '../assets/actors-swim.png?url';
 import heroUrl from '../assets/hero.png?url';
 import peopleUrl from '../assets/people.png?url';
 import propsUrl from '../assets/props.png?url';
@@ -20,7 +21,7 @@ import type { GameApi } from './api';
 import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
-import { parseTiledMap, type TiledJson } from '../sim/map';
+import { isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
 import { commitZone, createWorld } from '../sim/state';
 import { step } from '../sim/step';
 import { TICK_MS, type Actor, type GameState, type MapData, type SimEvent } from '../sim/types';
@@ -145,6 +146,10 @@ export class WorldScene extends Phaser.Scene {
     this.load.tilemapTiledJSON('hoffender', mapUrl);
     for (const [path, url] of Object.entries(zoneUrls)) this.load.tilemapTiledJSON(zoneIdFromPath(path), url);
     this.load.spritesheet('actors', actorsUrl, {
+      frameWidth: atlas.actors.frameW,
+      frameHeight: atlas.actors.frameH,
+    });
+    this.load.spritesheet('actors-swim', actorsSwimUrl, {
       frameWidth: atlas.actors.frameW,
       frameHeight: atlas.actors.frameH,
     });
@@ -811,15 +816,19 @@ export class WorldScene extends Phaser.Scene {
       view.sprite.setDepth(y);
       view.shadow.setDepth(y - 0.2);
       const moving = Math.hypot(actor.x - view.prevX, actor.y - view.prevY) > 0.15;
+      const wet = actor.alive && isSwimming(this.mapData, actor.x, actor.y);
       const heroSheet = actor.kind === 'player' ? atlas.hero : undefined;
       const personSheet = actor.kind === 'npc' && atlas.people?.rows[actor.sprite] !== undefined ? atlas.people : undefined;
       const detailed = heroSheet ?? personSheet;
+      const petSwim = actor.pet && wet && !detailed;
+      const bodyKey = detailed ? (actor.kind === 'player' ? 'hero' : 'people') : petSwim ? 'actors-swim' : 'actors';
+      if (view.sprite.texture.key !== bodyKey) view.sprite.setTexture(bodyKey);
       const dirIndex = Math.max(0, (detailed ?? atlas.actors).dirs.indexOf(facing));
       const now = this.time.now;
       let pose = 0;
       if (detailed && actor.kind === 'player') {
         const dead = state.dead || !actor.alive;
-        const down = state.sitting && !dead;
+        const down = state.sitting && !dead && !wet;
         if (dead && !view.wasDead) view.dieAt = now;
         if (down && !view.wasDown) view.sitAt = now;
         if (!down && !dead && view.wasDown) view.standAt = now;
@@ -831,6 +840,7 @@ export class WorldScene extends Phaser.Scene {
           return index >= 0 ? index : fallback;
         };
         if (dead) pose = now - view.dieAt < 280 ? at('fall', 0) : at('dead', 0);
+        else if (wet) pose = at('swim0', 0) + (Math.floor(state.timeMs / 180) % 2);
         else if (down) pose = now - view.sitAt < 220 ? at('crouch', 0) : at('sit', 0);
         else if (now - view.standAt < 220) pose = at('crouch', 0);
         else if (moving) pose = 2 + (Math.floor(state.timeMs / 180) % 2);
@@ -838,11 +848,12 @@ export class WorldScene extends Phaser.Scene {
       } else if (detailed) {
         pose = moving ? 2 + (Math.floor(state.timeMs / 180) % 2) : Math.floor(state.timeMs / 700) % 2;
       }
-      const frame = detailed ? pose : moving ? Math.floor(state.timeMs / 160) % 2 : 0;
+      const frame = detailed ? pose : wet || moving ? Math.floor(state.timeMs / (wet ? 180 : 160)) % 2 : 0;
       const sheet = detailed ?? atlas.actors;
       const row = sheet.rows[actor.sprite] ?? 0;
       const cols = sheet.dirs.length * sheet.framesPerDir;
       view.sprite.setFrame(row * cols + dirIndex * sheet.framesPerDir + frame);
+      view.shadow.setAlpha(wet ? 0.35 : 1);
       const corpse = !actor.alive && actor.kind === 'mob';
       view.sprite.setVisible(!corpse || actor.corpseMs > 0);
       view.shadow.setVisible(view.sprite.visible);

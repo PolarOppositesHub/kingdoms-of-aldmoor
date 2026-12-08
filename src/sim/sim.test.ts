@@ -47,6 +47,7 @@ function arena(): MapData {
     safe,
     ground: new Uint16Array(width * height).fill(1),
     scenery: new Uint8Array(width * height),
+    swim: new Uint8Array(width * height),
     spawns: [],
     bind: { x: 40, y: 40 },
     zoneId: 'test',
@@ -2121,8 +2122,8 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
 
   it('gives every playable body a crouch, a seat, a fall, and a death', () => {
     const hero = atlas.hero as { poses?: string[]; rows: Record<string, number>; framesPerDir: number };
-    expect(hero.poses).toEqual(['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead']);
-    expect(hero.framesPerDir).toBe(8);
+    expect(hero.poses).toEqual(['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead', 'swim0', 'swim1']);
+    expect(hero.framesPerDir).toBe(10);
     for (const race of ['barbarian', 'human', 'dwarf', 'high_elf', 'wood_elf', 'ogre', 'halfling', 'dark_elf', 'troll', 'zasarizian']) {
       const male = race === 'barbarian' ? 'body_m' : `body_${race}_m`;
       const female = race === 'barbarian' ? 'body_f' : `body_${race}_f`;

@@ -18,6 +18,35 @@ const TUSK = hex('#efe6c8');
 const TUSK_SH = hex('#b7aa84');
 const EAR_INNER = hex('#e8a0a0');
 const EYE_OGRE = hex('#d4c46a');
+const WATER_DEEP = hex('#1a4d66');
+const WATER_HI = hex('#7ec8e8');
+const WATER_EDGE = hex('#143f54');
+
+/** Field-frame row where the water covers the legs. Pixels at this y and below are the waterline. */
+export const SWIM_LINE = 26;
+
+function eraseFrom(img, y0) {
+  const start = Math.max(0, y0) * img.w * 4;
+  if (start < img.data.length) img.data.fill(0, start);
+}
+
+/** Hide the lower body and paint the waterline the legs disappear under. */
+function submerge(img, line = SWIM_LINE) {
+  const marks = [];
+  for (let x = 0; x < img.w; x++) {
+    if (img.get(x, line - 1)[3] || img.get(x, line - 2)[3] || img.get(x, line - 3)[3] || img.get(x, line)[3]) marks.push(x);
+  }
+  eraseFrom(img, line);
+  if (!marks.length) return;
+  const min = Math.max(0, marks[0] - 2);
+  const max = Math.min(img.w - 1, marks[marks.length - 1] + 2);
+  for (let x = min; x <= max; x++) {
+    img.set(x, line - 1, WATER_HI);
+    img.set(x, line, WATER_DEEP);
+  }
+  img.set(min, line, WATER_EDGE);
+  img.set(max, line, WATER_EDGE);
+}
 
 export const FIELD = { w: 24, h: 40 };
 export const PORTRAIT = { w: 48, h: 80 };
@@ -479,8 +508,10 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
   const female = sex === 'female';
   const portrait = h > 50;
   const s = portrait ? 2 : 1;
-  const bob = pose === 'idle1' || pose === 'walk1' ? -s : 0;
-  const step = pose === 'walk0' ? 2 * s : pose === 'walk1' ? -2 * s : 0;
+  const swim = pose === 'swim0' || pose === 'swim1';
+  const bob = pose === 'swim1' ? -2 * s : pose === 'idle1' || pose === 'walk1' ? -s : 0;
+  const step = pose === 'walk0' ? 2 * s : pose === 'walk1' ? -2 * s : pose === 'swim0' ? 3 * s : pose === 'swim1' ? -3 * s : 0;
+  const armLift = pose === 'swim0' ? -s : pose === 'swim1' ? -3 * s : 0;
   const cx = portrait ? 24 : 12;
   const yOf = (n) => n + bob;
   const skin = palette?.skin ?? race.skin;
@@ -537,9 +568,10 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       img.set(cx - 4 * s, chestTop + 4 * s, race.wart);
     }
     const armH = race.id === 'ogre' || race.id === 'troll' ? 9 * s : 6 * s;
-    box(img, cx - sh - s, chestTop + s, 2 * s, armH, skinSh);
-    box(img, cx + sh - s, chestTop + s, 2 * s, armH, skin);
-    hands(img, cx, chestTop + armH, s, dir, step, skinSh, skinHi, race.id === 'ogre' || race.id === 'troll' ? 4 : 3);
+    const reach = swim ? step : 0;
+    box(img, cx - sh - s - Math.max(0, reach), chestTop + s + armLift, 2 * s, armH, skinSh);
+    box(img, cx + sh - s + Math.max(0, -reach), chestTop + s + armLift, 2 * s, armH, skin);
+    hands(img, cx, chestTop + armH + armLift, s, dir, step, skinSh, skinHi, race.id === 'ogre' || race.id === 'troll' ? 4 : 3);
     if (pose === 'sit') {
       box(img, cx + s, hip - s, 7 * s, 3 * s, skin);
       box(img, cx + 6 * s, foot - 4 * s, 3 * s, 4 * s, race.boot);
@@ -719,7 +751,7 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
     const c = part === 'hands_wrap' ? WRAP : race.leather[0];
     const hi = part === 'hands_wrap' ? WRAP_HI : race.leather[1];
     const armH = race.id === 'ogre' || race.id === 'troll' ? 9 * s : 6 * s;
-    hands(img, cx, chestTop + armH, s, dir, step, c, hi, race.id === 'ogre' || race.id === 'troll' ? 4 : 3);
+    hands(img, cx, chestTop + armH + armLift, s, dir, step, c, hi, race.id === 'ogre' || race.id === 'troll' ? 4 : 3);
   } else if (part === 'helm_cap' || part === 'helm_coif' || part === 'helm_plate') {
     const key = part === 'helm_plate' ? 'plate' : part === 'helm_coif' ? 'chain' : 'leather';
     const c = race[key][0];
@@ -728,7 +760,7 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
     if (part === 'helm_plate' && dir !== 'n') box(img, cx - 2 * s, hy, 4 * s, s, race[key][1]);
   } else if (part.startsWith('weapon_')) {
     const armH = race.id === 'ogre' || race.id === 'troll' ? 9 * s : 6 * s;
-    const handY = chestTop + armH;
+    const handY = chestTop + armH + armLift;
     const shift = dir === 's' ? Math.round(step / 2) : 0;
     const hx = dir === 'n' ? cx + 7 * s : cx + 8 * s + shift;
     if (part === 'weapon_axe') {
@@ -750,6 +782,7 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       box(img, hx - s, handY - 14 * s, 3 * s, 2 * s, IRON);
     }
   }
+  if (swim) submerge(img, SWIM_LINE * s);
   return finish(img);
 }
 
@@ -781,7 +814,7 @@ function rowPlan() {
 function sheet(kind) {
   const { w, h } = kind === 'field' ? FIELD : PORTRAIT;
   const dirs = kind === 'field' ? ['s', 'e', 'n', 'w'] : ['s'];
-  const poses = kind === 'field' ? ['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead'] : ['idle0', 'idle1'];
+  const poses = kind === 'field' ? ['idle0', 'idle1', 'walk0', 'walk1', 'crouch', 'sit', 'fall', 'dead', 'swim0', 'swim1'] : ['idle0', 'idle1'];
   const per = dirs.length * poses.length;
   const plan = rowPlan();
   // Field sheets are one WebGL texture. Pack frames left to right so the

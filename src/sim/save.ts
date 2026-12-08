@@ -2,7 +2,7 @@ import { LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldB
 import { emptyQuests, grantLevelOne, levelOneAbilityIds, refreshGear, syncCompanion } from './state';
 import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
-import { bodyBlocked, nearestStand } from './map';
+import { bodyBlocked, isSwimming, nearestStand } from './map';
 import { normalizeUi, type UiPrefs } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
 
@@ -235,7 +235,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   const spawn = map.spawns.find((entry) => entry.kind === 'spawn');
   const fallback = spawn ? { x: spawn.x, y: spawn.y } : state.bind;
   const outOfBounds = save.x < 0 || save.y < 0 || save.x > map.width * map.tileWidth || save.y > map.height * map.tileWidth;
-  const blocked = outOfBounds || bodyBlocked(map, save.x, save.y, 5, 3, false);
+  const blocked = outOfBounds || (!isSwimming(map, save.x, save.y) && bodyBlocked(map, save.x, save.y, 5, 3, false));
   const wrongZone = save.zoneId !== map.zoneId && map.zoneId !== 'test';
   if (save.relocated || wrongZone) {
     player.x = fallback.x;
