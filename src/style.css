@@ -209,15 +209,22 @@ input, textarea {
 .pet-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 #pet-name { font-size: 16px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #pet-level { font-size: 12px; font-weight: 700; color: var(--gold); }
-.pet-commands { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
+.pet-commands {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+  width: 100%;
+}
 .pet-commands button {
+  flex: 1 1 44px;
   min-width: 44px;
   min-height: 44px;
   font-size: 11px;
   line-height: 1.05;
   letter-spacing: 0;
-  padding: 2px;
-  white-space: nowrap;
+  padding: 2px 4px;
+  white-space: normal;
 }
 html[data-hud-density="compact"] .pet-panel { padding: 6px; gap: 3px; }
 .pet-commands button[aria-pressed="true"] { border-color: var(--gold); background: #3a3020; }
@@ -494,7 +501,7 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
   padding: 4px 6px;
 }
 .target-box.is-fit > .hud-scale { padding: 8px 10px 10px; gap: 0; }
-.pet-panel.is-fit > .hud-scale { gap: 4px; padding: 8px; }
+.pet-panel.is-fit > .hud-scale { gap: 4px; padding: 8px; width: 100%; height: 100%; overflow: auto; box-sizing: border-box; }
 #log.is-fit > .hud-scale {
   display: flex;
   flex-direction: column;
@@ -505,14 +512,18 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
   box-sizing: border-box;
   overflow: hidden;
 }
-.hotbar-a.is-fit > .hud-scale { display: flex; flex-direction: column; height: 100%; }
+.hotbar-a.is-fit > .hud-scale { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: auto; box-sizing: border-box; }
 .hotbar-a.is-fit > .hud-scale .iron-frame { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .util-row.is-fit > .hud-scale {
   display: flex;
   flex-wrap: wrap;
-  align-content: center;
+  align-content: flex-start;
   gap: 4px;
   padding: 2px;
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
 }
 .menu-row.is-fit > .hud-scale { display: flex; width: 100%; height: 100%; }
 .menu-row.is-fit > .hud-scale #menu-open {
@@ -597,7 +608,7 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   flex-direction: column;
 }
 .hotbar-a.is-sized .iron-slots { flex: 1; min-height: 0; }
-.hotbar-a.is-sized .spell.slot { height: auto; min-height: 40px; }
+.hotbar-a.is-sized .spell.slot { height: auto; min-height: 44px; }
 .corner-tools.is-sized .corner-btn { width: 100%; flex: 1; height: auto; min-height: 40px; }
 .util-row.is-sized { align-content: start; }
 #log {
@@ -640,10 +651,18 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   color: #f0c56a;
 }
 .scheme-btn { right: 150px; width: auto; min-width: 52px; }
-.util-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.util-row button { font-size: 11px; line-height: 1.1; min-height: 32px; padding: 2px 4px; flex: 1; }
-.actions[data-spells="5"] .util-row button { min-height: 30px; font-size: 11px; }
-.trade button { white-space: nowrap; }
+.util-row { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; width: 100%; }
+.util-row button {
+  font-size: 11px;
+  line-height: 1.1;
+  flex: 1 1 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 4px;
+  white-space: normal;
+}
+.actions[data-spells="5"] .util-row button { min-height: 44px; font-size: 11px; }
+.trade button { white-space: normal; min-width: 44px; min-height: 44px; flex: 1 1 44px; }
 .trade button.book-row,
 .book-row,
 .book-row span,
@@ -808,7 +827,7 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
 .book-row span { flex: 1; min-width: 0; }
 .book-row small { display: block; margin-top: 2px; }
 .book-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.slot-clear { min-height: 36px; min-width: 54px; padding: 2px 6px; font-size: 12px; }
+.slot-clear { min-height: 44px; min-width: 44px; padding: 2px 6px; font-size: 12px; }
 .trade li.is-on { outline: 2px solid var(--gold); }
 .menu-row {
   display: flex;
@@ -1247,11 +1266,12 @@ button.slot-frame {
 .sheet h2, .sheet h3, .item-card h3, .quest-card h3, .speech { overflow-wrap: break-word; }
 .trade small, .help-list { color: var(--muted); }
 .trade strong { display: block; }
-.row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; width: 100%; }
+.row-actions > button { flex: 1 1 44px; min-width: 44px; min-height: 44px; }
 .row-actions.inspect-actions { justify-content: flex-start; }
 .qty-ctl { display: inline-flex; align-items: center; gap: 4px; }
 .qty-label { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
-.qty-ctl button { min-width: 36px; min-height: 36px; padding: 0 8px; }
+.qty-ctl button { min-width: 44px; min-height: 44px; padding: 0 8px; }
 .qty-input {
   width: 52px;
   min-height: 36px;
@@ -1416,10 +1436,11 @@ button.slot-frame {
   :root { --hud: 236px; }
   .pad { width: 108px; height: 108px; }
   #hud { grid-template-columns: 112px 1fr; }
-  .util-row button { min-height: 30px; padding: 2px; }
+  .util-row button { padding: 2px; }
 }
 
-.settings { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.settings { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; margin: 0; width: 100%; }
+.settings > button { flex: 1 1 44px; min-width: 44px; min-height: 44px; }
 .settings-group {
   display: flex;
   flex-direction: column;
@@ -1504,13 +1525,13 @@ html[data-hotbar="arc"] .sit-glyph { transform: scale(0.85); }
   font-weight: 800;
   letter-spacing: 0.04em;
 }
-.iron-slots { display: flex; gap: 4px; }
+.iron-slots { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; width: 100%; }
 .spell.slot {
   position: relative;
-  flex: 1;
+  flex: 1 1 44px;
   height: 48px;
-  min-height: 48px;
-  min-width: 0;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0;
   overflow: hidden;
   border-radius: 3px;
