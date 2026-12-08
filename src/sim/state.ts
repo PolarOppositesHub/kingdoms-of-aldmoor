@@ -1,4 +1,4 @@
-import type { AbilityDef, Actor, ContentDb, Equipment, GameState, MapData, Stats } from './types';
+import type { AbilityDef, Actor, ContentDb, Dir, Equipment, GameState, MapData, Stats } from './types';
 import { LOADOUT_CAP } from './types';
 import { maxFocus, maxHp, maxMana } from './formulas';
 import { addItem, emptyBags } from './bags';
@@ -443,13 +443,14 @@ export function refreshMobActivity(state: GameState, map: MapData): void {
 }
 
 /** Swap the living cast for another map. The player, the wolf, and the inn bind stay. */
-export function commitZone(state: GameState, content: ContentDb, map: MapData, x: number, y: number): void {
+export function commitZone(state: GameState, content: ContentDb, map: MapData, x: number, y: number, facing?: Dir): void {
   const player = getPlayer(state);
   const pet = state.actors.find((actor) => actor.pet);
   const spawned = actorsFromMap(content, map);
   state.actors = pet ? [player, pet, ...spawned] : [player, ...spawned];
   player.x = x;
   player.y = y;
+  if (facing) player.facing = facing;
   player.path = [];
   player.pathTx = -999;
   player.pathTy = -999;

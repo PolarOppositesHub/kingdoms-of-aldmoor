@@ -143,26 +143,34 @@ function carveToReachable(map, tx, ty, seen) {
   clearTile(map, tx, ty);
 }
 
-function doorTiles(map) {
-  return map.objects
-    .filter((obj) => obj.kind === 'door')
-    .map((obj) => [Math.floor(obj.x / TILE), Math.floor(obj.y / TILE)]);
-}
-
 function pickLanding(map, edge, cross) {
   const { w, h } = sizeOf(map);
   const seen = entranceReach(map);
-  const doors = doorTiles(map);
-  const farDoor = (x, y) => doors.every(([dx, dy]) => Math.max(Math.abs(dx - x), Math.abs(dy - y)) >= 2);
+  const doors = map.objects
+    .filter((obj) => obj.kind === 'door')
+    .map((obj) => ({ tx: Math.floor(obj.x / TILE), ty: Math.floor(obj.y / TILE), x: obj.x, y: obj.y }));
+  const forward = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] }[edge];
   let best = null;
   let bestScore = Infinity;
   for (let y = 2; y < h - 2; y++) {
     for (let x = 2; x < w - 2; x++) {
-      if (!inBand(edge, x, y, w, h)) continue;
-      if (!walkable(map, x, y) || !seen[y * w + x] || !farDoor(x, y)) continue;
+      if (!inBand(edge, x, y, w, h, 18)) continue;
+      if (!walkable(map, x, y) || !seen[y * w + x]) continue;
+      const feetX = x * TILE + 8;
+      const feetY = y * TILE + 14;
+      if (doors.some((door) => Math.hypot(door.x - feetX, door.y - feetY) < 22)) continue;
+      const ahead = doors.some((door) => {
+        const dx = door.x - feetX;
+        const dy = door.y - feetY;
+        const dist = dx * forward[0] + dy * forward[1];
+        const side = Math.abs(dx * forward[1] - dy * forward[0]);
+        return dist >= -8 && dist < 170 && side < 24;
+      });
+      if (ahead) continue;
       const along = edge === 'w' || edge === 'e' ? Math.abs(y - cross) : Math.abs(x - cross);
       const inset = edge === 'w' ? x : edge === 'e' ? w - 1 - x : edge === 'n' ? y : h - 1 - y;
-      const score = along * 4 + inset;
+      const road = map.ground[y][x] === T.PATH || map.ground[y][x] === T.PATH_B;
+      const score = along * 30 + Math.abs(inset - 8) + (road ? 0 : 40);
       if (score < bestScore) {
         bestScore = score;
         best = [x, y];

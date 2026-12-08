@@ -2,6 +2,7 @@ import { LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldB
 import { emptyQuests, grantLevelOne, levelOneAbilityIds, refreshGear, syncCompanion } from './state';
 import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
+import { shiftArrival } from './crossings';
 import { bodyBlocked, nearestStand } from './map';
 import { normalizeUi, type UiPrefs } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
@@ -237,9 +238,14 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   const outOfBounds = save.x < 0 || save.y < 0 || save.x > map.width * map.tileWidth || save.y > map.height * map.tileWidth;
   const blocked = outOfBounds || bodyBlocked(map, save.x, save.y, 5, 3, false);
   const wrongZone = save.zoneId !== map.zoneId && map.zoneId !== 'test';
+  const shifted = !save.relocated && !wrongZone ? shiftArrival(map.zoneId, save.x, save.y) : null;
   if (save.relocated || wrongZone) {
     player.x = fallback.x;
     player.y = fallback.y;
+  } else if (shifted) {
+    player.x = shifted.x;
+    player.y = shifted.y;
+    player.facing = shifted.facing;
   } else if (blocked) {
     const near = nearestStand(map, save.x, save.y);
     player.x = near?.x ?? fallback.x;
