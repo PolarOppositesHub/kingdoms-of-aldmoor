@@ -366,6 +366,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     classId: cls.id,
     raceId: 'barbarian',
     uiPrefs: defaultUi('barbarian'),
+    cameraZoom: null,
     mana: 0,
     maxMana: 0,
     manaRegenBank: 0,

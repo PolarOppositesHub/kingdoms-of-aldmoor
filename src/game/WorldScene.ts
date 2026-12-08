@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { clampZoom, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, type Rect } from './camera';
+import { clampZoomForView, clearRect, followScroll, screenOf, zoomForPlace, type Rect } from './camera';
+import { currentZoomSlot, readCameraZoom, writeCameraZoom } from './zoomStore';
 import atlasJson from '../assets/atlas.json';
 import actorsUrl from '../assets/actors.png?url';
 import heroUrl from '../assets/hero.png?url';
@@ -122,7 +123,7 @@ export class WorldScene extends Phaser.Scene {
   private sceneryLive = 0;
   private placeLabels: Phaser.GameObjects.Text[] = [];
   private zoom = 3;
-  private zoomTouched = false;
+  private zoomPersistAt = 0;
   private pinch: { dist: number; zoom: number } | null = null;
   private bolts: { dot: Phaser.GameObjects.Arc; x: number; y: number; tx: number; ty: number; t: number; speed: number }[] = [];
   private fields: { g: Phaser.GameObjects.Graphics; life: number }[] = [];
@@ -170,6 +171,8 @@ export class WorldScene extends Phaser.Scene {
     this.mapData = this.zones.hoffender;
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
+    const remembered = readCameraZoom();
+    if (remembered) this.state.cameraZoom = remembered.zoom;
     this.fade = document.createElement('div');
     this.fade.id = 'zone-fade';
     document.body.appendChild(this.fade);
@@ -198,7 +201,6 @@ export class WorldScene extends Phaser.Scene {
     const player = this.state.actors[0];
     this.followHero(player.x, player.y);
     this.scale.on('resize', () => {
-      this.zoomTouched = false;
       this.followHero(this.state.actors[0]?.x ?? 0, this.state.actors[0]?.y ?? 0);
     });
 
@@ -219,21 +221,19 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (this.pinch && this.bothPointers()) {
         const span = this.pointerSpan();
-        this.zoomTouched = true;
-        this.zoom = clampZoom(this.pinch.zoom * (span / this.pinch.dist));
-        this.applyZoom();
+        this.chooseZoom(this.pinch.zoom * (span / this.pinch.dist));
         return;
       }
       if (pointer.isDown && this.dragging) this.onPointer(pointer, false);
     });
     this.input.on('pointerup', () => {
+      const pinched = this.pinch != null;
       this.pinch = null;
       this.dragging = false;
+      if (pinched && this.state.cameraZoom != null) writeCameraZoom(this.state.cameraZoom, currentZoomSlot());
     });
     this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
-      this.zoomTouched = true;
-      this.zoom = clampZoom(this.zoom * (dy > 0 ? 0.9 : 1.12));
-      this.applyZoom();
+      this.chooseZoom(this.zoom * (dy > 0 ? 0.9 : 1.12), true);
     });
 
     const api: GameApi = {
@@ -253,25 +253,29 @@ export class WorldScene extends Phaser.Scene {
       hook.__ZOOM__ = () => this.zoom;
       (hook as { __VIEW__?: () => unknown }).__VIEW__ = () => {
         const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+        const heroX = player?.x ?? 0;
+        const heroY = player?.y ?? 0;
         return {
           zoom: this.zoom,
+          chosen: this.state.cameraZoom,
           scrollX: this.cam.scrollX,
           scrollY: this.cam.scrollY,
           camW: this.cam.width,
           camH: this.cam.height,
           scaleW: this.scale.width,
           scaleH: this.scale.height,
-          heroX: player?.x ?? 0,
-          heroY: player?.y ?? 0,
+          heroX,
+          heroY,
+          heroScreenX: screenOf(heroX, this.cam.scrollX, this.cam.width, this.zoom || 1),
+          heroScreenY: screenOf(heroY, this.cam.scrollY, this.cam.height, this.zoom || 1),
           mapW: this.mapData.width * this.mapData.tileWidth,
           mapH: this.mapData.height * this.mapData.tileWidth,
+          zoneId: this.mapData.zoneId,
           place: this.mapData.townName,
         };
       };
       (hook as { __SET_ZOOM__?: (zoom: number) => void }).__SET_ZOOM__ = (zoom: number) => {
-        this.zoomTouched = true;
-        this.zoom = zoom;
-        this.applyZoom();
+        this.chooseZoom(zoom, true);
       };
       (hook as { __SCENERY__?: () => number }).__SCENERY__ = () => this.sceneryLive;
     }
@@ -370,7 +374,6 @@ export class WorldScene extends Phaser.Scene {
     ground.setCullPadding(2, 2);
     this.groundLayer = ground;
     this.cam.useBounds = false;
-    this.zoomTouched = false;
     for (const spawn of this.mapData.spawns) {
       if (spawn.kind !== 'prop' && spawn.kind !== 'sign' && spawn.kind !== 'node') continue;
       const frame = atlas.props[spawn.sprite];
@@ -417,6 +420,19 @@ export class WorldScene extends Phaser.Scene {
     this.cam.setZoom(this.zoom);
     const inv = 1 / (this.zoom || 1);
     for (const label of this.placeLabels) label.setScale(inv);
+  }
+
+  /** Remember a pinch or wheel zoom and keep it inside this screen's band. */
+  private chooseZoom(zoom: number, flush = false): void {
+    const legal = clampZoomForView(zoom, this.scale.width, this.scale.height);
+    this.state.cameraZoom = legal;
+    this.zoom = legal;
+    const now = this.time.now;
+    if (flush || now - this.zoomPersistAt > 160) {
+      this.zoomPersistAt = now;
+      writeCameraZoom(legal, currentZoomSlot());
+    }
+    this.applyZoom();
   }
 
   /** HUD windows that cover the map canvas, in camera pixels. Side columns sit outside the canvas. */
@@ -923,16 +939,14 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Center a small room in the open play area, or keep the hero there on a larger map. */
+  /** Center a small room, or the hero, and keep a chosen zoom across maps. */
   private followHero(px: number, py: number): void {
     const mapW = this.mapData.width * this.mapData.tileWidth;
     const mapH = this.mapData.height * this.mapData.tileWidth;
     const viewW = this.scale.width;
     const viewH = this.scale.height;
     const clear = clearRect(viewW, viewH, this.hudBlocks());
-    if (!this.zoomTouched) {
-      this.zoom = isTightRoom(mapW, mapH) ? interiorZoom(mapW, mapH, clear) : defaultZoom(viewW, viewH);
-    }
+    this.zoom = zoomForPlace(this.state.cameraZoom, { mapW, mapH, viewW, viewH, clear });
     const scroll = followScroll({
       heroX: px,
       heroY: py,

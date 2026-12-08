@@ -7,7 +7,8 @@ import { mountCreate } from './ui/create';
 import { mountHud } from './ui/hud';
 import { mountTitle } from './ui/title';
 import { commitZone } from './sim/state';
-import { beginNewSlot, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import { beginNewSlot, loadRoster, requestPersistentStorage, restoreSave, writeSave } from './game/storage';
+import { adoptCameraZoom } from './game/zoomStore';
 import type { CharacterSave } from './sim/save';
 
 const app = document.querySelector<HTMLElement>('#app');
@@ -87,6 +88,7 @@ onGameReady((api) => {
     started = true;
     const dest = !save.relocated && api.zones[save.zoneId] ? api.zones[save.zoneId] : api.zones.hoffender ?? api.map;
     const note = restoreSave(api.getState(), api.content, dest, save);
+    adoptCameraZoom(api.getState(), loadRoster().activeId);
     if (dest.zoneId !== 'hoffender') {
       const player = api.getState().actors.find((actor) => actor.id === 'player');
       if (player) commitZone(api.getState(), api.content, dest, player.x, player.y);
