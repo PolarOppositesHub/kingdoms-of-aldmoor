@@ -423,6 +423,22 @@ describe('hud layout', () => {
     expect(packSheet.w).toBeLessThan(defaultSheetBox('pack', 1440, 900).w);
     expect(packSheet.h).toBeLessThan(defaultSheetBox('pack', 1024, 1366).h);
   });
+
+  it('keeps open inventory windows and the bag page on this device without touching an old layout', () => {
+    const old = parseHudLayout(JSON.stringify({ v: 1, locked: true, portrait: { vitals: { x: 4, y: 8 } }, wide: {}, sheets: { pack: { w: 300, h: 400 } } }));
+    expect(old.windows).toEqual([]);
+    expect(old.bagPage).toBe(0);
+    expect(old.sheets.pack).toEqual({ w: 300, h: 400 });
+    const next = parseHudLayout(JSON.stringify({ ...old, windows: ['bags', 'character', 'bags', 'nope'], bagPage: 2.9 }));
+    expect(next.windows).toEqual(['bags', 'character']);
+    expect(next.bagPage).toBe(2);
+    expect(defaultSheetBox('character', 390, 844).h).toBe(280);
+    expect(defaultSheetBox('character', 390, 844).y).toBeLessThan(defaultSheetBox('bags', 390, 844).y);
+    expect(defaultSheetBox('character', 844, 390).x).toBeLessThan(defaultSheetBox('bags', 844, 390).x);
+    expect(resetHudLayout(next).windows).toEqual([]);
+    expect(resetHudLayout(next).bagPage).toBe(0);
+    expect(resetHudLayout(next).v).toBe(1);
+  });
 });
 
 function expectEdges(
