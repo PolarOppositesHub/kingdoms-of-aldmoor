@@ -530,6 +530,11 @@ export interface GameState {
   /** Resting. Standing is the trickle; sitting is the fast regen. Not written to the save. */
   sitting: boolean;
   targetId: string | null;
+  /**
+   * Sim time when the current target was chosen. A second tap on that same
+   * actor before one second does nothing. Not written to the character save.
+   */
+  targetAt: number;
   cooldowns: Record<string, number>;
   itemLockMs: number;
   outOfCombatMs: number;

@@ -22,6 +22,33 @@ function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   return best;
 }
 
+/** A second tap on the same target inside this window does not clear it. */
+export const TARGET_GRACE_MS = 1000;
+
+function noteTarget(state: GameState, id: string): void {
+  state.targetId = id;
+  state.targetAt = state.timeMs;
+}
+
+/** Stop auto-attack and hide the target. The pet's order is left alone. */
+function dropTarget(state: GameState): void {
+  const chasing = state.autoAttack;
+  state.targetId = null;
+  state.autoAttack = false;
+  if (chasing && !state.input.pendingInteract && !state.input.pendingSign) {
+    state.input.dest = null;
+    getPlayer(state).path = [];
+  }
+}
+
+/** True when this tap was on the actor already targeted, so the caller should stop. */
+function retapTarget(state: GameState, id: string): boolean {
+  if (state.targetId !== id) return false;
+  if (state.timeMs - state.targetAt < TARGET_GRACE_MS) return true;
+  dropTarget(state);
+  return true;
+}
+
 function clampAxis(value: number): number {
   if (value > 0.4) return 1;
   if (value < -0.4) return -1;
@@ -59,11 +86,12 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         const actor = findActor(state, intent.id);
         if (!actor || !actor.alive || actor.pet) return;
         if (actor.kind !== 'mob' && actor.kind !== 'player') return;
-        state.targetId = actor.id;
+        if (retapTarget(state, actor.id)) return;
+        noteTarget(state, actor.id);
         return;
       }
       case 'clearTarget':
-        state.targetId = null;
+        dropTarget(state);
         return;
       case 'cycleTarget': {
         const nearby = state.actors
@@ -75,7 +103,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           return;
         }
         const index = nearby.findIndex((actor) => actor.id === state.targetId);
-        state.targetId = nearby[(index + 1) % nearby.length].id;
+        noteTarget(state, nearby[(index + 1) % nearby.length].id);
         return;
       }
       case 'toggleSit': {
@@ -132,7 +160,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         const current = findActor(state, state.targetId);
         if (!current || !current.alive || current.kind !== 'mob') {
           const near = nearestMob(state, player.x, player.y, 240, null);
-          state.targetId = near?.id ?? null;
+          if (near) noteTarget(state, near.id);
+          else state.targetId = null;
           if (!near) emit({ type: 'log', text: 'Nothing nearby to fight.' });
         }
         if (player.attackMs <= 0) player.attackMs = content.tuning.swingWindupMs;
@@ -172,6 +201,8 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         if (state.dead) return;
         const npc = findActor(state, intent.id);
         if (!npc || npc.kind !== 'npc') return;
+        if (retapTarget(state, npc.id)) return;
+        noteTarget(state, npc.id);
         if (dist(player, npc) <= content.tuning.interactRange) openDialogue(state, content, npc, emit);
         else {
           state.input.pendingInteract = npc.id;

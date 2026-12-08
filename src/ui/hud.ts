@@ -1159,6 +1159,11 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   }
 
   const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);
+  const targetBox = root.querySelector<HTMLElement>('#target-box');
+  if (targetBox && targetBox.hidden === Boolean(target)) {
+    targetBox.hidden = !target;
+    if (target) layoutCtl?.refresh();
+  }
   if (!target) {
     targetName.textContent = 'No target';
     targetName.style.color = '#cbbba8';

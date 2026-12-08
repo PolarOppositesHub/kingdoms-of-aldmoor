@@ -168,7 +168,8 @@ input, textarea {
   box-shadow: inset 0 0 0 2px #241c14;
 }
 .pet-panel[hidden],
-.dps-meter[hidden] { display: none !important; }
+.dps-meter[hidden],
+.target-box[hidden] { display: none !important; }
 .dps-meter {
   display: flex;
   flex-direction: column;

@@ -93,6 +93,7 @@ export function configurePlayer(state: GameState, content: ContentDb, classId: s
   state.copper = content.player.copper;
   state.autoAttack = false;
   state.targetId = null;
+  state.targetAt = 0;
   player.defId = cls.id;
   player.sprite = cls.sprite;
   player.level = level;
@@ -400,6 +401,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     dps: emptyDpsMeter(),
     sitting: false,
     targetId: null,
+    targetAt: 0,
     cooldowns: {},
     itemLockMs: 0,
     outOfCombatMs: 0,
