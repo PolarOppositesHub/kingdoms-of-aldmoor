@@ -63,9 +63,19 @@
             <div id="roster-preview" class="roster-preview"></div>
           </div>
           <p id="delete-confirm" hidden>Delete this hero? This cannot be undone. <button id="delete-yes" type="button">Delete</button> <button id="delete-no" type="button">Keep</button></p>
+          <div id="rename-form" class="rename-form" hidden>
+            <label for="rename-input">New name</label>
+            <div class="name-row">
+              <input id="rename-input" type="text" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="New name" aria-describedby="rename-error" />
+              <button id="rename-save" type="button">Save</button>
+            </div>
+            <p id="rename-error" class="name-error" role="alert" hidden></p>
+            <button id="rename-cancel" type="button">Cancel</button>
+          </div>
           <div class="roster-actions">
             <button id="enter-world" type="button">Enter World</button>
             <button id="roster-create" type="button">Create Character</button>
+            <button id="roster-rename" type="button">Rename</button>
             <button id="roster-delete" type="button">Delete</button>
             <button id="roster-back" type="button">Back</button>
           </div>
@@ -99,6 +109,13 @@
           <div id="race-preview" class="race-preview"></div>
           <p id="wizard-note" hidden></p>
           <div id="create-form">
+          <h2>Name</h2>
+          <div class="name-row">
+            <input id="hero-name" type="text" maxlength="15" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="Character name" aria-describedby="name-hint name-error" />
+            <button id="random-name" type="button" aria-label="Random name for this race">Random</button>
+          </div>
+          <p id="name-hint" class="name-hint">3 to 15 letters. An apostrophe or a hyphen may sit between them.</p>
+          <p id="name-error" class="name-error" role="alert" hidden></p>
           <h2>Body</h2>
           <div id="sex-pick" class="pick-grid" role="radiogroup" aria-label="Body"></div>
           <h2>Race</h2>

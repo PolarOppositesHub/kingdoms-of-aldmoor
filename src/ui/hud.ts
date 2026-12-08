@@ -3,10 +3,10 @@ import { controls, pushIntent } from '../game/controls';
 import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
-import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand } from '../sim/types';
+import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type ItemDef, type PetCommand, type QuestDef } from '../sim/types';
 import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl } from './hudLayout';
 import { itemIconKey } from '../sim/icons';
-import { armorLabel, classLabel, classListLabel } from '../sim/wear';
+import { armorLabel, classListLabel, gripLabel, inspectGear, SLOT_LABEL, wearRefusal } from '../sim/wear';
 import { askPrice, knownAbilities } from '../sim/systems';
 import { countItem, firstConsumable } from '../sim/bags';
 import { readDps } from '../sim/dps';
@@ -18,6 +18,7 @@ import portraitUrl from '../assets/portrait.png?url';
 import atlas from '../assets/atlas.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
+import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -129,6 +130,41 @@ function applyFill(on: boolean): void {
   requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 }
 
+type ItemFocus = {
+  itemId: string;
+  source: 'worn' | 'bag' | 'shop';
+  bag?: number;
+  slot?: number;
+  equipSlot?: EquipSlot;
+};
+type PanelFocus = ItemFocus | { emptySlot: EquipSlot } | null;
+
+function readFocus(host: HTMLElement): PanelFocus {
+  const itemId = host.dataset.item || host.dataset.inspect || '';
+  const equipSlot = host.dataset.equipSlot as EquipSlot | undefined;
+  if (!itemId) {
+    if (host.dataset.action === 'focus-slot' || host.dataset.equipSlot) return { emptySlot: equipSlot ?? 'head' };
+    return null;
+  }
+  const raw = host.dataset.source;
+  const source: ItemFocus['source'] = raw === 'shop' || raw === 'worn' || raw === 'bag' ? raw : host.dataset.action === 'focus-slot' ? 'worn' : 'bag';
+  const bag = host.dataset.bag;
+  const slot = host.dataset.slot;
+  return {
+    itemId,
+    source,
+    bag: bag !== undefined && bag !== '' ? Number(bag) : undefined,
+    slot: slot !== undefined && slot !== '' ? Number(slot) : undefined,
+    equipSlot,
+  };
+}
+
+function inspectHost(target: EventTarget | null): HTMLElement | null {
+  const node = target instanceof HTMLElement ? target : null;
+  if (!node || node.closest('.qty-ctl, .qty-input, [data-action="close"], [data-action="clear-inspect"]')) return null;
+  return node.closest<HTMLElement>('[data-inspect], [data-action="inspect"], [data-action="focus-item"], [data-action="focus-slot"]');
+}
+
 export function mountHud(api: GameApi): void {
   const root = document.getElementById('hud');
   const panel = document.getElementById('panel');
@@ -152,7 +188,7 @@ export function mountHud(api: GameApi): void {
     <section class="vitals hud-widget" data-hud="vitals">
       ${dragHandle('Move player bars')}
       <div class="vitals-top">
-        <span id="who">Lv 1 Warrior</span>
+        <span id="who">Warrior</span>
         <span id="coin">0c</span>
       </div>
       <div id="place" class="place">Hoffender</div>
@@ -359,7 +395,7 @@ export function mountHud(api: GameApi): void {
     root.querySelector('#menu-open')?.setAttribute('aria-expanded', 'false');
   });
   root.querySelector('#journal')!.addEventListener('click', () => {
-    abandonArmed = false;
+    abandonId = '';
     pushIntent({ type: 'openJournal' });
   });
   root.querySelector('#settings')!.addEventListener('click', () => {
@@ -418,8 +454,10 @@ export function mountHud(api: GameApi): void {
     if (loc) pushIntent({ type: 'use', bag: loc.bag, slot: loc.slot });
   });
   root.querySelector('#help')!.addEventListener('click', () => pushIntent({ type: 'openHelp' }));
-  let detail: { itemId: string } | { emptySlot: EquipSlot } | null = null;
-  let abandonArmed = false;
+  let detail: PanelFocus = null;
+  let suppressUntil = 0;
+  let abandonId = '';
+  let journalFolds: JournalFolds = parseJournalFolds(readSetting(JOURNAL_FOLD_KEY, ''));
   let bookPick = '';
   let openBag = 0;
   let dragged = false;
@@ -447,7 +485,7 @@ export function mountHud(api: GameApi): void {
   };
 
   panel.addEventListener('click', (event) => {
-    if (dragged) {
+    if (dragged || performance.now() < suppressUntil) {
       dragged = false;
       return;
     }
@@ -456,7 +494,7 @@ export function mountHud(api: GameApi): void {
     const action = button.dataset.action;
     if (action === 'close') {
       detail = null;
-      abandonArmed = false;
+      abandonId = '';
       pushIntent({ type: 'close' });
     } else if (action === 'choice') pushIntent({ type: 'choice', index: Number(button.dataset.index) });
     else if (action === 'buy') pushIntent({ type: 'buy', itemId: button.dataset.item ?? '' });
@@ -486,11 +524,9 @@ export function mountHud(api: GameApi): void {
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'open-bag') openBag = Number(button.dataset.holder);
     else if (action === 'unequip') pushIntent({ type: 'unequip', slot: (button.dataset.equipSlot ?? 'head') as EquipSlot });
-    else if (action === 'focus-item') detail = { itemId: button.dataset.item ?? '' };
-    else if (action === 'focus-slot') {
-      const worn = button.dataset.item;
-      detail = worn ? { itemId: worn } : { emptySlot: (button.dataset.equipSlot ?? 'head') as EquipSlot };
-    }     else if (action === 'book-pick') {
+    else if (action === 'focus-item' || action === 'focus-slot' || action === 'inspect') detail = readFocus(button);
+    else if (action === 'clear-inspect') detail = null;
+    else if (action === 'book-pick') {
       const id = button.dataset.ability ?? '';
       bookPick = bookPick === id ? '' : id;
     } else if (action === 'book-slot') {
@@ -505,12 +541,21 @@ export function mountHud(api: GameApi): void {
     } else if (action === 'book-clear') {
       clearAbilitySlot(Number(button.dataset.slot));
       bookPick = '';
-    } else if (action === 'abandon-ask') abandonArmed = true;
-    else if (action === 'abandon-no') abandonArmed = false;
+    } else if (action === 'journal-fold') {
+      const fold = button.dataset.fold === 'done' ? 'done' : 'active';
+      journalFolds = { ...journalFolds, [fold]: !journalFolds[fold] };
+      try {
+        localStorage.setItem(JOURNAL_FOLD_KEY, serializeJournalFolds(journalFolds));
+      } catch {
+        /* private mode */
+      }
+    } else if (action === 'abandon-ask') abandonId = button.dataset.quest ?? '';
+    else if (action === 'abandon-no') abandonId = '';
     else if (action === 'abandon-yes') {
-      abandonArmed = false;
-      pushIntent({ type: 'abandonQuest', id: button.dataset.quest ?? '' });
-    }     else if (action === 'reload') window.location.reload();
+      const id = button.dataset.quest ?? '';
+      abandonId = '';
+      pushIntent({ type: 'abandonQuest', id });
+    } else if (action === 'reload') window.location.reload();
     else if (action === 'set-hotbar') applyHotbar(button.dataset.value === 'arc' ? 'arc' : 'bar', true);
     else if (action === 'set-names') applySlotNames(document.documentElement.dataset.slotNames !== '1');
     else if (action === 'set-fill') {
@@ -554,8 +599,16 @@ export function mountHud(api: GameApi): void {
   let hintedStart = false;
   let lastLevel = api.getState().level;
   const startItems = countQty(api.getState());
-  bindBagDrag(panel, () => {
-    dragged = true;
+  bindBagDrag(
+    panel,
+    () => {
+      dragged = true;
+    },
+    () => performance.now() < suppressUntil,
+  );
+  bindGearHold(panel, (host) => {
+    suppressUntil = performance.now() + 500;
+    detail = readFocus(host);
   });
   bindBookDrag(panel, api, () => {
     dragged = true;
@@ -620,9 +673,14 @@ export function mountHud(api: GameApi): void {
     api.audio.unlock();
     api.audio.play('ui');
   });
+  let focusPanel = api.getState().ui.panel;
   const tick = () => {
     const state = api.getState();
     applyTheme(state.uiPrefs ?? defaultUi(state.raceId), state.raceId);
+    if (state.ui.panel !== focusPanel) {
+      focusPanel = state.ui.panel;
+      detail = null;
+    }
     if (!hintedStart && state.tick > 0) {
       hintedStart = true;
       const hints: Record<string, string> = {
@@ -641,10 +699,11 @@ export function mountHud(api: GameApi): void {
     }
     paintVitals(root, state, api);
     paintDps(root, state);
-    const key = `${panelSignature(state)}|${detail && 'itemId' in detail ? detail.itemId : ''}|${detail && 'emptySlot' in detail ? detail.emptySlot : ''}|${abandonArmed ? 1 : 0}|${bookPick}|${openBag}`;
+    const focusKey = detail && 'itemId' in detail ? `${detail.source}:${detail.itemId}:${detail.bag ?? ''}:${detail.slot ?? ''}:${detail.equipSlot ?? ''}` : detail && 'emptySlot' in detail ? detail.emptySlot : '';
+    const key = `${panelSignature(state)}|${focusKey}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}|${openBag}`;
     if (key !== panelKey) {
       panelKey = key;
-      paintPanel(panel, state, api, detail, abandonArmed, bookPick, openBag);
+      paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, openBag);
     }
     if (!hintedFight && state.ui.panel === 'none' && !isSafe(api.map, getXY(state).x, getXY(state).y)) {
       hintedFight = true;
@@ -954,7 +1013,9 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   if (!who || !place || !coin || !hpNum || !hpFill || !log || spells.length < LOADOUT_CAP || !actions || !item || !targetName || !targetMeta || !targetFill || !targetNum || !death) return;
 
   const className = api.content.classes[state.classId]?.name ?? 'Warrior';
-  who.textContent = `Lv ${state.level} ${className}`;
+  const heroName = player.name?.trim() || className;
+  who.textContent = `${heroName} · Lv ${state.level} ${className}`;
+  who.setAttribute('title', who.textContent);
   const bookBtn = root.querySelector('#book');
   if (bookBtn) bookBtn.textContent = api.content.classes[state.classId]?.resource === 'mana' ? 'Spells' : 'Abilities';
   place.textContent = placeName(api.map, player.x, player.y);
@@ -1009,13 +1070,22 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   }
 
   const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);
-  if (!target || target.kind === 'player') {
+  if (!target) {
     targetName.textContent = 'No target';
     targetName.style.color = '#cbbba8';
     targetMeta.textContent = '';
     targetFill.style.width = '0%';
     targetNum.textContent = '—';
     targetBar?.setAttribute('aria-label', 'Target health');
+  } else if (target.kind === 'player') {
+    const pct = Math.round(Math.max(0, Math.min(100, (target.hp / Math.max(1, target.maxHp)) * 100)));
+    targetName.textContent = target.name;
+    targetName.style.color = '#f0c56a';
+    targetMeta.textContent = `You · Lv ${state.level} ${className}`;
+    targetMeta.style.color = '#cbbba8';
+    targetFill.style.width = `${pct}%`;
+    targetNum.textContent = `${pct}%`;
+    targetBar?.setAttribute('aria-label', `Your health ${pct} percent`);
   } else if (target.kind === 'mob') {
     const color = conColor(state.level, target.level);
     const pct = Math.round(Math.max(0, Math.min(100, (target.hp / Math.max(1, target.maxHp)) * 100)));
@@ -1062,9 +1132,15 @@ function paintPet(root: HTMLElement, state: GameState, api: GameApi, panel: HTML
   const num = root.querySelector('#pet-num');
   if (name) name.textContent = pet?.name ?? def?.name ?? 'Wolf';
   if (level) level.textContent = state.petAway ? 'Away' : pet && !pet.alive ? 'Down' : pet ? `Lv ${pet.level}` : '';
-  const pct = !pet || state.petAway ? 0 : Math.round(Math.max(0, Math.min(100, (pet.hp / Math.max(1, pet.maxHp)) * 100)));
-  if (fill) fill.style.width = `${pct}%`;
-  if (num) num.textContent = state.petAway ? '—' : `${pct}%`;
+  const maxHp = Math.max(1, pet?.maxHp ?? 1);
+  const hp = !pet || state.petAway ? 0 : Math.max(0, pet.hp);
+  const ratio = !pet || state.petAway ? 0 : Math.max(0, Math.min(1, hp / maxHp));
+  if (fill) fill.style.width = `${ratio * 100}%`;
+  if (num) num.textContent = state.petAway ? '—' : `${Math.round(hp)}/${pet?.maxHp ?? maxHp}`;
+  const bar = panel.querySelector<HTMLElement>('.pet-hp');
+  if (bar) {
+    bar.setAttribute('aria-label', state.petAway || !pet ? 'Pet health' : `Pet health ${Math.round(hp)} of ${pet.maxHp}`);
+  }
   const taunt = Boolean((pet && api.content.mobs[pet.defId]?.petTaunt) || def?.petTaunt);
   panel.querySelectorAll<HTMLButtonElement>('[data-pet]').forEach((button) => {
     if (button.dataset.pet === 'taunt' || button.dataset.petRole === 'taunt') button.hidden = !taunt;
@@ -1117,15 +1193,16 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
 }
 
 function paintPanel(
   panel: HTMLElement,
   state: GameState,
   api: GameApi,
-  focus: { itemId: string } | { emptySlot: EquipSlot } | null,
-  confirmAbandon: boolean,
+  focus: PanelFocus,
+  abandonId: string,
+  journalFolds: JournalFolds,
   bookPick: string,
   openBag: number,
 ): void {
@@ -1139,13 +1216,13 @@ function paintPanel(
   panel.hidden = false;
   panel.dataset.kind = state.ui.panel === 'pack' ? 'paper' : '';
   if (state.ui.panel === 'dialogue') panel.innerHTML = dialogueHtml(state, api);
-  else if (state.ui.panel === 'merchant') panel.innerHTML = merchantHtml(state, api);
+  else if (state.ui.panel === 'merchant') panel.innerHTML = merchantHtml(state, api, focus);
   else if (state.ui.panel === 'pack') panel.innerHTML = inventoryHtml(state, api, focus, openBag);
   else if (state.ui.panel === 'maps') {
     panel.innerHTML = mapsHtml(state, api);
     paintCharts(panel, state, api);
   }
-  else if (state.ui.panel === 'journal') panel.innerHTML = journalHtml(state, api, confirmAbandon);
+  else if (state.ui.panel === 'journal') panel.innerHTML = journalHtml(state, api, abandonId, journalFolds);
   else if (state.ui.panel === 'book') panel.innerHTML = bookHtml(state, api, bookPick);
   else if (state.ui.panel === 'inspect') panel.innerHTML = inspectHtml(state);
   else if (state.ui.panel === 'settings') panel.innerHTML = settingsHtml(state, api);
@@ -1153,7 +1230,12 @@ function paintPanel(
   const sheet = panel.querySelector<HTMLElement>('.sheet');
   if (sheet) layoutCtl?.mountSheet(sheet, state.ui.panel);
   const restoreScroll = () => {
+    const card = panel.querySelector('.gear-inspect');
     panel.querySelectorAll<HTMLElement>('.sheet, .sheet-body').forEach((node, index) => {
+      if (card && node.classList.contains('sheet-body')) {
+        node.scrollTop = 0;
+        return;
+      }
       const top = scrollTops[index];
       if (top) node.scrollTop = top;
     });
@@ -1225,7 +1307,15 @@ function dialogueHtml(state: GameState, api: GameApi): string {
   return windowHtml(def.name, def.title, `<p class="speech">${escapeHtml(node.text)}</p><div class="choice-list">${choices}</div>`);
 }
 
-function merchantHtml(state: GameState, api: GameApi): string {
+function gearHint(item: ItemDef): string {
+  if (item.kind === 'weapon' || item.kind === 'armor') {
+    const type = item.armorType ? armorLabel(item.armorType) : item.grip ? gripLabel(item.grip) : item.kind === 'weapon' ? 'Weapon' : 'Armor';
+    return `${item.slot ? SLOT_LABEL[item.slot] : 'Gear'} · ${type}`;
+  }
+  return item.blurb;
+}
+
+function merchantHtml(state: GameState, api: GameApi, focus: PanelFocus): string {
   const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
   const vendor = api.content.merchant.vendors.find((entry) => entry.npcId === npc?.defId);
   const known = new Set(knownAbilities(state, api.content));
@@ -1237,33 +1327,26 @@ function merchantHtml(state: GameState, api: GameApi): string {
     const taught = item.teaches ? api.content.abilities[item.teaches] : undefined;
     const locked = Boolean(taught && state.level < taught.level);
     const already = Boolean(taught && known.has(taught.id));
-    const key = item.armorType ? armorLabel(item.armorType) : item.teaches ? 'Training' : 'Goods';
+    const key = item.armorType ? armorLabel(item.armorType) : item.teaches ? 'Training' : item.kind === 'weapon' ? 'Weapons' : 'Goods';
     const who = taught ? classListLabel(api.content, taught.id) : '';
-    const note = locked ? `Requires level ${taught?.level}` : item.slot ? SLOT_LABEL[item.slot] : item.blurb;
+    const note = locked ? `Requires level ${taught?.level}` : gearHint(item);
+    const selected = Boolean(focus && 'itemId' in focus && focus.source === 'shop' && focus.itemId === item.id);
     const button = locked
       ? `<button type="button" disabled>Requires level ${taught?.level}</button>`
       : already
         ? `<button type="button" disabled>Known</button>`
         : `<button type="button" data-action="buy" data-item="${item.id}">${formatCoin(askPrice(npc?.defId ?? '', row.price), api.content.economy)}</button>`;
-    const line = `<li class="${locked ? 'is-locked' : ''}">${item.teaches ? iconHtml(item.id) : ''}<span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(note)}</small>${who ? `<small class="class-line">${escapeHtml(who)}</small>` : ''}</span>
+    const line = `<li class="${locked ? 'is-locked' : ''}${selected ? ' is-on' : ''}" data-inspect="${item.id}" data-source="shop">
+        <button type="button" class="inspect-name" data-action="inspect" data-item="${item.id}" data-source="shop" data-inspect="${item.id}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="Inspect ${escapeHtml(item.name)}">${iconHtml(item.id)}<span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(note)}</small>${who ? `<small class="class-line">${escapeHtml(who)}</small>` : ''}</span></button>
         ${button}</li>`;
     const list = groups.get(key) ?? [];
     list.push(line);
     groups.set(key, list);
   }
   const stock = [...groups.entries()].map(([name, rows]) => `<h3>${escapeHtml(name)}</h3><ul class="trade">${rows.join('')}</ul>`).join('');
-  return windowHtml(vendor?.title ?? 'Goods', `Your coin: ${formatCoin(state.copper, api.content.economy)}`, `${stock}<h3>Your pack</h3>${bagRows(state, api, true)}`);
+  const hint = 'Tap an item to inspect it. Hold a row on a touch screen.';
+  return windowHtml(vendor?.title ?? 'Goods', `Your coin: ${formatCoin(state.copper, api.content.economy)}`, `${focusCard(state, api, focus)}<p class="empty">${hint}</p>${stock}<h3>Your pack</h3>${bagRows(state, api, true, focus)}`);
 }
-
-const SLOT_LABEL: Record<EquipSlot, string> = {
-  head: 'Head',
-  chest: 'Chest',
-  hands: 'Hands',
-  legs: 'Legs',
-  feet: 'Feet',
-  primary: 'Primary',
-  secondary: 'Secondary',
-};
 
 function iconStyle(id: string): string | null {
   const key = itemIconKey(id, iconMeta.frames);
@@ -1308,24 +1391,19 @@ function dollFigure(state: GameState, api: GameApi): string {
   </div>`;
 }
 
-function slotButton(
-  state: GameState,
-  api: GameApi,
-  slot: EquipSlot,
-  focus: { itemId: string } | { emptySlot: EquipSlot } | null,
-): string {
+function slotButton(state: GameState, api: GameApi, slot: EquipSlot, focus: PanelFocus): string {
   const id = state.equipment[slot];
   const item = id ? api.content.items[id] : undefined;
   const selected =
-    (focus && 'itemId' in focus && Boolean(id) && focus.itemId === id) ||
+    (focus && 'itemId' in focus && focus.source === 'worn' && focus.equipSlot === slot) ||
     (focus && 'emptySlot' in focus && !id && focus.emptySlot === slot);
-  return `<button type="button" class="slot-frame slot-${slot}${selected ? ' is-on' : ''}" data-action="focus-slot" data-equip-slot="${slot}" data-item="${id ?? ''}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="${SLOT_LABEL[slot]}${item ? `, ${item.name}` : ', empty'}">
+  return `<button type="button" class="slot-frame slot-${slot}${selected ? ' is-on' : ''}" data-action="focus-slot" data-source="worn" data-equip-slot="${slot}" data-item="${id ?? ''}" data-inspect="${id ?? ''}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="${SLOT_LABEL[slot]}${item ? `, ${item.name}` : ', empty'}">
     <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
     <small>${SLOT_LABEL[slot]}</small>
   </button>`;
 }
 
-function inventoryHtml(state: GameState, api: GameApi, focus: { itemId: string } | { emptySlot: EquipSlot } | null, openBag: number): string {
+function inventoryHtml(state: GameState, api: GameApi, focus: PanelFocus, openBag: number): string {
   const holders = state.bags
     .map((bag, index) => {
       const item = bag ? api.content.items[bag.itemId] : undefined;
@@ -1341,23 +1419,22 @@ function inventoryHtml(state: GameState, api: GameApi, focus: { itemId: string }
     ? held.slots
         .map((stack, index) => {
           const item = stack ? api.content.items[stack.itemId] : undefined;
-          const selected = Boolean(item && focus && 'itemId' in focus && focus.itemId === item.id);
-          return `<button type="button" class="slot-frame bag-cell${selected ? ' is-on' : ''}" data-action="focus-item" data-item="${item?.id ?? ''}" data-bag="${openBag}" data-slot="${index}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}, ${stack?.qty}` : 'Empty'}">
+          const selected = Boolean(item && focus && 'itemId' in focus && focus.source === 'bag' && focus.bag === openBag && focus.slot === index);
+          return `<button type="button" class="slot-frame bag-cell${selected ? ' is-on' : ''}" data-action="focus-item" data-source="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-bag="${openBag}" data-slot="${index}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}, ${stack?.qty}` : 'Empty'}">
             <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
             <small>${stack ? `×${stack.qty}` : ''}</small>
           </button>`;
         })
         .join('')
     : '<p class="empty">This holder is empty. Bags from Brenna or Signe sit here.</p>';
-  const focused = focus && 'itemId' in focus ? api.content.items[focus.itemId] : undefined;
-  const wornSlot = focused?.slot && state.equipment[focused.slot] === focused.id ? focused.slot : null;
-  const loc = focused ? findHeld(state, focused.id) : null;
-  const detail = focused
-    ? itemCard(focused, api, wornSlot, loc)
-    : focus && 'emptySlot' in focus
-      ? `<article class="item-card"><h3>${SLOT_LABEL[focus.emptySlot]}</h3><p>Nothing is worn here.</p></article>`
-      : '';
-  return windowHtml('Inventory', formatCoin(state.copper, api.content.economy), `
+  const hero = state.actors.find((actor) => actor.id === state.playerId);
+  const heroName = hero?.name?.trim() || 'Hero';
+  const raceName = api.content.roster.races.find((entry) => entry.id === state.raceId)?.name ?? state.raceId;
+  const className = api.content.classes[state.classId]?.name ?? state.classId;
+  return windowHtml(heroName, `Inventory · Level ${state.level} ${raceName} ${className} · ${formatCoin(state.copper, api.content.economy)}`, `
+    ${focusCard(state, api, focus)}
+    <p class="empty">Tap a slot or an item. Hold it on a touch screen.</p>
+    <p class="doll-caption">${escapeHtml(heroName)}</p>
     <div class="paper-doll">
       ${slotButton(state, api, 'head', focus)}
       ${slotButton(state, api, 'chest', focus)}
@@ -1371,8 +1448,7 @@ function inventoryHtml(state: GameState, api: GameApi, focus: { itemId: string }
     <h3>Bags</h3>
     <p class="empty">Eight holders. Drag a bag or an item. Weight-light bags are not sold yet.</p>
     <div class="holder-row">${holders}</div>
-    <div class="bag-grid">${cells}</div>
-    ${detail}`, 'paper');
+    <div class="bag-grid">${cells}</div>`, 'paper');
 }
 
 function findHeld(state: GameState, itemId: string): { bag: number; slot: number } | null {
@@ -1386,79 +1462,140 @@ function findHeld(state: GameState, itemId: string): { bag: number; slot: number
   return null;
 }
 
-function itemCard(item: ItemDef, api: GameApi, wornSlot: EquipSlot | null, loc: { bag: number; slot: number } | null): string {
-  const lines: string[] = [];
-  lines.push(`<p><strong>Type.</strong> ${escapeHtml(item.kind)}${item.slot ? `, ${SLOT_LABEL[item.slot]}` : ', bag only'}</p>`);
-  if (item.armorType) lines.push(`<p><strong>Material.</strong> ${escapeHtml(armorLabel(item.armorType))}</p>`);
-  if (item.wearers?.length) lines.push(`<p><strong>Fits.</strong> ${escapeHtml(item.wearers.map(classLabel).join(', '))}</p>`);
-  if (item.faction) lines.push(`<p><strong>Standing.</strong> ${escapeHtml(item.faction.id)} ${item.faction.rank}</p>`);
-  if (item.craftedBy) lines.push(`<p><strong>Craft.</strong> ${escapeHtml(item.craftedBy)}</p>`);
-  if (item.damage) lines.push(`<p><strong>Damage.</strong> ${item.damage.n}d${item.damage.sides}${item.damage.bonus ? `+${item.damage.bonus}` : ''}${item.delayMs ? ` every ${(item.delayMs / 1000).toFixed(1)}s` : ''}</p>`);
-  if (item.ac) lines.push(`<p><strong>Armor.</strong> ${item.ac}</p>`);
-  const bonus = item.bonuses;
-  if (bonus) {
-    const parts = (['str', 'sta', 'agi', 'dex', 'wis', 'int', 'cha', 'hp', 'mana'] as const)
-      .filter((key) => bonus[key])
-      .map((key) => `${key.toUpperCase()} +${bonus[key]}`);
-    if (parts.length) lines.push(`<p><strong>Bonus.</strong> ${escapeHtml(parts.join(', '))}</p>`);
+function shopAsk(state: GameState, api: GameApi, itemId: string): number | null {
+  if (state.ui.panel !== 'merchant') return null;
+  const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
+  const vendor = npc ? api.content.merchant.vendors.find((entry) => entry.npcId === npc.defId) : undefined;
+  const row = vendor?.stock.find((entry) => entry.itemId === itemId);
+  if (!row) return null;
+  return askPrice(npc?.defId ?? '', row.price);
+}
+
+function focusCard(state: GameState, api: GameApi, focus: PanelFocus): string {
+  if (!focus) return '';
+  if ('emptySlot' in focus) {
+    return `<article class="item-card gear-inspect">
+      <header><div><h3>${SLOT_LABEL[focus.emptySlot]}</h3><p class="inspect-kicker">Empty</p></div>
+      <button type="button" class="inspect-x" data-action="clear-inspect" aria-label="Close item details"><span aria-hidden="true">×</span></button></header>
+      <p>Nothing is worn here.</p>
+    </article>`;
   }
-  if (item.teaches) {
-    const who = classListLabel(api.content, item.teaches);
-    if (who) lines.push(`<p class="class-line"><strong>${escapeHtml(who)}</strong></p>`);
-  }
-  if (item.heal) lines.push(`<p><strong>Health.</strong> Restores ${item.heal}</p>`);
-  if (item.effects) lines.push(`<p><strong>Effect.</strong> ${escapeHtml(item.effects)}</p>`);
-  lines.push(`<p><strong>Weight.</strong> ${item.weight}</p>`);
-  lines.push(`<p><strong>Value.</strong> ${formatCoin(item.value, api.content.economy)}</p>`);
+  const item = api.content.items[focus.itemId];
+  if (!item) return '';
+  return itemCard(state, api, item, focus);
+}
+
+function itemCard(state: GameState, api: GameApi, item: ItemDef, focus: ItemFocus): string {
+  const wornId = item.slot ? state.equipment[item.slot] : null;
+  const worn = wornId ? api.content.items[wornId] : undefined;
+  const wearing = focus.source === 'worn' && wornId === item.id;
+  const view = inspectGear(state, item, worn ?? null, wearing);
+  const flag = !view.canEquip ? 'is-no' : wearing ? 'is-worn' : 'is-yes';
+  const lines = view.lines
+    .map((line) => {
+      const value = line.label === 'Value' ? formatCoin(Number(line.value), api.content.economy) : line.value;
+      return `<div><dt>${escapeHtml(line.label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+    })
+    .join('');
+  const taught = item.teaches ? classListLabel(api.content, item.teaches) : '';
+  const teach = taught ? `<p class="class-line"><strong>${escapeHtml(taught)}</strong></p>` : '';
+  const heal = item.heal ? `<p><strong>Health.</strong> Restores ${item.heal}</p>` : '';
+  const compare = view.compareTitle
+    ? `<section class="inspect-compare"><h4>${escapeHtml(view.compareTitle)}</h4>${
+        view.compare.length
+          ? `<ul>${view.compare
+              .map(
+                (row) =>
+                  `<li class="is-${row.tone}"><span>${escapeHtml(row.label)}</span><span>${escapeHtml(row.change)}</span><em>${escapeHtml(row.delta)}</em></li>`,
+              )
+              .join('')}</ul>`
+          : ''
+      }</section>`
+    : '';
+  const loc = focus.bag !== undefined && focus.slot !== undefined ? { bag: focus.bag, slot: focus.slot } : findHeld(state, item.id);
+  const refusal = wearRefusal(state, item);
+  const ask = focus.source === 'shop' ? shopAsk(state, api, item.id) : null;
   const actions = [
-    wornSlot ? `<button type="button" data-action="unequip" data-equip-slot="${wornSlot}">Unequip</button>` : '',
-    !wornSlot && item.slot && loc ? `<button type="button" data-action="equip" data-bag="${loc.bag}" data-slot="${loc.slot}">Equip</button>` : '',
-    item.kind === 'consumable' && loc ? `<button type="button" data-action="use" data-bag="${loc.bag}" data-slot="${loc.slot}">Use</button>` : '',
+    wearing && focus.equipSlot ? `<button type="button" data-action="unequip" data-equip-slot="${focus.equipSlot}">Unequip</button>` : '',
+    focus.source === 'bag' && item.slot && loc && !refusal ? `<button type="button" data-action="equip" data-bag="${loc.bag}" data-slot="${loc.slot}">Equip</button>` : '',
+    focus.source === 'bag' && item.kind === 'consumable' && loc ? `<button type="button" data-action="use" data-bag="${loc.bag}" data-slot="${loc.slot}">Use</button>` : '',
+    ask !== null ? `<button type="button" data-action="buy" data-item="${item.id}">Buy ${formatCoin(ask, api.content.economy)}</button>` : '',
   ].join('');
-  return `<article class="item-card">
-    <header>${iconHtml(item.id, 'icon icon-lg')}<div><h3>${escapeHtml(item.name)}</h3><p>${escapeHtml(item.blurb)}</p></div></header>
-    ${lines.join('')}
-    <div class="row-actions">${actions}</div>
+  return `<article class="item-card gear-inspect">
+    <header>${iconHtml(item.id)}<div><h3>${escapeHtml(view.name)}</h3><p class="inspect-kicker">${escapeHtml(view.kicker)}</p></div>
+      <button type="button" class="inspect-x" data-action="clear-inspect" aria-label="Close item details"><span aria-hidden="true">×</span></button></header>
+    <p class="equip-flag ${flag}" role="status">${escapeHtml(view.banner)}</p>
+    <div class="row-actions inspect-actions">${actions}</div>
+    <p>${escapeHtml(view.blurb)}</p>
+    <dl class="inspect-grid">${lines}</dl>
+    ${teach}${heal}
+    ${compare}
   </article>`;
 }
 
-function journalHtml(state: GameState, api: GameApi, confirmAbandon: boolean): string {
-  const cards = api.content.quests
-    .map((quest) => {
-      const progress = state.quests[quest.id];
-      if (!progress || progress.stage === 'none') return '';
-      const shown = quest.killId || !quest.itemId
-        ? Math.min(quest.need, progress.progress)
-        : progress.stage === 'done'
-          ? quest.need
-          : Math.min(quest.need, countItem(state, quest.itemId));
-      const abandon = progress.stage === 'active'
-        ? confirmAbandon
-          ? `<p>Abandon this quest? What you already carry stays in your bag.</p>
-             <div class="row-actions">
-               <button type="button" data-action="abandon-yes" data-quest="${quest.id}">Abandon</button>
-               <button type="button" data-action="abandon-no">Keep it</button>
-             </div>`
-          : `<button type="button" data-action="abandon-ask">Abandon</button>`
-        : '';
-      return `<article class="quest-card">
-        <header><h3>${escapeHtml(quest.name)}</h3><p>${progress.stage === 'done' ? 'Completed' : 'Active'}</p></header>
-        <p><strong>Giver.</strong> ${escapeHtml(quest.giver)}</p>
-        <p>${escapeHtml(quest.description)}</p>
-        <p><strong>Objective.</strong> ${escapeHtml(quest.objective)} — ${shown}/${quest.need}</p>
-        <p><strong>Reward.</strong> ${escapeHtml(quest.reward)}</p>
-        ${abandon}
-      </article>`;
-    })
-    .join('');
-  return windowHtml('Quest Journal', 'Active and completed work.', cards || '<p class="empty">No quests yet. Eirik at the warrior guild is looking for pelts.</p>');
+function journalCard(state: GameState, quest: QuestDef, abandonId: string): string {
+  const progress = state.quests[quest.id];
+  if (!progress || progress.stage === 'none') return '';
+  const shown = quest.killId || !quest.itemId
+    ? Math.min(quest.need, progress.progress)
+    : progress.stage === 'done'
+      ? quest.need
+      : Math.min(quest.need, countItem(state, quest.itemId));
+  const abandon = progress.stage === 'active'
+    ? abandonId === quest.id
+      ? `<p>Abandon this quest? Progress is cleared, and anything it gave you is taken back.</p>
+         <div class="row-actions">
+           <button type="button" data-action="abandon-yes" data-quest="${escapeHtml(quest.id)}">Abandon</button>
+           <button type="button" data-action="abandon-no">Keep it</button>
+         </div>`
+      : `<div class="row-actions"><button type="button" data-action="abandon-ask" data-quest="${escapeHtml(quest.id)}">Abandon</button></div>`
+    : '';
+  return `<article class="quest-card${progress.stage === 'done' ? ' is-done' : ' is-active'}" data-quest="${escapeHtml(quest.id)}">
+    <header><h3>${escapeHtml(quest.name)}</h3><p>${progress.stage === 'done' ? 'Completed' : 'Active'}</p></header>
+    <p><strong>Giver.</strong> ${escapeHtml(quest.giver)}</p>
+    <p>${escapeHtml(quest.description)}</p>
+    <p><strong>Objective.</strong> ${escapeHtml(quest.objective)} — ${shown}/${quest.need}</p>
+    <p><strong>Reward.</strong> ${escapeHtml(quest.reward)}</p>
+    ${abandon}
+  </article>`;
+}
+
+function journalFold(id: 'active' | 'done', title: string, open: boolean, count: number, body: string): string {
+  return `<section class="quest-fold${open ? '' : ' is-shut'}" data-fold="${id}">
+    <button type="button" class="quest-fold-toggle" data-action="journal-fold" data-fold="${id}" aria-expanded="${open ? 'true' : 'false'}">
+      <span>${title}</span>
+      <span class="quest-fold-meta"><span class="quest-count">${count}</span><span class="chev" aria-hidden="true"></span></span>
+    </button>
+    <div class="quest-fold-body">${body}</div>
+  </section>`;
+}
+
+function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: JournalFolds): string {
+  const active: string[] = [];
+  const done: string[] = [];
+  for (const quest of api.content.quests) {
+    const progress = state.quests[quest.id];
+    if (!progress || progress.stage === 'none') continue;
+    const card = journalCard(state, quest, abandonId);
+    if (progress.stage === 'done') done.push(card);
+    else active.push(card);
+  }
+  const activeBody = active.join('') || (done.length
+    ? '<p class="empty">Nothing in progress.</p>'
+    : '<p class="empty">No quests yet. Eirik at the warrior guild is looking for pelts.</p>');
+  const doneBody = done.join('') || '<p class="empty">No completed quests.</p>';
+  const body = [
+    journalFold('active', 'Active Quests', folds.active, active.length, activeBody),
+    journalFold('done', 'Completed Quests', folds.done, done.length, doneBody),
+  ].join('');
+  return windowHtml('Quest Journal', 'Active quests first. Completed quests stay tucked until you open them.', body);
 }
 
 function packHtml(state: GameState, api: GameApi, selling: boolean): string {
-  return windowHtml('Pack', `${api.content.items[state.equipment.primary ?? '']?.name ?? 'Empty hands'} · ${formatCoin(state.copper, api.content.economy)}`, bagRows(state, api, selling));
+  return windowHtml('Pack', `${api.content.items[state.equipment.primary ?? '']?.name ?? 'Empty hands'} · ${formatCoin(state.copper, api.content.economy)}`, bagRows(state, api, selling, null));
 }
 
-function bagRows(state: GameState, api: GameApi, selling: boolean): string {
+function bagRows(state: GameState, api: GameApi, selling: boolean, focus: PanelFocus): string {
   const rows: string[] = [];
   state.bags.forEach((bag, bagIndex) => {
     if (!bag) return;
@@ -1480,7 +1617,8 @@ function bagRows(state: GameState, api: GameApi, selling: boolean): string {
           ? `<span class="qty-ctl"><span class="qty-label">Qty</span><button type="button" data-action="qty" data-dir="-1" data-bag="${bagIndex}" data-slot="${slot}" aria-label="Fewer">−</button><input class="qty-input" type="number" inputmode="numeric" min="1" max="${total}" value="${shown}" data-bag="${bagIndex}" data-slot="${slot}" data-unit="${item.value}" aria-label="Qty"><button type="button" data-action="qty" data-dir="1" data-bag="${bagIndex}" data-slot="${slot}" aria-label="More">+</button></span><button type="button" data-action="sell" data-bag="${bagIndex}" data-slot="${slot}">Sell ${formatCoin(item.value * shown, api.content.economy)}</button>`
           : '',
       ].join('');
-      rows.push(`<li><span><strong>${escapeHtml(item.name)} ×${stack.qty}</strong><small>${escapeHtml(item.blurb)}</small></span><span class="row-actions">${buttons}</span></li>`);
+      const selected = Boolean(focus && 'itemId' in focus && focus.source === 'bag' && focus.bag === bagIndex && focus.slot === slot);
+      rows.push(`<li class="${selected ? 'is-on' : ''}" data-inspect="${item.id}" data-source="bag" data-bag="${bagIndex}" data-slot="${slot}"><button type="button" class="inspect-name" data-action="inspect" data-item="${item.id}" data-inspect="${item.id}" data-source="bag" data-bag="${bagIndex}" data-slot="${slot}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="Inspect ${escapeHtml(item.name)}">${iconHtml(item.id)}<span><strong>${escapeHtml(item.name)} ×${stack.qty}</strong><small>${escapeHtml(gearHint(item))}</small></span></button><span class="row-actions">${buttons}</span></li>`);
     });
   });
   if (!rows.length) return `<p class="empty">Nothing in the bags.</p>`;
@@ -1544,7 +1682,44 @@ function mapsHtml(state: GameState, api: GameApi): string {
   return windowHtml('Maps', `${state.charts.length} chart${state.charts.length === 1 ? '' : 's'}`, cards);
 }
 
-function bindBagDrag(panel: HTMLElement, onDrag: () => void): void {
+function bindGearHold(panel: HTMLElement, onHold: (host: HTMLElement) => void): void {
+  let timer = 0;
+  let pointer = -1;
+  panel.addEventListener('pointerdown', (event) => {
+    const host = inspectHost(event.target);
+    if (!host || event.button !== 0) return;
+    pointer = event.pointerId;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      onHold(host);
+      timer = 0;
+    }, 460);
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointer) return;
+      if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) window.clearTimeout(timer);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointer) return;
+      window.clearTimeout(timer);
+      panel.removeEventListener('pointermove', move);
+      panel.removeEventListener('pointerup', up);
+      panel.removeEventListener('pointercancel', up);
+    };
+    panel.addEventListener('pointermove', move);
+    panel.addEventListener('pointerup', up);
+    panel.addEventListener('pointercancel', up);
+  });
+  panel.addEventListener('contextmenu', (event) => {
+    const host = inspectHost(event.target);
+    if (!host) return;
+    event.preventDefault();
+    onHold(host);
+  });
+}
+
+function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => boolean): void {
   let drag: { kind: 'item' | 'bag'; bag: number; slot: number; x: number; y: number; moved: boolean } | null = null;
   const ghost = document.createElement('div');
   ghost.className = 'drag-ghost';
@@ -1579,7 +1754,7 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void): void {
     const current = drag;
     drag = null;
     ghost.hidden = true;
-    if (!current.moved) return;
+    if (!current.moved || blocked()) return;
     const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-drop]');
     if (!hit) return;
     if (current.kind === 'bag' && hit.dataset.drop === 'bag') {
@@ -1689,9 +1864,9 @@ function helpHtml(state: GameState, api: GameApi): string {
     .join('');
   const body = `<ul class="help-list">
       <li>Stick or D-pad, or tap the ground, walks. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom.</li>
-      <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
+      <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
-      <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active and completed quests.</li>
+      <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Zasar is the Zasarizian circle. Morzul, past the Dread March, holds King Vaelen. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>

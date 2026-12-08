@@ -612,7 +612,11 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
   const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
   const margin = compact ? 8 : 20;
   const preferW = kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? (compact ? 300 : 560) : compact ? 320 : 500;
-  const heightRatio = kind === 'pack' ? (compact ? 0.68 : 0.76) : kind === 'settings' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
+  const short = frame.height <= 480;
+  const gearSheet = kind === 'pack' || kind === 'merchant';
+  const heightRatio = gearSheet
+    ? short ? 0.92 : compact ? 0.68 : 0.76
+    : kind === 'settings' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
   const preferH = Math.round(frame.height * heightRatio);
   const roomW = Math.max(32, frame.width - margin * 2);
   const roomH = Math.max(32, frame.height - margin * 2);

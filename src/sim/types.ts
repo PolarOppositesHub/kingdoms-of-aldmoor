@@ -98,6 +98,12 @@ export interface ItemDef {
   tier?: 1 | 2 | 3 | 4;
   /** Class ids allowed to equip this. Omitted means no class limit. */
   wearers?: string[];
+  /** Race ids allowed to equip this. Omitted means every race. */
+  races?: string[];
+  /** Minimum level to equip. Omitted means no level requirement. */
+  reqLevel?: number;
+  /** Resist bonuses shown on the item panel. Combat does not read these yet. */
+  resists?: Partial<Record<'magic' | 'fire' | 'cold' | 'poison' | 'disease', number>>;
   /** Faction standing required to equip. No current item sets this. */
   faction?: FactionNeed;
   /** Race id of a later, better craft (dwarf, high_elf, human). Hoffender stock leaves this unset. */
@@ -126,6 +132,8 @@ export interface QuestDef {
   rewardCopper?: number;
   rewardXp?: number;
   rewardItem?: string;
+  /** Items the giver hands over on accept. Abandon takes back however many actually fit. */
+  grants?: { itemId: string; qty: number }[];
 }
 
 export interface LootEntry {
@@ -508,6 +516,8 @@ export interface GameState {
   itemLockMs: number;
   outOfCombatMs: number;
   regenBank: number;
+  /** Fractional companion health. Same idea as regenBank. Not written to the save. */
+  petRegenBank: number;
   invulnMs: number;
   input: {
     x: number;
@@ -523,7 +533,7 @@ export interface GameState {
     title: string | null;
     body: string | null;
   };
-  quests: Record<string, { stage: 'none' | 'active' | 'done'; progress: number }>;
+  quests: Record<string, { stage: 'none' | 'active' | 'done'; progress: number; /** How many of each granted item this acceptance put on the hero. Old saves omit it. */ granted?: Record<string, number> }>;
   log: string[];
   bind: { x: number; y: number };
   /** Zone the bind point belongs to. Old saves leave this unset and wake in Hoffender. */
@@ -548,7 +558,7 @@ export type SimEvent =
   | { type: 'bolt'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'shot'; fromX: number; fromY: number; toX: number; toY: number }
   | { type: 'field'; x: number; y: number; radius: number }
-  | { type: 'zone'; zoneId: string; x: number; y: number }
+  | { type: 'zone'; zoneId: string; x: number; y: number; facing?: Dir }
   | { type: 'seam'; title: string }
   | { type: 'bark'; actorId: string; text: string };
 
@@ -562,7 +572,7 @@ export type Intent =
   | { type: 'toggleSit' }
   | { type: 'ability'; id: string }
   | { type: 'selectClass'; classId: string }
-  | { type: 'createHero'; raceId: string; classId: string; bonus: Stats; sex?: 'male' | 'female' }
+  | { type: 'createHero'; raceId: string; classId: string; bonus: Stats; sex?: 'male' | 'female'; name?: string }
   | { type: 'openBook' }
   | { type: 'setLoadout'; slots: string[] }
   | { type: 'pet'; order: PetCommand }

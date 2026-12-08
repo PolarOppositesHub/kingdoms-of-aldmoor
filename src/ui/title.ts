@@ -1,5 +1,6 @@
 import type { GameApi } from '../game/api';
-import { canCreate, cancelNewSlot, deleteSlot, listSlots, loadRoster, selectSlot } from '../game/storage';
+import { canCreate, cancelNewSlot, deleteSlot, listSlots, loadRoster, renameSlot, selectSlot } from '../game/storage';
+import { validateCharacterName } from '../sim/names';
 import type { CharacterSave } from '../sim/save';
 import { bodySprite, raceGearRow, raceScale } from '../sim/appearance';
 import { obsidianUi, applyTheme } from './theme';
@@ -46,6 +47,10 @@ function doll(save: CharacterSave, scale: number): string {
   </div></div>`;
 }
 
+function escapeHtml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
 function show(id: string): void {
   for (const screen of ['title-screen', 'roster-screen', 'settings-screen', 'create-screen']) {
     const node = document.getElementById(screen);
@@ -63,6 +68,10 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   const enter = document.getElementById('enter-world') as HTMLButtonElement | null;
   const create = document.getElementById('roster-create') as HTMLButtonElement | null;
   const remove = document.getElementById('roster-delete') as HTMLButtonElement | null;
+  const rename = document.getElementById('roster-rename') as HTMLButtonElement | null;
+  const renameForm = document.getElementById('rename-form');
+  const renameInput = document.getElementById('rename-input') as HTMLInputElement | null;
+  const renameError = document.getElementById('rename-error');
   const confirm = document.getElementById('delete-confirm');
   let selected = loadRoster().activeId;
 
@@ -82,9 +91,10 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
         const cls = api.content.classes[slot.save.classId]?.name ?? slot.save.classId;
         const zone = api.zones[slot.save.zoneId]?.townName ?? slot.save.zoneId;
         const pressed = slot.id === selected;
+        const name = slot.save.name || `${race} ${cls}`;
         return `<li><button type="button" data-slot="${slot.id}" aria-pressed="${pressed ? 'true' : 'false'}">
           <span class="slot-index">${index + 1}</span>
-          <span class="slot-copy"><strong>${race}</strong><small>${cls}</small><small>Lv ${slot.save.level}</small><small>${zone}</small></span>
+          <span class="slot-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(race)} ${escapeHtml(cls)}</small><small>Lv ${slot.save.level}</small><small>${escapeHtml(zone)}</small></span>
         </button></li>`;
       });
       if (canCreate()) rows.push('<li><button type="button" data-slot="new">+ Create New Character</button></li>');
@@ -103,10 +113,12 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
           .map((id) => slot.save.equipment[id])
           .filter((id): id is string => Boolean(id))
           .map((id) => api.content.items[id]?.name ?? id);
+        const name = slot.save.name || `${race} ${cls}`;
         preview.innerHTML = `${doll(slot.save, raceScale(api.content, slot.save.raceId))}
           <div class="preview-copy">
-            <h2>${race} ${cls}</h2>
-            <p>Level ${slot.save.level} · ${zone}</p>
+            <h2>${escapeHtml(name)}</h2>
+            <p>${escapeHtml(race)} ${escapeHtml(cls)}</p>
+            <p>Level ${slot.save.level} · ${escapeHtml(zone)}</p>
             <ul class="preview-stats">${stats}</ul>
             <ul class="preview-gear">${gear.length ? gear.map((name) => `<li>+ ${name}</li>`).join('') : '<li>Traveling light</li>'}</ul>
           </div>`;
@@ -114,7 +126,9 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     }
     if (enter) enter.disabled = !slot;
     if (remove) remove.disabled = !slot;
+    if (rename) rename.disabled = !slot;
     if (confirm) confirm.hidden = true;
+    if (renameForm) renameForm.hidden = true;
     paintPlay();
   };
 
@@ -207,7 +221,46 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     hooks.openCreate();
     show('create-screen');
   });
+  const showRenameError = (message: string) => {
+    if (!renameError) return;
+    renameError.hidden = !message;
+    renameError.textContent = message;
+  };
+  rename?.addEventListener('click', () => {
+    const slot = listSlots().find((entry) => entry.id === selected);
+    if (!slot || !renameForm || !renameInput) return;
+    if (confirm) confirm.hidden = true;
+    renameInput.value = slot.save.name;
+    const others = listSlots().filter((entry) => entry.id !== slot.id).map((entry) => entry.save.name);
+    const verdict = validateCharacterName(slot.save.name, others);
+    showRenameError(verdict.ok ? '' : 'This stand-in can be replaced. Use 3 to 15 letters.');
+    renameForm.hidden = false;
+    renameInput.focus();
+    window.setTimeout(() => renameInput.scrollIntoView({ block: 'center', inline: 'nearest' }), 60);
+  });
+  document.getElementById('rename-cancel')?.addEventListener('click', () => {
+    if (renameForm) renameForm.hidden = true;
+    showRenameError('');
+  });
+  const commitRename = () => {
+    if (!selected || !renameInput) return;
+    const result = renameSlot(selected, renameInput.value);
+    if (!result.ok) {
+      showRenameError(result.error);
+      return;
+    }
+    if (renameForm) renameForm.hidden = true;
+    paintRoster();
+  };
+  document.getElementById('rename-save')?.addEventListener('click', commitRename);
+  renameInput?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    commitRename();
+  });
+  renameInput?.addEventListener('input', () => showRenameError(''));
   remove?.addEventListener('click', () => {
+    if (renameForm) renameForm.hidden = true;
     if (confirm) confirm.hidden = false;
   });
   document.getElementById('delete-no')?.addEventListener('click', () => {
