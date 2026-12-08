@@ -1,4 +1,5 @@
 import './style.css';
+import { bindLabelFit } from './ui/fitButtons';
 import { FILL_KEY, fillFromStored, isWideLayout, sideColumnWidth } from './ui/fill';
 import { createGame } from './game/createGame';
 import { controls } from './game/controls';
@@ -12,6 +13,8 @@ import { applyGmPowers, enableGm, readGmOn, readGmPowers } from './sim/gm';
 import { adoptCameraZoom } from './game/zoomStore';
 import { validateCharacterName } from './sim/names';
 import type { CharacterSave } from './sim/save';
+
+bindLabelFit();
 
 const app = document.querySelector<HTMLElement>('#app');
 const mapSlot = document.querySelector<HTMLElement>('#map-slot');

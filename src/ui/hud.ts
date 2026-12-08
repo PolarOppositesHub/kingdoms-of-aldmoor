@@ -20,6 +20,7 @@ import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from '.
 import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
 import { AUTO_MOVE_KEY, TAP_MOVE_KEY, writePlayToggle } from '../game/playSettings';
+import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -433,7 +434,7 @@ export function mountHud(api: GameApi): void {
       gameMenu.hidden = false;
       menuOpen.setAttribute('aria-expanded', 'true');
       const book = root.querySelector<HTMLButtonElement>('#book');
-      if (book) book.textContent = api.getState().maxMana > 0 ? 'Spells' : 'Abilities';
+      if (book) setButtonLabel(book, api.getState().maxMana > 0 ? 'Spells' : 'Abilities');
     }
   });
   root.querySelector('#journal')!.addEventListener('click', () => {
@@ -639,7 +640,7 @@ export function mountHud(api: GameApi): void {
     else if (action === 'toggle-mute') {
       const muted = api.audio.toggleMute();
       button.setAttribute('aria-pressed', muted ? 'true' : 'false');
-      button.textContent = muted ? 'Sound off' : 'Sound on';
+      setButtonLabel(button, muted ? 'Sound off' : 'Sound on');
     }
     else if (action === 'toggle-dps') {
       const next = !dpsEnabled();
@@ -730,6 +731,39 @@ export function mountHud(api: GameApi): void {
   });
 
   let panelKey = '';
+  if (import.meta.env.DEV) {
+    const testWindow = window as Window & {
+      __aldmoorTest?: {
+        unlockGm: () => void;
+        openPanel: (id: string) => void;
+        refit: () => void;
+      };
+    };
+    testWindow.__aldmoorTest = {
+      refit() {
+        refitLabelsNow();
+      },
+      unlockGm() {
+        writeGmAuth(true);
+        writeGmOn(true);
+        pushIntent({ type: 'gmOn' });
+        pushIntent({ type: 'openGm' });
+        gmStamp += 1;
+        panelKey = '';
+      },
+      openPanel(id: string) {
+        if (id === 'journal') pushIntent({ type: 'openJournal' });
+        else if (id === 'book') pushIntent({ type: 'openBook' });
+        else if (id === 'settings') pushIntent({ type: 'openSettings' });
+        else if (id === 'help') pushIntent({ type: 'openHelp' });
+        else if (id === 'maps') pushIntent({ type: 'openMaps' });
+        else if (id === 'pack') pushIntent({ type: 'openPack' });
+        else if (id === 'gm') pushIntent({ type: 'openGm' });
+        else return;
+        panelKey = '';
+      },
+    };
+  }
   let hintedFight = false;
   let hintedSell = false;
   let hintedStart = false;
@@ -789,7 +823,7 @@ export function mountHud(api: GameApi): void {
       sellQty.set(`${target.dataset.bag}:${target.dataset.slot}`, next);
       const button = target.closest('li')?.querySelector<HTMLButtonElement>('[data-action="sell"]');
       const unit = Number(target.dataset.unit) || 0;
-      if (button) button.textContent = `Sell ${formatCoin(unit * next)}`;
+      if (button) setButtonLabel(button, `Sell ${formatCoin(unit * next)}`);
       return;
     }
     const audioBus = target.dataset.audio;
@@ -940,7 +974,7 @@ function paintAttack(root: HTMLElement, state: GameState, api: GameApi): void {
     button.setAttribute('aria-label', wet ? "Can't fight in the water" : ranged ? 'Shoot' : 'Attack');
     button.classList.toggle('is-selected', state.autoAttack);
     button.classList.toggle('is-wet', wet);
-    if (button.classList.contains('util-atk')) button.textContent = ranged ? 'SHOT' : 'ATK';
+    if (button.classList.contains('util-atk')) setButtonLabel(button, ranged ? 'SHOT' : 'ATK');
     const icon = button.querySelector<HTMLElement>('.weapon-art');
     if (icon) icon.setAttribute('style', art ?? '');
     const timer = button.querySelector('.slot-timer');
@@ -962,7 +996,10 @@ function paintSpell(button: HTMLButtonElement, id: string | undefined, state: Ga
     if (art) art.setAttribute('style', '');
     if (timer) timer.textContent = '';
     if (pip) pip.textContent = '';
-    if (name) name.textContent = '';
+    if (name instanceof HTMLElement) {
+      delete name.dataset.full;
+      name.textContent = '';
+    }
     button.setAttribute('aria-label', `Empty ability slot ${index + 1}`);
     return;
   }
@@ -983,7 +1020,7 @@ function paintSpell(button: HTMLButtonElement, id: string | undefined, state: Ga
   if (art) art.setAttribute('style', iconStyle(id) ?? '');
   if (timer) timer.textContent = cooling ? `${Math.ceil(cd / 1000)}s` : '';
   if (pip) pip.textContent = cost > 0 ? String(cost) : '';
-  if (name) name.textContent = ability.short ?? ability.name;
+  if (name instanceof HTMLElement) rememberLabel(name, ability.short ?? ability.name);
   const costLabel = cost > 0 ? `, ${cost} ${pool.label}` : '';
   button.setAttribute('aria-label', `${ability.name}${costLabel}${cooling ? `, ${Math.ceil(cd / 1000)} seconds` : ''}`);
 }
@@ -1216,7 +1253,7 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   who.textContent = `${heroName} · Lv ${state.level} ${className}`;
   who.setAttribute('title', who.textContent);
   const bookBtn = root.querySelector('#book');
-  if (bookBtn) bookBtn.textContent = api.content.classes[state.classId]?.resource === 'mana' ? 'Spells' : 'Abilities';
+  if (bookBtn instanceof HTMLButtonElement) setButtonLabel(bookBtn, api.content.classes[state.classId]?.resource === 'mana' ? 'Spells' : 'Abilities');
   place.textContent = placeName(api.map, player.x, player.y);
   coin.textContent = formatCoin(state.copper, api.content.economy);
   hpNum.textContent = `HP ${Math.max(0, player.hp)}/${player.maxHp}`;
@@ -1255,19 +1292,19 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
     button.setAttribute('aria-label', wet ? "Can't sit in the water" : state.sitting ? 'Stand up' : 'Sit and rest');
     button.classList.toggle('is-wet', wet);
     const label = button.querySelector('.sit-label');
-    if (label) label.textContent = state.sitting ? 'UP' : 'SIT';
+    if (label instanceof HTMLElement) rememberLabel(label, state.sitting ? 'UP' : 'SIT');
   });
   actions.dataset.spells = '5';
   paintPet(root, state, api, petPanel);
 
   const food = firstConsumable(state, api.content);
   if (!food) {
-    item.textContent = 'No food';
+    setButtonLabel(item, 'No food');
     item.disabled = true;
   } else {
     const stack = state.bags[food.bag]?.slots[food.slot];
     item.disabled = !stack;
-    item.textContent = stack ? `${api.content.items[stack.itemId].name} ×${stack.qty}` : 'No food';
+    setButtonLabel(item, stack ? `${api.content.items[stack.itemId].name} ×${stack.qty}` : 'No food');
   }
 
   const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);
@@ -1352,7 +1389,7 @@ function paintPet(root: HTMLElement, state: GameState, api: GameApi, panel: HTML
     if (button.dataset.pet === 'taunt' || button.dataset.petRole === 'taunt') button.hidden = !taunt;
     if (button.dataset.petRole === 'recall') {
       button.dataset.pet = state.petAway ? 'call' : 'dismiss';
-      button.textContent = state.petAway ? 'Call' : 'Dismiss';
+      setButtonLabel(button, state.petAway ? 'Call' : 'Dismiss');
     }
     button.disabled = state.petAway && button.dataset.petRole !== 'recall';
     const stance = button.dataset.pet;
