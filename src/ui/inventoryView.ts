@@ -97,7 +97,7 @@ function sheetChrome(kind: string, title: string, sub: string, body: string, sty
 
 function gearVars(layout: GearLayout, which: 'character' | 'bags'): string {
   const icon = `--icon:${layout.icon}px`;
-  if (which === 'character') return `--slot:${layout.slot}px;--stat:${layout.stat}px;${icon}`;
+  if (which === 'character') return `--slot:${layout.slot}px;--doll:${layout.doll}px;--stat:${layout.stat}px;${icon}`;
   return `--cell:${layout.cell}px;--cols:${layout.cols};--rows:${layout.rows};--holder:${layout.holder}px;--holder-cols:${layout.holderCols};--holder-rows:${layout.holderRows};--holder-gap:${layout.holderGap}px;${icon}`;
 }
 

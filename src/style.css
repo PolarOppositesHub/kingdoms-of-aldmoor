@@ -2343,17 +2343,19 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   gap: 4px;
   align-items: stretch;
   height: calc(var(--slot, 48px) * 4 + 12px);
+  width: max-content;
+  max-width: 100%;
   flex: none;
   min-width: 0;
 }
 .sheet.gear.char-sheet .paper-doll {
-  flex: 1 1 auto;
-  width: auto;
+  flex: none;
+  width: calc(var(--slot, 48px) * 2 + var(--doll, 72px) + 8px);
   min-width: 0;
   height: 100%;
   margin: 0;
   display: grid;
-  grid-template-columns: var(--slot, 48px) minmax(0, 1fr) var(--slot, 48px);
+  grid-template-columns: var(--slot, 48px) var(--doll, 72px) var(--slot, 48px);
   grid-template-rows: repeat(4, var(--slot, 48px));
   gap: 4px;
 }
@@ -2419,17 +2421,24 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   line-height: 1.1;
 }
 .sheet.gear.bags-sheet .holder-row {
-  width: 100%;
-  grid-template-columns: repeat(var(--holder-cols, 8), minmax(44px, 1fr));
-  grid-template-rows: repeat(var(--holder-rows, 1), var(--holder, 44px));
-  height: calc(var(--holder, 44px) * var(--holder-rows, 1) + var(--holder-gap, 4px) * (var(--holder-rows, 1) - 1));
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: repeat(var(--holder-cols, 8), var(--holder, 48px));
+  grid-template-rows: repeat(var(--holder-rows, 1), var(--holder, 48px));
+  height: calc(var(--holder, 48px) * var(--holder-rows, 1) + var(--holder-gap, 4px) * (var(--holder-rows, 1) - 1));
   gap: var(--holder-gap, 4px);
-  justify-content: stretch;
+  justify-content: start;
 }
-.sheet.gear.bags-sheet .holder,
+.sheet.gear.bags-sheet .holder {
+  width: var(--holder, 48px);
+  height: var(--holder, 48px);
+  min-width: 44px;
+  min-height: 44px;
+  max-height: none;
+}
 .sheet.gear.bags-sheet .bag-cell {
-  width: 100%;
-  height: 100%;
+  width: var(--cell, 48px);
+  height: var(--cell, 48px);
   min-width: 44px;
   min-height: 44px;
   max-height: none;
@@ -2460,11 +2469,12 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   flex: none;
 }
 .sheet.gear.bags-sheet .bag-grid {
-  width: 100%;
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--rows, 1), var(--cell, 44px));
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: repeat(var(--cols, 8), var(--cell, 48px));
+  grid-template-rows: repeat(var(--rows, 4), var(--cell, 48px));
   gap: 4px;
-  justify-content: stretch;
+  justify-content: start;
   height: calc(var(--cell, 44px) * var(--rows, 1) + 4px * (var(--rows, 1) - 1));
 }
 .sheet.gear.bags-sheet .bag-cell small {

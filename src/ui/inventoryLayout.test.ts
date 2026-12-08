@@ -82,34 +82,37 @@ describe('inventory windows', () => {
     }
   });
 
-  it('hugs the contents, scales slots up off the phone, and fills the bag width', () => {
-    const roomy = gearLayout(390, 844);
-    expect(roomy.stacked).toBe(true);
-    expect(roomy.character.y).toBeLessThan(roomy.bags.y);
-    expect(roomy.character.h).toBeGreaterThan(200);
-    expect(roomy.character.h).toBeLessThan(360);
-    expect(roomy.cell).toBeGreaterThanOrEqual(44);
-    expect(gearLayout(375, 667).cell).toBeGreaterThanOrEqual(44);
+  it('keeps slots near phone size and shrinks the windows to the grid', () => {
+    const phone = gearLayout(390, 844);
     const land = gearLayout(844, 390);
-    expect(land.character.y).toBe(land.bags.y);
-    expect(land.bags.x).toBeGreaterThanOrEqual(land.character.x + land.character.w + 8);
-    const deskPair = gearLayout(1440, 900);
-    const ipadLand = gearLayout(1024, 768);
-    for (const layout of [land, deskPair, ipadLand]) {
-      const gap = layout.bags.x - (layout.character.x + layout.character.w);
-      expect(gap, `${layout.character.w}`).toBeGreaterThanOrEqual(8);
-      const inner = layout.character.w - 4 - 8;
-      expect(inner).toBeGreaterThanOrEqual(layout.slot * 2 + layout.stat + 12);
-    }
-    const ipad = gearLayout(820, 1180);
+    const ipad = gearLayout(1024, 768);
+    const ipadPortrait = gearLayout(820, 1180);
     const desk = gearLayout(1440, 900);
-    expect(ipad.stacked).toBe(false);
-    expect(ipad.character.x).toBeLessThan(ipad.bags.x);
-    expect(ipad.cell).toBeGreaterThan(roomy.cell);
-    expect(desk.slot).toBeGreaterThan(roomy.slot);
-    expect(ipad.character.h).toBeLessThan(700);
-    expect(desk.bags.h).toBeLessThan(700);
-    expect(desk.bags.w).toBeGreaterThan(desk.character.w);
+    expect(phone.stacked).toBe(true);
+    expect(phone.cell).toBe(48);
+    expect(phone.slot).toBe(48);
+    expect(land.cell).toBe(48);
+    expect(land.cols).toBe(8);
+    expect(desk.cell).toBe(48);
+    expect(desk.slot).toBe(48);
+    expect(desk.cols).toBe(8);
+    expect(ipad.cell).toBe(52);
+    expect(ipad.slot).toBe(52);
+    expect(ipad.cols).toBe(8);
+    expect(ipadPortrait.cell).toBe(52);
+    expect(desk.cell).toBeLessThanOrEqual(52);
+    expect(ipad.cell - phone.cell).toBeLessThanOrEqual(8);
+    expect(desk.bags.w).toBeLessThan(560);
+    expect(desk.character.w).toBeLessThan(420);
+    expect(desk.bags.w).toBeLessThan(1440 * 0.5);
+    expect(land.character.y).toBe(land.bags.y);
+    for (const layout of [land, ipad, desk, ipadPortrait]) {
+      expect(layout.stacked).toBe(false);
+      expect(layout.bags.x).toBeGreaterThanOrEqual(layout.character.x + layout.character.w + 8);
+    }
+    expect(phone.character.y).toBeLessThan(phone.bags.y);
+    expect(phone.character.h).toBeGreaterThan(200);
+    expect(phone.character.h).toBeLessThan(360);
   });
 
   it('slides a window back inside the safe area and off an obstacle', () => {

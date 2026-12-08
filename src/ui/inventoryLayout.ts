@@ -1,4 +1,4 @@
-/** Inventory window geometry. Phone portrait stacks Character over Bags. Landscape, iPad, and desktop put them side by side. Windows hug their contents. Slots grow with the screen, and bag columns fill the panel width. */
+/** Inventory window geometry. Phone portrait stacks Character over Bags. Landscape, iPad, and desktop put them side by side. Slots stay near phone size. Each window is only as big as its doll, slots, stats, or bag grid. */
 
 import type { ItemDef } from '../sim/types';
 import { diceText, type CompareLine } from '../sim/wear';
@@ -19,10 +19,12 @@ export const SECTION_GAP = 4;
 export const CONTROL = 44;
 export const GRID_ROWS = 4;
 export const CELL_MIN = 44;
-export const SLOT_MAX = 96;
-const HOLDER_CAP = 56;
+/** Phone slot. iPad may use a slightly larger one. Desktop stays at the phone size. */
+export const PHONE_SLOT = 48;
+export const TABLET_SLOT = 52;
+const BAG_COLS = 8;
+const BAG_ROWS = 4;
 const RULE = 9;
-const MAX_COLS = 12;
 
 /** Height inside the sheet body, under the title bar. */
 export function bodyBudget(windowH: number): number {
@@ -66,11 +68,15 @@ export function inventoryStacked(viewWidth: number, viewHeight: number): boolean
   return viewWidth <= 430 && viewHeight > viewWidth;
 }
 
-/** How far slots grow past a phone. 1 on a handset, larger on iPad and desktop. */
-export function inventoryScale(viewWidth: number, viewHeight: number): number {
+/**
+ * Slot size. Phones and desktops use the phone size. A tablet gets a few
+ * extra pixels. Nothing grows to fill the viewport.
+ */
+export function gearCellSize(viewWidth: number, viewHeight: number): number {
   const short = Math.min(viewWidth, viewHeight);
-  if (short <= 520) return 1;
-  return Math.min(1.85, short / 540);
+  const long = Math.max(viewWidth, viewHeight);
+  if (short >= 700 && long <= 1366) return TABLET_SLOT;
+  return PHONE_SLOT;
 }
 
 export function bagGridShape(viewWidth: number, viewHeight: number): { cols: number; rows: number } {
@@ -80,17 +86,11 @@ export function bagGridShape(viewWidth: number, viewHeight: number): { cols: num
 
 type HolderStrip = { cols: number; rows: number; gap: number; size: number };
 
-/** One row when eight 44px holders fit. Otherwise they wrap. The row fills the panel. */
-export function holderStrip(gridWidth: number): HolderStrip {
+/** Holders use the same fixed size as bag cells and wrap inside the grid width. */
+export function holderStrip(gridWidth: number, size = PHONE_SLOT): HolderStrip {
   const gap = SECTION_GAP;
-  if (gridWidth >= 8 * CONTROL + gap * 7) {
-    const size = Math.min(HOLDER_CAP, Math.floor((gridWidth - gap * 7) / 8));
-    return { cols: 8, rows: 1, gap, size: Math.max(CONTROL, size) };
-  }
-  const cols = Math.max(1, Math.min(7, Math.floor((gridWidth + gap) / (CONTROL + gap))));
-  const rows = Math.ceil(8 / cols);
-  const size = Math.min(HOLDER_CAP, Math.floor((gridWidth - gap * Math.max(0, cols - 1)) / Math.max(1, cols)));
-  return { cols, rows, gap, size: Math.max(CONTROL, size) };
+  const cols = Math.max(1, Math.min(8, Math.floor((gridWidth + gap) / (size + gap))));
+  return { cols, rows: Math.ceil(8 / cols), gap, size };
 }
 
 function gridWidth(windowW: number): number {
@@ -106,6 +106,7 @@ export type GearLayout = {
   cell: number;
   slot: number;
   stat: number;
+  doll: number;
   icon: number;
   holder: number;
   holderRows: number;
@@ -143,21 +144,22 @@ function cuts(box: Box, block: Box, gap: number): Box[] {
 }
 
 function windowHoldsGear(box: Box, kind: 'character' | 'bags'): boolean {
-  if (kind === 'character') return box.w >= 220 && characterNeeds(CELL_MIN) <= windowBudget(box.h);
+  if (kind === 'character') return box.w >= 200 && characterNeeds(CELL_MIN) <= windowBudget(box.h);
   const inner = gridWidth(box.w);
-  const strip = holderStrip(inner);
-  const shaped = gridFor(inner, CELL_MIN);
-  return bagsNeeds(strip.rows, shaped.cell, 2, strip.gap, strip.size) <= windowBudget(box.h);
+  const cell = CELL_MIN;
+  const cols = Math.max(4, Math.min(BAG_COLS, Math.floor((inner + SECTION_GAP) / (cell + SECTION_GAP))));
+  const strip = holderStrip(cols * cell + (cols - 1) * SECTION_GAP, cell);
+  return bagsNeeds(strip.rows, cell, 2, strip.gap, strip.size) <= windowBudget(box.h);
 }
 
 function gearDeficit(box: Box, kind: 'character' | 'bags'): number {
   if (windowHoldsGear(box, kind)) return 0;
-  if (kind === 'character') return Math.max(0, characterNeeds(CELL_MIN) - windowBudget(box.h)) + Math.max(0, 220 - box.w);
+  if (kind === 'character') return Math.max(0, charBoxHeight(CELL_MIN) - box.h) + Math.max(0, 220 - box.w) * 4;
   const inner = gridWidth(box.w);
-  const strip = holderStrip(inner);
-  const shaped = gridFor(inner, CELL_MIN);
-  const need = bagsNeeds(strip.rows, Math.max(CELL_MIN, shaped.cell), 2, strip.gap, strip.size);
-  return Math.max(0, need - windowBudget(box.h)) + (shaped.cell < CELL_MIN ? 200 : 0);
+  const cols = Math.max(4, Math.min(BAG_COLS, Math.floor((inner + SECTION_GAP) / (CELL_MIN + SECTION_GAP))));
+  const strip = holderStrip(gridSpan(cols, CELL_MIN), CELL_MIN);
+  const need = bagsBoxHeight(strip, CELL_MIN, 1);
+  return Math.max(0, need - box.h) * 8 + Math.max(0, 200 - box.w);
 }
 
 /** Cut one edge so the window no longer covers an obstacle. Prefer a piece that still holds its contents. */
@@ -167,40 +169,36 @@ function separateFrom(box: Box, block: Box, gap: number, kind: 'character' | 'ba
   return options[0];
 }
 
-function targetSlot(scale: number): number {
-  return Math.round(Math.min(SLOT_MAX, Math.max(CELL_MIN, 48 * scale)));
+function metricsFor(viewWidth: number, viewHeight: number): { slot: number; cell: number; doll: number; stat: number } {
+  const cell = gearCellSize(viewWidth, viewHeight);
+  return { slot: cell, cell, doll: cell === TABLET_SLOT ? 80 : 72, stat: 76 };
 }
 
-function statFor(scale: number, inner: number, slot: number): number {
-  const want = Math.round(Math.min(120, Math.max(68, 76 * scale)));
-  const doll = Math.max(52, Math.round(slot * 1.15));
-  const room = inner - slot * 2 - doll - SECTION_GAP * 3;
-  return Math.max(60, Math.min(want, Math.max(60, room)));
+function characterWidth(slot: number, doll: number, stat: number): number {
+  return GEAR_BORDER + GEAR_PAD + slot * 2 + doll + stat + SECTION_GAP * 3;
 }
 
-function slotFor(inner: number, target: number, stat: number): number {
-  let slot = target;
-  const fits = (size: number) => size * 2 + Math.max(52, Math.round(size * 1.15)) + stat + SECTION_GAP * 3 <= inner;
-  while (slot > CELL_MIN && !fits(slot)) slot -= 1;
-  return slot;
+function gridSpan(cols: number, cell: number): number {
+  return cols * cell + Math.max(0, cols - 1) * SECTION_GAP;
 }
 
-/** Columns that fill `inner` with cells near `target`, and no empty gutter wider than one column. */
-function gridFor(inner: number, target: number): { cols: number; cell: number } {
-  const gap = SECTION_GAP;
-  let cols = Math.round(inner / Math.max(1, target + gap));
-  cols = Math.max(4, Math.min(MAX_COLS, cols || 4));
-  while (cols > 4 && Math.floor((inner - gap * (cols - 1)) / cols) < CELL_MIN) cols -= 1;
-  const cell = Math.floor((inner - gap * Math.max(0, cols - 1)) / Math.max(1, cols));
-  return { cols, cell: Math.max(CELL_MIN, cell) };
+function bagsWidth(cols: number, cell: number): number {
+  return GEAR_BORDER + GEAR_PAD + gridSpan(cols, cell);
 }
 
 function iconFor(cell: number): number {
-  return Math.round(Math.min(64, Math.max(22, cell * 0.52)));
+  return Math.round(Math.min(32, Math.max(22, cell * 0.5)));
+}
+
+function fitColumns(cell: number, maxWindowW: number): number {
+  const maxInner = Math.max(cell, maxWindowW - GEAR_BORDER - GEAR_PAD);
+  let cols = BAG_COLS;
+  while (cols > 4 && gridSpan(cols, cell) > maxInner) cols -= 1;
+  return cols;
 }
 
 /** A few pixels so subpixel grid rows and the divider do not spill into a scrollbar. */
-const SLACK = 6;
+const SLACK = 12;
 /** Clear strip of the world between Character and Bags when they sit side by side. */
 const SIDE_GAP = 12;
 
@@ -212,128 +210,96 @@ function bagsBoxHeight(strip: HolderStrip, cell: number, rows: number): number {
   return GEAR_BORDER + WINDOW_HEADER + GEAR_PAD + bagsNeeds(strip.rows, cell, rows, strip.gap, strip.size) + SLACK;
 }
 
-function fitBags(inner: number, budgetH: number, target: number): { cols: number; cell: number; rows: number; strip: HolderStrip } {
-  const strip = holderStrip(inner);
-  const shaped = gridFor(inner, target);
-  let cols = shaped.cols;
-  let cell = shaped.cell;
-  let rows = GRID_ROWS;
-  const need = () => bagsNeeds(strip.rows, cell, rows, strip.gap, strip.size);
-  const budget = windowBudget(budgetH);
-  while (rows > 1 && need() > budget) rows -= 1;
-  if (need() > budget) {
-    const fixed = strip.rows * strip.size + Math.max(0, strip.rows - 1) * strip.gap + RULE + Math.max(0, rows - 1) * SECTION_GAP;
-    cell = Math.max(CELL_MIN, Math.min(cell, Math.floor((budget - fixed) / Math.max(1, rows))));
-  }
-  return { cols, cell, rows, strip };
+function compose(viewWidth: number, viewHeight: number): GearLayout {
+  const frameW = Math.max(32, viewWidth - 0);
+  const frameH = Math.max(32, viewHeight - 0);
+  const margin = 4;
+  const stacked = inventoryStacked(viewWidth, viewHeight);
+  const between = stacked ? 4 : SIDE_GAP;
+  const metrics = metricsFor(viewWidth, viewHeight);
+  const availW = Math.max(32, frameW - margin * 2);
+  const availH = Math.max(32, frameH - margin * 2);
+  const originX = margin;
+  const originY = margin;
+  const charW = Math.min(availW, characterWidth(metrics.slot, metrics.doll, metrics.stat));
+  const charH = Math.min(availH, charBoxHeight(metrics.slot));
+  const maxBagsW = stacked ? availW : Math.max(160, availW - charW - between);
+  const maxBagsH = stacked ? Math.max(120, availH - charH - between) : availH;
+  const cols = fitColumns(metrics.cell, maxBagsW);
+  const strip = holderStrip(gridSpan(cols, metrics.cell), metrics.cell);
+  const rows = fitRows(strip, metrics.cell, maxBagsH);
+  const bagsW = Math.min(maxBagsW, bagsWidth(cols, metrics.cell));
+  const bagsH = Math.min(maxBagsH, bagsBoxHeight(strip, metrics.cell, rows));
+  const character = place(originX, originY, charW, charH);
+  const bags = stacked
+    ? place(originX, originY + charH + between, bagsW, bagsH)
+    : place(originX + charW + between, originY, bagsW, bagsH);
+  return {
+    stacked,
+    character,
+    bags,
+    cols,
+    rows,
+    cell: metrics.cell,
+    slot: metrics.slot,
+    stat: metrics.stat,
+    doll: metrics.doll,
+    icon: iconFor(metrics.cell),
+    holder: strip.size,
+    holderRows: strip.rows,
+    holderCols: strip.cols,
+    holderGap: strip.gap,
+  };
 }
 
+function fitRows(strip: HolderStrip, cell: number, maxWindowH: number): number {
+  let rows = BAG_ROWS;
+  while (rows > 1 && bagsBoxHeight(strip, cell, rows) > maxWindowH) rows -= 1;
+  return rows;
+}
+
+/** Keep the fixed cell size. If a cut left the box narrower than 8 columns, drop columns, then shrink the box back onto the grid. */
 function refit(laid: GearLayout): GearLayout {
-  const inner = gridWidth(laid.bags.w);
-  const fitted = fitBags(inner, laid.bags.h, Math.max(CELL_MIN, laid.cell));
-  const charInner = gridWidth(laid.character.w);
-  let slot = slotFor(charInner, laid.slot, laid.stat);
-  let stat = statFor(1, charInner, slot);
-  slot = slotFor(charInner, slot, stat);
-  while (slot > CELL_MIN && characterNeeds(slot) > windowBudget(laid.character.h)) slot -= 1;
-  stat = statFor(1, charInner, slot);
+  const cell = Math.max(CELL_MIN, Math.min(TABLET_SLOT, laid.cell));
+  const cols = fitColumns(cell, laid.bags.w);
+  const strip = holderStrip(gridSpan(cols, cell), cell);
+  const rows = fitRows(strip, cell, laid.bags.h);
+  const bagsW = Math.min(laid.bags.w, bagsWidth(cols, cell));
+  const bagsH = Math.min(laid.bags.h, bagsBoxHeight(strip, cell, rows));
+  let slot = laid.slot;
+  let doll = laid.doll;
+  let stat = laid.stat;
+  while (slot > CELL_MIN && charBoxHeight(slot) > laid.character.h + 1) slot -= 1;
+  while (characterWidth(slot, doll, stat) > laid.character.w && (slot > CELL_MIN || doll > 56 || stat > 60)) {
+    if (doll > 56) doll -= 2;
+    else if (stat > 60) stat -= 1;
+    else slot -= 1;
+  }
+  const charW = Math.min(laid.character.w, characterWidth(slot, doll, stat));
+  const charH = Math.min(laid.character.h, charBoxHeight(slot));
   return {
     ...laid,
-    character: place(laid.character.x, laid.character.y, laid.character.w, laid.character.h),
-    bags: place(laid.bags.x, laid.bags.y, laid.bags.w, laid.bags.h),
-    cols: fitted.cols,
-    rows: fitted.rows,
-    cell: fitted.cell,
+    character: place(laid.character.x, laid.character.y, charW, charH),
+    bags: place(laid.bags.x, laid.bags.y, bagsW, bagsH),
+    cols,
+    rows,
+    cell,
     slot,
     stat,
-    icon: iconFor(Math.min(slot, fitted.cell)),
-    holder: fitted.strip.size,
-    holderRows: fitted.strip.rows,
-    holderCols: fitted.strip.cols,
-    holderGap: fitted.strip.gap,
+    doll,
+    icon: iconFor(cell),
+    holder: strip.size,
+    holderRows: strip.rows,
+    holderCols: strip.cols,
+    holderGap: strip.gap,
   };
 }
 
 export function gearLayout(viewWidth: number, viewHeight: number, inset: FrameInset = ZERO, avoid: readonly Box[] = []): GearLayout {
-  const frameW = Math.max(32, viewWidth - inset.left - inset.right);
-  const frameH = Math.max(32, viewHeight - inset.top - inset.bottom);
-  const margin = 4;
-  const stacked = inventoryStacked(viewWidth, viewHeight);
-  const between = stacked ? 4 : SIDE_GAP;
-  const scale = inventoryScale(viewWidth, viewHeight);
-  const target = targetSlot(scale);
-  const availW = Math.max(32, frameW - margin * 2);
-  const availH = Math.max(32, frameH - margin * 2);
-  const originX = inset.left + margin;
-  const originY = inset.top + margin;
-
-  if (stacked) {
-    const inner = gridWidth(availW);
-    let stat = statFor(scale, inner, target);
-    let slot = slotFor(inner, target, stat);
-    stat = statFor(scale, inner, slot);
-    let charH = charBoxHeight(slot);
-    const maxChar = Math.max(charBoxHeight(CELL_MIN), Math.floor(availH * 0.5));
-    while (slot > CELL_MIN && charH > maxChar) {
-      slot -= 1;
-      charH = charBoxHeight(slot);
-    }
-    const bagsTop = originY + charH + between;
-    const bagsMax = Math.max(160, inset.top + frameH - margin - bagsTop);
-    const fitted = fitBags(inner, bagsMax, Math.max(slot, target));
-    const bagsH = Math.min(bagsMax, bagsBoxHeight(fitted.strip, fitted.cell, fitted.rows));
-    return finish(
-      blank({
-        stacked,
-        character: place(originX, originY, availW, charH),
-        bags: place(originX, bagsTop, availW, bagsH),
-        cols: fitted.cols,
-        rows: fitted.rows,
-        cell: fitted.cell,
-        slot,
-        stat,
-        icon: iconFor(Math.min(slot, fitted.cell)),
-        holder: fitted.strip.size,
-        holderRows: fitted.strip.rows,
-        holderCols: fitted.strip.cols,
-        holderGap: fitted.strip.gap,
-      }),
-      avoid,
-      frameRight(viewWidth, inset),
-      frameBottom(viewHeight, inset),
-    );
-  }
-
-  let stat = statFor(scale, 420, target);
-  const doll = Math.max(64, Math.round(target * 1.35));
-  let charW = Math.min(Math.floor(availW * 0.42), GEAR_BORDER + GEAR_PAD + target * 2 + doll + stat + SECTION_GAP * 3);
-  const minBags = GEAR_BORDER + GEAR_PAD + CELL_MIN * 4 + SECTION_GAP * 3;
-  if (availW - between - charW < minBags) charW = Math.max(240, availW - between - minBags);
-  const bagsW = availW - between - charW;
-  const charInner = gridWidth(charW);
-  let slot = slotFor(charInner, target, stat);
-  stat = statFor(scale, charInner, slot);
-  slot = slotFor(charInner, slot, stat);
-  while (slot > CELL_MIN && charBoxHeight(slot) > availH) slot -= 1;
-  const charH = Math.min(availH, charBoxHeight(slot));
-  const fitted = fitBags(gridWidth(bagsW), availH, Math.max(slot, target));
-  const bagsH = Math.min(availH, bagsBoxHeight(fitted.strip, fitted.cell, fitted.rows));
+  const draft = compose(viewWidth - inset.left - inset.right, viewHeight - inset.top - inset.bottom);
+  const shift = (box: Box): Box => ({ ...box, x: box.x + inset.left, y: box.y + inset.top });
   return finish(
-    blank({
-      stacked,
-      character: place(originX, originY, charW, charH),
-      bags: place(originX + charW + between, originY, bagsW, bagsH),
-      cols: fitted.cols,
-      rows: fitted.rows,
-      cell: fitted.cell,
-      slot,
-      stat,
-      icon: iconFor(Math.min(slot, fitted.cell)),
-      holder: fitted.strip.size,
-      holderRows: fitted.strip.rows,
-      holderCols: fitted.strip.cols,
-      holderGap: fitted.strip.gap,
-    }),
+    { ...draft, character: shift(draft.character), bags: shift(draft.bags) },
     avoid,
     frameRight(viewWidth, inset),
     frameBottom(viewHeight, inset),
@@ -357,6 +323,7 @@ function finish(laid: GearLayout, avoid: readonly Box[], right: number, bottom: 
   const gap = 4;
   let character = laid.character;
   let bags = laid.bags;
+  if (laid.stacked && overlaps(character, bags)) bags = { ...bags, y: character.y + character.h + gap };
   for (const block of avoid) {
     character = separateFrom(character, block, gap, 'character');
     bags = separateFrom(bags, block, gap, 'bags');
@@ -371,6 +338,8 @@ function finish(laid: GearLayout, avoid: readonly Box[], right: number, bottom: 
     bags = { ...bags, x, w: Math.max(160, right - 4 - x) };
     for (const block of avoid) bags = separateFrom(bags, block, gap, 'bags');
   }
+  if (character.y + character.h > bottom - 4) character = { ...character, h: Math.max(80, bottom - 4 - character.y) };
+  if (bags.y + bags.h > bottom - 4) bags = { ...bags, h: Math.max(80, bottom - 4 - bags.y) };
   const cleared = tighten(refit({ ...laid, character, bags }), avoid, bottom);
   const next = pullApart(cleared, right);
   const hits = avoid.some((block) => overlaps(next.character, block) || overlaps(next.bags, block));
