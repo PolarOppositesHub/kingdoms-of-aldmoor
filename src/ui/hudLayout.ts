@@ -1,6 +1,6 @@
 /** Per-device HUD positions and sizes. Kept out of the character save so old heroes still load. */
 
-import { detailBox, gearLayout, merchantBox } from './inventoryLayout';
+import { detailBox, gearLayout, merchantBox, type GearLayout } from './inventoryLayout';
 
 export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
@@ -205,8 +205,8 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
 }
 
 export function sheetLimits(kind: SheetId): HudLimits {
-  if (kind === 'character') return { minW: 220, minH: 220, maxW: 480, maxH: 1280 };
-  if (kind === 'bags') return { minW: 240, minH: 220, maxW: 1280, maxH: 1280 };
+  if (kind === 'character') return { minW: 160, minH: 180, maxW: 480, maxH: 1280 };
+  if (kind === 'bags') return { minW: 160, minH: 160, maxW: 1280, maxH: 1280 };
   if (kind === 'gear') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'merchant') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'pack') return { minW: 260, minH: 240, maxW: 520, maxH: 900 };
@@ -711,9 +711,17 @@ export function resolveHudBox(
   );
 }
 
+/** Character and Bags placed so they stay off the menu and the map buttons. */
+export function placedGearLayout(viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): GearLayout {
+  const mode: HudMode = viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait';
+  const menu = defaultHudBox('menu', mode, viewWidth, viewHeight, inset);
+  const maps = defaultHudBox('maps', mode, viewWidth, viewHeight, inset);
+  return gearLayout(viewWidth, viewHeight, inset, [menu, maps]);
+}
+
 export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
   if (kind === 'character' || kind === 'bags') {
-    const layout = gearLayout(viewWidth, viewHeight, inset);
+    const layout = placedGearLayout(viewWidth, viewHeight, inset);
     return clampHudBox(layout[kind], sheetLimits(kind), viewWidth, viewHeight, inset);
   }
   if (kind === 'merchant') return clampHudBox(merchantBox(viewWidth, viewHeight, inset), sheetLimits(kind), viewWidth, viewHeight, inset);

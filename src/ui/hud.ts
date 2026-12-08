@@ -4,8 +4,8 @@ import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
-import { bindHudLayout, resolveHotbarStyle, type HudLayoutCtl, type SheetId } from './hudLayout';
-import { gearLayout, merchantRowsFor } from './inventoryLayout';
+import { bindHudLayout, placedGearLayout, resolveHotbarStyle, type HudLayoutCtl, type SheetId } from './hudLayout';
+import { merchantRowsFor } from './inventoryLayout';
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, merchantPageHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
 import { itemIconKey } from '../sim/icons';
 import { classListLabel } from '../sim/wear';
@@ -551,7 +551,7 @@ export function mountHud(api: GameApi): void {
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'open-bag') {
-      const layout = gearLayout(window.innerWidth, window.innerHeight, liveInset());
+      const layout = placedGearLayout(window.innerWidth, window.innerHeight, liveInset());
       layoutCtl?.setBagPage(bagPageForHolder(api.getState(), layout, Number(button.dataset.holder)));
     } else if (action === 'bag-page' || action === 'shop-page') {
       const dir = Number(button.dataset.dir) || 0;
@@ -1312,7 +1312,7 @@ function paintPanel(
     const body = sheet.querySelector<HTMLElement>('.sheet-body');
     if (body) kept.set(kind, body.scrollTop);
   });
-  const layout = gearLayout(window.innerWidth, window.innerHeight, liveInset());
+  const layout = placedGearLayout(window.innerWidth, window.innerHeight, liveInset());
   let shopPage = 0;
   const parts: string[] = [];
   for (const id of ids) {

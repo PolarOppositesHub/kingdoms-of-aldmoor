@@ -3,6 +3,7 @@ import {
   HUD_DESIGN,
   HUD_IDS,
   HUD_LIMITS,
+  placedGearLayout,
   clampHudBox,
   clampHudPoint,
   defaultHotbarStyle,
@@ -516,6 +517,38 @@ describe('hud layout', () => {
     expect(resetHudLayout(next).windows).toEqual([]);
     expect(resetHudLayout(next).bagPage).toBe(0);
     expect(resetHudLayout(next).v).toBe(1);
+  });
+
+  it('keeps the menu, map buttons, and inventory windows apart', () => {
+    const none: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
+    const phone: HudInset = { top: 47, right: 0, bottom: 34, left: 0 };
+    const duo: HudInset = { top: 59, right: 0, bottom: 34, left: 0 };
+    const screens: Array<[number, number, HudInset]> = [
+      [320, 700, none],
+      [382, 580, none],
+      [382, 580, phone],
+      [390, 844, none],
+      [390, 844, phone],
+      [669, 867, none],
+      [669, 867, phone],
+      [669, 902, none],
+      [669, 902, duo],
+      [844, 390, none],
+    ];
+    for (const [width, height, inset] of screens) {
+      const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
+      const menu = defaultHudBox('menu', mode, width, height, inset);
+      const maps = defaultHudBox('maps', mode, width, height, inset);
+      const gear = placedGearLayout(width, height, inset);
+      const label = `${width}x${height} top ${inset.top}`;
+      expect(windowsOverlap(menu, gear.character), `${label} menu/character`).toBe(false);
+      expect(windowsOverlap(menu, gear.bags), `${label} menu/bags`).toBe(false);
+      expect(windowsOverlap(maps, gear.character), `${label} maps/character`).toBe(false);
+      expect(windowsOverlap(maps, gear.bags), `${label} maps/bags`).toBe(false);
+      expect(windowsOverlap(gear.character, gear.bags), `${label} character/bags`).toBe(false);
+      expect(gear.cell, label).toBeGreaterThanOrEqual(44);
+      expect(gear.slot, label).toBeGreaterThanOrEqual(44);
+    }
   });
 });
 
