@@ -92,7 +92,15 @@ describe('inventory windows', () => {
     expect(gearLayout(375, 667).cell).toBeGreaterThanOrEqual(44);
     const land = gearLayout(844, 390);
     expect(land.character.y).toBe(land.bags.y);
-    expect(land.character.x).toBeLessThan(land.bags.x);
+    expect(land.bags.x).toBeGreaterThanOrEqual(land.character.x + land.character.w + 8);
+    const deskPair = gearLayout(1440, 900);
+    const ipadLand = gearLayout(1024, 768);
+    for (const layout of [land, deskPair, ipadLand]) {
+      const gap = layout.bags.x - (layout.character.x + layout.character.w);
+      expect(gap, `${layout.character.w}`).toBeGreaterThanOrEqual(8);
+      const inner = layout.character.w - 4 - 8;
+      expect(inner).toBeGreaterThanOrEqual(layout.slot * 2 + layout.stat + 12);
+    }
     const ipad = gearLayout(820, 1180);
     const desk = gearLayout(1440, 900);
     expect(ipad.stacked).toBe(false);

@@ -1400,10 +1400,18 @@ function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus:
   const rect = anchor.getBoundingClientRect();
   const width = tip.offsetWidth;
   const height = tip.offsetHeight;
+  const bagsSheet = anchor.closest<HTMLElement>('[data-sheet="bags"]');
+  const character = document.querySelector<HTMLElement>('[data-sheet="character"]');
+  const bagsRect = bagsSheet?.getBoundingClientRect();
+  const charRect = character?.getBoundingClientRect();
   let left = rect.left + rect.width / 2 - width / 2;
-  let top = rect.top - height + 12;
-  if (top < 8) top = rect.bottom - 12;
-  if (top + height > window.innerHeight - 8) top = Math.max(8, window.innerHeight - 8 - height);
+  let top = rect.bottom + 8;
+  if (bagsRect) {
+    left = Math.max(bagsRect.left + 4, Math.min(left, bagsRect.right - width - 4));
+    if (charRect && left < charRect.right + 8) left = Math.min(bagsRect.right - width - 4, charRect.right + 8);
+  }
+  if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 8);
+  if (top < 8) top = 8;
   left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
   tip.style.left = `${Math.round(left)}px`;
   tip.style.top = `${Math.round(top)}px`;

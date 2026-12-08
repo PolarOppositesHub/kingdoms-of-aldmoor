@@ -201,6 +201,8 @@ function iconFor(cell: number): number {
 
 /** A few pixels so subpixel grid rows and the divider do not spill into a scrollbar. */
 const SLACK = 6;
+/** Clear strip of the world between Character and Bags when they sit side by side. */
+const SIDE_GAP = 12;
 
 function charBoxHeight(slot: number): number {
   return GEAR_BORDER + WINDOW_HEADER + GEAR_PAD + characterNeeds(slot) + SLACK;
@@ -256,8 +258,8 @@ export function gearLayout(viewWidth: number, viewHeight: number, inset: FrameIn
   const frameW = Math.max(32, viewWidth - inset.left - inset.right);
   const frameH = Math.max(32, viewHeight - inset.top - inset.bottom);
   const margin = 4;
-  const between = 4;
   const stacked = inventoryStacked(viewWidth, viewHeight);
+  const between = stacked ? 4 : SIDE_GAP;
   const scale = inventoryScale(viewWidth, viewHeight);
   const target = targetSlot(scale);
   const availW = Math.max(32, frameW - margin * 2);
@@ -351,7 +353,7 @@ function frameBottom(viewHeight: number, inset: FrameInset): number {
 }
 
 function finish(laid: GearLayout, avoid: readonly Box[], right: number, bottom: number): GearLayout {
-  if (!avoid.length) return laid;
+  if (!avoid.length) return pullApart(laid, right);
   const gap = 4;
   let character = laid.character;
   let bags = laid.bags;
@@ -365,16 +367,46 @@ function finish(laid: GearLayout, avoid: readonly Box[], right: number, bottom: 
     for (const block of avoid) bags = separateFrom(bags, block, gap, 'bags');
   }
   if (!laid.stacked && overlaps(character, bags)) {
-    const x = character.x + character.w + gap;
+    const x = character.x + character.w + SIDE_GAP;
     bags = { ...bags, x, w: Math.max(160, right - 4 - x) };
     for (const block of avoid) bags = separateFrom(bags, block, gap, 'bags');
   }
-  const fitted = refit({ ...laid, character, bags });
-  const next = tighten(fitted, avoid, bottom);
-  for (const block of avoid) {
-    if (overlaps(next.character, block) || overlaps(next.bags, block) || overlaps(next.character, next.bags)) return laid;
-  }
+  const cleared = tighten(refit({ ...laid, character, bags }), avoid, bottom);
+  const next = pullApart(cleared, right);
+  const hits = avoid.some((block) => overlaps(next.character, block) || overlaps(next.bags, block));
+  if (hits || overlaps(next.character, next.bags)) return pullApart(cleared, right);
   return next;
+}
+
+/**
+ * Side-by-side windows keep a gap. Bags stays where obstacle avoidance put it
+ * when that spot is already clear, and the character window narrows (slots
+ * scale down) so the stat column is not underneath Bags.
+ */
+function pullApart(laid: GearLayout, right: number): GearLayout {
+  if (laid.stacked) return laid;
+  const limit = right - 4;
+  const minChar = GEAR_BORDER + GEAR_PAD + CELL_MIN * 2 + 52 + 64 + SECTION_GAP * 3;
+  let character = { ...laid.character };
+  let bags = { ...laid.bags };
+  const wantX = character.x + character.w + SIDE_GAP;
+  if (bags.x < wantX) {
+    const shrinkTo = bags.x - SIDE_GAP - character.x;
+    if (shrinkTo >= minChar) character = { ...character, w: Math.round(shrinkTo) };
+    else {
+      character = { ...character, w: Math.round(Math.min(character.w, minChar)) };
+      bags = { ...bags, x: character.x + character.w + SIDE_GAP };
+    }
+  } else if (bags.x > wantX && character.w > minChar) {
+    bags = { ...bags, x: wantX };
+  }
+  if (bags.x + bags.w > limit) bags = { ...bags, w: Math.max(32, limit - bags.x) };
+  const fitted = refit({ ...laid, character, bags });
+  if (fitted.bags.x + 1 >= fitted.character.x + fitted.character.w + SIDE_GAP) return fitted;
+  return {
+    ...fitted,
+    bags: { ...fitted.bags, x: fitted.character.x + fitted.character.w + SIDE_GAP },
+  };
 }
 
 /** Drop leftover panel height once the contents have a size. Moving bags up stays clear of the menu and the map buttons. */
