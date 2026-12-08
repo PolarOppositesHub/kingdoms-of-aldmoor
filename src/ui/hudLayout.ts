@@ -331,6 +331,75 @@ function overlapsAny(box: HudBox, others: readonly HudBox[]): boolean {
   return others.some((other) => windowsOverlap(box, other));
 }
 
+/**
+ * A preferred corner was already taken. Scan for another on-screen box instead
+ * of dropping the window on top of one that is already placed. The map buttons
+ * sit above the menu in the stacking order, so an overlap there swallows taps.
+ */
+function findOpenSpot(
+  id: HudId,
+  anchor: HudBox | undefined,
+  occupied: readonly HudBox[],
+  frameLeft: number,
+  frameTop: number,
+  frameRight: number,
+  frameBottom: number,
+): HudBox | null {
+  const limits = HUD_LIMITS[id];
+  const spanW = frameRight - frameLeft;
+  const spanH = frameBottom - frameTop;
+  if (spanW < 32 || spanH < 32) return null;
+  const wantW = Math.min(spanW, anchor?.w ?? limits.minW);
+  const wantH = Math.min(spanH, anchor?.h ?? limits.minH);
+  const minW = Math.min(limits.minW, spanW);
+  const minH = Math.min(limits.square ? limits.minW : limits.minH, spanH);
+  const sizes: Array<{ w: number; h: number }> = [];
+  const addSize = (w: number, h: number) => {
+    let width = Math.round(Math.max(minW, Math.min(limits.maxW, w)));
+    let height = Math.round(Math.max(minH, Math.min(limits.maxH, h)));
+    if (limits.square) {
+      const side = Math.min(width, height, spanW, spanH);
+      if (side < Math.max(minW, minH)) return;
+      width = side;
+      height = side;
+    }
+    if (width > spanW || height > spanH) return;
+    if (sizes.some((size) => size.w === width && size.h === height)) return;
+    sizes.push({ w: width, h: height });
+  };
+  addSize(wantW, wantH);
+  addSize(wantW * 0.75, wantH * 0.75);
+  addSize(minW, minH);
+  const originX = anchor?.x ?? frameLeft;
+  const originY = anchor?.y ?? frameTop;
+  const step = 8;
+  for (const size of sizes) {
+    const maxX = frameRight - size.w;
+    const maxY = frameBottom - size.h;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let x = frameLeft; x <= maxX; x += step) xs.push(x);
+    for (let y = frameTop; y <= maxY; y += step) ys.push(y);
+    if (xs[xs.length - 1] !== maxX) xs.push(maxX);
+    if (ys[ys.length - 1] !== maxY) ys.push(maxY);
+    let best: HudBox | null = null;
+    let bestDist = Infinity;
+    for (const y of ys) {
+      for (const x of xs) {
+        const box = { x, y, w: size.w, h: size.h };
+        if (overlapsAny(box, occupied)) continue;
+        const dist = (x - originX) ** 2 + (y - originY) ** 2;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = box;
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
 /** Park the DPS meter on a free edge. Old layouts omit it and receive this spot. */
 function placeDps(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
   const limits = HUD_LIMITS.dps;
@@ -495,6 +564,8 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     for (const box of boxes) {
       if (!overlapsAny(box, taken)) return box;
     }
+    const free = findOpenSpot(id, boxes[0], taken, frameLeft, frameTop, frameRight, frameBottom);
+    if (free) return free;
     return (
       boxes[0] ?? {
         x: left,
@@ -753,10 +824,18 @@ function ensureHudScale(el: HTMLElement): HTMLElement {
 function fitHudScale(el: HTMLElement, id: HudId): void {
   const design = HUD_DESIGN[id];
   const scaleEl = ensureHudScale(el);
-  if (id === 'log') {
+  if (id === 'log' || id === 'menu') {
     scaleEl.style.transform = 'none';
     scaleEl.style.width = '100%';
     scaleEl.style.height = '100%';
+    if (id !== 'menu') return;
+    const view = viewSize();
+    const cardW = Math.min(360, Math.max(1, view.width - 16));
+    const cardH = 380;
+    const capW = (view.width - 8) / cardW;
+    const capH = (view.height - 8) / cardH;
+    const overlay = Math.max(0.15, Math.min(1, capW, capH));
+    document.documentElement.style.setProperty('--menu-s', overlay.toFixed(4));
     return;
   }
   scaleEl.style.transform = 'none';
@@ -773,14 +852,6 @@ function fitHudScale(el: HTMLElement, id: HudId): void {
   scaleEl.style.transformOrigin = '0 0';
   scaleEl.style.transform = `scale(${s})`;
   el.style.setProperty('--hud-s', s.toFixed(4));
-  if (id !== 'menu') return;
-  const view = viewSize();
-  const cardW = Math.min(360, Math.max(1, view.width - 16));
-  const cardH = 380;
-  const capW = (view.width - 8) / cardW;
-  const capH = (view.height - 8) / cardH;
-  const overlay = Math.max(0.15, Math.min(s, capW, capH));
-  document.documentElement.style.setProperty('--menu-s', overlay.toFixed(4));
 }
 
 function paintWidget(el: HTMLElement, box: HudBox, placed: boolean, sized: boolean): void {

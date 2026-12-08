@@ -375,6 +375,69 @@ describe('hud layout', () => {
     }
   });
 
+  it('keeps the menu button clear of the map buttons on short portrait screens', () => {
+    const phone: HudInset = { top: 47, right: 0, bottom: 34, left: 0 };
+    const land: HudInset = { top: 0, right: 47, bottom: 21, left: 47 };
+    const none: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
+    const screens: Array<[number, number, HudInset]> = [
+      [320, 390, none],
+      [340, 390, none],
+      [360, 580, none],
+      [360, 580, phone],
+      [382, 580, none],
+      [382, 580, phone],
+      [382, 618, none],
+      [382, 618, phone],
+      [594, 368, none],
+      [594, 368, land],
+      [594, 406, none],
+      [669, 867, none],
+      [669, 867, phone],
+      [669, 902, none],
+      [669, 951, none],
+      [951, 585, none],
+      [951, 620, none],
+      [951, 669, none],
+      [320, 700, none],
+      [340, 760, none],
+      [375, 667, phone],
+      [390, 844, phone],
+      [844, 390, land],
+      [820, 1180, none],
+      [1024, 768, none],
+    ];
+    for (const [width, height, inset] of screens) {
+      const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
+      const hotbar = defaultHotbarStyle(width, height);
+      const boxes = Object.fromEntries(
+        HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, inset, { hotbar })]),
+      ) as Record<HudId, HudBoxOf>;
+      const hidden: HudId = hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
+      const visible = HUD_IDS.filter((id) => id !== hidden && id !== 'pet' && id !== 'dps');
+      for (let i = 0; i < visible.length; i += 1) {
+        for (let j = i + 1; j < visible.length; j += 1) {
+          expect(
+            windowsOverlap(boxes[visible[i]], boxes[visible[j]]),
+            `${width}x${height} inset ${inset.top} ${visible[i]} overlaps ${visible[j]}`,
+          ).toBe(false);
+        }
+      }
+      const menu = boxes.menu;
+      const lock = { x: width - inset.right - 36, y: inset.top + 6, w: 30, h: 30 };
+      const help = { x: width - inset.right - 38, y: inset.top + 74, w: 32, h: 32 };
+      expect(windowsOverlap(menu, lock), `${width}x${height} menu under the lock`).toBe(false);
+      expect(windowsOverlap(menu, help), `${width}x${height} menu under help`).toBe(false);
+      const cx = menu.x + menu.w / 2;
+      const cy = menu.y + menu.h / 2;
+      for (const id of visible) {
+        if (id === 'menu') continue;
+        const box = boxes[id];
+        const inside = cx >= box.x && cx <= box.x + box.w && cy >= box.y && cy <= box.y + box.h;
+        expect(inside, `${width}x${height} menu center is inside ${id}`).toBe(false);
+      }
+    }
+  });
+
   it('uses compact windows on phones and comfortable ones on larger screens', () => {
     const phoneVitals = defaultHudBox('vitals', 'portrait', 375, 667);
     const phoneTarget = defaultHudBox('target', 'portrait', 390, 844);
