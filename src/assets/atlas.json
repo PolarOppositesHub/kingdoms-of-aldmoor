@@ -571,9 +571,11 @@
       "crouch",
       "sit",
       "fall",
-      "dead"
+      "dead",
+      "swim0",
+      "swim1"
     ],
-    "framesPerDir": 8,
+    "framesPerDir": 10,
     "rows": {
       "body_m": 0,
       "wolf_helm_m": 1,

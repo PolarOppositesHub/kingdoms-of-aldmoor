@@ -226,6 +226,9 @@ export const T = {
   KHARN_DMR: 215,
   KHARN_DBL: 216,
   KHARN_DBR: 217,
+  // Shore autotiles. Add a 4-bit mask of cardinal water (N=1, E=2, S=4, W=8).
+  SAND_SHORE: 218,
+  ROCK_SHORE: 234,
 };
 
 const W = 256;
@@ -580,8 +583,8 @@ function buildOutdoor() {
   });
   add('label', "Smugglers' Cove", cove.x + 4, cove.y - 2);
 
-  // The ridge road into Frostfang Reach. Arrival is north of that zone's return door.
-  for (let y = 4; y <= 12; y++) {
+  // The ridge road into Frostfang Reach. The posts are a fence. The zone line is the open road north of them.
+  for (let y = 2; y <= 12; y++) {
     for (let x = 104; x <= 108; x++) {
       if (g[y][x] === T.WATER || g[y][x] === T.WATER_B || g[y][x] === T.CLIFF) g[y][x] = T.PATH;
       solid[y][x] = 0;
@@ -593,7 +596,7 @@ function buildOutdoor() {
   g[6][108] = T.POST;
   solid[6][104] = 1;
   solid[6][108] = 1;
-  add('door', 'Frostfang Reach', 106, 6, {
+  add('door', 'Frostfang Reach', 106, 2, {
     toZone: 'frostfang',
     toX: 106 * TILE + 8,
     toY: 244 * TILE + 14,

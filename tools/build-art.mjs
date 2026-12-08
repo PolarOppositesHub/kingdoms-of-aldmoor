@@ -30,6 +30,7 @@ import { buildPhase3 } from './phase3-map.mjs';
 import { buildPhase4 } from './phase4-map.mjs';
 import { buildPhase5, linkVescara } from './phase5-map.mjs';
 import { fixWorld } from './world-fix.mjs';
+import { sculptCoasts } from './coastline.mjs';
 import { paintAbilityIcon, scrollIcon } from './ability-icons.mjs';
 import { paintArchitectureTiles } from './building-tiles.mjs';
 
@@ -491,6 +492,91 @@ function paintSand() {
   return img;
 }
 
+/** Sand or rock meeting sea water. Mask bits: N=1, E=2, S=4, W=8. */
+function paintShoreTile(kind, mask) {
+  const img = tileCanvas();
+  const sand = kind === 'sand';
+  const base = hex(sand ? '#d9c59a' : '#8b97a3');
+  const dark = hex(sand ? '#b08968' : '#556068');
+  const lite = hex(sand ? '#efe6c8' : '#d7dee6');
+  const wet = hex(sand ? '#8d7048' : '#3e4850');
+  const deep = hex('#102f3e');
+  const mid = hex('#1a4d66');
+  const foam = hex('#f4fbfd');
+  const wash = hex('#9ecad4');
+  img.fill(base);
+  const rand = mulberry(180 + mask * 3 + (sand ? 0 : 50));
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const n = rand();
+      if (n > 0.93) img.set(x, y, lite);
+      else if (n > 0.84) img.set(x, y, dark);
+    }
+  }
+  if (!sand) {
+    img.set(3, 11, hex('#6a7580'));
+    img.set(4, 11, hex('#6a7580'));
+    img.set(4, 12, hex('#556068'));
+    img.set(11, 4, lite);
+  }
+  const waterAt = (x, y, row) => {
+    if (row <= 0) img.set(x, y, deep);
+    else if (row === 1) img.set(x, y, mid);
+    else img.set(x, y, wash);
+  };
+  const foamAt = (x, y, phase) => {
+    if ((x + y + phase) % 3 !== 0) img.set(x, y, foam);
+    else img.set(x, y, wash);
+  };
+  if (mask & 1) {
+    for (let x = 0; x < 16; x++) {
+      waterAt(x, 0, 0);
+      waterAt(x, 1, 1);
+      foamAt(x, 2, mask);
+      img.set(x, 3, wet);
+    }
+  }
+  if (mask & 4) {
+    for (let x = 0; x < 16; x++) {
+      waterAt(x, 15, 0);
+      waterAt(x, 14, 1);
+      foamAt(x, 13, mask + 1);
+      img.set(x, 12, wet);
+    }
+  }
+  if (mask & 8) {
+    for (let y = 0; y < 16; y++) {
+      waterAt(0, y, 0);
+      waterAt(1, y, 1);
+      foamAt(2, y, mask + 2);
+      img.set(3, y, wet);
+    }
+  }
+  if (mask & 2) {
+    for (let y = 0; y < 16; y++) {
+      waterAt(15, y, 0);
+      waterAt(14, y, 1);
+      foamAt(13, y, mask + 3);
+      img.set(12, y, wet);
+    }
+  }
+  const wedge = (x0, y0, sx, sy) => {
+    for (let dy = 0; dy < 6; dy++) {
+      for (let dx = 0; dx < 6; dx++) {
+        if (dx + dy > 5) continue;
+        const x = x0 + sx * dx;
+        const y = y0 + sy * dy;
+        waterAt(x, y, dx + dy < 2 ? 0 : 1);
+      }
+    }
+  };
+  if ((mask & 1) && (mask & 8)) wedge(0, 0, 1, 1);
+  if ((mask & 1) && (mask & 2)) wedge(15, 0, -1, 1);
+  if ((mask & 4) && (mask & 8)) wedge(0, 15, 1, -1);
+  if ((mask & 4) && (mask & 2)) wedge(15, 15, -1, -1);
+  return img;
+}
+
 function paintCliff() {
   const img = tileCanvas();
   img.fill(hex('#5c656e'));
@@ -649,6 +735,10 @@ function buildTileset() {
   tiles.set(T.PINE_GROUND, paintPineGround());
   tiles.set(T.ROCK_GROUND, paintRockGround());
   tiles.set(T.SAND, paintSand());
+  for (let mask = 0; mask < 16; mask++) {
+    tiles.set(T.SAND_SHORE + mask, paintShoreTile('sand', mask));
+    tiles.set(T.ROCK_SHORE + mask, paintShoreTile('rock', mask));
+  }
   tiles.set(T.CLIFF, paintCliff());
   tiles.set(T.ICE_FLOE, paintFloe());
   tiles.set(T.DEEP_SNOW, paintDeepSnow());
@@ -3122,6 +3212,16 @@ function drawItemIcons() {
 }
 
 async function main() {
+  if (process.argv.includes('--hero')) {
+    const hero = buildHeroArt();
+    await writePng(join(assetDir, 'hero.png'), hero.field.sheet);
+    const atlasPath = join(assetDir, 'atlas.json');
+    const atlas = JSON.parse(readFileSync(atlasPath, 'utf8'));
+    atlas.hero = hero.field.meta;
+    writeFileSync(atlasPath, `${JSON.stringify(atlas, null, 2)}\n`);
+    console.log(`hero ${hero.field.sheet.w}x${hero.field.sheet.h} poses ${hero.field.meta.poses.join(',')}`);
+    return;
+  }
   const mapsOnly = process.argv.includes('--maps');
   mkdirSync(assetDir, { recursive: true });
   mkdirSync(join(publicDir, 'icons'), { recursive: true });
@@ -3158,6 +3258,7 @@ async function main() {
   const backlog = linkPlaceholders(world.maps);
   dressInteriors(world.maps, backlog);
   clearCrossings(world.maps);
+  sculptCoasts(world.maps);
   fixWorld(world.maps);
   writeFileSync(join(root, 'src/content/placeholder-rooms.json'), `${JSON.stringify(backlog, null, 2)}\n`);
   console.log(`placeholder rooms ${backlog.length}`);

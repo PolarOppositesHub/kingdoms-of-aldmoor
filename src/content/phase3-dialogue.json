@@ -308,6 +308,10 @@
           "action": "bind"
         },
         {
+          "label": "Show me the stores.",
+          "action": "merchant"
+        },
+        {
           "label": "Another time.",
           "action": "close"
         }

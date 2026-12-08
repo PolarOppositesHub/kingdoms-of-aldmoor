@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
-import { clampZoom, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, type Rect } from './camera';
+import { clampZoomForView, clearRect, followScroll, screenOf, zoomForPlace, type Rect } from './camera';
+import { currentZoomSlot, readCameraZoom, writeCameraZoom } from './zoomStore';
 import atlasJson from '../assets/atlas.json';
 import actorsUrl from '../assets/actors.png?url';
+import actorsSwimUrl from '../assets/actors-swim.png?url';
 import heroUrl from '../assets/hero.png?url';
 import peopleUrl from '../assets/people.png?url';
 import propsUrl from '../assets/props.png?url';
@@ -20,10 +22,12 @@ import type { GameApi } from './api';
 import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
-import { parseTiledMap, type TiledJson } from '../sim/map';
+import { settleCrossings } from '../sim/crossings';
+import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
+import { regionFor, type RegionId } from './regions';
 import { commitZone, createWorld } from '../sim/state';
 import { step } from '../sim/step';
-import { TICK_MS, type Actor, type GameState, type MapData, type SimEvent } from '../sim/types';
+import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEvent } from '../sim/types';
 import { playerVisuals } from '../sim/appearance';
 import { registerSeaZones } from '../sim/sea';
 
@@ -110,7 +114,7 @@ export class WorldScene extends Phaser.Scene {
   private api!: GameApi;
   private tiled?: Phaser.Tilemaps.Tilemap;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
-  private swap: { zoneId: string; x: number; y: number; at: number; committed: boolean } | null = null;
+  private swap: { zoneId: string; x: number; y: number; facing?: Dir; at: number; committed: boolean } | null = null;
   private crossing: { until: number; skip: boolean } | null = null;
   private voyageEl: HTMLElement | null = null;
   private fade!: HTMLElement;
@@ -125,7 +129,7 @@ export class WorldScene extends Phaser.Scene {
   private sceneryLive = 0;
   private placeLabels: Phaser.GameObjects.Text[] = [];
   private zoom = 3;
-  private zoomTouched = false;
+  private zoomPersistAt = 0;
   private pinch: { dist: number; zoom: number } | null = null;
   private bolts: { dot: Phaser.GameObjects.Arc; x: number; y: number; tx: number; ty: number; t: number; speed: number }[] = [];
   private fields: { g: Phaser.GameObjects.Graphics; life: number }[] = [];
@@ -137,6 +141,13 @@ export class WorldScene extends Phaser.Scene {
   private waterFrame = 0;
   private cam!: Phaser.Cameras.Scene2D.Camera;
   private audio = createAudio();
+  private stepX = 0;
+  private stepY = 0;
+  private stepCarry = 0;
+  private stepAt = 0;
+  private stepFlip = false;
+  private footZone = '';
+  private region: RegionId | null = null;
   private debugGraphics?: Phaser.GameObjects.Graphics;
 
   constructor() {
@@ -148,6 +159,10 @@ export class WorldScene extends Phaser.Scene {
     this.load.tilemapTiledJSON('hoffender', mapUrl);
     for (const [path, url] of Object.entries(zoneUrls)) this.load.tilemapTiledJSON(zoneIdFromPath(path), url);
     this.load.spritesheet('actors', actorsUrl, {
+      frameWidth: atlas.actors.frameW,
+      frameHeight: atlas.actors.frameH,
+    });
+    this.load.spritesheet('actors-swim', actorsSwimUrl, {
       frameWidth: atlas.actors.frameW,
       frameHeight: atlas.actors.frameH,
     });
@@ -170,10 +185,13 @@ export class WorldScene extends Phaser.Scene {
     this.content = loadContent();
     this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
     for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
+    settleCrossings(this.zones);
     this.mapData = this.zones.hoffender;
     registerSeaZones(Object.values(this.zones));
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
+    const remembered = readCameraZoom();
+    if (remembered) this.state.cameraZoom = remembered.zoom;
     this.fade = document.createElement('div');
     this.fade.id = 'zone-fade';
     document.body.appendChild(this.fade);
@@ -203,7 +221,6 @@ export class WorldScene extends Phaser.Scene {
     const player = this.state.actors[0];
     this.followHero(player.x, player.y);
     this.scale.on('resize', () => {
-      this.zoomTouched = false;
       this.followHero(this.state.actors[0]?.x ?? 0, this.state.actors[0]?.y ?? 0);
     });
 
@@ -224,21 +241,19 @@ export class WorldScene extends Phaser.Scene {
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (this.pinch && this.bothPointers()) {
         const span = this.pointerSpan();
-        this.zoomTouched = true;
-        this.zoom = clampZoom(this.pinch.zoom * (span / this.pinch.dist));
-        this.applyZoom();
+        this.chooseZoom(this.pinch.zoom * (span / this.pinch.dist));
         return;
       }
       if (pointer.isDown && this.dragging) this.onPointer(pointer, false);
     });
     this.input.on('pointerup', () => {
+      const pinched = this.pinch != null;
       this.pinch = null;
       this.dragging = false;
+      if (pinched && this.state.cameraZoom != null) writeCameraZoom(this.state.cameraZoom, currentZoomSlot());
     });
     this.input.on('wheel', (_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
-      this.zoomTouched = true;
-      this.zoom = clampZoom(this.zoom * (dy > 0 ? 0.9 : 1.12));
-      this.applyZoom();
+      this.chooseZoom(this.zoom * (dy > 0 ? 0.9 : 1.12), true);
     });
 
     const api: GameApi = {
@@ -258,25 +273,29 @@ export class WorldScene extends Phaser.Scene {
       hook.__ZOOM__ = () => this.zoom;
       (hook as { __VIEW__?: () => unknown }).__VIEW__ = () => {
         const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+        const heroX = player?.x ?? 0;
+        const heroY = player?.y ?? 0;
         return {
           zoom: this.zoom,
+          chosen: this.state.cameraZoom,
           scrollX: this.cam.scrollX,
           scrollY: this.cam.scrollY,
           camW: this.cam.width,
           camH: this.cam.height,
           scaleW: this.scale.width,
           scaleH: this.scale.height,
-          heroX: player?.x ?? 0,
-          heroY: player?.y ?? 0,
+          heroX,
+          heroY,
+          heroScreenX: screenOf(heroX, this.cam.scrollX, this.cam.width, this.zoom || 1),
+          heroScreenY: screenOf(heroY, this.cam.scrollY, this.cam.height, this.zoom || 1),
           mapW: this.mapData.width * this.mapData.tileWidth,
           mapH: this.mapData.height * this.mapData.tileWidth,
+          zoneId: this.mapData.zoneId,
           place: this.mapData.townName,
         };
       };
       (hook as { __SET_ZOOM__?: (zoom: number) => void }).__SET_ZOOM__ = (zoom: number) => {
-        this.zoomTouched = true;
-        this.zoom = zoom;
-        this.applyZoom();
+        this.chooseZoom(zoom, true);
       };
       (hook as { __SCENERY__?: () => number }).__SCENERY__ = () => this.sceneryLive;
     }
@@ -375,7 +394,6 @@ export class WorldScene extends Phaser.Scene {
     ground.setCullPadding(2, 2);
     this.groundLayer = ground;
     this.cam.useBounds = false;
-    this.zoomTouched = false;
     for (const spawn of this.mapData.spawns) {
       if (spawn.kind !== 'prop' && spawn.kind !== 'sign' && spawn.kind !== 'node') continue;
       const frame = atlas.props[spawn.sprite];
@@ -422,6 +440,19 @@ export class WorldScene extends Phaser.Scene {
     this.cam.setZoom(this.zoom);
     const inv = 1 / (this.zoom || 1);
     for (const label of this.placeLabels) label.setScale(inv);
+  }
+
+  /** Remember a pinch or wheel zoom and keep it inside this screen's band. */
+  private chooseZoom(zoom: number, flush = false): void {
+    const legal = clampZoomForView(zoom, this.scale.width, this.scale.height);
+    this.state.cameraZoom = legal;
+    this.zoom = legal;
+    const now = this.time.now;
+    if (flush || now - this.zoomPersistAt > 160) {
+      this.zoomPersistAt = now;
+      writeCameraZoom(legal, currentZoomSlot());
+    }
+    this.applyZoom();
   }
 
   /** HUD windows that cover the map canvas, in camera pixels. Side columns sit outside the canvas. */
@@ -475,9 +506,24 @@ export class WorldScene extends Phaser.Scene {
         controls.queue.push({ type: 'talkTo', id: hit.id });
         return;
       }
+      const self = this.pickSelf(world.x, world.y);
+      if (self) {
+        this.dragging = false;
+        controls.queue.push({ type: 'target', id: self.id });
+        return;
+      }
       this.dragging = true;
     }
     controls.dest = { x: world.x, y: world.y };
+  }
+
+  private pickSelf(x: number, y: number): Actor | null {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId && actor.alive);
+    if (!player) return null;
+    const scale = player.scale || 1;
+    const top = 40 * scale;
+    if (x < player.x - 14 || x > player.x + 14 || y > player.y + 6 || y < player.y - top) return null;
+    return player;
   }
 
   private pickActor(x: number, y: number): Actor | null {
@@ -511,7 +557,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.swap.committed && elapsed > 240) {
         const map = this.zones[this.swap.zoneId];
         if (map) {
-          commitZone(this.state, this.content, map, this.swap.x, this.swap.y);
+          commitZone(this.state, this.content, map, this.swap.x, this.swap.y, this.swap.facing);
           this.mapData = map;
           this.api.map = map;
           this.mountMap(map.zoneId);
@@ -562,6 +608,52 @@ export class WorldScene extends Phaser.Scene {
     this.animateSnow(delta);
     this.animateFloaters(delta);
     this.animateBolts(delta);
+    if (this.running) {
+      this.syncFootsteps();
+      this.syncAmbience();
+    }
+  }
+
+  private syncFootsteps(): void {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    if (!player || !player.alive || this.state.dead || this.state.sitting) {
+      this.stepCarry = 0;
+      if (player) {
+        this.stepX = player.x;
+        this.stepY = player.y;
+      }
+      return;
+    }
+    if (this.footZone !== this.state.zoneId) {
+      this.footZone = this.state.zoneId;
+      this.stepX = player.x;
+      this.stepY = player.y;
+      this.stepCarry = 0;
+      return;
+    }
+    const dist = Math.hypot(player.x - this.stepX, player.y - this.stepY);
+    this.stepX = player.x;
+    this.stepY = player.y;
+    if (dist > 40) {
+      this.stepCarry = 0;
+      return;
+    }
+    this.stepCarry += dist;
+    const now = this.time.now;
+    if (this.stepCarry < 18 || now - this.stepAt < 280) return;
+    this.stepCarry = 0;
+    this.stepAt = now;
+    this.stepFlip = !this.stepFlip;
+    this.audio.play(this.stepFlip ? 'step' : 'step2');
+  }
+
+  private syncAmbience(): void {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    const safe = player ? isSafe(this.mapData, player.x, player.y) : true;
+    const region = regionFor(this.mapData.zoneId, safe);
+    if (region === this.region) return;
+    this.region = region;
+    this.audio.setAmbience(region);
   }
 
   private mountVoyage(): void {
@@ -646,6 +738,7 @@ export class WorldScene extends Phaser.Scene {
 
   private playEvents(events: SimEvent[]): void {
     const playerId = this.state.playerId;
+    const died = events.some((event) => event.type === 'playerDeath');
     for (const event of events) {
       if (event.type === 'damage') {
         this.audio.play(event.targetId === playerId ? 'hurt' : 'hit');
@@ -683,13 +776,15 @@ export class WorldScene extends Phaser.Scene {
         g.strokeCircle(event.x, event.y, event.radius);
         this.fields.push({ g, life: 520 });
       } else if (event.type === 'zone') {
+        if (!died) this.audio.play('door');
         if (!this.swap && !this.crossing) {
-          this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, at: this.time.now, committed: false };
+          this.swap = { zoneId: event.zoneId, x: event.x, y: event.y, facing: event.facing, at: this.time.now, committed: false };
           this.fade.classList.add('on');
         }
       } else if (event.type === 'voyage') {
         this.startCrossing(event);
       } else if (event.type === 'seam') {
+        if (!died) this.audio.play('door');
         this.fade.classList.add('on');
         this.time.delayedCall(200, () => this.fade.classList.remove('on'));
       } else if (event.type === 'bark') {
@@ -902,15 +997,19 @@ export class WorldScene extends Phaser.Scene {
       view.sprite.setDepth(y);
       view.shadow.setDepth(y - 0.2);
       const moving = Math.hypot(actor.x - view.prevX, actor.y - view.prevY) > 0.15;
+      const wet = actor.alive && isSwimming(this.mapData, actor.x, actor.y);
       const heroSheet = actor.kind === 'player' ? atlas.hero : undefined;
       const personSheet = actor.kind === 'npc' && atlas.people?.rows[actor.sprite] !== undefined ? atlas.people : undefined;
       const detailed = heroSheet ?? personSheet;
+      const petSwim = actor.pet && wet && !detailed;
+      const bodyKey = detailed ? (actor.kind === 'player' ? 'hero' : 'people') : petSwim ? 'actors-swim' : 'actors';
+      if (view.sprite.texture.key !== bodyKey) view.sprite.setTexture(bodyKey);
       const dirIndex = Math.max(0, (detailed ?? atlas.actors).dirs.indexOf(facing));
       const now = this.time.now;
       let pose = 0;
       if (detailed && actor.kind === 'player') {
         const dead = state.dead || !actor.alive;
-        const down = state.sitting && !dead;
+        const down = state.sitting && !dead && !wet;
         if (dead && !view.wasDead) view.dieAt = now;
         if (down && !view.wasDown) view.sitAt = now;
         if (!down && !dead && view.wasDown) view.standAt = now;
@@ -922,6 +1021,7 @@ export class WorldScene extends Phaser.Scene {
           return index >= 0 ? index : fallback;
         };
         if (dead) pose = now - view.dieAt < 280 ? at('fall', 0) : at('dead', 0);
+        else if (wet) pose = at('swim0', 0) + (Math.floor(state.timeMs / 180) % 2);
         else if (down) pose = now - view.sitAt < 220 ? at('crouch', 0) : at('sit', 0);
         else if (now - view.standAt < 220) pose = at('crouch', 0);
         else if (moving) pose = 2 + (Math.floor(state.timeMs / 180) % 2);
@@ -929,11 +1029,12 @@ export class WorldScene extends Phaser.Scene {
       } else if (detailed) {
         pose = moving ? 2 + (Math.floor(state.timeMs / 180) % 2) : Math.floor(state.timeMs / 700) % 2;
       }
-      const frame = detailed ? pose : moving ? Math.floor(state.timeMs / 160) % 2 : 0;
+      const frame = detailed ? pose : wet || moving ? Math.floor(state.timeMs / (wet ? 180 : 160)) % 2 : 0;
       const sheet = detailed ?? atlas.actors;
       const row = sheet.rows[actor.sprite] ?? 0;
       const cols = sheet.dirs.length * sheet.framesPerDir;
       view.sprite.setFrame(row * cols + dirIndex * sheet.framesPerDir + frame);
+      view.shadow.setAlpha(wet ? 0.35 : 1);
       const corpse = !actor.alive && actor.kind === 'mob';
       view.sprite.setVisible(!corpse || actor.corpseMs > 0);
       view.shadow.setVisible(view.sprite.visible);
@@ -1014,16 +1115,14 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Center a small room in the open play area, or keep the hero there on a larger map. */
+  /** Center a small room, or the hero, and keep a chosen zoom across maps. */
   private followHero(px: number, py: number): void {
     const mapW = this.mapData.width * this.mapData.tileWidth;
     const mapH = this.mapData.height * this.mapData.tileWidth;
     const viewW = this.scale.width;
     const viewH = this.scale.height;
     const clear = clearRect(viewW, viewH, this.hudBlocks());
-    if (!this.zoomTouched) {
-      this.zoom = isTightRoom(mapW, mapH) ? interiorZoom(mapW, mapH, clear) : defaultZoom(viewW, viewH);
-    }
+    this.zoom = zoomForPlace(this.state.cameraZoom, { mapW, mapH, viewW, viewH, clear });
     const scroll = followScroll({
       heroX: px,
       heroY: py,
