@@ -90,7 +90,7 @@ function sheetChrome(kind: string, title: string, body: string, style: string, e
 
 function gearVars(layout: GearLayout, which: 'character' | 'bags'): string {
   if (which === 'character') return `--slot:${layout.slot}px`;
-  return `--cell:${layout.cell}px;--cols:${layout.cols};--holder-cols:${layout.holderCols};--holder-rows:${layout.holderRows};--holder-gap:${layout.holderGap}px`;
+  return `--cell:${layout.cell}px;--cols:${layout.cols};--rows:${layout.rows};--holder-cols:${layout.holderCols};--holder-rows:${layout.holderRows};--holder-gap:${layout.holderGap}px`;
 }
 
 export function characterHtml(state: GameState, api: GameApi, layout: GearLayout): string {
