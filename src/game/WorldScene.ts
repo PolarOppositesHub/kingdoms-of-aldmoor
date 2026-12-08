@@ -18,6 +18,7 @@ function zoneIdFromPath(path: string): string {
   return path.split('/').pop()?.replace(/\.tmj$/, '') ?? path;
 }
 import { controls } from './controls';
+import { AUTO_MOVE_KEY, TAP_MOVE_KEY, readPlayToggle } from './playSettings';
 import type { GameApi } from './api';
 import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
@@ -190,6 +191,8 @@ export class WorldScene extends Phaser.Scene {
     registerSeaZones(Object.values(this.zones));
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
+    this.state.tapToMove = readPlayToggle(TAP_MOVE_KEY);
+    this.state.autoMoveTarget = readPlayToggle(AUTO_MOVE_KEY);
     const remembered = readCameraZoom();
     if (remembered) this.state.cameraZoom = remembered.zoom;
     this.fade = document.createElement('div');
@@ -512,8 +515,13 @@ export class WorldScene extends Phaser.Scene {
         controls.queue.push({ type: 'target', id: self.id });
         return;
       }
+      if (!this.state.tapToMove) {
+        this.dragging = false;
+        return;
+      }
       this.dragging = true;
     }
+    if (!this.state.tapToMove) return;
     controls.dest = { x: world.x, y: world.y };
   }
 
@@ -992,7 +1000,8 @@ export class WorldScene extends Phaser.Scene {
       const bodyScale = actor.scale || 1;
       view.sprite.setScale(bodyScale);
       view.shadow.setScale(bodyScale);
-      view.sprite.setPosition(Math.round(x + ox), Math.round(y + oy));
+      const petResting = actor.pet && state.petStance === 'sit' && state.petOrder !== 'attack' && !state.petFocus;
+      view.sprite.setPosition(Math.round(x + ox), Math.round(y + oy + (petResting ? 3 : 0)));
       view.shadow.setPosition(Math.round(x), Math.round(y));
       view.sprite.setDepth(y);
       view.shadow.setDepth(y - 0.2);

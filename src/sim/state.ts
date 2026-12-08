@@ -110,6 +110,8 @@ export function configurePlayer(state: GameState, content: ContentDb, classId: s
   while (state.loadout.length < LOADOUT_CAP) state.loadout.push('');
   state.charts = [];
   state.petOrder = 'follow';
+  state.petStance = 'follow';
+  state.petYield = false;
   state.petAway = classId === 'magician';
   state.petHold = null;
   state.petFocus = null;
@@ -377,9 +379,13 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     loadout: [],
     charts: [],
     petOrder: 'follow',
+    petStance: 'follow',
+    petYield: false,
     petAway: false,
     petHold: null,
     petFocus: null,
+    tapToMove: false,
+    autoMoveTarget: false,
     portalLockMs: 0,
     nodeReady: {},
     sneakMs: 0,
@@ -471,7 +477,10 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
   state.targetId = null;
   state.autoAttack = false;
   state.petFocus = null;
-  if (state.petOrder === 'attack') state.petOrder = 'follow';
+  state.petYield = false;
+  if (state.petOrder === 'attack') state.petOrder = state.petStance;
+  if (pet && (state.petStance === 'guard' || state.petStance === 'sit')) state.petHold = { x: pet.x, y: pet.y };
+  else state.petHold = null;
   state.input.dest = null;
   state.input.pendingInteract = null;
   state.input.pendingSign = null;

@@ -20,6 +20,7 @@ import atlas from '../assets/atlas.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
+import { AUTO_MOVE_KEY, TAP_MOVE_KEY, writePlayToggle } from '../game/playSettings';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -207,9 +208,11 @@ export function mountHud(api: GameApi): void {
       <div class="bar hp pet-hp" aria-label="Pet health"><span id="pet-fill"></span><em id="pet-num"></em></div>
       <div class="pet-commands">
         <button type="button" data-pet="attack">Attack</button>
-        <button type="button" data-pet="backoff">Back off</button>
+        <button type="button" data-pet="backoff">Back Off</button>
         <button type="button" data-pet="follow">Follow</button>
-        <button type="button" data-pet="stay" aria-label="Guard or sit">Guard</button>
+        <button type="button" data-pet="guard">Guard</button>
+        <button type="button" data-pet="sit">Sit</button>
+        <button type="button" data-pet="hold">Hold</button>
         <button type="button" data-pet="taunt" hidden>Taunt</button>
         <button type="button" data-pet="dismiss" data-pet-role="recall">Dismiss</button>
       </div>
@@ -580,8 +583,16 @@ export function mountHud(api: GameApi): void {
       const widget = document.getElementById('dps');
       if (widget) widget.hidden = !next;
       layoutCtl?.refresh();
-    } else if (action === 'toggle-aa-kill') {
+    }     else if (action === 'toggle-aa-kill') {
       pushIntent({ type: 'setAutoOffOnKill', on: !api.getState().autoAttackOffOnKill });
+    } else if (action === 'toggle-tap-move') {
+      const on = !api.getState().tapToMove;
+      writePlayToggle(TAP_MOVE_KEY, on);
+      pushIntent({ type: 'setTapMove', on });
+    } else if (action === 'toggle-auto-move') {
+      const on = !api.getState().autoMoveTarget;
+      writePlayToggle(AUTO_MOVE_KEY, on);
+      pushIntent({ type: 'setAutoMove', on });
     }
     else if (action === 'toggle-lock') layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
     else if (action === 'reset-layout') layoutCtl?.reset();
@@ -686,18 +697,18 @@ export function mountHud(api: GameApi): void {
     if (!hintedStart && state.tick > 0) {
       hintedStart = true;
       const hints: Record<string, string> = {
-        barbarian: 'Tap the ground to walk, or use the pad. North of the gate is the Frostmere Wilds.',
-        human: 'Tap the ground to walk, or use the pad. You are in Thornhaven. The east gate leads to the south lane.',
-        dwarf: 'Tap the ground to walk, or use the pad. You are in Brightforge. The slopes start at the south gate.',
-        high_elf: 'Tap the ground to walk, or use the pad. North of the wall is the Eldenweald.',
-        wood_elf: 'Tap the ground to walk, or use the pad. You are in Canipure. The Greenreach is west.',
-        ogre: 'Tap the ground to walk, or use the pad. You are in Grokthul Hold. The valley is outside the fire.',
-        halfling: 'Tap the ground to walk, or use the pad. You are in Bramblebrook. The rows start outside the green.',
-        dark_elf: 'Tap the ground to walk, or use the pad. You are in Illindral. Hares and moths stand just outside the north gate.',
-        troll: 'Tap the ground to walk, or use the pad. You are in Rotmaw. Toads and rats are just outside the gate.',
-        zasarizian: 'Tap the ground to walk, or use the pad. You are in Zasar. Dust lizards stand just outside the north gate.',
+        barbarian: 'The pad walks. Tap to move is in Settings. North of the gate is the Frostmere Wilds.',
+        human: 'The pad walks. Tap to move is in Settings. You are in Thornhaven. The east gate leads to the south lane.',
+        dwarf: 'The pad walks. Tap to move is in Settings. You are in Brightforge. The slopes start at the south gate.',
+        high_elf: 'The pad walks. Tap to move is in Settings. North of the wall is the Eldenweald.',
+        wood_elf: 'The pad walks. Tap to move is in Settings. You are in Canipure. The Greenreach is west.',
+        ogre: 'The pad walks. Tap to move is in Settings. You are in Grokthul Hold. The valley is outside the fire.',
+        halfling: 'The pad walks. Tap to move is in Settings. You are in Bramblebrook. The rows start outside the green.',
+        dark_elf: 'The pad walks. Tap to move is in Settings. You are in Illindral. Hares and moths stand just outside the north gate.',
+        troll: 'The pad walks. Tap to move is in Settings. You are in Rotmaw. Toads and rats are just outside the gate.',
+        zasarizian: 'The pad walks. Tap to move is in Settings. You are in Zasar. Dust lizards stand just outside the north gate.',
       };
-      showToast(hints[state.raceId] ?? 'Tap the ground to walk, or use the pad.');
+      showToast(hints[state.raceId] ?? 'The pad walks. Tap to move is in Settings.');
     }
     paintVitals(root, state, api);
     paintDps(root, state);
@@ -1158,7 +1169,12 @@ function paintPet(root: HTMLElement, state: GameState, api: GameApi, panel: HTML
     }
     button.disabled = state.petAway && button.dataset.petRole !== 'recall';
     const stance = button.dataset.pet;
-    const pressed = !state.petAway && (stance === 'attack' || stance === 'backoff' || stance === 'follow' || stance === 'stay') && stance === state.petOrder;
+    const attacking = state.petOrder === 'attack';
+    const pressed =
+      !state.petAway &&
+      (stance === 'attack'
+        ? attacking
+        : (stance === 'follow' || stance === 'guard' || stance === 'sit' || stance === 'hold') && state.petStance === stance && !attacking);
     button.setAttribute('aria-pressed', pressed ? 'true' : 'false');
   });
 }
@@ -1201,7 +1217,7 @@ function panelSignature(state: GameState): string {
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
-  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${spot}`;
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}`;
 }
 
 function paintPanel(
@@ -1904,11 +1920,11 @@ function helpHtml(state: GameState, api: GameApi): string {
     .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
     .join('');
   const body = `<ul class="help-list">
-      <li>Stick or D-pad, or tap the ground, walks. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
+      <li>Stick or D-pad walks. Tap the ground walks only when Tap to move is on. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds Tap to move, Auto-move to target, and the layout lock. Audio has a mute switch and sliders for master, effects, and ambience. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
       <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. Journal lists active quests in an open section and completed quests in a closed one. Those sections stay as you left them. Abandon drops an active quest, and the one who gave it will offer it again.</li>
-      <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A warden's wolf has its own window: health, Attack, Back off, Follow, Guard, and Dismiss. Call brings the wolf back.</li>
+      <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A wolf, an ember, or a charmed foe uses one window: Attack, Back Off, Follow, Guard, Sit, and Hold. Attack sends it at your target once. It stops when that foe falls, or when you press Back Off, and it does not pick the next one. Follow and Guard step in only when you attack, or when something attacks you or the pet. Hold will not. Sit rests it. Dismiss sends a wolf or ember away, and Call brings it back.</li>
       <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner. The choice is remembered on this device.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Harbor masters, dock hands, and the pier signs charter other coastal boats for coin. A crossing plays for a few seconds, and a tap brings you ashore. The Dread March and Morzul are walked, not sailed. Zasar is the Zasarizian circle. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
@@ -1940,6 +1956,8 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <div class="settings">
         <button type="button" data-action="set-move" data-value="stick" aria-pressed="${move === 'stick' ? 'true' : 'false'}">Stick</button>
         <button type="button" data-action="set-move" data-value="dpad" aria-pressed="${move === 'dpad' ? 'true' : 'false'}">D-pad</button>
+        <button type="button" data-action="toggle-tap-move" aria-pressed="${state.tapToMove ? 'true' : 'false'}">Tap to move</button>
+        <button type="button" data-action="toggle-auto-move" aria-pressed="${state.autoMoveTarget ? 'true' : 'false'}">Auto-move to target</button>
         <button type="button" data-action="toggle-aa-kill" aria-pressed="${aaOff ? 'true' : 'false'}">Auto-attack off on kill</button>
       </div>
     </section>
@@ -1980,7 +1998,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
       <label class="slider">Accent <input type="color" value="${prefs.accent || '#e6c15a'}" data-ui="accent"></label>
       <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     </section>
-    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
+    <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Tap to move and Auto-move to target stay off until you turn them on, and that choice stays on this device. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
   );
 }
 
