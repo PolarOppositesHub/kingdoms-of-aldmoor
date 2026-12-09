@@ -18,6 +18,7 @@ import {
   gmPasswordMatches,
   readGmOn,
   sha256Hex,
+  useGmPasswordHashForTests,
   skipBoatTimer,
   setTimeOfDay,
   writeGmOn,
@@ -46,6 +47,21 @@ describe('game master', () => {
     expect(await gmPasswordMatches('')).toBe(false);
     expect(await sha256Hex('nope')).not.toBe(GM_PASSWORD_SHA256);
     expect(await sha256Hex('')).not.toBe(GM_PASSWORD_SHA256);
+  });
+
+  it('accepts an injected test digest and restores the built-in check', async () => {
+    const fixture = 'test-only';
+    const hash = await sha256Hex(fixture);
+    useGmPasswordHashForTests(hash);
+    try {
+      expect(await gmPasswordMatches(fixture)).toBe(true);
+      expect(await gmPasswordMatches('nope')).toBe(false);
+      expect(await gmPasswordMatches('')).toBe(false);
+    } finally {
+      useGmPasswordHashForTests(null);
+    }
+    expect(await gmPasswordMatches(fixture)).toBe(false);
+    expect(GM_PASSWORD_SHA256).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('applies the boosted hero and restores the exact save', () => {

@@ -13,6 +13,17 @@ import { emptyQuests, getPlayer, refreshGear, syncCompanion } from './state';
 /** SHA-256 of the unlock secret. The secret itself is not stored. */
 export const GM_PASSWORD_SHA256 = '8e0053c9b8317fa144b6b5da87d0c780a00a7fa66ba8956d803d60da2e694a8a';
 
+/**
+ * Dev and test builds can point the check at a fixture digest.
+ * Production ignores the call, so the built-in digest stays in force.
+ */
+let testDigest: string | null = null;
+
+export function useGmPasswordHashForTests(hash: string | null): void {
+  if (!import.meta.env.DEV) return;
+  testDigest = hash && /^[0-9a-f]{64}$/i.test(hash) ? hash.toLowerCase() : null;
+}
+
 /** 9999 platinum. Copper is the base unit, at 10 copper per silver, 10 silver per gold, 10 gold per platinum. */
 export const GM_MAX_COPPER = 9999 * 10 * 10 * 10;
 
@@ -81,10 +92,11 @@ export async function sha256Hex(text: string): Promise<string> {
 
 /** True only when the text hashes to the stored digest. */
 export async function gmPasswordMatches(password: string): Promise<boolean> {
+  const expected = testDigest ?? GM_PASSWORD_SHA256;
   const hex = await sha256Hex(password);
-  if (hex.length !== GM_PASSWORD_SHA256.length) return false;
+  if (hex.length !== expected.length) return false;
   let diff = 0;
-  for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ GM_PASSWORD_SHA256.charCodeAt(i);
+  for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0;
 }
 

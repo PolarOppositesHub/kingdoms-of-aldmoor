@@ -4,14 +4,14 @@ import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
-import { bindHudLayout, clearBoxOfExclusion, defaultSheetBox, placedGearLayout, resolveHotbarStyle, type HudLayoutCtl, type SheetId } from './hudLayout';
+import { bindHudLayout, clearBoxOfExclusion, defaultSheetBox, placedGearLayout, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
 import { merchantRowsFor } from './inventoryLayout';
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, merchantPageHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
 import { itemIconKey } from '../sim/icons';
 import { classListLabel } from '../sim/wear';
 import { knownAbilities } from '../sim/systems';
 import { dockById, fareOf, levelWarning, PORTS, portById, routesForBoard } from '../sim/sea';
-import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
+import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, useGmPasswordHashForTests, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
 import { countItem, firstConsumable } from '../sim/bags';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
@@ -166,6 +166,78 @@ function liveInset(): { top: number; right: number; bottom: number; left: number
     return Number.isFinite(value) ? value : 0;
   };
   return { top: read('--sat'), right: read('--sar'), bottom: read('--sab'), left: read('--sal') };
+}
+
+/** Test hook. Production leaves this null and the visual viewport is used. */
+let gmKeyboardBand: { top: number; bottom: number } | null = null;
+
+function gmPasswordFrom(target: EventTarget | null): HTMLInputElement | null {
+  const node = target instanceof Node ? target : null;
+  const el = node instanceof Element ? node : node?.parentElement ?? null;
+  if (!el) return null;
+  if (el instanceof HTMLInputElement && el.dataset.gm === 'password') return el;
+  return el.closest('label')?.querySelector<HTMLInputElement>('[data-gm="password"]') ?? null;
+}
+
+function editingGmPassword(): boolean {
+  const active = document.activeElement;
+  return active instanceof HTMLInputElement && active.dataset.gm === 'password';
+}
+
+function typingBand(): { top: number; bottom: number } {
+  if (gmKeyboardBand) return gmKeyboardBand;
+  const viewport = window.visualViewport;
+  if (!viewport) return { top: 0, bottom: window.innerHeight };
+  return { top: viewport.offsetTop, bottom: viewport.offsetTop + viewport.height };
+}
+
+function scrollFieldInto(body: HTMLElement, input: HTMLElement, limitTop: number, limitBottom: number): void {
+  let box = input.getBoundingClientRect();
+  if (box.bottom > limitBottom) body.scrollTop += box.bottom - limitBottom;
+  box = input.getBoundingClientRect();
+  if (box.top < limitTop) body.scrollTop -= limitTop - box.top;
+}
+
+/** Keep the password field on screen when the keyboard covers the layout viewport. */
+function seatGmPassword(): void {
+  const input = document.querySelector<HTMLInputElement>('[data-gm="password"]');
+  const sheet = input?.closest<HTMLElement>('.sheet') ?? document.querySelector<HTMLElement>('[data-sheet="settings"]');
+  const foot = sheet?.querySelector<HTMLElement>('.sheet-foot');
+  if (!input || document.activeElement !== input) {
+    if (foot) foot.hidden = false;
+    return;
+  }
+  const body = input.closest<HTMLElement>('.sheet-body');
+  if (!sheet || !body) return;
+  if (foot) foot.hidden = false;
+  const band = typingBand();
+  const zone = topRightExclusionZone(window.innerWidth, window.innerHeight, liveInset());
+  const minTop = Math.max(band.top, zone.y + zone.h);
+  const maxBottom = Math.max(minTop + 52, band.bottom - 8);
+  const rect = sheet.getBoundingClientRect();
+  const bodyRect = body.getBoundingClientRect();
+  const inputRect = input.getBoundingClientRect();
+  const already =
+    inputRect.height >= 44 &&
+    inputRect.top >= Math.max(band.top, bodyRect.top) - 0.5 &&
+    inputRect.bottom <= Math.min(band.bottom, bodyRect.bottom) + 0.5;
+  if (already && rect.top >= minTop - 0.5 && rect.bottom <= band.bottom + 0.5) return;
+  if (rect.top < minTop - 0.5 || rect.bottom > band.bottom + 0.5) {
+    sheet.style.top = `${Math.round(minTop)}px`;
+    sheet.style.height = `${Math.round(maxBottom - minTop)}px`;
+  }
+  if (foot && body.getBoundingClientRect().height < inputRect.height + 8) foot.hidden = true;
+  const room = body.getBoundingClientRect();
+  const pad = 4;
+  scrollFieldInto(body, input, room.top + pad, Math.min(room.bottom, maxBottom) - pad);
+}
+
+function focusGmPassword(target: EventTarget | null): void {
+  const input = gmPasswordFrom(target);
+  if (!input) return;
+  // iOS shows the keyboard only when focus() runs inside the tap, not on a later frame.
+  input.focus({ preventScroll: true });
+  seatGmPassword();
 }
 
 function inspectHost(target: EventTarget | null): HTMLElement | null {
@@ -671,21 +743,6 @@ export function mountHud(api: GameApi): void {
       pushIntent({ type: 'setUi', prefs: { ...base, mode: 'custom', preset: id, accent: '', window: '', windows: { ...api.getState().uiPrefs.windows } } });
     }     else if (action === 'ui-race') {
       pushIntent({ type: 'setUi', prefs: defaultUi(api.getState().raceId) });
-    } else if (action === 'gm-unlock') {
-      const input = button.closest('section')?.querySelector<HTMLInputElement>('[data-gm="password"]');
-      const typed = input?.value ?? '';
-      if (input) input.value = '';
-      void gmPasswordMatches(typed).then((ok) => {
-        const note = document.querySelector<HTMLElement>('[data-gm="lock-note"]');
-        if (!ok) {
-          if (note) note.textContent = 'That password does not unlock it.';
-          return;
-        }
-        writeGmAuth(true);
-        if (note) note.textContent = '';
-        gmStamp += 1;
-        panelKey = '';
-      });
     } else if (action === 'gm-toggle') {
       if (!readGmAuth()) return;
       const on = !readGmOn();
@@ -726,22 +783,75 @@ export function mountHud(api: GameApi): void {
     } else if (action === 'gm-kill') pushIntent({ type: 'gmKill' });
     else if (action === 'gm-reset') pushIntent({ type: 'gmResetQuests' });
     else if (action === 'gm-spawn') pushIntent({ type: 'gmSpawnItem', itemId: button.dataset.item ?? '' });
-    const focusOnly = action === 'focus-item' || action === 'focus-slot' || action === 'inspect' || action === 'clear-inspect';
+    const focusOnly = action === 'focus-item' || action === 'focus-slot' || action === 'inspect' || action === 'clear-inspect' || action === 'gm-unlock';
     if (!focusOnly) panelKey = '';
   });
 
   let panelKey = '';
+  let gmLockNote = '';
+  const showGmLockNote = () => {
+    const note = document.querySelector<HTMLElement>('[data-gm="lock-note"]');
+    if (note) note.textContent = gmLockNote;
+  };
+  const revealGmPassword = (event: Event) => {
+    focusGmPassword(event.target);
+  };
+  panel.addEventListener('touchstart', revealGmPassword, { capture: true, passive: true });
+  panel.addEventListener('click', revealGmPassword, true);
+  panel.addEventListener('focusout', (event) => {
+    if (!(event.target instanceof HTMLInputElement) || event.target.dataset.gm !== 'password') return;
+    const foot = event.target.closest('.sheet')?.querySelector<HTMLElement>('.sheet-foot');
+    if (foot) foot.hidden = false;
+  });
+  panel.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || form.dataset.gm !== 'unlock') return;
+    event.preventDefault();
+    const input = form.querySelector<HTMLInputElement>('[data-gm="password"]');
+    const typed = input?.value ?? '';
+    if (input) {
+      input.value = '';
+      input.blur();
+    }
+    void gmPasswordMatches(typed).then((ok) => {
+      if (!ok) {
+        gmLockNote = 'That password does not unlock it.';
+        showGmLockNote();
+        return;
+      }
+      gmLockNote = '';
+      writeGmAuth(true);
+      showGmLockNote();
+      gmStamp += 1;
+      panelKey = '';
+    });
+  });
+  const keepPasswordVisible = () => seatGmPassword();
+  window.visualViewport?.addEventListener('resize', keepPasswordVisible);
+  window.visualViewport?.addEventListener('scroll', keepPasswordVisible);
   if (import.meta.env.DEV) {
     const testWindow = window as Window & {
       __aldmoorTest?: {
         unlockGm: () => void;
         openPanel: (id: string) => void;
         refit: () => void;
+        setGmHash: (hash: string | null) => void;
+        setKeyboardBand: (band: { top: number; bottom: number } | null) => void;
+        seatPassword: () => void;
       };
     };
     testWindow.__aldmoorTest = {
       refit() {
         refitLabelsNow();
+      },
+      setGmHash(hash: string | null) {
+        useGmPasswordHashForTests(hash);
+      },
+      setKeyboardBand(band: { top: number; bottom: number } | null) {
+        gmKeyboardBand = band;
+      },
+      seatPassword() {
+        seatGmPassword();
       },
       unlockGm() {
         writeGmAuth(true);
@@ -898,9 +1008,11 @@ export function mountHud(api: GameApi): void {
     const view = `${window.innerWidth}x${window.innerHeight}`;
     const focusKey = focusKeyOf(detail);
     const key = `${panelSignature(state)}|${gear}|${layoutCtl?.bagPage() ?? 0}|${merchantPageLive}|${moreStats ? 1 : 0}|${view}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}|${gmStamp}`;
-    if (key !== panelKey) {
+    // Rebuilding the sheet drops the focused field. iOS then closes the keyboard, and a later focus() cannot open it.
+    if (key !== panelKey && !editingGmPassword()) {
       panelKey = key;
       merchantPageLive = paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, moreStats);
+      showGmLockNote();
     }
     paintPopover(panel, state, api, detail);
     if (!hintedFight && state.ui.panel === 'none' && !isSafe(api.map, getXY(state).x, getXY(state).y)) {
@@ -2173,9 +2285,11 @@ function gmSettingsHtml(state: GameState): string {
     return `<section class="settings-group" id="gm-settings">
       <h3>Game Master</h3>
       <p class="empty">A password keeps these tools locked on this device.</p>
-      <label class="slider">Password <input type="password" data-gm="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Game master password"></label>
-      <div class="settings"><button type="button" data-action="gm-unlock">Unlock</button></div>
-      <p class="gm-lock-note" data-gm="lock-note"></p>
+      <form class="gm-lock" data-gm="unlock" autocomplete="off" novalidate>
+        <label class="slider">Password <input type="password" data-gm="password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Game master password"></label>
+        <div class="settings"><button type="submit" data-action="gm-unlock">Unlock</button></div>
+        <p class="gm-lock-note" data-gm="lock-note"></p>
+      </form>
     </section>`;
   }
   return `<section class="settings-group" id="gm-settings">

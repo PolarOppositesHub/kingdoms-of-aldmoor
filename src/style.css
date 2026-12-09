@@ -338,6 +338,19 @@ html[data-hud-density="compact"] .pet-panel { padding: 6px; gap: 3px; }
   border: 2px solid var(--line);
   padding: 6px 8px;
 }
+/* iOS will not open the keyboard for a field under 16px when the page cannot zoom. Ancestor zoom must not shrink it below that. */
+.slider input[type="password"] {
+  font-size: max(16px, calc(16px / var(--ui-scale, 1)));
+  -webkit-user-select: text;
+  user-select: text;
+}
+.gm-lock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
 .gm-results { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .gm-results button { width: 100%; min-width: 44px; min-height: 44px; text-align: left; }
 .vitals-top > #who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1028,6 +1041,7 @@ button.sheet-backdrop:active { transform: none; }
   border-top: 2px solid var(--line);
   background: var(--panel);
 }
+.sheet-foot[hidden] { display: none; }
 .sheet-done {
   flex: 1;
   min-height: 48px;
