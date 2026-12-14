@@ -15,7 +15,7 @@ export const TICK_MS = 1000 / 30;
 
 export type Dir = 's' | 'n' | 'e' | 'w';
 export type ConColor = 'gray' | 'green' | 'lightblue' | 'blue' | 'white' | 'yellow' | 'red';
-export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'voyage' | 'gm';
+export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'controls' | 'voyage' | 'gm';
 
 export const BAG_HOLDERS = 8;
 export const LOADOUT_CAP = 5;
@@ -610,7 +610,7 @@ export type Intent =
   | { type: 'interact' }
   | { type: 'choice'; index: number }
   | { type: 'sail'; routeId: string }
-  | { type: 'buy'; itemId: string }
+  | { type: 'buy'; itemId: string; buyback?: boolean }
   | { type: 'sell'; bag: number; slot: number; qty?: number }
   | { type: 'setAutoOffOnKill'; on: boolean }
   | { type: 'setTapMove'; on: boolean }
@@ -623,7 +623,9 @@ export type Intent =
   | { type: 'openJournal' }
   | { type: 'abandonQuest'; id: string }
   | { type: 'openHelp' }
+  | { type: 'openControls' }
   | { type: 'openSettings' }
+  | { type: 'setZoom'; zoom: number }
   | { type: 'setUi'; prefs: UiPrefs }
   | { type: 'close' }
   | { type: 'debugTeleport'; x: number; y: number }

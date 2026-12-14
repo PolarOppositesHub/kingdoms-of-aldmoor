@@ -3,6 +3,7 @@ import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { exitFacing } from './crossings';
+import { edgeCross } from './edges';
 import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
 import { isHarmlessWildlife } from './wildlife';
 import { berthForSign, openVoyage, seaDoorInfo } from './sea';
@@ -1652,7 +1653,7 @@ export function respawnPlayer(state: GameState, content: ContentDb, emit: Emit):
   }
   const wakeText: Record<string, string> = {
     hoffender: 'You wake in the yard of the Frosthearth Inn.',
-    frostfang: 'You wake at the fire in Hearthpass.',
+    frostfang: 'You wake at the fire in Hearth Pass.',
     eldenmoor: 'You wake in the yard of the Silver Stair.',
     thornhaven: 'You wake in the yard of Thornhaven.',
     valdoria: 'You wake in the yard of Blackpine Tower.',
@@ -1730,6 +1731,16 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
     return;
   }
   const player = getPlayer(state);
+  const hop = edgeCross(map, player.x, player.y);
+  if (hop && !state.input.pendingInteract && !state.input.pendingSign) {
+    emit({ type: 'zone', zoneId: hop.zoneId, x: hop.x, y: hop.y, facing: hop.facing });
+    state.portalLockMs = 800;
+    player.path = [];
+    state.input.dest = null;
+    state.input.x = 0;
+    state.input.y = 0;
+    return;
+  }
   for (const spawn of map.spawns) {
     const gap = Math.hypot(player.x - spawn.x, player.y - spawn.y);
     if (spawn.kind === 'door' && spawn.toZone && gap < 14 && !state.input.pendingInteract && !state.input.pendingSign) {

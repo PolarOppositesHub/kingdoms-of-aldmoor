@@ -47,11 +47,11 @@
   {
     "id": "badlands",
     "name": "The Ogre Badlands",
-    "blurb": "Dry ground ruled by the Zorvath. Not the Grokthul."
+    "blurb": "Dry ground held by the Zorvath, rebel clans that broke from Ulgor Bloodtusk. Not the Grokthul."
   },
   {
     "id": "zorvath_watch",
-    "name": "Grokthul Watch",
+    "name": "Zorvath Watch",
     "blurb": "The safe yard the Grokthul keep on the badland edge."
   }
 ]

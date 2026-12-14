@@ -41,7 +41,7 @@
   },
   {
     "id": "hearthpass",
-    "name": "Hearthpass",
+    "name": "Hearth Pass",
     "blurb": "The ridge road out of the Frostmere Wilds, and Kara Holm's fire."
   },
   {
@@ -72,11 +72,11 @@
   {
     "id": "blackpine",
     "name": "Blackpine Tower",
-    "blurb": "Osric's castle in the central pines, and the east dock."
+    "blurb": "Grell's necromancer tower in the central pines. Osric's castle and the east dock are on Valdoria Road."
   },
   {
     "id": "valdoria_road",
-    "name": "Valdoria",
+    "name": "Valdoria Road",
     "blurb": "The pines between Thornhaven and the east dock. Eldenmoor is the ship, not the south road."
   },
   {

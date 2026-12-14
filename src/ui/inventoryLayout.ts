@@ -467,7 +467,7 @@ export function merchantBox(viewWidth: number, viewHeight: number, inset: FrameI
   const frameW = Math.max(32, viewWidth - inset.left - inset.right);
   const frameH = Math.max(32, viewHeight - inset.top - inset.bottom);
   const margin = 8;
-  const w = Math.min(440, Math.max(32, frameW - margin * 2));
+  const w = Math.min(viewWidth >= 800 ? 920 : frameW - margin * 2, Math.max(32, frameW - margin * 2));
   const h = Math.max(32, frameH - margin * 2);
   return place(inset.left + Math.round((frameW - w) / 2), inset.top + margin, w, h);
 }

@@ -4,9 +4,13 @@ import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
-import { bindHudLayout, clearBoxOfExclusion, defaultSheetBox, placedGearLayout, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
-import { merchantRowsFor } from './inventoryLayout';
-import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, merchantPageHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
+import { bindHudLayout, clearBoxOfExclusion, placedGearLayout, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
+import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
+import { addBack, addGet, addGive, barterHtml, barterLines, barterStamp, clearTray, dropLine, junkStacks, setBarterTab, shiftLine, type BarterTab } from './barter';
+import { bugStatus, installErrorCapture, sendBugReport } from './bugReport';
+import { FERRY_HINT } from '../sim/wayfinding';
+import { clampZoomForView, defaultZoom, zoomBand } from '../game/camera';
+import { writeCameraZoom, currentZoomSlot } from '../game/zoomStore';
 import { itemIconKey } from '../sim/icons';
 import { classListLabel } from '../sim/wear';
 import { knownAbilities } from '../sim/systems';
@@ -247,6 +251,7 @@ function inspectHost(target: EventTarget | null): HTMLElement | null {
 }
 
 export function mountHud(api: GameApi): void {
+  installErrorCapture();
   const root = document.getElementById('hud');
   const panel = document.getElementById('panel');
   const toast = document.getElementById('toast');
@@ -271,7 +276,7 @@ export function mountHud(api: GameApi): void {
       ${dragHandle('Move player bars')}
       <div class="vitals-top">
         <span id="who">Warrior</span>
-        <span id="gm-badge" class="gm-badge" hidden>GM</span>
+        <button type="button" id="gm-badge" class="gm-badge" hidden>GM</button>
         <span id="coin">0c</span>
       </div>
       <div id="place" class="place">Hoffender</div>
@@ -370,6 +375,7 @@ export function mountHud(api: GameApi): void {
     <div id="game-menu" class="game-menu" hidden>
       <div class="game-menu-card" role="menu" aria-label="Menu">
         <button type="button" id="journal">Journal</button>
+        <button type="button" id="controls">Controls</button>
         <button type="button" id="book">Spells</button>
         <button type="button" id="settings">Settings</button>
         <button type="button" id="menu-characters">Character Select</button>
@@ -424,6 +430,9 @@ export function mountHud(api: GameApi): void {
     <button type="button" id="pack" class="corner-btn" aria-label="Inventory">
       <span class="pixel-pack" aria-hidden="true"></span>
     </button>
+    <button type="button" id="abilities" class="corner-btn" aria-label="Abilities">
+      <span class="pixel-book" aria-hidden="true"></span>
+    </button>
   `;
   document.getElementById('app')?.appendChild(tools);
   const failsafe = document.createElement('div');
@@ -458,6 +467,15 @@ export function mountHud(api: GameApi): void {
     detail = null;
     pushIntent({ type: 'openPack' });
   });
+  tools.querySelector('#abilities')!.addEventListener('click', () => {
+    bookPick = '';
+    pushIntent({ type: 'openBook' });
+  });
+  root.querySelector<HTMLButtonElement>('#gm-badge')?.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    pushIntent({ type: 'openGm' });
+  });
   root.querySelectorAll<HTMLButtonElement>('.atk').forEach((button) => {
     button.addEventListener('click', () => pushIntent({ type: 'toggleAutoAttack' }));
   });
@@ -482,6 +500,10 @@ export function mountHud(api: GameApi): void {
   root.querySelector('#journal')!.addEventListener('click', () => {
     abandonId = '';
     pushIntent({ type: 'openJournal' });
+  });
+  root.querySelector('#controls')!.addEventListener('click', () => {
+    closeGameMenu();
+    pushIntent({ type: 'openControls' });
   });
   root.querySelector('#settings')!.addEventListener('click', () => {
     closeGameMenu();
@@ -651,6 +673,45 @@ export function mountHud(api: GameApi): void {
       });
     }
     else if (action === 'sell-bag') pushIntent({ type: 'sellBag', holder: Number(button.dataset.holder) });
+    else if (action === 'barter-tab') setBarterTab((button.dataset.tab as BarterTab) || 'goods');
+    else if (action === 'barter-give') addGive(Number(button.dataset.bag), Number(button.dataset.slot), button.dataset.item ?? '', Number(button.dataset.cap) || 1, Number(button.dataset.list) || 0);
+    else if (action === 'barter-get') addGet(button.dataset.item ?? '', Number(button.dataset.list) || 0);
+    else if (action === 'barter-back') addBack(button.dataset.item ?? '', Number(button.dataset.list) || 0, Number(button.dataset.cap) || 1);
+    else if (action === 'barter-qty') shiftLine(button.dataset.key ?? '', Number(button.dataset.dir) || 0, Number(button.dataset.cap) || 1);
+    else if (action === 'barter-drop') dropLine(button.dataset.key ?? '');
+    else if (action === 'barter-junk') {
+      for (const stack of junkStacks(api.getState(), api)) pushIntent({ type: 'sell', bag: stack.bag, slot: stack.slot, qty: stack.qty });
+      clearTray();
+    } else if (action === 'barter-trade') {
+      const deal = barterLines();
+      for (const line of deal) {
+        if (line.side === 'give' && line.bag !== undefined && line.slot !== undefined) pushIntent({ type: 'sell', bag: line.bag, slot: line.slot, qty: line.qty });
+      }
+      for (const line of deal) {
+        if (line.side === 'get') {
+          for (let n = 0; n < line.qty; n += 1) pushIntent({ type: 'buy', itemId: line.itemId });
+        } else if (line.side === 'back') {
+          for (let n = 0; n < line.qty; n += 1) pushIntent({ type: 'buy', itemId: line.itemId, buyback: true });
+        }
+      }
+      clearTray();
+    } else if (action === 'open-controls') pushIntent({ type: 'openControls' });
+    else if (action === 'bug-send') {
+      const form = button.closest('form');
+      const field = form?.querySelector<HTMLTextAreaElement>('[data-bug="body"]');
+      const state = api.getState();
+      const player = state.actors.find((actor) => actor.id === state.playerId);
+      const gm = state.gm;
+      void sendBugReport({
+        description: field?.value ?? '',
+        zoneId: state.zoneId,
+        x: player?.x ?? 0,
+        y: player?.y ?? 0,
+        gm: gm?.on ? `on speed ${gm.speed}` : 'off',
+      }).then(() => {
+        panelKey = '';
+      });
+    }
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'open-bag') {
@@ -866,6 +927,7 @@ export function mountHud(api: GameApi): void {
         else if (id === 'book') pushIntent({ type: 'openBook' });
         else if (id === 'settings') pushIntent({ type: 'openSettings' });
         else if (id === 'help') pushIntent({ type: 'openHelp' });
+        else if (id === 'controls') pushIntent({ type: 'openControls' });
         else if (id === 'maps') pushIntent({ type: 'openMaps' });
         else if (id === 'pack') pushIntent({ type: 'openPack' });
         else if (id === 'gm') pushIntent({ type: 'openGm' });
@@ -941,6 +1003,15 @@ export function mountHud(api: GameApi): void {
       api.audio.setVolume(audioBus, Number(target.value) / 100);
       const readout = target.closest('.slider')?.querySelector('[data-audio-readout]');
       if (readout) readout.textContent = `${Math.round(Number(target.value))}%`;
+      return;
+    }
+    if (target.dataset.zoom === 'camera') {
+      const state = api.getState();
+      const zoom = clampZoomForView(Number(target.value), window.innerWidth, window.innerHeight);
+      pushIntent({ type: 'setZoom', zoom });
+      writeCameraZoom(zoom, currentZoomSlot());
+      const readout = target.closest('.slider')?.querySelector('[data-zoom-readout]');
+      if (readout) readout.textContent = zoom.toFixed(2);
       return;
     }
     const key = target.dataset.ui;
@@ -1555,7 +1626,8 @@ function panelSignature(state: GameState): string {
   const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
   const gm = state.gm;
   const gmKey = gm ? `${gm.on ? 1 : 0}:${gm.invulnerable ? 1 : 0}:${gm.speed}:${gm.noclip ? 1 : 0}:${gm.reveal ? 1 : 0}:${gm.overlay ? 1 : 0}` : '';
-  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}|${gmKey}`;
+  const bug = bugStatus();
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}|${gmKey}|${barterStamp()}|${state.cameraZoom ?? ''}|${bug.status}|${bug.note}`;
 }
 
 let fpsFrames = 0;
@@ -1637,9 +1709,7 @@ function paintPanel(
       if (bags.page !== (layoutCtl?.bagPage() ?? 0)) layoutCtl?.setBagPage(bags.page);
       parts.push(bags.html);
     } else if (id === 'merchant') {
-      const shop = merchantPageHtml(state, api, readMerchantPage(), merchantRowsFor(merchantBoxHeight()));
-      shopPage = shop.page;
-      parts.push(shop.html);
+      parts.push(barterHtml(state, api, window.innerWidth, window.innerHeight));
     } else if (id === 'gear' && focus && 'itemId' in focus) {
       parts.push(detailHtml(state, api, focus, window.innerHeight < 520));
     } else if (id === 'dialogue') parts.push(dialogueHtml(state, api));
@@ -1651,6 +1721,7 @@ function paintPanel(
     else if (id === 'settings') parts.push(settingsHtml(state, api));
     else if (id === 'gm') parts.push(gmHtml(state, api));
     else if (id === 'help') parts.push(helpHtml(state, api));
+    else if (id === 'controls') parts.push(controlsHtml());
   }
   panel.hidden = false;
   if (backdrop) backdrop.hidden = false;
@@ -1670,14 +1741,6 @@ function paintPanel(
 }
 
 let merchantPageLive = 0;
-
-function readMerchantPage(): number {
-  return merchantPageLive;
-}
-
-function merchantBoxHeight(): number {
-  return defaultSheetBox('merchant', window.innerWidth, window.innerHeight, liveInset()).h;
-}
 
 function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus: PanelFocus): void {
   const tip = panel.querySelector<HTMLElement>('#item-popover');
@@ -1918,7 +1981,9 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
     ? '<p class="empty">Nothing in progress.</p>'
     : '<p class="empty">No quests yet. Eirik at the warrior guild is looking for pelts.</p>');
   const doneBody = done.join('') || '<p class="empty">No completed quests.</p>';
+  const roads = `<section class="journal-hint"><h3>Roads</h3><p>${escapeHtml(FERRY_HINT)}</p></section>`;
   const body = [
+    roads,
     journalFold('active', 'Active Quests', folds.active, active.length, activeBody),
     journalFold('done', 'Completed Quests', folds.done, done.length, doneBody),
   ].join('');
@@ -1981,7 +2046,7 @@ function mapsHtml(state: GameState, api: GameApi): string {
       'maps',
       'Maps',
       '',
-      '<p class="speech">You have no charts. Sefa Chart, in the Frosthearth Inn, sells Hoffender, the near roads, and the bay. Nils Reed, north of the gate, sells the deep wilds. Kara Holm, at Hearthpass in Frostfang Reach, sells the highlands. None of them sells every map.</p>',
+      '<p class="speech">You have no charts. Sefa Chart, in the Frosthearth Inn, sells Hoffender, the near roads, and the bay. Nils Reed, north of the gate, sells the deep wilds. Kara Holm, at Hearth Pass in Frostfang Reach, sells the highlands. None of them sells every map.</p>',
     );
   }
   const owned = revealed ? Object.keys(api.content.maps) : state.charts;
@@ -2181,6 +2246,18 @@ function bindBookDrag(panel: HTMLElement, api: GameApi, onDrag: () => void): voi
   });
 }
 
+function controlsHtml(): string {
+  const body = `<ul class="controls-list">
+      <li>Move with the stick or the D-pad. WASD and the arrow keys do the same. Tap the ground only when Tap to move is on.</li>
+      <li>Pinch the map, use the mouse wheel, or drag the Zoom slider in Settings. The zoom you choose stays on this device.</li>
+      <li>Next cycles targets. Interact talks or reads a sign. ATK swings. The five orbs are your abilities. 1 through 5 use them on a keyboard.</li>
+      <li>The book under Bags opens Abilities. The pack opens bags. The globe opens maps. Menu holds the journal, controls, and settings.</li>
+      <li>The padlock sits just left of the camera corner. It locks the windows. Reset, under it, puts them back. Drag a handle to move a window. It stays out of the camera corner and off the movement controls.</li>
+      <li>Outdoor ground changes zone when you step on an open edge. You arrive at the matching place on the far side. A wall only lets you through its gap.</li>
+    </ul>`;
+  return windowHtml('controls', 'Controls', 'How to walk, fight, and find the windows.', body);
+}
+
 function helpHtml(state: GameState, api: GameApi): string {
   const caster = state.maxMana > 0;
   const spells = (api.content.classes[state.classId]?.abilities ?? [])
@@ -2201,6 +2278,26 @@ function helpHtml(state: GameState, api: GameApi): string {
   return windowHtml('help', 'How to move', '', body);
 }
 
+function zoomSlider(state: GameState): string {
+  const band = zoomBand(window.innerWidth, window.innerHeight);
+  const current = clampZoomForView(state.cameraZoom ?? defaultZoom(window.innerWidth, window.innerHeight), window.innerWidth, window.innerHeight);
+  const steps = Math.round((band.max - band.min) / 0.25);
+  return `<label class="slider"><span class="slider-head">Zoom <span data-zoom-readout>${current.toFixed(2)}</span></span><input type="range" min="${band.min}" max="${band.max}" step="0.25" value="${current}" data-zoom="camera" aria-label="Zoom" aria-valuemin="${band.min}" aria-valuemax="${band.max}" aria-valuenow="${current}" data-steps="${steps}"></label>`;
+}
+
+function bugFormHtml(): string {
+  const bug = bugStatus();
+  const tone = bug.status === 'sent' ? 'is-sent' : bug.status === 'failed' ? 'is-failed' : '';
+  return `<section class="settings-group" id="bug-report">
+      <h3>Report a bug</h3>
+      <form class="bug-form" data-bug="form" action="#" onsubmit="return false">
+        <label class="slider">What happened <textarea data-bug="body" maxlength="2000" placeholder="What you did, and what you expected."></textarea></label>
+        <div class="settings"><button type="button" data-action="bug-send">Send report</button></div>
+        <p class="bug-note ${tone}">${escapeHtml(bug.note)}</p>
+      </form>
+    </section>`;
+}
+
 function settingsHtml(state: GameState, api: GameApi): string {
   const hotbar = effectiveHotbar();
   const names = readSetting('aldmoor-slot-names', '0') === '1';
@@ -2211,7 +2308,6 @@ function settingsHtml(state: GameState, api: GameApi): string {
   const audio = api.audio.prefs;
   const prefs = state.uiPrefs ?? defaultUi(state.raceId);
   const raceDefault = racePresetId(state.raceId);
-  const presets = UI_PRESETS.map((preset) => `<button type="button" data-action="ui-preset" data-value="${preset.id}" aria-pressed="${prefs.mode === 'custom' && prefs.preset === preset.id ? 'true' : 'false'}">${preset.name}</button>`).join('');
   const windows = ['vitals', 'target', 'hotbar-a', 'log', 'dps', 'menu', 'book', 'settings', 'pack', 'journal']
     .map((id) => `<option value="${id}">${id}</option>`)
     .join('');
@@ -2224,6 +2320,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
     `<section class="settings-group">
       <h3>Controls &amp; Combat</h3>
       <div class="settings">
+        <button type="button" data-action="open-controls">Controls</button>
         <button type="button" data-action="set-move" data-value="stick" aria-pressed="${move === 'stick' ? 'true' : 'false'}">Stick</button>
         <button type="button" data-action="set-move" data-value="dpad" aria-pressed="${move === 'dpad' ? 'true' : 'false'}">D-pad</button>
         <button type="button" data-action="toggle-tap-move" aria-pressed="${state.tapToMove ? 'true' : 'false'}">Tap to move</button>
@@ -2245,6 +2342,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
     </section>
     <section class="settings-group">
       <h3>Display</h3>
+      ${zoomSlider(state)}
       <label class="slider">Window opacity <input type="range" min="45" max="100" value="${Math.round(prefs.opacity * 100)}" data-ui="opacity"></label>
       <label class="slider">UI scale <input type="range" min="85" max="135" value="${Math.round(prefs.scale * 100)}" data-ui="scale"></label>
       <label class="slider">One window <select data-ui="win-id">${windows}</select></label>
@@ -2264,13 +2362,14 @@ function settingsHtml(state: GameState, api: GameApi): string {
     <section class="settings-group">
       <h3>Theme &amp; Colors</h3>
       <div class="settings">
-        ${presets}
-        <button type="button" data-action="ui-race" aria-pressed="${prefs.mode === 'race' ? 'true' : 'false'}">Reset to race default (${raceDefault})</button>
+        ${UI_PRESETS.map((preset) => `<button type="button" class="theme-swatch" data-action="ui-preset" data-value="${preset.id}" data-fit-keep="text" aria-pressed="${prefs.mode === 'custom' && prefs.preset === preset.id ? 'true' : 'false'}">${preset.name}</button>`).join('')}
+        <button type="button" class="theme-swatch" data-action="ui-race" data-fit-keep="text" aria-pressed="${prefs.mode === 'race' ? 'true' : 'false'}">Reset to race default (${raceDefault})</button>
       </div>
       <label class="slider">Accent <input type="color" value="${prefs.accent || '#e6c15a'}" data-ui="accent"></label>
       <label class="slider">Window color <input type="color" value="${prefs.window || '#2a211c'}" data-ui="window"></label>
     </section>
     ${gmSettingsHtml(state)}
+    ${bugFormHtml()}
     <p class="empty">Unlock layout to drag and resize. Reset layout puts every window back. The padlock at the top corner does the same if Menu is covered. Fill the screen is on until you turn it off. Text stays dark on a light window and light on a dark one. Tap to move and Auto-move to target stay off until you turn them on, and that choice stays on this device. Auto-attack off on kill is on until you turn it off. The DPS meter starts hidden.</p>`,
     '',
     '',

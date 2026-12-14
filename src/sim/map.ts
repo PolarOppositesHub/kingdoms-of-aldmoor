@@ -1,5 +1,6 @@
 import type { MapData, Spawn } from './types';
 import { deriveSwim } from './swim';
+import { locationLabel } from './places';
 
 export type { SwimSource } from './swim';
 export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
@@ -93,15 +94,11 @@ export function parseTiledMap(raw: TiledJson): MapData {
   };
 }
 
-/** Inside the palisade the place is Hoffender. Outside the gate it is the Frostmere Wilds. */
+/** "Hoffender - Frostmere Wilds". The chart under the hero names the place. */
 export function placeName(map: MapData, x: number, y: number): string {
-  if (map.zoneId === 'thornhaven') {
-    const tx = Math.floor(x / map.tileWidth);
-    const ty = Math.floor(y / map.tileWidth);
-    if (tx >= 88 && tx <= 184 && ty >= 16 && ty <= 92) return 'Graymoor Hold';
-    return 'Thornhaven';
-  }
-  return isSafe(map, x, y) ? map.townName : map.wildsName;
+  const tx = Math.floor(x / map.tileWidth);
+  const ty = Math.floor(y / map.tileWidth);
+  return locationLabel(map.zoneId, tx, ty, map.width, map.height);
 }
 
 export function inBounds(map: MapData, tx: number, ty: number): boolean {

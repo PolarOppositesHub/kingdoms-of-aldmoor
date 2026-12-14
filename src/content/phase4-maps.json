@@ -1,7 +1,7 @@
 [
   {
     "id": "waystation",
-    "name": "the Waystation",
+    "name": "The Waystation",
     "blurb": "The safe yard on the north edge of Eldenmoor."
   },
   {
@@ -12,12 +12,12 @@
   {
     "id": "mistwood",
     "name": "Mistwood Road",
-    "blurb": "The pine track from the outskirts to the Ashen Fields."
+    "blurb": "The pine track from the outskirts to The Ashen Fields."
   },
   {
     "id": "ashen_fields",
-    "name": "the Ashen Fields",
-    "blurb": "Ash between Mistwood, Kharn Dolum, and the Dark Elf Lands."
+    "name": "The Ashen Fields",
+    "blurb": "Ash between Mistwood, Kharn Dolum, and The Dark Elf Lands."
   },
   {
     "id": "kharn_dolum",
@@ -26,12 +26,12 @@
   },
   {
     "id": "broken_hold",
-    "name": "the Broken Hold",
+    "name": "The Broken Hold",
     "blurb": "The safe yard at the south gate of Kharn Dolum."
   },
   {
     "id": "dark_lands",
-    "name": "the Dark Elf Lands",
+    "name": "The Dark Elf Lands",
     "blurb": "The night country between Illindral, the ash, and the fens."
   },
   {
@@ -41,7 +41,7 @@
   },
   {
     "id": "night_gate",
-    "name": "the Night Gate",
+    "name": "The Night Gate",
     "blurb": "The country outside Illindral's north gate."
   },
   {

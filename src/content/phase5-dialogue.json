@@ -1,7 +1,7 @@
 {
   "vessk": {
     "start": {
-      "text": "Chieftain Vessk. Zasar is the circle of the Zasarizians. We are scale, and we are not the Shadow King's. North of the gate the work is young: dust lizards, scrub hares, then the Scalebreak. Drills are bought in the halls. Scale armor is Skarn's forge, and he does not sell it to outsiders. The ferry east is Sunder Landing, if the sea is your road. Morzul is further, and it is not a neighbor.",
+      "text": "Chieftain Vessk. Zasar is a free resistance town. I answer to Old Saz. We are scale, and we are not the Shadow King's. North of the gate the work is young: dust lizards, jungle hares, then The Scalebreak. The Tribal Lands are jungle, not scrub. Drills are bought in the halls. Scale armor is Skarn's forge, and he does not sell it to outsiders. The ferry east is Sunder Landing, if the sea is your road. Morzul is further, and it is not a neighbor.",
       "choices": [
         {
           "label": "I will clear the lizards.",
@@ -111,7 +111,7 @@
   },
   "kesh": {
     "start": {
-      "text": "Kesh. Rations, bandages, and the charts of Zasar, the Scalebreak, the landing, the march, and Morzul.",
+      "text": "Kesh. Rations, bandages, and the charts of Zasar, The Scalebreak, the landing, the march, and Morzul.",
       "choices": [
         {
           "label": "Show me your goods.",
@@ -145,7 +145,7 @@
   },
   "isk": {
     "start": {
-      "text": "Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. I charter farther, to Valdoria and Canipure, for coin. Not to Morzul. That road is the march. The west road is the Scalebreak. South of the fort is the Dread March.",
+      "text": "Captain Isk. Two ships. North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. I charter farther, to Valdoria and Canipure, for coin. Not to Morzul. That road is the march. The west road is The Scalebreak. South of the fort is The Dread March.",
       "choices": [
         {
           "label": "Charter a boat.",
@@ -183,7 +183,7 @@
   },
   "cinder": {
     "start": {
-      "text": "Cinder. This fire is Cinder Rest, the one safe yard on the Dread March. North returns to Sunder Landing. South is Morzul. The Pale Cantor walks the ash and stays down a long while. Sit if you mean to wake here.",
+      "text": "Cinder. This fire is Cinder Rest, the one safe yard on The Dread March. North returns to Sunder Landing. South is Morzul. The Pale Cantor walks the ash and stays down a long while. Sit if you mean to wake here.",
       "choices": [
         {
           "label": "Bind me to this fire.",

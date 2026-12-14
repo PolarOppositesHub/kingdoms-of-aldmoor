@@ -27,7 +27,7 @@ export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
 export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
 
-export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear'] as const;
+export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'controls', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear'] as const;
 
 export const GEAR_WINDOWS = ['character', 'bags'] as const;
 
@@ -60,15 +60,15 @@ const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
 export const HUD_LIMITS: Record<HudId, HudLimits> = {
   vitals: { minW: 92, minH: 40, maxW: 420, maxH: 220 },
   target: { minW: 100, minH: 56, maxW: 460, maxH: 240 },
-  pet: { minW: 96, minH: PET_MIN_H, maxW: 1600, maxH: 640 },
+  pet: { minW: 96, minH: Math.min(120, PET_MIN_H), maxW: 1600, maxH: 640 },
   'hotbar-a': { minW: 108, minH: 48, maxW: 1600, maxH: 320 },
   'hotbar-b': { minW: 96, minH: 104, maxW: 380, maxH: 420 },
   pad: { minW: 56, minH: 56, maxW: 200, maxH: 200, square: true },
   sit: { minW: 28, minH: 28, maxW: 96, maxH: 96, square: true },
   maps: { minW: 32, minH: 56, maxW: 88, maxH: 200 },
-  log: { minW: 88, minH: 18, maxW: 560, maxH: 280 },
+  log: { minW: 88, minH: 56, maxW: 560, maxH: 280 },
   util: { minW: 88, minH: 44, maxW: 1600, maxH: 320 },
-  menu: { minW: 32, minH: 32, maxW: 240, maxH: 200 },
+  menu: { minW: 44, minH: 44, maxW: 240, maxH: 200 },
   dps: { minW: 88, minH: 36, maxW: 280, maxH: 140 },
 };
 
@@ -82,13 +82,13 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   target: { w: 236, h: 112 },
   pet: { w: 168, h: 204 },
   'hotbar-a': { w: 250, h: 90 },
-  'hotbar-b': { w: 220, h: 240 },
+  'hotbar-b': { w: 210, h: 200 },
   pad: { w: 118, h: 118 },
   sit: { w: 56, h: 56 },
-  maps: { w: 44, h: 94 },
-  log: { w: 240, h: 32 },
+  maps: { w: 48, h: 156 },
+  log: { w: 240, h: 72 },
   util: { w: 210, h: 64 },
-  menu: { w: 72, h: 48 },
+  menu: { w: 88, h: 52 },
   dps: { w: 148, h: 64 },
 };
 
@@ -243,7 +243,7 @@ export function sheetLimits(kind: SheetId): HudLimits {
   if (kind === 'character') return { minW: 220, minH: 180, maxW: 720, maxH: 1280 };
   if (kind === 'bags') return { minW: 180, minH: 160, maxW: 1600, maxH: 1280 };
   if (kind === 'gear') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
-  if (kind === 'merchant') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
+  if (kind === 'merchant') return { minW: 280, minH: 280, maxW: 980, maxH: 1280 };
   if (kind === 'pack') return { minW: 260, minH: 240, maxW: 520, maxH: 900 };
   if (kind === 'maps') return { minW: 240, minH: 200, maxW: 640, maxH: 900 };
   return { minW: 240, minH: 180, maxW: 560, maxH: 860 };
@@ -277,10 +277,19 @@ export function clampHudPoint(
   const keepY = Math.min(Math.max(height, 1), Math.max(32, roomY));
   const maxX = minX + Math.max(0, roomX - (roomX >= width ? width : keepX));
   const maxY = minY + Math.max(0, roomY - (roomY >= height ? height : keepY));
-  return {
-    x: Math.round(Math.min(maxX, Math.max(minX, x))),
-    y: Math.round(Math.min(maxY, Math.max(minY, y))),
-  };
+  let nextX = Math.round(Math.min(maxX, Math.max(minX, x)));
+  let nextY = Math.round(Math.min(maxY, Math.max(minY, y)));
+  const zone = topRightExclusionZone(viewWidth, viewHeight, _inset);
+  const box = { x: nextX, y: nextY, w: width, h: height };
+  const handle = { x: nextX + Math.max(0, width - 44), y: nextY, w: Math.min(44, width), h: Math.min(44, height) };
+  const hits = windowsOverlap(box, zone) || windowsOverlap(handle, zone);
+  if (hits) {
+    const below = zone.y + zone.h;
+    if (nextY < below && below + height <= safeBottom) nextY = below;
+    else if (nextX + width > zone.x) nextX = Math.max(minX, zone.x - width);
+    if (nextY + height > safeBottom) nextY = Math.max(minY, safeBottom - height);
+  }
+  return { x: nextX, y: nextY };
 }
 
 function clampDim(value: number, min: number, max: number): number {
@@ -527,9 +536,47 @@ function placeDps(occupied: readonly HudBox[], frameLeft: number, frameTop: numb
  * the pad bottom-left, and the hotbars bottom-right. The other windows take
  * the remaining rim so the middle stays open.
  */
+/**
+ * Phone landscape. The portrait stack piles the arc onto Next and the map
+ * buttons onto the pad. This keeps each control in its own corner.
+ */
+function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
+  const m = 8;
+  const g = 6;
+  const left = Math.round(frame.left) + m;
+  const top = Math.round(frame.top) + m;
+  const right = Math.round(frame.right) - m;
+  const bottom = Math.round(frame.bottom) - m;
+  const reserveW = Math.min(172, Math.max(120, Math.round((right - left) * 0.2)));
+  const reserve: HudBox = { x: Math.round(frame.right) - reserveW, y: Math.round(frame.top), w: reserveW, h: 104 };
+  const vitalsW = Math.min(180, Math.max(140, Math.round((right - left) * 0.22)));
+  const vitals: HudBox = { x: left, y: top, w: vitalsW, h: 72 };
+  const target: HudBox = { x: left, y: vitals.y + vitals.h + g, w: vitalsW, h: 72 };
+  const petH = 120;
+  const pet: HudBox = { x: target.x + target.w + g, y: top, w: 160, h: petH };
+  const arcW = Math.min(210, Math.max(180, right - left - 300));
+  const arcH = Math.min(190, Math.max(160, bottom - top - petH - 12));
+  const arc: HudBox = { x: right - arcW, y: bottom - arcH, w: arcW, h: arcH };
+  const menu: HudBox = { x: arc.x - g - 88, y: top + 112, w: 88, h: 52 };
+  const logX = pet.x + pet.w + g;
+  const logRoom = arc.x - g - logX;
+  const log: HudBox = logRoom >= 88
+    ? { x: logX, y: top, w: Math.min(180, logRoom), h: 64 }
+    : { x: left, y: target.y + target.h + g, w: vitalsW, h: 56 };
+  const pad: HudBox = { x: left, y: bottom - 80, w: 80, h: 80 };
+  const maps: HudBox = { x: pad.x + pad.w + g, y: bottom - 56, w: 120, h: 56 };
+  const sit: HudBox = { x: Math.min(maps.x + maps.w + g, arc.x - g - 48), y: bottom - 48, w: 48, h: 48 };
+  const util: HudBox = { x: menu.x, y: menu.y + menu.h + g, w: 88, h: 52 };
+  const dps: HudBox = { x: left, y: target.y + target.h + g, w: Math.min(120, vitalsW), h: 36 };
+  void hotbar;
+  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, 'hotbar-a': { ...arc }, 'hotbar-b': arc };
+}
+
 function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
   const short = frame.height <= 480;
+  const land = frame.width > frame.height;
+  if (land && compact) return layoutPhoneLand(frame, hotbar);
   const m = compact ? 8 : 12;
   const g = compact ? 6 : 10;
   const left = Math.round(frame.left) + m;
@@ -540,15 +587,15 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const stackW = compact
     ? Math.round(Math.max(168, Math.min(200, innerW * 0.5)))
     : Math.round(Math.max(220, Math.min(320, innerW * 0.24)));
-  const vitalsH = !compact ? 112 : short ? 64 : 72;
-  const targetH = !compact ? 132 : short ? 96 : 104;
-  const petH = !compact ? 230 : short ? 220 : 230;
+  const vitalsH = !compact ? 112 : short ? 80 : 96;
+  const targetH = !compact ? 132 : short ? 88 : 104;
+  const petH = !compact ? 230 : short ? 120 : 200;
   const padSize = !compact ? Math.min(156, Math.max(124, Math.round(frame.height * 0.15))) : short ? 80 : 104;
   const sitSize = !compact ? 64 : short ? 44 : 48;
-  const mapsW = 48;
-  const mapsH = !compact ? 120 : short ? 84 : 96;
-  const menuW = compact ? 78 : 112;
-  const menuH = compact ? 44 : 52;
+  const mapsW = short ? 96 : 48;
+  const mapsH = short ? 56 : !compact ? 168 : 156;
+  const menuW = compact ? 88 : 112;
+  const menuH = 52;
   const actionMin = 44;
   const actionGap = 4;
   const actionPad = 8;
@@ -558,10 +605,10 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const actionPer = Math.max(1, Math.floor((actionInner + actionGap) / (actionMin + actionGap)));
   const actionRows = Math.ceil(4 / actionPer);
   const utilH = !compact ? 72 : actionPad + actionRows * actionMin + (actionRows - 1) * actionGap;
-  const logH = !compact ? 48 : short ? 28 : 36;
+  const logH = !compact ? 72 : short ? 64 : 72;
   const logWant = compact ? Math.max(140, Math.min(190, stackW)) : Math.min(340, Math.max(200, Math.round(frame.width * 0.26)));
-  const hotBW = Math.min(HUD_LIMITS['hotbar-b'].maxW, !compact ? 250 : short ? 184 : 196);
-  const hotBH = Math.min(HUD_LIMITS['hotbar-b'].maxH, !compact ? 270 : short ? 180 : 204);
+  const hotBW = Math.min(HUD_LIMITS['hotbar-b'].maxW, !compact ? 250 : short ? 128 : 210);
+  const hotBH = Math.min(HUD_LIMITS['hotbar-b'].maxH, !compact ? 250 : short ? 156 : 190);
   const hotAW = Math.min(
     HUD_LIMITS['hotbar-a'].maxW,
     Math.max(HUD_LIMITS['hotbar-a'].minW, !compact ? Math.round(Math.min(460, Math.max(frame.width * 0.32, 260))) : Math.round(Math.min(268, frame.width * 0.52))),
@@ -615,7 +662,14 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     pet.h = Math.min(roomCap, Math.max(Math.min(HUD_LIMITS.pet.minH, roomCap), Math.min(pet.h, roomCap)));
   }
 
-  const reserve: HudBox = { x: reserveX, y: Math.round(frame.top) + 4, w: 78, h: 112 };
+  const chromeW = 44 + 8;
+  const reserveW = Math.min(innerW, TOP_RIGHT_EXCLUSION_WIDTH + chromeW);
+  const reserve: HudBox = {
+    x: Math.round(frame.right) - reserveW,
+    y: Math.round(frame.top),
+    w: reserveW,
+    h: Math.max(TOP_RIGHT_EXCLUSION_MIN_HEIGHT, 8 + 44 + 8 + 44 + 8),
+  };
   const taken: HudBox[] = [vitals, target, pet, pad, active, reserve];
   const frameLeft = Math.round(frame.left);
   const frameTop = Math.round(frame.top);
@@ -658,11 +712,20 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     );
   };
 
-  const frameTopEdge = Math.round(frame.top);
-  const narrowLog = narrow
-    ? within('log', left + width + g, frameTopEdge, reserveX - 4 - (left + width + g), 30)
-    : null;
-  if (narrowLog) taken.push(narrowLog);
+  const spanLeft = pad.x + pad.w + g;
+  const spanRight = hotClear - g;
+  const spanW = spanRight - spanLeft;
+  const logW = Math.min(logWant, HUD_LIMITS.log.maxW, Math.max(HUD_LIMITS.log.minW, spanW));
+  const abovePadW = Math.min(logWant, Math.max(HUD_LIMITS.log.minW, active.x - g - left));
+  const abovePad = within('log', left, pad.y - g - logH, abovePadW, logH);
+  const columnBottom = pet.y >= target.y + target.h ? pet.y + pet.h : target.y + target.h;
+  const log = place('log', [
+    abovePad,
+    logW >= HUD_LIMITS.log.minW && spanW >= HUD_LIMITS.log.minW ? within('log', spanLeft, bottom - logH, Math.min(logWant, spanW), logH) : null,
+    within('log', left, top, Math.min(logWant, Math.max(HUD_LIMITS.log.minW, reserve.x - g - left)), logH),
+    within('log', left, columnBottom + g, Math.max(HUD_LIMITS.log.minW, Math.min(logWant, width)), logH),
+  ]);
+  taken.push(log);
 
   const menu = place('menu', [
     within('menu', reserve.x - g - menuW, top, menuW, menuH),
@@ -687,21 +750,6 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     within('util', left + width + g, top, utilW, utilH),
   ]);
   taken.push(util);
-
-  const spanLeft = pad.x + pad.w + g;
-  const spanRight = hotClear - g;
-  const spanW = spanRight - spanLeft;
-  const logW = Math.min(logWant, HUD_LIMITS.log.maxW, Math.max(0, spanW));
-  const columnBottom = pet.y >= target.y + target.h ? pet.y + pet.h : target.y + target.h;
-  const log =
-    narrowLog ??
-    place('log', [
-      logW >= HUD_LIMITS.log.minW ? within('log', spanLeft + Math.max(0, Math.round((spanW - logW) / 2)), bottom - logH, logW, logH) : null,
-      within('log', left, columnBottom + g, Math.max(HUD_LIMITS.log.minW, Math.min(logWant, width)), logH),
-      within('log', left + width + g, top, Math.min(logWant, 220), logH),
-      spanW >= HUD_LIMITS.log.minW ? within('log', spanLeft, pad.y, Math.min(logWant, spanW), logH) : null,
-    ]);
-  if (!narrowLog) taken.push(log);
 
   const sit = place('sit', [
     within('sit', right - sitSize, util.y - g - sitSize, sitSize, sitSize),
@@ -840,17 +888,24 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
   const limits = sheetLimits(kind);
   const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
   const margin = compact ? 8 : 20;
-  const preferW = kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? (compact ? 300 : 560) : compact ? 320 : 500;
+  const wideShort = frame.width > frame.height && frame.height <= 520;
+  const preferW = kind === 'settings' && wideShort
+    ? Math.min(680, Math.max(280, frame.width - margin * 2))
+    : kind === 'book'
+      ? compact ? 360 : 560
+      : kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? (compact ? 300 : 560) : compact ? 320 : 500;
   const short = frame.height <= 480;
   const gearSheet = kind === 'pack';
   const heightRatio = gearSheet
     ? short ? 0.92 : compact ? 0.68 : 0.76
-    : kind === 'voyage' ? (compact ? 0.86 : 0.8)
-    : kind === 'settings' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
+    : kind === 'voyage' || kind === 'book' ? (compact ? 0.86 : 0.8)
+    : kind === 'settings' || kind === 'controls' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
   const preferH = Math.round(frame.height * heightRatio);
   const roomW = Math.max(32, frame.width - margin * 2);
   const roomH = Math.max(32, frame.height - margin * 2);
-  const heightCap = kind === 'voyage' ? Math.round(frame.height * 0.9) : compact ? 440 : 700;
+  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls'
+    ? Math.round(frame.height * 0.96)
+    : compact ? 440 : 700;
   const w = Math.min(preferW, limits.maxW, roomW);
   const wantedH = kind === 'settings' && compact ? roomH : preferH;
   const h = Math.min(wantedH, heightCap, limits.maxH, roomH);
@@ -1085,6 +1140,10 @@ function fitHudScale(el: HTMLElement, id: HudId): void {
   const s = Math.min(innerW / contentW, innerH / contentH);
   scaleEl.style.width = `${contentW}px`;
   scaleEl.style.height = `${contentH}px`;
+  scaleEl.style.right = 'auto';
+  scaleEl.style.bottom = 'auto';
+  scaleEl.style.left = '0';
+  scaleEl.style.top = '0';
   scaleEl.style.transformOrigin = '0 0';
   scaleEl.style.transform = `scale(${s})`;
   el.style.setProperty('--hud-s', s.toFixed(4));

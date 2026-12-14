@@ -232,7 +232,7 @@
   },
   "kell": {
     "start": {
-      "text": "Kell Ashpan. Rations, bandages, and the charts of Ashdeep, the slopes, and the Deeproad. The forge is hot. The counter is not.",
+      "text": "Kell Ashpan. Rations, bandages, and the charts of Ashdeep, the slopes, and The Deeproad. The forge is hot. The counter is not.",
       "choices": [
         {
           "label": "Show me the stores.",
@@ -281,7 +281,7 @@
   },
   "rukka": {
     "start": {
-      "text": "Rukka Watch. This yard is Grokthul, set on the edge of the badlands so the young have somewhere to fall. The Zorvath clan rules the dry ground south of here. They are enemies of the Grokthul. They are not Vargan's highland ogres. Warlord Zorvath keeps the far camp and stays down a long while.",
+      "text": "Rukka Watch. This yard is Grokthul Watch, set on the edge of the badlands so the young have somewhere to fall. The Zorvath are rebel clans that broke from Ulgor Bloodtusk. They rule the dry ground south of here. They are enemies of the Grokthul. They are not Vargan's highland ogres. Warlord Zorvath keeps the far camp and stays down a long while.",
       "choices": [
         {
           "label": "I will hunt the raiders.",

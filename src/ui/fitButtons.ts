@@ -212,8 +212,9 @@ export function applyButton(button: HTMLButtonElement): void {
   button.dataset.fitLabel = label;
   const box = contentBox(structured ?? button);
   const widthKey = String(Math.round((structured ?? button).clientWidth));
+  const keepText = button.dataset.fitKeep === 'text' || Boolean(button.closest('.settings, .theme-swatch'));
   let result: FitResult;
-  if (button.dataset.fitForce === 'icon' && button.dataset.fitForceW === widthKey) {
+  if (!keepText && button.dataset.fitForce === 'icon' && button.dataset.fitForceW === widthKey) {
     result = { mode: 'icon', text: '', fontPx: MIN_LABEL_FONT_PX, label, icon: iconKey(label), wrap: false };
   } else {
     const slotCaption = Boolean(structured?.matches('.slot-frame > small'));
@@ -223,9 +224,12 @@ export function applyButton(button: HTMLButtonElement): void {
       measurer(button),
     );
   }
+  if (keepText && result.mode === 'icon') {
+    result = { mode: 'shrink', text: label, fontPx: MIN_LABEL_FONT_PX, label, wrap: true };
+  }
   applyResult(button, label, result, structured);
   const target = button.querySelector<HTMLElement>('.fit-label') ?? structured ?? button;
-  if (result.mode !== 'icon' && shown(target) && (overflows(target) || overflows(button))) {
+  if (!keepText && result.mode !== 'icon' && shown(target) && (overflows(target) || overflows(button))) {
     const forced: FitResult = { mode: 'icon', text: '', fontPx: MIN_LABEL_FONT_PX, label, icon: iconKey(label), wrap: false };
     button.dataset.fitForce = 'icon';
     button.dataset.fitForceW = widthKey;

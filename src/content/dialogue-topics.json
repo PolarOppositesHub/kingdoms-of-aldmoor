@@ -333,7 +333,7 @@
       {
         "key": "north",
         "ask": "The north road goes to the elves?",
-        "answer": "If you stay on it. West is Blackpine. East is the Greenreach, and Canipure is the city in those trees."
+        "answer": "If you stay on it. West is Blackpine. East is The Greenreach, and Canipure is the city in those trees."
       }
     ],
     "wim_cart": [
@@ -364,7 +364,7 @@
       {
         "key": "road",
         "ask": "West or east on the north road?",
-        "answer": "Both ways. West to Blackpine Tower. East into the Greenreach. The road is open. I have said it until the stones know it."
+        "answer": "Both ways. West to Blackpine Tower. East into The Greenreach. The road is open. I have said it until the stones know it."
       },
       {
         "key": "hills",
@@ -597,7 +597,7 @@
       {
         "key": "boars",
         "ask": "Boars in a tree city?",
-        "answer": "In the Greenreach, west, if the gate fails. Not in the moss if you shut it. I would like to keep it that way."
+        "answer": "In The Greenreach, west, if the gate fails. Not in the moss if you shut it. I would like to keep it that way."
       }
     ],
     "urg_hold": [
@@ -993,7 +993,7 @@
       {
         "key": "mine",
         "ask": "The mine?",
-        "answer": "West, the Deeproad. North is Ashdeep. I do not sell either of them. I only know which way the mist is lying."
+        "answer": "West, The Deeproad. North is Ashdeep. I do not sell either of them. I only know which way the mist is lying."
       }
     ],
     "mist_elder": [
@@ -1473,7 +1473,7 @@
       {
         "key": "vessk",
         "ask": "Who is Vessk?",
-        "answer": "Chieftain of the circle. We are scale, and we are not the Shadow King's. North is the Scalebreak when the lizards are old news."
+        "answer": "Chieftain of the circle. We are scale, and we are not the Shadow King's. North is The Scalebreak when the lizards are old news."
       }
     ],
     "zas_folk": [
@@ -1497,7 +1497,7 @@
       {
         "key": "ferry",
         "ask": "Where is the ferry?",
-        "answer": "East, at Sunder Landing. North of the circle is young work. Take the Scalebreak east. You cannot walk the sea."
+        "answer": "East, at Sunder Landing. North of the circle is young work. Take The Scalebreak east. You cannot walk the sea."
       }
     ],
     "zas_elder": [
@@ -1521,7 +1521,7 @@
       {
         "key": "west",
         "ask": "The west road?",
-        "answer": "The Scalebreak, back toward Zasar. South of the fort is the Dread March. The harbor road is not the fort."
+        "answer": "The Scalebreak, back toward Zasar. South of the fort is The Dread March. The harbor road is not the fort."
       }
     ],
     "sun_folk": [
@@ -1540,7 +1540,7 @@
       {
         "key": "brask",
         "ask": "Brask has the counter?",
-        "answer": "Rations and charts. I sell rumors. The west road is the Scalebreak if you want a fact instead."
+        "answer": "Rations and charts. I sell rumors. The west road is The Scalebreak if you want a fact instead."
       },
       {
         "key": "rumor",
@@ -2039,7 +2039,7 @@
         "on": "start",
         "key": "talk_deep",
         "ask": "You keep the deep charts?",
-        "answer": "Deep Frostmere, Whitepine, the Cairns, Rimeheart, and the Barrow. Sefa in the inn keeps the town and the bay. Frostfang is Kara's ink, at Hearthpass. I do not sell it.",
+        "answer": "Deep Frostmere, Whitepine, the Cairns, Rimeheart, and the Barrow. Sefa in the inn keeps the town and the bay. Frostfang is Kara's ink, at Hearth Pass. I do not sell it.",
         "back": "So Kara has the pass."
       }
     ],
@@ -2108,7 +2108,7 @@
         "key": "talk_court",
         "ask": "The court is safe?",
         "answer": "It is. The Greenreach is not. If you are not an elf, be brief. West of the city is the young wood. The boughs are the old one.",
-        "back": "And the Greenreach?"
+        "back": "And The Greenreach?"
       },
       {
         "on": "start",
@@ -2443,7 +2443,7 @@
         "on": "start",
         "key": "talk_hot",
         "ask": "The forge is hot, the counter is not?",
-        "answer": "Rations, bandages, and the charts of Ashdeep, the slopes, and the Deeproad. I do not sell arguments with Brightforge. I sell the stores.",
+        "answer": "Rations, bandages, and the charts of Ashdeep, the slopes, and The Deeproad. I do not sell arguments with Brightforge. I sell the stores.",
         "back": "Then the charts, not the rivalry."
       }
     ],
@@ -2623,7 +2623,7 @@
         "on": "start",
         "key": "talk_scale",
         "ask": "Scale, and not the Shadow King's?",
-        "answer": "Zasar is our circle. North of the gate the work is young: dust lizards, scrub hares, then the Scalebreak. Skarn forges scale and does not sell it to outsiders. The ferry east is Sunder Landing.",
+        "answer": "Zasar is a free resistance town. Chieftain Vessk answers to Old Saz. North of the gate the work is young: dust lizards, jungle hares, then The Scalebreak. The Tribal Lands are jungle, not scrub. Skarn forges scale and does not sell it to outsiders. The ferry east is Sunder Landing.",
         "back": "Skarn will not sell outside?"
       }
     ],
@@ -2677,7 +2677,7 @@
         "on": "start",
         "key": "talk_charts",
         "ask": "Charts from the circle to Morzul?",
-        "answer": "Zasar, the Scalebreak, the landing, the march, and Morzul. Rations and bandages as well. The ferry is not in this yard. It is east, at the landing.",
+        "answer": "Zasar, The Scalebreak, the landing, the march, and Morzul. Rations and bandages as well. The ferry is not in this yard. It is east, at the landing.",
         "back": "So the sea road starts east."
       }
     ],
@@ -2695,7 +2695,7 @@
         "on": "start",
         "key": "talk_ships",
         "ask": "Two ships, two piers?",
-        "answer": "North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. The west road is the Scalebreak. South is the Dread March.",
+        "answer": "North pier, Saltmere, on the south coast of Maerthun. Southwest pier, Eldenmoor, on Vaelmoor. Both come back to the pier they left. The west road is The Scalebreak. South is The Dread March.",
         "back": "Each ship returns to its own pier?"
       }
     ],

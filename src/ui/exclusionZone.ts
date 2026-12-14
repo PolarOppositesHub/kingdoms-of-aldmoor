@@ -108,9 +108,13 @@ export function seatBox(box: ZoneBox, controls: readonly ZoneBox[], viewWidth: n
   }
   let y = belowY;
   let h = box.h;
-  if (y + h > bottom) h = Math.max(32, bottom - y);
+  const floor = Math.min(box.h, 120);
+  if (y + h > bottom) h = Math.max(floor, bottom - y);
   if (y < 0) y = 0;
-  if (y + h > bottom) h = Math.max(32, bottom - y);
+  if (y + h > bottom) h = Math.max(floor, bottom - y);
+  if (y + h > bottom) {
+    y = Math.max(0, bottom - h);
+  }
   let x = box.x;
   const afterDrop = hitsZone(shifted(controls, 0, y - box.y), zone);
   if (afterDrop.length) {

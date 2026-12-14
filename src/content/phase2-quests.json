@@ -1,7 +1,7 @@
 [
   {
     "id": "green_wolves",
-    "name": "Wolves in the Greenreach",
+    "name": "Wolves in The Greenreach",
     "giver": "Sylven Reed",
     "description": "Green wolves are on the west trail. Sylven wants eight of them down before the snare is named.",
     "objective": "Green wolves",
@@ -29,7 +29,7 @@
     "id": "mossantler",
     "name": "Mossantler",
     "giver": "Elder Vaela Thorn",
-    "description": "Mossantler is the stag the Greenreach rarely shows. Elder Vaela wants word that it has been met, and ended.",
+    "description": "Mossantler is the stag The Greenreach rarely shows. Elder Vaela wants word that it has been met, and ended.",
     "objective": "Mossantler",
     "itemId": "",
     "need": 1,

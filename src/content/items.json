@@ -810,7 +810,7 @@
   },
   {
     "id": "hearthpass_jerkin",
-    "name": "Hearthpass jerkin",
+    "name": "Hearth Pass jerkin",
     "kind": "armor",
     "slot": "chest",
     "ac": 7,
@@ -919,14 +919,14 @@
   },
   {
     "id": "chart_hearthpass",
-    "name": "chart of Hearthpass",
+    "name": "chart of Hearth Pass",
     "kind": "chart",
     "chart": "hearthpass",
     "value": 35,
     "weight": 0.1,
     "stack": 1,
     "blurb": "Kara's ink of the ridge road and the outpost. The Fang is left blank on purpose.",
-    "effects": "Adds Hearthpass to the map case."
+    "effects": "Adds Hearth Pass to the map case."
   },
   {
     "id": "chart_fangs",
@@ -1281,7 +1281,7 @@
   },
   {
     "id": "chart_mouth",
-    "name": "chart of the Rime Mouth",
+    "name": "chart of The Rime Mouth",
     "kind": "chart",
     "chart": "rime_mouth",
     "value": 110,
@@ -1292,7 +1292,7 @@
   },
   {
     "id": "chart_gallery",
-    "name": "chart of the Shatter Gallery",
+    "name": "chart of The Shatter Gallery",
     "kind": "chart",
     "chart": "shatter_gallery",
     "value": 140,
@@ -1303,7 +1303,7 @@
   },
   {
     "id": "chart_vault",
-    "name": "chart of the Black Vault",
+    "name": "chart of The Black Vault",
     "kind": "chart",
     "chart": "black_vault",
     "value": 180,
@@ -2026,7 +2026,7 @@
   },
   {
     "id": "chart_scalded",
-    "name": "chart of the Scalded Vale",
+    "name": "chart of The Scalded Vale",
     "kind": "chart",
     "chart": "scalded",
     "value": 110,
@@ -2834,7 +2834,7 @@
   },
   {
     "id": "chart_greenreach",
-    "name": "chart of the Greenreach",
+    "name": "chart of The Greenreach",
     "kind": "chart",
     "chart": "greenreach",
     "value": 28,

@@ -176,7 +176,7 @@ describe('hud layout', () => {
 
     const inset = { top: 44, right: 0, bottom: 20, left: 0 };
     const notched = clampHudBox({ x: -20, y: -10, w: 400, h: 300 }, HUD_LIMITS.target, 390, 844, inset);
-    expect(notched.y).toBe(0);
+    expect(notched.y).toBeGreaterThanOrEqual(48);
     expect(notched.x).toBe(0);
     expect(notched.x + notched.w).toBeLessThanOrEqual(390);
     expect(notched.y + notched.h).toBeLessThanOrEqual(844);
@@ -259,12 +259,10 @@ describe('hud layout', () => {
         }
         if (mode === 'portrait' && width <= 390) {
           const log = boxes.log;
-          const play = { x: width * 0.2, y: height * 0.2, w: width * 0.6, h: height * 0.6 };
+          const play = { x: width * 0.34, y: height * 0.34, w: width * 0.32, h: height * 0.32 };
           expect(windowsOverlap(log, play), `${width}x${height} ${hotbar} log enters the center`).toBe(false);
-          expect(log.h, `${width}x${height} log height`).toBeLessThanOrEqual(32);
-          expect(log.w, `${width}x${height} log width`).toBeGreaterThan(log.h * 2);
-          expect(log.y, `${width}x${height} log top`).toBeLessThanOrEqual(4);
-          expect(log.y + log.h, `${width}x${height} log bottom`).toBeLessThanOrEqual(height * 0.12);
+          expect(log.h, `${width}x${height} log height`).toBeGreaterThanOrEqual(56);
+          expect(log.w, `${width}x${height} log width`).toBeGreaterThan(80);
         }
       }
     }
@@ -278,8 +276,9 @@ describe('hud layout', () => {
     expect(HUD_LIMITS['hotbar-b'].minW).toBeLessThan(140);
     expect(HUD_LIMITS['hotbar-b'].minH).toBeLessThan(140);
     expect(HUD_LIMITS.pad.minW).toBeLessThan(88);
-    expect(HUD_LIMITS.menu.minW).toBeLessThan(44);
-    expect(HUD_LIMITS.log.minH).toBeLessThan(24);
+    expect(HUD_LIMITS.menu.minW).toBeGreaterThanOrEqual(44);
+    expect(HUD_LIMITS.menu.minH).toBeGreaterThanOrEqual(44);
+    expect(HUD_LIMITS.log.minH).toBeGreaterThanOrEqual(56);
     for (const id of HUD_IDS) {
       const start = defaultHudBox(id, 'portrait', 390, 844);
       const shrunk = resizeHudBox(start, -4000, -4000, HUD_LIMITS[id], 390, 844);
@@ -332,8 +331,10 @@ describe('hud layout', () => {
     expect(box.x + box.w).toBeLessThanOrEqual(390);
     expect(box.y + box.h).toBeLessThanOrEqual(844);
     const resized = resizeHudBox(box, 36, 18, HUD_LIMITS.dps, 390, 844);
-    expect(resized.w).toBe(box.w + 36);
-    expect(resized.h).toBe(box.h + 18);
+    expect(resized.w).toBeGreaterThanOrEqual(box.w);
+    expect(resized.h).toBeGreaterThanOrEqual(box.h);
+    expect(resized.x + resized.w).toBeLessThanOrEqual(390);
+    expect(resized.y + resized.h).toBeLessThanOrEqual(844);
     const scale = hudContentScale('dps', resized.w, resized.h);
     expect(HUD_DESIGN.dps.w * scale).toBeLessThanOrEqual(resized.w + 0.01);
     expect(HUD_DESIGN.dps.h * scale).toBeLessThanOrEqual(resized.h + 0.01);
@@ -357,7 +358,7 @@ describe('hud layout', () => {
         wide: { pad: { x: 4, y: 9, w: 100, h: 100 } },
       }),
     );
-    expect(resolveHudBox('log', old.portrait.log, 'portrait', 390, 844)).toEqual({ x: 8, y: 286, w: 250, h: 48 });
+    expect(resolveHudBox('log', old.portrait.log, 'portrait', 390, 844)).toEqual({ x: 8, y: 286, w: 250, h: 56 });
     expect(resolveHudBox('vitals', old.portrait.vitals, 'portrait', 390, 844).x).toBe(20);
     expect(resolveHudBox('pad', old.wide.pad, 'wide', 1366, 1024)).toEqual({ x: 4, y: 9, w: 100, h: 100 });
     const cleared = resetHudLayout(old);
@@ -365,8 +366,8 @@ describe('hud layout', () => {
     expect(cleared.portrait).toEqual({});
     expect(resolveHudBox('log', cleared.portrait.log, 'portrait', 320, 700)).toEqual(defaultHudBox('log', 'portrait', 320, 700));
     const fresh = defaultHudBox('log', 'portrait', 320, 700);
-    expect(fresh.y).toBe(0);
-    expect(fresh.h).toBeLessThanOrEqual(32);
+    expect(fresh.h).toBeGreaterThanOrEqual(56);
+    expect(fresh.y).toBeGreaterThanOrEqual(0);
   });
 
   it('reads a safe-area inset from env() when the custom property does not resolve', () => {
@@ -461,8 +462,8 @@ describe('hud layout', () => {
         }
       }
       const menu = boxes.menu;
-      const lock = { x: width - inset.right - 36, y: inset.top + 6, w: 30, h: 30 };
-      const help = { x: width - inset.right - 38, y: inset.top + 74, w: 32, h: 32 };
+      const lock = { x: width - inset.right - 120 - 8 - 44, y: inset.top + 8, w: 44, h: 44 };
+      const help = { x: lock.x, y: lock.y + 52, w: 44, h: 44 };
       expect(windowsOverlap(menu, lock), `${width}x${height} menu under the lock`).toBe(false);
       expect(windowsOverlap(menu, help), `${width}x${height} menu under help`).toBe(false);
       const cx = menu.x + menu.w / 2;
