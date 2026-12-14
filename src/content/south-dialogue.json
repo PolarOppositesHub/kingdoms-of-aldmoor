@@ -74,7 +74,7 @@
   },
   "osric": {
     "start": {
-      "text": "Osric Blackpine. The tower is King Aldric Valdor's, and I keep it standing for him. Brigands on the road are the count I can still make. Six of them.",
+      "text": "Osric Blackpine. My castle, and the east dock, are on Valdoria Road. Blackpine Tower is not mine. Grell keeps that necromancer's spire. Brigands on this road are the count I can still make. Six of them.",
       "choices": [
         { "label": "I'll clear the road.", "action": "acceptQuest", "quest": "pine_road" },
         { "label": "Show me your goods.", "action": "merchant" },
@@ -310,7 +310,7 @@
       "choices": [{ "label": "The crawlers are down.", "action": "turnIn", "quest": "cold_mouth" }]
     },
     "offer_gallery": {
-      "text": "Magister Calden. The middle of the Shatter Gallery. He stays down longer than the guards. I want that gap to start with you.",
+      "text": "Magister Calden. The middle of The Shatter Gallery. He stays down longer than the guards. I want that gap to start with you.",
       "choices": [
         { "label": "I'll go down.", "action": "acceptQuest", "quest": "gallery_magister" },
         { "label": "Not yet.", "action": "close" }
@@ -325,7 +325,7 @@
       "choices": [{ "label": "Calden is down.", "action": "turnIn", "quest": "gallery_magister" }]
     },
     "offer_vault": {
-      "text": "Ysolde of the Black Ice, in the vault. End her. The reward Kara promised is at the Hearthpass fire, not here. I can only point at the stair.",
+      "text": "Ysolde of the Black Ice, in the vault. End her. The reward Kara promised is at the Hearth Pass fire, not here. I can only point at the stair.",
       "choices": [
         { "label": "I'll end it.", "action": "acceptQuest", "quest": "the_black_vault" },
         { "label": "I need a moment.", "action": "close" }
@@ -383,7 +383,7 @@
   },
   "wren": {
     "start": {
-      "text": "Wren Holt. I teach the grove path to Valdorians. The boughs in Canipure keep their own rule. My list is the same work, sold here.",
+      "text": "Wren Holt. I teach the grove path to Valdorians. The boughs in Canipure keep their own rule. My list is the same work, sold here. If you want the free ferry, do not wait on the west quay. That quay is charters. Walk Thornhaven's south edge onto Valdoria Road, then east to the trade ship.",
       "choices": [
         { "label": "Show me the drills.", "action": "merchant" },
         { "label": "Another time.", "action": "close" }

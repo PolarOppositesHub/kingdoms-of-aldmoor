@@ -86,7 +86,7 @@ export const SLOT_LABEL: Record<EquipSlot, string> = {
   legs: 'Legs',
   feet: 'Feet',
   primary: 'Primary',
-  secondary: 'Secondary',
+  secondary: 'Off hand',
 };
 
 export function slotName(slot: EquipSlot | undefined): string {

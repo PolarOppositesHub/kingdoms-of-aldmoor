@@ -1,4 +1,6 @@
+import { registerEdgeMaps } from './edges';
 import { bodyBlocked, tryMove } from './map';
+import { placeFerrySigns } from './wayfinding';
 import { TICK_MS, type Dir, type MapData, type Spawn } from './types';
 
 /**
@@ -370,7 +372,11 @@ export function settleCrossings(zones: Map<string, MapData> | Record<string, Map
   arrivalShifts.length = 0;
   arrivalShifts.push(...shifts);
   lastChanges = changes;
-  for (const map of maps.values()) settled.add(map);
+  for (const map of maps.values()) {
+    placeFerrySigns(map);
+    settled.add(map);
+  }
+  registerEdgeMaps(maps);
   return changes;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, preferStoredZoom, screenOf, zoomForPlace, type Rect } from './camera';
+import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, preferStoredZoom, screenOf, zoomBand, zoomForPlace, type Rect } from './camera';
 import { parseZoomRecord, readCameraZoom, serializeZoomRecord, writeCameraZoom, type ZoomStore } from './zoomStore';
 
 function overlaps(a: Rect, b: Rect): boolean {
@@ -119,11 +119,18 @@ describe('interior camera', () => {
     expect(isTightRoom(224, 176)).toBe(true);
   });
 
-  it('keeps the outdoor zoom large enough to read a hero', () => {
-    expect(defaultZoom(390, 512)).toBeGreaterThanOrEqual(3.5);
-    expect(defaultZoom(375, 431)).toBeGreaterThanOrEqual(3.5);
-    expect(defaultZoom(1024, 1034)).toBeGreaterThanOrEqual(4.5);
-    expect(defaultZoom(926, 1024)).toBeGreaterThanOrEqual(4.5);
+  it('starts halfway between the minimum and maximum zoom', () => {
+    for (const [w, h] of [
+      [390, 844],
+      [375, 667],
+      [844, 390],
+      [1024, 1366],
+      [1440, 900],
+    ] as const) {
+      const band = zoomBand(w, h);
+      const mid = Math.round(((band.min + band.max) / 2) * 4) / 4;
+      expect(defaultZoom(w, h)).toBe(Math.min(band.max, Math.max(band.min, mid)));
+    }
   });
 
   it('puts the open area below a top-left window stack', () => {

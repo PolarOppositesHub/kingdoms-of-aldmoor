@@ -4,7 +4,10 @@ import { dist } from './formulas';
 import { findActor, getPlayer, applyHero, refreshGear, syncCompanion } from './state';
 import { defaultUi, normalizeUi } from '../ui/theme';
 import { isSwimming } from './map';
-import { abandonQuest, acceptQuest, addHate, addItem, askPrice, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, slayTarget, standUp, turnInPelts, turnInQuest } from './systems';
+import { rememberSale, takeBuyback } from './buyback';
+import { tradePrice } from './pricing';
+import { abandonQuest, acceptQuest, addHate, addItem, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, slayTarget, standUp, turnInPelts, turnInQuest } from './systems';
+import { clampZoom } from '../game/camera';
 import { applyGmPowers, disableGm, enableGm, gmGiveItem, gmResetQuests, gmSetLevel } from './gm';
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
 import { LOADOUT_CAP } from './types';
@@ -299,10 +302,10 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.bind = { x: npc.x, y: npc.y + 18 };
           state.bindZone = state.zoneId;
           const bindText: Record<string, string> = {
-            frostfang: 'You bind at the Hearthpass fire. If you fall, you wake here.',
+            frostfang: 'You bind at the Hearth Pass fire. If you fall, you wake here.',
             eldenmoor: 'You bind at the Silver Stair. If you fall, you wake in the yard.',
             thornhaven: 'You bind at Thornhaven. If you fall, you wake in the castle yard.',
-            valdoria: 'You bind at Blackpine Tower. If you fall, you wake in the yard.',
+            valdoria: "You bind at Osric's castle on Valdoria Road. If you fall, you wake in the yard.",
             brightforge: 'You bind at Brightforge. If you fall, you wake in the yard.',
             wyrmrest: 'You bind at Wyrmrest. If you fall, you wake in the court.',
             ashfall: 'You bind at Emberwatch. If you fall, you wake in the yard.',
@@ -333,8 +336,29 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'buy': {
         if (state.ui.panel !== 'merchant' || !state.ui.npcId) return;
         const npc = findActor(state, state.ui.npcId);
-        const vendor = npc ? content.merchant.vendors.find((entry) => entry.npcId === npc.defId) : undefined;
-        if (!npc || !vendor) return;
+        if (!npc) return;
+        if (intent.buyback) {
+          const taken = takeBuyback(npc.defId, intent.itemId, 1);
+          const item = content.items[intent.itemId];
+          if (!taken || !item) return;
+          const price = tradePrice({ npcId: npc.defId, list: taken.unit, side: 'buyback', qty: taken.qty });
+          if (state.copper < price) {
+            rememberSale(npc.defId, intent.itemId, taken.qty, taken.unit);
+            emit({ type: 'log', text: "You don't have the coin." });
+            return;
+          }
+          const left = addItem(state, content, item.id, taken.qty);
+          if (left > 0) {
+            rememberSale(npc.defId, intent.itemId, taken.qty, taken.unit);
+            emit({ type: 'log', text: 'Your bags are full.' });
+            return;
+          }
+          state.copper -= price;
+          emit({ type: 'log', text: `You buy back ${taken.qty === 1 ? `a ${item.name}` : `${taken.qty} ${item.name}`} for ${price} copper.` });
+          return;
+        }
+        const vendor = content.merchant.vendors.find((entry) => entry.npcId === npc.defId);
+        if (!vendor) return;
         const stock = vendor.stock.find((row) => row.itemId === intent.itemId);
         const item = content.items[intent.itemId];
         if (!stock || !item) return;
@@ -347,7 +371,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           return;
         }
         if (item.teaches) {
-          const price = askPrice(npc.defId, stock.price);
+          const price = tradePrice({ npcId: npc.defId, list: stock.price, side: 'buy' });
           if (state.copper < price) {
             emit({ type: 'log', text: "You don't have the coin." });
             return;
@@ -358,7 +382,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           return;
         }
         if (item.chart) {
-          const price = askPrice(npc.defId, stock.price);
+          const price = tradePrice({ npcId: npc.defId, list: stock.price, side: 'buy' });
           if (state.charts.includes(item.chart)) {
             emit({ type: 'log', text: 'You already have that chart.' });
             return;
@@ -372,7 +396,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           emit({ type: 'log', text: `You buy the ${item.name}. It is in your map case.` });
           return;
         }
-        const price = askPrice(npc.defId, stock.price);
+        const price = tradePrice({ npcId: npc.defId, list: stock.price, side: 'buy' });
         if (state.copper < price) {
           emit({ type: 'log', text: "You don't have the coin." });
           return;
@@ -404,8 +428,10 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         left -= fromHere;
         if (stack.qty <= 0) bag.slots[intent.slot] = null;
         if (left > 0) takeItems(state, itemId, left);
-        const paid = item.value * qty;
+        const seller = findActor(state, state.ui.npcId);
+        const paid = tradePrice({ npcId: seller?.defId ?? '', list: item.value, side: 'sell', qty });
         state.copper += paid;
+        rememberSale(seller?.defId ?? '', itemId, qty, item.value);
         const name = qty === 1 ? `a ${item.name}` : `${qty} ${item.name}${item.name.endsWith('s') ? '' : 's'}`;
         emit({ type: 'log', text: `You sell ${name} for ${paid} copper.` });
         return;
@@ -418,7 +444,10 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           return;
         }
         const item = content.items[id];
-        state.copper += item?.value ?? 0;
+        const seller = findActor(state, state.ui.npcId);
+        const paid = tradePrice({ npcId: seller?.defId ?? '', list: item?.value ?? 0, side: 'sell' });
+        state.copper += paid;
+        if (item) rememberSale(seller?.defId ?? '', item.id, 1, item.value);
         emit({ type: 'log', text: `You sell the ${item?.name ?? 'bag'}.` });
         return;
       }
@@ -648,6 +677,16 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         state.ui = { panel: 'help', npcId: null, nodeId: null, title: null, body: null };
         state.input.x = 0;
         state.input.y = 0;
+        return;
+      case 'openControls':
+        state.ui = { panel: 'controls', npcId: null, nodeId: null, title: null, body: null };
+        state.input.x = 0;
+        state.input.y = 0;
+        state.input.dest = null;
+        return;
+      case 'setZoom':
+        if (!Number.isFinite(intent.zoom)) return;
+        state.cameraZoom = clampZoom(intent.zoom);
         return;
       case 'openSettings':
         state.ui = { panel: 'settings', npcId: null, nodeId: null, title: null, body: null };

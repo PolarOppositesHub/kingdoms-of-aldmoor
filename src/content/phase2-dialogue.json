@@ -37,7 +37,7 @@
       ]
     },
     "hart_active": {
-      "text": "Mossantler. West, where the Greenreach forgets the road. It does not come often.",
+      "text": "Mossantler. West, where The Greenreach forgets the road. It does not come often.",
       "choices": [
         {
           "label": "I am still looking.",
@@ -175,7 +175,7 @@
       ]
     },
     "roads": {
-      "text": "West, the Greenreach, then the forest north of Ironhollow Keep, then Blackpine Tower in Valdoria. King Aldric Valdor rules those castles. East, the dock, and Eldenmoor across the water. The hills south of Ironhollow are the harder road, not this one.",
+      "text": "West, The Greenreach, then the forest north of Ironhollow Keep, then Blackpine Tower in Valdoria. King Aldric Valdor rules those castles. East, the dock, and Eldenmoor across the water. The hills south of Ironhollow are the harder road, not this one.",
       "choices": [
         {
           "label": "Back.",
@@ -366,7 +366,7 @@
   },
   "edric": {
     "start": {
-      "text": "Lord Edric Hollen. Ironhollow Keep is mine to hold, and I hold it for King Aldric Valdor. Every castle lord on Maerthun answers to him. The capital is not built in this yard. Old Marrow is the rare of the south hills. I would like it met.",
+      "text": "Lord Edric Hollen. Ironhollow Keep still stands, and I hold it for King Aldric Valdor. His seat is Thornhaven. Every castle lord on Maerthun answers to him. Wyrmrest is a border castle, not the capital. Old Marrow is the rare of the south hills. I would like it met.",
       "choices": [
         {
           "label": "I will look for Old Marrow.",
@@ -420,7 +420,7 @@
       ]
     },
     "roads": {
-      "text": "North of the keep, one forest: west to Blackpine Tower and Valdoria, east to the Greenreach and Canipure. South, the hills, eighteen to twenty-eight. Wyrmrest is not this road. It is north of Hoffender, under the peaks, and the Grokthul ogres live east of it.",
+      "text": "North of the keep, one forest: west to Blackpine Tower and Valdoria, east to The Greenreach and Canipure. South, the hills, eighteen to twenty-eight. Wyrmrest is not this road. It is north of Hoffender, under the peaks, and the Grokthul ogres live east of it.",
       "choices": [
         {
           "label": "Back.",

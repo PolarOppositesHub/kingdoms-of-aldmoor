@@ -392,25 +392,25 @@
   },
   {
     "id": "chart_tribal_lands",
-    "name": "chart of the Tribal Lands",
+    "name": "chart of The Tribal Lands",
     "kind": "chart",
     "chart": "tribal_lands",
     "value": 20,
     "weight": 0.1,
     "stack": 1,
-    "blurb": "Ink of the Tribal Lands. The scrub outside Zasar's north gate.",
-    "effects": "Adds the Tribal Lands to your map case."
+    "blurb": "Ink of The Tribal Lands. Jungle outside Zasar's north gate, not scrub.",
+    "effects": "Adds The Tribal Lands to your map case."
   },
   {
     "id": "chart_scalebreak",
-    "name": "chart of the Scalebreak",
+    "name": "chart of The Scalebreak",
     "kind": "chart",
     "chart": "scalebreak",
     "value": 20,
     "weight": 0.1,
     "stack": 1,
-    "blurb": "Ink of the Scalebreak. The hunting ridges between Zasar and the sea.",
-    "effects": "Adds the Scalebreak to your map case."
+    "blurb": "Ink of The Scalebreak. The hunting ridges between Zasar and the sea.",
+    "effects": "Adds The Scalebreak to your map case."
   },
   {
     "id": "chart_sunder_landing",
@@ -425,25 +425,25 @@
   },
   {
     "id": "chart_sunder_fort",
-    "name": "chart of the Landing Fort",
+    "name": "chart of The Landing Fort",
     "kind": "chart",
     "chart": "sunder_fort",
     "value": 20,
     "weight": 0.1,
     "stack": 1,
-    "blurb": "Ink of the Landing Fort. The safe yard of Sunder Landing.",
-    "effects": "Adds the Landing Fort to your map case."
+    "blurb": "Ink of The Landing Fort. The safe yard of Sunder Landing.",
+    "effects": "Adds The Landing Fort to your map case."
   },
   {
     "id": "chart_dread_march",
-    "name": "chart of the Dread March",
+    "name": "chart of The Dread March",
     "kind": "chart",
     "chart": "dread_march",
     "value": 20,
     "weight": 0.1,
     "stack": 1,
-    "blurb": "Ink of the Dread March. The ash road from the landing to Morzul.",
-    "effects": "Adds the Dread March to your map case."
+    "blurb": "Ink of The Dread March. Ash fields running up to the gates of Morzul's river delta.",
+    "effects": "Adds The Dread March to your map case."
   },
   {
     "id": "chart_cinder_rest",
@@ -453,7 +453,7 @@
     "value": 20,
     "weight": 0.1,
     "stack": 1,
-    "blurb": "Ink of Cinder Rest. The safe fire on the Dread March.",
+    "blurb": "Ink of Cinder Rest. The safe fire on The Dread March.",
     "effects": "Adds Cinder Rest to your map case."
   },
   {
@@ -469,13 +469,13 @@
   },
   {
     "id": "chart_morzul_camp",
-    "name": "chart of the Morzul camp",
+    "name": "chart of The Morzul Camp",
     "kind": "chart",
     "chart": "morzul_camp",
     "value": 20,
     "weight": 0.1,
     "stack": 1,
-    "blurb": "Ink of the Morzul camp. The safe yard under the walls of Morzul.",
-    "effects": "Adds the Morzul camp to your map case."
+    "blurb": "Ink of The Morzul Camp. The safe yard under the walls of Morzul.",
+    "effects": "Adds The Morzul Camp to your map case."
   }
 ]

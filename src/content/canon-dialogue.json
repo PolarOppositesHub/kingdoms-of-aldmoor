@@ -317,7 +317,7 @@
   },
   "tova": {
     "start": {
-      "text": "Tova Quay. This is the west harbor of Thornhaven. The golden trade route is not this water. That ship leaves the east dock of Valdoria and crosses to Eldenmoor, on Vaelmoor, by way of the Wood Elf coast. I charter the coaster: north to Hoffender Bay, and south around the cape to Saltmere.",
+      "text": "Tova Quay. Thornhaven West Quay charters boats for coin. It is not the free ferry. The free ferry is the Valdoria trade ship, on the far east side of Valdoria Road. Leave by Thornhaven's south edge. You come out on the north edge of Valdoria Road, then walk east to the ship. That ship crosses to Eldenmoor. I charter the coaster: north to Hoffender Bay, and south around the cape to Saltmere.",
       "choices": [
         {
           "label": "Charter a boat.",
@@ -332,7 +332,7 @@
   },
   "pike": {
     "start": {
-      "text": "Pike Rowan. Blackpine Tower is the castle in the central pines. The court is safe. The ring of free passage is the wood elves' word, and it is not a wall you can see.",
+      "text": "Pike Rowan. Blackpine Tower is Grell's necromancer spire, not a castle of the king. Osric's castle and the east dock are on Valdoria Road. The court there is safe. The ring of free passage is the wood elves' word, and it is not a wall you can see.",
       "choices": [
         {
           "label": "Another time.",
@@ -354,7 +354,7 @@
   },
   "wynn": {
     "start": {
-      "text": "Wynn Linden. Cloth and leather for the castle. Osric keeps the charts and the yard. I keep the needle.",
+      "text": "Wynn Linden. Cloth and leather. Osric keeps his castle and the charts on Valdoria Road. Grell keeps Blackpine Tower. I keep the needle.",
       "choices": [
         {
           "label": "Show me the cloth.",
@@ -470,7 +470,7 @@
       ]
     },
     "after_korrag": {
-      "text": "Skreeva, in the Scalded Vale. She is the matriarch. Thane's Rest is the safe yard at the south of that canyon.",
+      "text": "Skreeva, in The Scalded Vale. She is the matriarch. Thane's Rest is the safe yard at the south of that canyon.",
       "choices": [
         {
           "label": "I will find Skreeva.",
@@ -557,7 +557,7 @@
       ]
     },
     "north": {
-      "text": "North of the castle: Ashfall Moors and Emberwatch, then the Scalded Vale and Thane's Rest, then the Wyrmrest Spires. The levels climb with the road. West is the Frostmere Wilds, and Hoffender, and from there the south road to Thornhaven and Valdoria.",
+      "text": "North of the castle: Ashfall Moors and Emberwatch, then The Scalded Vale and Thane's Rest, then the Wyrmrest Spires. The levels climb with the road. West is the Frostmere Wilds, and Hoffender, and from there the south road to Thornhaven and Valdoria.",
       "choices": [
         {
           "label": "Back.",

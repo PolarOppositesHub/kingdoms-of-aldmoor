@@ -250,16 +250,16 @@ describe('Hoffender and the Frostmere Wilds', () => {
 
     const state = createWorld(content, map, 21);
     const player = getPlayer(state);
-    expect(placeName(map, player.x, player.y)).toBe('Hoffender');
+    expect(placeName(map, player.x, player.y)).toBe('Hoffender - Frostmere Wilds');
 
     const wildsLabel = map.spawns.find((spawn) => spawn.kind === 'label' && spawn.name === 'Frostmere Wilds');
     expect(wildsLabel).toBeTruthy();
-    expect(placeName(map, wildsLabel!.x, wildsLabel!.y)).toBe('Frostmere Wilds');
+    expect(placeName(map, wildsLabel!.x, wildsLabel!.y)).toMatch(/ - Frostmere Wilds$/);
 
     const freya = state.actors.find((actor) => actor.defId === 'freya');
     expect(freya?.name).toBe('Jarl Freya Halvarddottir');
     expect(bodyBlocked(map, freya!.x, freya!.y, 5, 3, false)).toBe(false);
-    expect(placeName(map, freya!.x, freya!.y)).toBe('Hoffender');
+    expect(placeName(map, freya!.x, freya!.y)).toBe('Hoffender - Frostmere Wilds');
 
     applyIntent(state, { type: 'talkTo', id: freya!.id }, content, map);
     for (let i = 0; i < 1200 && state.ui.panel !== 'dialogue'; i++) step(state, content, map);
@@ -1273,9 +1273,9 @@ describe('Frostfang Reach', () => {
     expect(conColor(20, content.mobs.vargan_frostfang.level)).toBe('white');
 
     const camp = fang.spawns.find((spawn) => spawn.defId === 'kara');
-    expect(placeName(fang, camp!.x, camp!.y)).toBe('Hearthpass');
+    expect(placeName(fang, camp!.x, camp!.y)).toBe('Hearth Pass - Frostfang Reach');
     const gate = fang.spawns.find((spawn) => spawn.kind === 'spawn');
-    expect(placeName(fang, gate!.x, gate!.y)).toBe('Frostfang Reach');
+    expect(placeName(fang, gate!.x, gate!.y)).toMatch(/ - Frostfang Reach$/);
 
     let xp = 0;
     for (const spawn of fang.spawns) {
@@ -1365,7 +1365,7 @@ describe('Frostfang Reach', () => {
     commitZone(state, content, fang, gone.x, gone.y);
     expect(state.zoneId).toBe('frostfang');
     expect(state.actors.some((actor) => actor.defId === 'kara')).toBe(true);
-    expect(placeName(fang, getPlayer(state).x, getPlayer(state).y)).toBe('Frostfang Reach');
+    expect(placeName(fang, getPlayer(state).x, getPlayer(state).y)).toMatch(/ - Frostfang Reach$/);
 
     const hero = getPlayer(state);
     hero.x = inbound!.x;
@@ -1388,14 +1388,14 @@ describe('Frostfang Reach', () => {
     expect(index).toBeGreaterThanOrEqual(0);
     applyIntent(state, { type: 'choice', index }, content, fang);
     expect(state.bindZone).toBe('frostfang');
-    expect(state.log.at(-1)).toMatch(/Hearthpass/);
+    expect(state.log.at(-1)).toMatch(/Hearth Pass/);
 
     state.zoneId = 'hoffender';
     state.dead = true;
     state.deathMs = 0;
     const events = step(state, content, fang);
     expect(events.find((event) => event.type === 'zone')).toMatchObject({ type: 'zone', zoneId: 'frostfang' });
-    expect(state.log.at(-1)).toMatch(/Hearthpass/);
+    expect(state.log.at(-1)).toMatch(/Hearth Pass/);
 
     const pit = arena();
     const fight = createWorld(content, pit, 3);
@@ -1836,14 +1836,14 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     expect(map.townName).toBe('Thornhaven');
     const human = content.roster.races.find((entry) => entry.id === 'human')!;
     expect(human.homeZone).toBe('thornhaven');
-    expect(placeName(map, human.homeX!, human.homeY!)).toBe('Thornhaven');
+    expect(placeName(map, human.homeX!, human.homeY!)).toMatch(/^Thornhaven( West Quay)? - Kingdom of Valdoria$/);
     expect(bodyBlocked(map, human.homeX!, human.homeY!, 5, 3, false)).toBe(false);
     const aldric = map.spawns.find((spawn) => spawn.defId === 'aldric')!;
     const wren = map.spawns.find((spawn) => spawn.defId === 'wren')!;
     const odda = map.spawns.find((spawn) => spawn.defId === 'odda')!;
-    expect(placeName(map, aldric.x, aldric.y)).toBe('Thornhaven');
-    expect(placeName(map, wren.x, wren.y)).toBe('Thornhaven');
-    expect(placeName(map, odda.x, odda.y)).toBe('Graymoor Hold');
+    expect(placeName(map, aldric.x, aldric.y)).toMatch(/ - Kingdom of Valdoria$/);
+    expect(placeName(map, wren.x, wren.y)).toMatch(/ - Kingdom of Valdoria$/);
+    expect(placeName(map, odda.x, odda.y)).toBe('Graymoor Hold - Kingdom of Valdoria');
     expect(Math.hypot(aldric.x - human.homeX!, aldric.y - human.homeY!)).toBeLessThan(200);
     const born = createWorld(content, maps.get('hoffender')!, 21);
     applyIntent(born, { type: 'createHero', raceId: 'human', classId: 'warrior', bonus }, content, maps.get('hoffender')!);

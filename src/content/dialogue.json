@@ -556,7 +556,7 @@
   },
   "nils": {
     "start": {
-      "text": "Nils Reed. Deep Frostmere, Whitepine, the Cairns, Rimeheart, and the Barrow. Sefa in the inn keeps the town and the bay. Frostfang Reach is Kara Holm's ink, at Hearthpass. I do not sell it.",
+      "text": "Nils Reed. Deep Frostmere, Whitepine, the Cairns, Rimeheart, and the Barrow. Sefa in the inn keeps the town and the bay. Frostfang Reach is Kara Holm's ink, at Hearth Pass. I do not sell it.",
       "choices": [
         {
           "label": "Show me the charts.",
@@ -637,7 +637,7 @@
       ]
     },
     "after_rime": {
-      "text": "The wilds are quieter. The ridge north of them is not. Frostfang Reach, the Ogre Highlands, is open past the line on the north road. Kara Holm keeps a fire at Hearthpass. Tell her I still count the passes.",
+      "text": "The wilds are quieter. The ridge north of them is not. Frostfang Reach, the Ogre Highlands, is open past the line on the north road. Kara Holm keeps a fire at Hearth Pass. Tell her I still count the passes.",
       "choices": [
         { "label": "I'll take the ridge.", "action": "acceptQuest", "quest": "the_open_road" },
         { "label": "Not yet.", "action": "close" }
@@ -648,7 +648,7 @@
       "choices": [{ "label": "I'm going.", "action": "close" }]
     },
     "done": {
-      "text": "The ridge is walked. Hearthpass has a fire, and I still want this gate quiet.",
+      "text": "The ridge is walked. Hearth Pass has a fire, and I still want this gate quiet.",
       "choices": [{ "label": "Captain.", "action": "close" }]
     }
   },
@@ -729,7 +729,7 @@
   },
   "kara": {
     "start": {
-      "text": "Kara Holm. This is Hearthpass. Jarl Freya wanted a fire on the ridge, not a war. The highland wolves on the south road are the first problem. Eight of them.",
+      "text": "Kara Holm. This is Hearth Pass. Jarl Freya wanted a fire on the ridge, not a war. The highland wolves on the south road are the first problem. Eight of them.",
       "choices": [
         { "label": "I'll thin the wolves.", "action": "acceptQuest", "quest": "pass_wolves" },
         { "label": "Show me your goods.", "action": "merchant" },

@@ -78,12 +78,12 @@ export function preferStoredZoom(input: {
 /**
  * Outdoor zoom. A 7-tile facade still fits, and the hero stays large on a phone and an iPad.
  */
+/** Halfway between the smallest and largest zoom this screen allows. */
 export function defaultZoom(viewW: number, viewH: number): number {
-  const fitH = (viewH - 16) / (7 * 16);
-  const fitW = (viewW - 16) / (6 * 16);
-  const fit = Math.min(fitH, fitW);
-  const floor = viewH >= 900 ? 4.5 : 3.5;
-  return clampZoom(Math.max(floor, Math.min(5, fit)));
+  const band = zoomBand(viewW, viewH);
+  const mid = (band.min + band.max) / 2;
+  const snapped = Math.round(mid * 4) / 4;
+  return Math.min(band.max, Math.max(band.min, snapped));
 }
 
 /** Rooms built as one interior, not a town or a dungeon floor. */
