@@ -581,6 +581,11 @@ describe('HUD screenshot regression', () => {
         if (box.height < 44 || box.width < 44) problems.push(`${button.id} is under 44px`);
         if (box.bottom > window.innerHeight + 1 || box.top < -1) problems.push(`${button.id} is off screen`);
       }
+      const stage = document.getElementById('roster-stage')?.getBoundingClientRect();
+      const doll = document.querySelector('.doll-stage')?.getBoundingClientRect();
+      const stand = document.querySelector('.stand')?.getBoundingClientRect();
+      if (!stage || !doll || !stand) problems.push('missing preview');
+      else if (doll.top < stage.top - 0.5 || doll.top < stand.top - 0.5) problems.push('hero is cut off at the top of the preview');
       return { problems, full };
     };
     const open = async (count: number) => {

@@ -121,9 +121,9 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
         preview.innerHTML = `${doll(slot.save)}
           <div class="preview-copy stage-caption">
             <h2>${escapeHtml(name)}</h2>
-            <p>${escapeHtml(race)} ${escapeHtml(cls)}</p>
-            <p>Level ${slot.save.level}</p>
-            <p>${escapeHtml(zone)}</p>
+            <p class="cap-race">${escapeHtml(race)} ${escapeHtml(cls)}</p>
+            <p class="cap-level">Level ${slot.save.level}</p>
+            <p class="cap-place">${escapeHtml(zone)}</p>
           </div>`;
         const scene = document.getElementById('roster-scene');
         if (scene instanceof HTMLCanvasElement) paintRosterScene(scene, { raceId: slot.save.raceId, classId: slot.save.classId });

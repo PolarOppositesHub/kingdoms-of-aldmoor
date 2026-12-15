@@ -3353,6 +3353,12 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 @media (max-width: 800px) and (orientation: portrait) and (max-height: 720px) {
   .roster-layout { grid-template-rows: minmax(120px, 200px) minmax(auto, 1fr); }
   .roster-stage { max-height: 200px; }
+  /* One meta line leaves the stand tall enough for the scaled hero. */
+  .stage-caption { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 2px; max-width: 100%; }
+  .stage-caption h2 { flex: 1 0 100%; font-size: 16px; line-height: 1.1; }
+  .stage-caption p { font-size: 12px; line-height: 1.15; }
+  .stage-caption .cap-level::before,
+  .stage-caption .cap-place::before { content: "·"; margin: 0 0.35em; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .roster-menu { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 4px; }
