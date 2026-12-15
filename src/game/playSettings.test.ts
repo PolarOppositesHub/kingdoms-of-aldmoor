@@ -10,4 +10,10 @@ describe('movement setting storage', () => {
     expect(playToggleFromStored('0')).toBe(false);
     expect(playToggleFromStored('1')).toBe(true);
   });
+
+  it('keeps the build label off until this device asks for it', () => {
+    expect(playToggleFromStored(null)).toBe(false);
+    expect(playToggleFromStored('0')).toBe(false);
+    expect(playToggleFromStored('1')).toBe(true);
+  });
 });

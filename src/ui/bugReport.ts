@@ -5,9 +5,11 @@
  * assistant confirms.
  */
 
+import { BUILD_LABEL } from '../game/buildId';
+
 export const BUG_REPORT_EMAIL = 'sq2csjf8+aldmoor@mail.grokbot.com';
 export const BUG_REPORT_ENDPOINT = `https://formsubmit.co/ajax/${encodeURIComponent(BUG_REPORT_EMAIL)}`;
-export const GAME_BUILD = '2';
+export const GAME_BUILD = BUILD_LABEL;
 
 export type BugStatus = 'idle' | 'sending' | 'sent' | 'failed';
 

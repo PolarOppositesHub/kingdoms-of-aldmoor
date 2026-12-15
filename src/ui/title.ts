@@ -6,6 +6,9 @@ import { bodySprite, gearRowForSex, raceGearRow, raceScale } from '../sim/appear
 import { setButtonLabel } from './fitButtons';
 import { obsidianUi, applyTheme } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
+import { SHOW_BUILD_KEY, readPlayToggle, writePlayToggle } from '../game/playSettings';
+import { BUILD_LABEL } from '../game/buildId';
+import { syncBuildChip } from './buildChip';
 import atlas from '../assets/atlas.json';
 import portraitUrl from '../assets/portrait.png?url';
 
@@ -154,6 +157,11 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     fill?.setAttribute('aria-pressed', filled ? 'true' : 'false');
     sound?.setAttribute('aria-pressed', api.audio.muted ? 'true' : 'false');
     if (sound instanceof HTMLButtonElement) setButtonLabel(sound, api.audio.muted ? 'Sound off' : 'Sound on');
+    const build = document.getElementById('title-build');
+    if (build) build.textContent = BUILD_LABEL;
+    const showBuild = document.getElementById('title-show-build');
+    showBuild?.setAttribute('aria-pressed', readPlayToggle(SHOW_BUILD_KEY) ? 'true' : 'false');
+    syncBuildChip();
     const prefs = api.audio.prefs;
     for (const bus of ['master', 'sfx', 'ambience', 'music'] as const) {
       const input = document.querySelector<HTMLInputElement>(`#title-audio [data-audio="${bus}"]`);
@@ -331,6 +339,11 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     }
     if (button?.id === 'title-sound') {
       api.audio.toggleMute();
+      paintSettings();
+      return;
+    }
+    if (button?.id === 'title-show-build') {
+      writePlayToggle(SHOW_BUILD_KEY, !readPlayToggle(SHOW_BUILD_KEY));
       paintSettings();
     }
   });
