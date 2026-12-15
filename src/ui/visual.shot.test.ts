@@ -244,7 +244,11 @@ describe('HUD screenshot regression', () => {
       expect(box, id).toBeTruthy();
       expect(box!.h, id).toBeGreaterThan(120);
       expect(box!.y, id).toBeGreaterThanOrEqual(40);
-      if (id === 'journal') expect(box!.text).toMatch(/Valdoria Road/);
+      if (id === 'journal') {
+        expect(box!.text).toMatch(/Active Quests/);
+        expect(box!.text).not.toMatch(/Roads/);
+        expect(box!.text).not.toMatch(/quay/i);
+      }
       if (id === 'controls') expect(box!.text).toMatch(/Zoom/);
       if (id === 'settings') expect(box!.text).toMatch(/Report a bug/);
       if (id === 'settings') expect(box!.text).toMatch(/Easy mode/);
@@ -416,6 +420,229 @@ describe('HUD screenshot regression', () => {
     keepShot(shotName(1366, 1024, 'roster'), await roster.screenshot({ type: 'png' }));
     await roster.close();
   }, 60000);
+
+  it('centers the hero on the pedestal ring', async () => {
+    const roster = await browser.newPage();
+    await roster.setViewportSize({ width: 390, height: 844 });
+    await roster.addInitScript(() => {
+      const hero = {
+        version: 3,
+        savedAt: 1,
+        zoneId: 'illindral',
+        x: 1600,
+        y: 2100,
+        facing: 's',
+        raceId: 'dark_elf',
+        classId: 'rogue',
+        sex: 'female',
+        name: 'Veyrik',
+        level: 1,
+        xp: 12,
+        hp: 40,
+        mana: 0,
+        focus: 0,
+        copper: 20,
+        baseStats: { str: 10, sta: 10, agi: 14, dex: 14, wis: 8, int: 8, cha: 8 },
+        bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }, null, null, null, null, null, null, null],
+        equipment: { head: null, chest: 'cracked_leather_tunic', hands: null, legs: null, feet: 'cracked_leather_boots', primary: 'skinning_knife', secondary: null },
+        quests: {},
+        learned: ['sneak'],
+        loadout: ['sneak', '', '', '', ''],
+        charts: [],
+        petOrder: 'follow',
+        petStance: 'follow',
+        factions: {},
+        bindZone: 'illindral',
+        bindX: 1500,
+        bindY: 2000,
+      };
+      const slots = ['Veyrik', 'Svea', 'Torin', 'Mira'].map((name, index) => ({
+        id: `c${index}`,
+        save: {
+          ...hero,
+          name,
+          raceId: index === 1 ? 'wood_elf' : index === 2 ? 'human' : 'dark_elf',
+          classId: index === 1 ? 'ranger' : index === 2 ? 'warrior' : 'rogue',
+          level: index + 1,
+        },
+      }));
+      localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
+    });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+    await roster.click('#roster-btn');
+    await roster.waitForSelector('.hero-ring');
+    const views = [
+      [390, 844],
+      [844, 390],
+      [667, 375],
+      [669, 902],
+      [1024, 1366],
+      [1366, 1024],
+    ] as const;
+    for (const [width, height] of views) {
+      await roster.setViewportSize({ width, height });
+      await settle(roster);
+      const placed = await roster.evaluate(() => {
+        const doll = document.querySelector('.doll-stage')?.getBoundingClientRect();
+        const ring = document.querySelector('.hero-ring')?.getBoundingClientRect();
+        return {
+          dollMid: doll ? (doll.left + doll.right) / 2 : 0,
+          ringMid: ring ? (ring.left + ring.right) / 2 : 0,
+          feetGap: doll && ring ? ring.top - doll.bottom : 99,
+          more: Boolean(document.getElementById('roster-more')),
+        };
+      });
+      const label = `${width}x${height}`;
+      expect(Math.abs(placed.dollMid - placed.ringMid), label).toBeLessThan(4);
+      expect(placed.feetGap, label).toBeLessThanOrEqual(-6);
+      expect(placed.feetGap, label).toBeGreaterThan(-40);
+      expect(placed.more, label).toBe(false);
+    }
+    await roster.close();
+  }, 60000);
+
+  it('keeps hero rows clear of the arrows and action buttons', async () => {
+    const roster = await browser.newPage();
+    const hero = {
+      version: 3,
+      savedAt: 1,
+      zoneId: 'hoffender',
+      x: 1600,
+      y: 2100,
+      facing: 's',
+      raceId: 'dark_elf',
+      classId: 'rogue',
+      sex: 'female',
+      name: 'Veyrik',
+      level: 1,
+      xp: 12,
+      hp: 40,
+      mana: 0,
+      focus: 0,
+      copper: 20,
+      baseStats: { str: 10, sta: 10, agi: 14, dex: 14, wis: 8, int: 8, cha: 8 },
+      bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }, null, null, null, null, null, null, null],
+      equipment: { head: null, chest: 'cracked_leather_tunic', hands: null, legs: null, feet: 'cracked_leather_boots', primary: 'skinning_knife', secondary: null },
+      quests: {},
+      learned: ['sneak'],
+      loadout: ['sneak', '', '', '', ''],
+      charts: [],
+      petOrder: 'follow',
+      petStance: 'follow',
+      factions: {},
+      bindZone: 'hoffender',
+      bindX: 1500,
+      bindY: 2000,
+    };
+    const views = [
+      [320, 700],
+      [340, 760],
+      [375, 667],
+      [390, 844],
+      [844, 390],
+      [667, 375],
+      [669, 902],
+      [1024, 1366],
+      [1366, 1024],
+      [1440, 900],
+    ] as const;
+    const readRows = () => {
+      const list = document.getElementById('roster-list');
+      if (!list) return { problems: ['missing list'], full: [] as string[] };
+      const listBox = list.getBoundingClientRect();
+      const arrows = document.querySelector('.roster-switch');
+      const arrowBox = arrows && getComputedStyle(arrows).display !== 'none' ? arrows.getBoundingClientRect() : null;
+      const actions = [...document.querySelectorAll<HTMLElement>('.roster-actions button')];
+      const hits = (a: { top: number; bottom: number; left: number; right: number }, b: DOMRect | null) =>
+        Boolean(b && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+      const problems: string[] = [];
+      const full: string[] = [];
+      for (const el of list.querySelectorAll('button')) {
+        const box = el.getBoundingClientRect();
+        const name = el.querySelector('strong')?.textContent ?? '';
+        const top = Math.max(box.top, listBox.top);
+        const bottom = Math.min(box.bottom, listBox.bottom);
+        if (bottom - top <= 1) continue;
+        const entire = box.top >= listBox.top - 0.6 && box.bottom <= listBox.bottom + 0.6;
+        if (!entire) problems.push(`${name} is cut off`);
+        else full.push(name);
+        const visible = { top, bottom, left: box.left, right: box.right };
+        if (hits(visible, arrowBox)) problems.push(`${name} sits under the arrows`);
+        for (const action of actions) {
+          if (hits(visible, action.getBoundingClientRect())) problems.push(`${name} sits under ${action.id}`);
+        }
+        const place = el.querySelector('small');
+        if (entire && place && place.scrollWidth > place.clientWidth + 1) problems.push(`${name} hides its location`);
+      }
+      for (const button of [...document.querySelectorAll<HTMLElement>('.roster-actions button, .roster-switch button')]) {
+        const box = button.getBoundingClientRect();
+        if (box.height < 1 || getComputedStyle(button).display === 'none') continue;
+        if (box.height < 44 || box.width < 44) problems.push(`${button.id} is under 44px`);
+        if (box.bottom > window.innerHeight + 1 || box.top < -1) problems.push(`${button.id} is off screen`);
+      }
+      const stage = document.getElementById('roster-stage')?.getBoundingClientRect();
+      const doll = document.querySelector('.doll-stage')?.getBoundingClientRect();
+      const stand = document.querySelector('.stand')?.getBoundingClientRect();
+      if (!stage || !doll || !stand) problems.push('missing preview');
+      else if (doll.top < stage.top - 0.5 || doll.top < stand.top - 0.5) problems.push('hero is cut off at the top of the preview');
+      return { problems, full };
+    };
+    const open = async (count: number) => {
+      const names = ['Veyrik', 'Svea', 'Torin', 'Mira'].slice(0, count);
+      const slots = names.map((name, index) => ({
+        id: `c${index}`,
+        save: {
+          ...hero,
+          name,
+          level: index + 1,
+          raceId: index === 1 ? 'wood_elf' : index === 2 ? 'human' : 'dark_elf',
+          classId: index === 1 ? 'ranger' : index === 2 ? 'warrior' : 'rogue',
+        },
+      }));
+      await roster.addInitScript((rosterFile) => {
+        localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
+      }, { activeId: 'c0', slots });
+      await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+      await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+      await roster.click('#roster-btn');
+      await roster.waitForSelector('.hero-ring');
+    };
+    await open(4);
+    for (const [width, height] of views) {
+      await roster.setViewportSize({ width, height });
+      await roster.evaluate(() => {
+        const list = document.getElementById('roster-list');
+        if (list) list.scrollTop = 0;
+      });
+      await settle(roster);
+      const placed = await roster.evaluate(readRows);
+      const label = `4 heroes ${width}x${height}`;
+      expect(placed.problems, label).toEqual([]);
+      const least = width === 375 && height === 667 || width === 844 && height === 390 || width === 667 && height === 375 ? 3 : 4;
+      expect(placed.full.length, label).toBeGreaterThanOrEqual(least);
+      const scrolled = await roster.evaluate(() => {
+        const list = document.getElementById('roster-list');
+        if (list) list.scrollTop = list.scrollHeight;
+        return true;
+      });
+      expect(scrolled).toBe(true);
+      await settle(roster);
+      const tail = await roster.evaluate(readRows);
+      expect(tail.problems, `${label} scrolled`).toEqual([]);
+      expect(tail.full, `${label} scrolled`).toContain('Mira');
+    }
+    await open(3);
+    for (const [width, height] of [[844, 390], [667, 375]] as const) {
+      await roster.setViewportSize({ width, height });
+      await settle(roster);
+      const placed = await roster.evaluate(readRows);
+      const label = `3 heroes ${width}x${height}`;
+      expect(placed.problems, label).toEqual([]);
+      expect(placed.full, label).toEqual(['Veyrik', 'Svea', 'Torin']);
+    }
+    await roster.close();
+  }, 90000);
 
   it('keeps the optional build label off the HUD and the dead corner', async () => {
     await page.evaluate(() => localStorage.setItem('aldmoor-show-build', '1'));

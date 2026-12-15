@@ -15,7 +15,7 @@ import { wearRefusal } from './wear';
 import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from './sea';
 import { defaultCharacterName, validateCharacterName } from './names';
 import { modsOfStack, rarityOf, rarityValue } from './gear';
-import { PROLOGUE_QUEST, chestInReach, directionLine, nearestChest } from './prologue';
+import { PROLOGUE_QUEST, chestInReach, directionLine, gateGuardSpeech, isGateGuard, nearestChest } from './prologue';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -207,7 +207,19 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'talkTo': {
         if (state.dead) return;
         const npc = findActor(state, intent.id);
-        if (!npc || npc.kind !== 'npc') return;
+        if (!npc) return;
+        if (isGateGuard(npc)) {
+          noteTarget(state, npc.id);
+          if (dist(player, npc) <= content.tuning.interactRange) {
+            state.ui = { panel: 'dialogue', npcId: npc.id, nodeId: 'gate-guard', title: 'Gate guard', body: gateGuardSpeech(state, content) };
+          } else {
+            state.input.pendingInteract = npc.id;
+            state.input.dest = { x: npc.x, y: npc.y };
+            player.pathTx = -999;
+          }
+          return;
+        }
+        if (npc.kind !== 'npc') return;
         if (retapTarget(state, npc.id)) return;
         noteTarget(state, npc.id);
         if (dist(player, npc) <= content.tuning.interactRange) openDialogue(state, content, npc, emit);
@@ -223,14 +235,16 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         let closest: { id: string; d: number } | null = null;
         let walk: { id: string; d: number; x: number; y: number } | null = null;
         for (const actor of state.actors) {
-          if (actor.kind !== 'npc') continue;
+          if (actor.kind !== 'npc' && !isGateGuard(actor)) continue;
           const gap = dist(player, actor);
           if (gap <= content.tuning.interactRange && (!closest || gap < closest.d)) closest = { id: actor.id, d: gap };
           if (gap <= 180 && (!walk || gap < walk.d)) walk = { id: actor.id, d: gap, x: actor.x, y: actor.y };
         }
         if (closest) {
           const npc = findActor(state, closest.id);
-          if (npc) openDialogue(state, content, npc, emit);
+          if (npc && isGateGuard(npc)) {
+            state.ui = { panel: 'dialogue', npcId: npc.id, nodeId: 'gate-guard', title: 'Gate guard', body: gateGuardSpeech(state, content) };
+          } else if (npc) openDialogue(state, content, npc, emit);
           return;
         }
         const chest = chestInReach(state, content);

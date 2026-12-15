@@ -1,16 +1,16 @@
 /**
  * Signs that are not in the tiled map. Map v28 is left as drawn.
  * The free ferry is the trade ship on the east side of Valdoria Road.
- * Thornhaven's west quay charters only. The walk is the south edge.
+ * Thornhaven's west dock charters only. The walk is the south edge.
  */
 
 import type { MapData, Spawn } from './types';
 
 export const SOUTH_ROAD_SIGN = 'South road';
-export const QUAY_NOTICE = 'West quay notice';
+export const QUAY_NOTICE = 'West dock notice';
 
 export const FERRY_HINT =
-  'The west quay charters boats for coin. The free ferry is the Valdoria trade ship, on the far east side of Valdoria Road. Leave Thornhaven by the south edge. You come out on the north edge of Valdoria Road, then walk east to the ship.';
+  'The west dock charters boats for coin. The free ferry is the Valdoria trade ship, on the far east side of Valdoria Road. Leave Thornhaven by the south edge. You come out on the north edge of Valdoria Road, then walk east to the ship.';
 
 function sign(name: string, x: number, y: number, text: string): Spawn {
   return { kind: 'sign', name, x, y, defId: name, sprite: 'sign', text };

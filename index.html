@@ -56,7 +56,9 @@
           <div class="roster-layout">
             <div class="roster-menu">
               <h1 class="roster-brand">Heroes</h1>
-              <ol id="roster-list" class="roster-list"></ol>
+              <div class="roster-scroll">
+                <ol id="roster-list" class="roster-list"></ol>
+              </div>
               <div class="roster-switch">
                 <button id="roster-prev" type="button" aria-label="Previous hero">◀</button>
                 <button id="roster-next" type="button" aria-label="Next hero">▶</button>
@@ -80,6 +82,7 @@
               </div>
             </div>
             <div id="roster-stage" class="roster-stage">
+              <canvas id="roster-scene" class="roster-scene" aria-hidden="true"></canvas>
               <div id="roster-preview" class="roster-preview"></div>
               <button id="roster-details" type="button">Stats and gear</button>
             </div>

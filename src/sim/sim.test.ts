@@ -1836,7 +1836,7 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     expect(map.townName).toBe('Thornhaven');
     const human = content.roster.races.find((entry) => entry.id === 'human')!;
     expect(human.homeZone).toBe('thornhaven');
-    expect(placeName(map, human.homeX!, human.homeY!)).toMatch(/^Thornhaven( West Quay)? - Kingdom of Valdoria$/);
+    expect(placeName(map, human.homeX!, human.homeY!)).toMatch(/^Thornhaven( West Dock)? - Kingdom of Valdoria$/);
     expect(bodyBlocked(map, human.homeX!, human.homeY!, 5, 3, false)).toBe(false);
     const aldric = map.spawns.find((spawn) => spawn.defId === 'aldric')!;
     const wren = map.spawns.find((spawn) => spawn.defId === 'wren')!;

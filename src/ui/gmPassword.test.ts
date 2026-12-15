@@ -205,4 +205,27 @@ describe('game master password field', () => {
       expect(seated.closeInExclusion, `${width}x${height} keyboard close`).toBe(false);
     }
   }, 60000);
+
+  it('keeps the bug report textarea focused when the viewport changes', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) active.blur();
+      const hooks = (window as Window & { __aldmoorTest?: { setKeyboardBand: (band: { top: number; bottom: number } | null) => void; openPanel: (id: string) => void } }).__aldmoorTest;
+      hooks?.setKeyboardBand(null);
+      hooks?.openPanel('settings');
+    });
+    await page.waitForSelector('[data-bug="body"]', { timeout: 8000 });
+    const box = await page.locator('[data-bug="body"]').boundingBox();
+    if (!box) throw new Error('bug report field has no box');
+    await page.touchscreen.tap(box.x + 12, box.y + 12);
+    await page.locator('[data-bug="body"]').fill('The gate guard never spoke.');
+    await page.setViewportSize({ width: 390, height: 520 });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const kept = await page.evaluate(() => {
+      const field = document.activeElement;
+      return field instanceof HTMLTextAreaElement && field.dataset.bug === 'body' && field.value === 'The gate guard never spoke.';
+    });
+    expect(kept).toBe(true);
+  }, 30000);
 });

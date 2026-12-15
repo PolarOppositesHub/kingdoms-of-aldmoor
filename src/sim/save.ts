@@ -387,6 +387,13 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
     state.loadout = ones;
   } else {
     state.loadout = normalizeLoadout(save.loadout, content, save.classId, state.learned);
+    const already = new Set(save.learned);
+    for (const id of levelOneAbilityIds(content, save.classId)) {
+      if (already.has(id) || !state.learned.includes(id) || state.loadout.includes(id)) continue;
+      const empty = state.loadout.indexOf('');
+      if (empty < 0) break;
+      state.loadout[empty] = id;
+    }
   }
   state.charts = [...save.charts];
   state.petStance = save.petStance ?? 'follow';
