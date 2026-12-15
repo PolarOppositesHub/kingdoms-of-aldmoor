@@ -480,21 +480,24 @@ function hands(img, cx, y, s, dir, step, color, hi, palm) {
 /** Pointed ears. The tip sits several pixels outside the skull so it survives a phone zoom. */
 function pointedEars(img, cx, hy, s, hh, skin, hi, inner, dir) {
   const y = hy + 2 * s;
-  const steps = dir === 'e' ? 5 : 4;
-  if (dir !== 'e') {
+  // East faces right. A side-view ear sweeps back behind the skull, so the
+  // long ear is on the left. West is that frame flipped.
+  const trail = dir === 'e';
+  const steps = trail ? 5 : 4;
+  const draw = (sign) => {
     for (let i = 0; i < steps; i++) {
-      const x = cx - hh - s - i * s;
+      const x = sign < 0 ? cx - hh - s - i * s : cx + hh + i * s;
       const yy = y - i * s;
       img.set(x, yy, i === steps - 1 ? hi : skin);
       if (i < steps - 1) img.set(x, yy + s, inner);
     }
+  };
+  if (trail) {
+    draw(-1);
+    return;
   }
-  for (let i = 0; i < steps; i++) {
-    const x = cx + hh + i * s;
-    const yy = y - i * s;
-    img.set(x, yy, i === steps - 1 ? hi : skin);
-    if (i < steps - 1) img.set(x, yy + s, inner);
-  }
+  draw(-1);
+  draw(1);
 }
 
 function roundEars(img, cx, hy, s, hh, skin, hi) {
@@ -793,7 +796,7 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       img.set(2 * s, ground - 2 * s, race.eye);
       img.set(4 * s, ground - 2 * s, race.eye);
       if (race.id === 'zasarizian') box(img, 16 * s, ground, 6 * s, 2 * s, skinSh);
-      if (race.ears === 'point') pointedEars(img, 3 * s, ground - 5 * s, s, 2 * s, skin, skinHi, EAR_INNER, 'e');
+      if (race.ears === 'point') pointedEars(img, 3 * s, ground - 5 * s, s, 2 * s, skin, skinHi, EAR_INNER, 's');
     } else if (part.startsWith('chest_') || part.startsWith('legs_')) {
       const key = part.startsWith('chest_') ? part.slice('chest_'.length) : part.slice('legs_'.length);
       const pair = race[key] ?? race.leather;
@@ -974,7 +977,6 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
     }
     if (dir === 'e') {
       box(img, cx + hh - s, hy + s, 2 * s, 3 * s, skinHi);
-      if (race.ears === 'point') pointedEars(img, cx, hy, s, hh, skin, skinHi, EAR_INNER, 'e');
     }
     if (female && dir !== 'n') {
       const lashY = race.brow >= 2 ? eyeY : eyeY - s;
@@ -987,6 +989,8 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       const palm = (race.id === 'ogre' || race.id === 'troll' ? 4 : 3) * s;
       femaleHair(img, { race, cx, hy, hh, sh, hip, s, dir, hair, hairHi, chestTop, chestH, armH, palm });
     }
+    // Paint the trailing ear after the hair so a braid or ponytail cannot hide it.
+    if (dir === 'e' && race.ears === 'point') pointedEars(img, cx, hy, s, hh, skin, skinHi, EAR_INNER, 'e');
   } else if (part === 'wolf_helm') {
     box(img, cx - hh - s, hy - 3 * s, hh * 2 + 2 * s, 4 * s, hex('#8a8178'));
     box(img, cx - hh - 2 * s, hy - 5 * s, 2 * s, 3 * s, hex('#c8c0b6'));
@@ -1049,13 +1053,19 @@ function paint(w, h, sex, dir, pose, part, palette, raceId = 'barbarian') {
       box(img, hx, handY - 12 * s, s, 12 * s, IRON);
       box(img, hx - s, handY, 3 * s, 2 * s, WOOD);
     } else if (part === 'weapon_bow') {
+      // The bow hangs at the side and reads as slung on the back. On the east
+      // profile that is the trailing side. Axe, blade, and staff stay in the
+      // leading hand. West is this frame flipped.
+      const trail = dir === 'e';
+      const bx = trail ? cx - 9 * s : hx;
+      const sign = trail ? -1 : 1;
       for (let i = -7; i <= 6; i++) {
         const bend = Math.abs(i) > 3 ? s : 0;
-        img.set(hx + bend, handY + i * s, WOOD);
+        img.set(bx + sign * bend, handY + i * s, WOOD);
       }
-      img.set(hx - s, handY - 7 * s, WOOD);
-      img.set(hx - s, handY + 6 * s, WOOD);
-      for (let i = -6; i <= 5; i++) img.set(hx - 2 * s, handY + i * s, BOW_STRING);
+      img.set(bx - sign * s, handY - 7 * s, WOOD);
+      img.set(bx - sign * s, handY + 6 * s, WOOD);
+      for (let i = -6; i <= 5; i++) img.set(bx - sign * 2 * s, handY + i * s, BOW_STRING);
     } else {
       box(img, hx, handY - 14 * s, s, 18 * s, WOOD);
       box(img, hx - s, handY - 14 * s, 3 * s, 2 * s, IRON);
