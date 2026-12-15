@@ -486,30 +486,18 @@ describe('HUD screenshot regression', () => {
       const placed = await roster.evaluate(() => {
         const doll = document.querySelector('.doll-stage')?.getBoundingClientRect();
         const ring = document.querySelector('.hero-ring')?.getBoundingClientRect();
-        const list = document.getElementById('roster-list')?.getBoundingClientRect();
-        const more = document.getElementById('roster-more');
-        const moreBox = more && !more.hidden ? more.getBoundingClientRect() : null;
-        const covered = [...document.querySelectorAll('#roster-list button')]
-          .filter((el) => {
-            if (!moreBox || !list) return false;
-            const row = el.getBoundingClientRect();
-            const top = Math.max(row.top, list.top);
-            const bottom = Math.min(row.bottom, list.bottom);
-            return bottom - top > 1 && top < moreBox.bottom && bottom > moreBox.top;
-          })
-          .map((el) => el.querySelector('strong')?.textContent ?? '');
         return {
           dollMid: doll ? (doll.left + doll.right) / 2 : 0,
           ringMid: ring ? (ring.left + ring.right) / 2 : 0,
           feetGap: doll && ring ? ring.top - doll.bottom : 99,
-          covered,
+          more: Boolean(document.getElementById('roster-more')),
         };
       });
       const label = `${width}x${height}`;
       expect(Math.abs(placed.dollMid - placed.ringMid), label).toBeLessThan(4);
-      expect(placed.feetGap, label).toBeGreaterThanOrEqual(-8);
-      expect(placed.feetGap, label).toBeLessThanOrEqual(14);
-      expect(placed.covered, label).toEqual([]);
+      expect(placed.feetGap, label).toBeLessThanOrEqual(-6);
+      expect(placed.feetGap, label).toBeGreaterThan(-40);
+      expect(placed.more, label).toBe(false);
     }
     await roster.close();
   }, 60000);

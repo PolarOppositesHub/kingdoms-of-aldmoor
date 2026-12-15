@@ -3185,20 +3185,6 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 .roster-screen .roster-list::-webkit-scrollbar { width: 10px; }
 .roster-screen .roster-list::-webkit-scrollbar-track { background: #241c14; }
 .roster-screen .roster-list::-webkit-scrollbar-thumb { background: #f0c56a; border-radius: 5px; }
-.roster-more {
-  position: static;
-  flex: none;
-  height: 18px;
-  pointer-events: none;
-  color: #f0c56a;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-align: center;
-  line-height: 18px;
-  text-shadow: 0 1px 0 #000;
-}
-.roster-more[hidden] { display: none !important; }
 .roster-stage {
   position: relative;
   display: flex;
@@ -3267,19 +3253,21 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   justify-self: center;
   overflow: visible;
   transform-origin: bottom center;
-  transform: scale(1);
+  /* The portrait frame keeps a dark sole below the last light pixel. Shift by that
+     sole, then scale, so the visible feet meet the ring at every size. */
+  transform: scale(1) translateY(24px);
 }
 @container (max-height: 260px) {
-  .roster-stage .doll-stage { transform: scale(0.82); }
+  .roster-stage .doll-stage { transform: scale(0.82) translateY(24px); }
 }
 @container (max-height: 200px) {
-  .roster-stage .doll-stage { transform: scale(0.62); }
+  .roster-stage .doll-stage { transform: scale(0.62) translateY(24px); }
 }
 @container (max-height: 150px) {
-  .roster-stage .doll-stage { transform: scale(0.46); }
+  .roster-stage .doll-stage { transform: scale(0.46) translateY(24px); }
 }
 @container (max-height: 110px) {
-  .roster-stage .doll-stage { transform: scale(0.34); }
+  .roster-stage .doll-stage { transform: scale(0.34) translateY(24px); }
 }
 .stage-caption { text-align: center; position: relative; z-index: 1; flex: none; margin-top: 6px; padding-top: 0; }
 .stage-caption h2 { margin: 0; color: #f0c56a; text-shadow: 0 1px 2px #000; }
