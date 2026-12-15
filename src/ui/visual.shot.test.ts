@@ -253,11 +253,11 @@ describe('HUD screenshot regression', () => {
     }
   }, 30000);
 
-  it('shows the quest tracker, the barter window, and the character select', async () => {
-    const shot = async (target: Page, width: number, height: number, name: string) => {
-      keepShot(shotName(width, height, name), await target.screenshot({ type: 'png' }));
-    };
-
+  // These used to share one 60s test. On the GitHub runner that sequence — two
+  // full game boots and seven screenshots — already sat against the limit, so
+  // the runner cut it off while the checks were still going. Each piece keeps
+  // its own assertions and its own minute.
+  it('shows the one-line quest tracker open and collapsed', async () => {
     const narrow = await browser.newPage();
     await narrow.addInitScript(() => localStorage.clear());
     await narrow.setViewportSize({ width: 320, height: 700 });
@@ -297,7 +297,7 @@ describe('HUD screenshot regression', () => {
     expect(opened.text).toMatch(/\+1/);
     expect(opened.text).toMatch(/Wolf pelts/);
     expect(opened.h).toBeGreaterThanOrEqual(44);
-    await shot(narrow, 320, 700, 'tracker-open');
+    keepShot(shotName(320, 700, 'tracker-open'), await narrow.screenshot({ type: 'png' }));
     // The list also closes itself after a few seconds. Tap only if it is still open,
     // so a slow screenshot does not turn the closing tap into a second open.
     await narrow.evaluate(() => {
@@ -313,14 +313,19 @@ describe('HUD screenshot regression', () => {
     });
     expect(closed.open).toBe(false);
     expect(closed.h).toBeGreaterThanOrEqual(44);
-    await shot(narrow, 320, 700, 'tracker-collapsed');
+    keepShot(shotName(320, 700, 'tracker-collapsed'), await narrow.screenshot({ type: 'png' }));
     await narrow.close();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.keyboard.press('Escape');
     await settle(page);
-    await shot(page, 390, 844, 'tracker');
+    keepShot(shotName(390, 844, 'tracker'), await page.screenshot({ type: 'png' }));
+  }, 60000);
 
+  it('shows the barter window on a phone and on a desktop', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press('Escape');
+    await settle(page);
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(false);
@@ -330,14 +335,14 @@ describe('HUD screenshot regression', () => {
     expect(empty).toMatch(/Sell all junk/);
     expect(empty).toMatch(/Clear tray/);
     expect(empty).toMatch(/Trade/);
-    await shot(page, 390, 844, 'barter-empty');
+    keepShot(shotName(390, 844, 'barter-empty'), await page.screenshot({ type: 'png' }));
 
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(true);
     });
     await settle(page);
-    await shot(page, 390, 844, 'barter-tray');
+    keepShot(shotName(390, 844, 'barter-tray'), await page.screenshot({ type: 'png' }));
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => {
@@ -347,12 +352,10 @@ describe('HUD screenshot regression', () => {
     await settle(page);
     const columns = await page.evaluate(() => document.querySelector('.barter-sheet')?.getAttribute('data-barter'));
     expect(columns).toBe('columns');
-    await shot(page, 1440, 900, 'barter-columns');
+    keepShot(shotName(1440, 900, 'barter-columns'), await page.screenshot({ type: 'png' }));
+  }, 60000);
 
-    await page.evaluate(() => {
-      const hooks = (window as Window & { __aldmoorTest?: { openPanel: (name: string) => void } }).__aldmoorTest;
-      hooks?.openPanel('journal');
-    });
+  it('shows character select on a phone and an iPad', async () => {
     const roster = await browser.newPage();
     await roster.setViewportSize({ width: 390, height: 844 });
     await roster.addInitScript(() => {
