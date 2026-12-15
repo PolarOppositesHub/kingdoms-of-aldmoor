@@ -246,6 +246,11 @@ describe('pre-Fun build saves', () => {
     const gate = state.raid;
     expect(gate).toBeTruthy();
     const player = getPlayer(state);
+    player.x = gate!.gateX;
+    player.y = gate!.gateY;
+    state.raidBarkAt = 0;
+    const atGate = step(state, content, map);
+    expect(atGate.filter((event) => event.type === 'log' && event.text === 'Hold the gate!')).toHaveLength(0);
     player.x = gate!.gateX + 900;
     player.y = gate!.gateY;
     const calls = () => {

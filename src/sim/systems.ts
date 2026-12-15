@@ -12,6 +12,7 @@ import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, sy
 import { addItem, countItem, takeItems } from './bags';
 import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
+import { countsAsDenKill } from './prologuePlaces';
 
 export { addItem };
 
@@ -683,7 +684,7 @@ export function resolveStrike(
 
 function noteQuestKill(state: GameState, content: ContentDb, defId: string, emit: Emit): void {
   for (const def of content.quests) {
-    if (!def.killId || def.killId !== defId) continue;
+    if (!def.killId || (def.killId !== defId && !(def.killId === 'den_wolf' && countsAsDenKill(defId)))) continue;
     const quest = state.quests[def.id];
     if (!quest || quest.stage !== 'active' || quest.progress >= def.need) continue;
     quest.progress += 1;

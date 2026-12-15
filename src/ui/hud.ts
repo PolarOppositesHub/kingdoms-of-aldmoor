@@ -18,7 +18,7 @@ import { dockById, fareOf, levelWarning, PORTS, portById, routesForBoard } from 
 import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, useGmPasswordHashForTests, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
 import { countItem, firstConsumable } from '../sim/bags';
 import { affixLabels, modsOfStack, rarityOf, setLines, wornMods } from '../sim/gear';
-import { directionLine, goalPoint, isGuide, trackerGoals } from '../sim/prologue';
+import { directionLine, goalPoint, isGuide, prologueQuestCopy, trackerGoals } from '../sim/prologue';
 import { freshTrackerDrop, stepTrackerDrop } from './trackerDrop';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
@@ -2067,11 +2067,12 @@ function journalCard(state: GameState, quest: QuestDef, abandonId: string): stri
          </div>`
       : `<div class="row-actions"><button type="button" data-action="abandon-ask" data-quest="${escapeHtml(quest.id)}">Abandon</button></div>`
     : '';
+  const local = quest.id === 'whitepine_den' ? prologueQuestCopy(state) : null;
   return `<article class="quest-card${progress.stage === 'done' ? ' is-done' : ' is-active'}" data-quest="${escapeHtml(quest.id)}">
-    <header><h3>${escapeHtml(quest.name)}</h3><p>${progress.stage === 'done' ? 'Completed' : 'Active'}</p></header>
-    <p><strong>Giver.</strong> ${escapeHtml(quest.giver)}</p>
-    <p>${escapeHtml(quest.description)}</p>
-    <p><strong>Objective.</strong> ${escapeHtml(quest.objective)} — ${shown}/${quest.need}</p>
+    <header><h3>${escapeHtml(local?.name ?? quest.name)}</h3><p>${progress.stage === 'done' ? 'Completed' : 'Active'}</p></header>
+    <p><strong>Giver.</strong> ${escapeHtml(local?.giver ?? quest.giver)}</p>
+    <p>${escapeHtml(local?.description ?? quest.description)}</p>
+    <p><strong>Objective.</strong> ${escapeHtml(local?.objective ?? quest.objective)} — ${shown}/${quest.need}</p>
     <p><strong>Reward.</strong> ${escapeHtml(quest.reward)}</p>
     ${abandon}
   </article>`;

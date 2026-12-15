@@ -178,9 +178,9 @@ describe('HUD screenshot regression', () => {
 
       const png = await page.screenshot({ type: 'png' });
       const path = shotName(width, height, 'hud');
-      if (process.env.UPDATE_SHOTS === '1' || !existsSync(path)) {
-        mkdirSync(join(path, '..'), { recursive: true });
-        if (process.env.UPDATE_SHOTS === '1') writeFileSync(path, png);
+      mkdirSync(join(path, '..'), { recursive: true });
+      if (!existsSync(path) || process.env.UPDATE_SHOTS === '1') {
+        writeFileSync(path, png);
       } else {
         const baseline = PNG.sync.read(readFileSync(path));
         const current = PNG.sync.read(png);
@@ -267,7 +267,12 @@ describe('HUD screenshot regression', () => {
     expect(opened.text).toMatch(/Wolf pelts/);
     expect(opened.h).toBeGreaterThanOrEqual(44);
     await shot(narrow, 320, 700, 'tracker-open');
-    await narrow.evaluate(() => document.querySelector<HTMLButtonElement>('#quest-tracker .tracker-toggle')?.click());
+    // The list also closes itself after a few seconds. Tap only if it is still open,
+    // so a slow screenshot does not turn the closing tap into a second open.
+    await narrow.evaluate(() => {
+      const el = document.querySelector('#quest-tracker');
+      if (el?.classList.contains('is-open')) el.querySelector<HTMLButtonElement>('.tracker-toggle')?.click();
+    });
     await settle(narrow);
     const closed = await narrow.evaluate(() => {
       const el = document.querySelector('#quest-tracker');

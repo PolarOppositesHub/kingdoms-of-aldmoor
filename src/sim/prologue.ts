@@ -9,25 +9,15 @@ import { blankActor, getPlayer, nextEntityId } from './state';
 import { addItem } from './bags';
 import { bodyBlocked } from './map';
 import { forcedStack, type ItemMods } from './gear';
+import { prologuePlace, prologueZone, type ProloguePlace } from './prologuePlaces';
 
 export const PROLOGUE_QUEST = 'whitepine_den';
 export const RAID_MOB = 'raid_goblin';
 export const DEN_MOB = 'den_wolf';
 
-const DIRECTIONS: Record<string, string> = {
-  hoffender: 'The wolf den? Head out the north gate and follow the road east into Whitepine. The den sits in the pines past the frozen creek.',
-  thornhaven: 'The camp? Head out the east gate and follow the south lane. The den is just past the first bend.',
-  brightforge: 'The camp? Leave by the south gate and follow the slope road. The den is in the rocks past the first switchback.',
-  eldenmoor: 'The den? Go out the north gate into the Eldenweald. It sits in the first stand of trees.',
-  canipure: 'The den? Step west through the boughs into the Greenreach. The camp is under the first big limbs.',
-  grokthul: 'The camp? Leave the hold to the north. The beasts den in the valley just past the fire.',
-  bramblebrook: 'The den? Leave the green and follow the rows. The camp is past the first hedge.',
-  illindral: 'The den? Head out the north gate. The camp is just beyond the wall.',
-  gloomreach: 'The camp? Step outside the gate. The den is past the first toads.',
-  zasar: 'The den? Head out the north gate. It sits on the road past the dust lizards, toward the sea.',
-};
-
-const RAID_LINE = 'The goblins? They are at the gate, just outside the palisade. Step out and the guard will stand with you.';
+function placeFor(zoneId: string, bindZone = ''): ProloguePlace {
+  return prologuePlace(prologueZone(zoneId, bindZone)) ?? prologuePlace('hoffender')!;
+}
 
 export function isGuide(title: string, id: string): boolean {
   if (id === 'soren' || id === 'sigrun' || id === 'brand') return true;
@@ -35,9 +25,10 @@ export function isGuide(title: string, id: string): boolean {
 }
 
 export function directionLine(state: GameState): string {
-  if (state.prologue === 'due') return RAID_LINE;
+  const place = placeFor(state.zoneId, state.bindZone);
+  if (state.prologue === 'due') return place.raidAsk;
   const den = state.quests[PROLOGUE_QUEST];
-  if (den?.stage === 'active') return DIRECTIONS[state.zoneId] ?? DIRECTIONS.hoffender;
+  if (den?.stage === 'active') return place.directions;
   const active = Object.entries(state.quests).find(([, quest]) => quest.stage === 'active');
   if (active) return 'Follow the landmarks in your journal. The roads out of town are the ones the guards mean.';
   return 'The roads are quiet for the moment. The gate opens on the wilds when you are ready.';
@@ -69,15 +60,16 @@ function ringTiles(map: MapData, x: number, y: number, minR: number, maxR: numbe
 }
 
 /** Stable den tile. Hoffender uses Whitepine, east of the north gate. Other towns use ground outside their yard. */
+function tileCenter(map: MapData, tx: number, ty: number): { x: number; y: number } {
+  return { x: tx * map.tileWidth + map.tileWidth / 2, y: ty * map.tileWidth + map.tileWidth / 2 };
+}
+
 export function denAnchor(map: MapData): { x: number; y: number } | null {
   if (map.zoneId === 'test') return null;
-  if (map.zoneId === 'hoffender') {
-    for (let ty = 110; ty <= 155; ty++) {
-      for (let tx = 185; tx <= 220; tx++) {
-        const spot = openTile(map, tx, ty);
-        if (spot) return spot;
-      }
-    }
+  const place = prologuePlace(map.zoneId);
+  if (place) {
+    const picked = openTile(map, place.den.tx, place.den.ty);
+    if (picked) return picked;
   }
   const spawn = map.spawns.find((entry) => entry.kind === 'spawn') ?? map.bind;
   const ring = ringTiles(map, spawn.x, spawn.y, 8, 16);
@@ -86,14 +78,16 @@ export function denAnchor(map: MapData): { x: number; y: number } | null {
 
 export function goalPoint(state: GameState, map: MapData): { x: number; y: number; zoneId: string } | null {
   if (state.prologue === 'due') {
-    const goblin = state.actors.find((actor) => actor.defId === RAID_MOB && actor.alive);
+    const raiderId = placeFor(state.zoneId, state.bindZone).raiderId;
+    const goblin = state.actors.find((actor) => actor.defId === raiderId && actor.alive);
     if (goblin) return { x: goblin.x, y: goblin.y, zoneId: state.zoneId };
-    const guard = state.actors.find((actor) => actor.ally && actor.alive);
+    const guard = state.actors.find((actor) => actor.ally && actor.alive && !actor.pet);
     if (guard) return { x: guard.x, y: guard.y, zoneId: state.zoneId };
   }
   const den = state.quests[PROLOGUE_QUEST];
   if (den?.stage === 'active') {
-    const wolf = state.actors.find((actor) => actor.defId === DEN_MOB && actor.alive);
+    const denId = placeFor(state.zoneId, state.bindZone).denId;
+    const wolf = state.actors.find((actor) => actor.defId === denId && actor.alive);
     if (wolf) return { x: wolf.x, y: wolf.y, zoneId: state.zoneId };
     const chest = state.ground.find((pile) => pile.chest);
     if (chest) return { x: chest.x, y: chest.y, zoneId: state.zoneId };
@@ -138,42 +132,77 @@ function spawnMob(
 const GATE_LEASH = 320;
 const GATE_BARK_MS = 8000;
 
-function spawnGuard(state: GameState, content: ContentDb, x: number, y: number): void {
-  if (state.actors.some((actor) => actor.ally && actor.alive)) return;
-  spawnMob(state, content, 'town_guard', x, y, { ally: true, sprite: 'folk_barb_guard', name: 'gate guard' });
+function spawnGuard(state: GameState, content: ContentDb, x: number, y: number, sprite = 'folk_barb_guard'): void {
+  if (state.actors.some((actor) => actor.ally && actor.alive && !actor.pet)) return;
+  spawnMob(state, content, 'town_guard', x, y, { ally: true, sprite, name: 'gate guard' });
 }
 
-function spawnGoblins(state: GameState, content: ContentDb, map: MapData, x: number, y: number, count: number): number {
+function spawnPack(state: GameState, content: ContentDb, map: MapData, defId: string, sprite: string, name: string, x: number, y: number, count: number): number {
   const spots = ringTiles(map, x, y, 2, 14);
   let spawned = 0;
   for (const spot of spots) {
     if (spawned >= count) break;
-    spawnMob(state, content, RAID_MOB, spot.x, spot.y, { sprite: 'kobold', name: 'goblin raider' });
+    spawnMob(state, content, defId, spot.x, spot.y, { sprite, name });
     spawned += 1;
   }
   return spawned;
 }
 
+function raiderIdFor(zoneId: string): string {
+  return prologuePlace(zoneId)?.raiderId ?? RAID_MOB;
+}
+
+function denIdFor(zoneId: string): string {
+  return prologuePlace(zoneId)?.denId ?? DEN_MOB;
+}
+
+function configuredGate(map: MapData, place: ProloguePlace): { gate: { x: number; y: number }; guard: { x: number; y: number } } | null {
+  const gate = tileCenter(map, place.gate.tx, place.gate.ty);
+  const guard = tileCenter(map, place.guard.tx, place.guard.ty);
+  if (bodyBlocked(map, gate.x, gate.y, 5, 3, true)) return null;
+  if (bodyBlocked(map, guard.x, guard.y, 5, 3, true)) return null;
+  return { gate, guard };
+}
+
 function spawnRaid(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   if (map.zoneId === 'test') return;
+  const place = prologuePlace(map.zoneId);
+  const raiderId = content.mobs[place?.raiderId ?? ''] ? place!.raiderId : RAID_MOB;
+  const sprite = place?.raiderSprite ?? 'kobold';
+  const name = content.mobs[raiderId]?.name ?? 'raider';
+  const guardSprite = place?.guardSprite ?? 'folk_barb_guard';
+  const picked = place ? configuredGate(map, place) : null;
+  if (picked) {
+    const spawned = spawnPack(state, content, map, raiderId, sprite, name, picked.gate.x, picked.gate.y, 4);
+    if (spawned) {
+      spawnGuard(state, content, picked.guard.x, picked.guard.y, guardSprite);
+      state.raid = { total: spawned, killed: 0, rewarded: false, gateX: picked.gate.x, gateY: picked.gate.y, zoneId: map.zoneId };
+      emit({ type: 'log', text: place?.raidCall ?? 'Raiders hit the gate. A guard is already outside.' });
+      return;
+    }
+  }
   const player = getPlayer(state);
   const spots = ringTiles(map, player.x, player.y, 4, 14);
   if (spots.length < 2) return;
   const guardAt = spots[0];
-  const spawned = spawnGoblins(state, content, map, guardAt.x, guardAt.y, 4);
+  const spawned = spawnPack(state, content, map, raiderId, sprite, name, guardAt.x, guardAt.y, 4);
   if (!spawned) return;
-  spawnGuard(state, content, guardAt.x, guardAt.y);
+  spawnGuard(state, content, guardAt.x, guardAt.y, guardSprite);
   state.raid = { total: spawned, killed: 0, rewarded: false, gateX: guardAt.x, gateY: guardAt.y, zoneId: map.zoneId };
-  emit({ type: 'log', text: 'Goblins hit the gate. A guard is already outside. Step out and stand with them.' });
+  emit({ type: 'log', text: place?.raidCall ?? 'Raiders hit the gate. A guard is already outside.' });
 }
 
 function spawnRemaining(state: GameState, content: ContentDb, map: MapData): void {
   const raid = state.raid;
   if (!raid || raid.rewarded || raid.zoneId !== map.zoneId) return;
-  spawnGuard(state, content, raid.gateX, raid.gateY);
-  const living = state.actors.filter((actor) => actor.defId === RAID_MOB && actor.alive).length;
+  const place = prologuePlace(raid.zoneId);
+  const raiderId = content.mobs[place?.raiderId ?? ''] ? place!.raiderId : RAID_MOB;
+  spawnGuard(state, content, raid.gateX, raid.gateY, place?.guardSprite ?? 'folk_barb_guard');
+  const living = state.actors.filter((actor) => actor.defId === raiderId && actor.alive).length;
   const left = raid.total - raid.killed;
-  if (left > living) spawnGoblins(state, content, map, raid.gateX, raid.gateY, left - living);
+  if (left > living) {
+    spawnPack(state, content, map, raiderId, place?.raiderSprite ?? 'kobold', content.mobs[raiderId]?.name ?? 'raider', raid.gateX, raid.gateY, left - living);
+  }
 }
 
 /** The guard calls the hero back. At most once every few seconds. */
@@ -185,7 +214,7 @@ function holdTheGate(state: GameState, emit: Emit): void {
   if (!away) return;
   if (state.raidBarkAt > 0 && state.timeMs - state.raidBarkAt < GATE_BARK_MS) return;
   state.raidBarkAt = state.timeMs;
-  const guard = state.actors.find((actor) => actor.ally && actor.alive);
+  const guard = state.actors.find((actor) => actor.ally && actor.alive && !actor.pet);
   if (guard) emit({ type: 'bark', actorId: guard.id, text: 'Hold the gate!' });
   emit({ type: 'log', text: 'Hold the gate!' });
 }
@@ -210,7 +239,8 @@ function takeUp(state: GameState, content: ContentDb, questId: string, emit: Emi
   if (!quest || !def || quest.stage === 'done' || quest.stage === 'active') return;
   quest.stage = 'active';
   quest.progress = 0;
-  emit({ type: 'log', text: `You take up ${def.name}.` });
+  const title = questId === PROLOGUE_QUEST ? placeFor(state.zoneId, state.bindZone).questName : def.name;
+  emit({ type: 'log', text: `You take up ${title}.` });
 }
 
 function finishPrologue(state: GameState, content: ContentDb, emit: Emit): void {
@@ -220,23 +250,22 @@ function finishPrologue(state: GameState, content: ContentDb, emit: Emit): void 
   if (state.level < 2) grantXp(state, content, 80, emit);
   giftWeapon(state, content, emit);
   takeUp(state, content, PROLOGUE_QUEST, emit);
-  emit({
-    type: 'log',
-    text: 'The guard points east. Clear the wolf den. In Hoffender, leave by the north gate and follow the road into Whitepine, past the frozen creek. A chest waits when the den is quiet.',
-  });
+  emit({ type: 'log', text: placeFor(state.zoneId, state.bindZone).doneLine });
 }
 
 function spawnDen(state: GameState, content: ContentDb, map: MapData): void {
   const anchor = denAnchor(map);
   if (!anchor) return;
-  const have = state.actors.filter((actor) => actor.defId === DEN_MOB).length;
+  const place = prologuePlace(map.zoneId);
+  const denId = content.mobs[place?.denId ?? ''] ? place!.denId : DEN_MOB;
+  const have = state.actors.filter((actor) => actor.defId === denId).length;
   const need = 4 - have;
   for (let i = 0; i < need; i++) {
     const angle = (i / 4) * Math.PI * 2;
     const x = anchor.x + Math.cos(angle) * 28;
     const y = anchor.y + Math.sin(angle) * 28;
     const spot = bodyBlocked(map, x, y, 5, 3, true) ? anchor : { x, y };
-    spawnMob(state, content, DEN_MOB, spot.x, spot.y, { sprite: 'wolf', name: 'den wolf' });
+    spawnMob(state, content, denId, spot.x, spot.y, { sprite: place?.denSprite ?? 'wolf', name: content.mobs[denId]?.name ?? 'den beast' });
   }
 }
 
@@ -263,13 +292,16 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
     if (state.raid?.rewarded) {
       state.prologue = 'done';
     } else if (!state.raid) {
-      const goblins = state.actors.filter((actor) => actor.defId === RAID_MOB);
-      if (!goblins.length && !state.actors.some((actor) => actor.ally)) spawnRaid(state, content, map, emit);
+      const raiderId = raiderIdFor(map.zoneId);
+      const goblins = state.actors.filter((actor) => actor.defId === raiderId);
+      const guardAlready = state.actors.some((actor) => actor.ally && actor.alive && !actor.pet);
+      if (!goblins.length && !guardAlready) spawnRaid(state, content, map, emit);
     } else if (state.raid.zoneId !== map.zoneId && state.raid.killed === 0) {
       state.raid = null;
       spawnRaid(state, content, map, emit);
     } else {
-      const goblins = state.actors.filter((actor) => actor.defId === RAID_MOB);
+      const raiderId = raiderIdFor(state.raid.zoneId);
+      const goblins = state.actors.filter((actor) => actor.defId === raiderId);
       let killed = state.raid.killed;
       for (const goblin of goblins) {
         if (goblin.alive || goblin.raidCounted) continue;
@@ -278,7 +310,7 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
       }
       state.raid = { ...state.raid, killed: Math.min(state.raid.total, killed) };
       if (map.zoneId === state.raid.zoneId) spawnRemaining(state, content, map);
-      const living = state.actors.filter((actor) => actor.defId === RAID_MOB && actor.alive);
+      const living = state.actors.filter((actor) => actor.defId === raiderId && actor.alive);
       const wiped = goblins.length > 0 && living.length === 0;
       if (state.raid.killed >= state.raid.total && state.raid.total > 0 && (wiped || living.length === 0)) finishPrologue(state, content, emit);
       else holdTheGate(state, emit);
@@ -286,8 +318,9 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
   }
   const den = state.quests[PROLOGUE_QUEST];
   if (!den || den.stage !== 'active') return;
-  const living = state.actors.filter((actor) => actor.defId === DEN_MOB && actor.alive).length;
-  const spawned = state.actors.some((actor) => actor.defId === DEN_MOB);
+  const denId = denIdFor(map.zoneId);
+  const living = state.actors.filter((actor) => actor.defId === denId && actor.alive).length;
+  const spawned = state.actors.some((actor) => actor.defId === denId);
   if (!spawned && den.progress < denNeed(content)) spawnDen(state, content, map);
   if (den.progress >= denNeed(content) || (spawned && living === 0 && den.progress >= denNeed(content))) spawnChest(state, map);
   if (den.progress >= denNeed(content)) spawnChest(state, map);
@@ -324,18 +357,24 @@ function sideLines(state: GameState, content: ContentDb, skip: string): string[]
     .map((quest) => quest.objective || quest.name);
 }
 
+export function prologueQuestCopy(state: GameState): { name: string; giver: string; description: string; objective: string } {
+  const place = placeFor(state.zoneId, state.bindZone);
+  return { name: place.questName, giver: place.giver, description: place.description, objective: place.objective };
+}
+
 export function trackerGoals(state: GameState, content: ContentDb): { main: string; sides: string[] } {
+  const place = placeFor(state.zoneId, state.bindZone);
   if (state.prologue === 'due') {
-    return { main: 'Break the goblin raid', sides: sideLines(state, content, '') };
+    return { main: place.raidTitle, sides: sideLines(state, content, '') };
   }
   const active = content.quests.filter((quest) => state.quests[quest.id]?.stage === 'active');
   const den = active.find((quest) => quest.id === PROLOGUE_QUEST);
   const mainQuest = den ?? active[0];
   if (!mainQuest) return { main: '', sides: [] };
-  const main = mainQuest.objective || mainQuest.name;
+  const main = mainQuest.id === PROLOGUE_QUEST ? place.objective : mainQuest.objective || mainQuest.name;
   const sides = active
     .filter((quest) => quest.id !== mainQuest.id)
     .slice(0, 2)
-    .map((quest) => quest.objective || quest.name);
+    .map((quest) => (quest.id === PROLOGUE_QUEST ? place.objective : quest.objective || quest.name));
   return { main, sides };
 }
