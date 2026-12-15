@@ -11,6 +11,7 @@ import { SWIM_SPEED } from './swim';
 import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, syncCompanion } from './state';
 import { addItem, countItem, takeItems } from './bags';
 import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
+import { hasUnique, rarityOf, rollDropStack } from './gear';
 
 export { addItem };
 
@@ -116,6 +117,47 @@ function payCost(state: GameState, content: ContentDb, cost: number, emit: Emit)
   return true;
 }
 
+function frostTrail(state: GameState, attacker: Actor, emit: Emit): void {
+  if (!hasUnique(state, 'frost_trail') || attacker.kind === 'player') return;
+  attacker.slowMs = Math.max(attacker.slowMs, 2500);
+  attacker.slowRate = Math.min(attacker.slowRate, 0.55);
+  emit({ type: 'field', x: attacker.x, y: attacker.y, radius: 28 });
+}
+
+function emitFlourish(ability: AbilityDef, x: number, y: number, x2: number, y2: number, emit: Emit): void {
+  if (!ability.signature || !ability.flourish) return;
+  emit({ type: 'flourish', style: ability.flourish, x, y, x2, y2 });
+}
+
+function splitCast(state: GameState, content: ContentDb, map: MapData, player: Actor, origin: Actor, skip: string[], dice: Dice, emit: Emit): void {
+  if (!hasUnique(state, 'split_cast')) return;
+  const extras = state.actors
+    .filter((actor) => actor.kind === 'mob' && actor.alive && !actor.pet && !actor.ally && !skip.includes(actor.id) && dist(actor, origin) <= 120)
+    .slice(0, 2);
+  for (const mob of extras) {
+    emit({ type: 'bolt', fromX: origin.x, fromY: origin.y - 8, toX: mob.x, toY: mob.y - 8 });
+    resolveStrike(state, content, map, player, mob, { n: 1, sides: Math.max(2, dice.sides), bonus: Math.floor(dice.bonus / 2) }, spellAttack(state), false, 'split', emit);
+  }
+}
+
+function pierceShot(state: GameState, content: ContentDb, map: MapData, player: Actor, target: Actor, emit: Emit): void {
+  if (!hasUnique(state, 'pierce_shot')) return;
+  const dx = target.x - player.x;
+  const dy = target.y - player.y;
+  const behind = state.actors
+    .filter((actor) => actor.kind === 'mob' && actor.alive && !actor.pet && !actor.ally && actor.id !== target.id)
+    .map((actor) => {
+      const along = dx * (actor.x - target.x) + dy * (actor.y - target.y);
+      return { actor, along, gap: dist(actor, target) };
+    })
+    .filter((row) => row.along > 0 && row.gap < 90)
+    .sort((a, b) => a.gap - b.gap)[0];
+  if (!behind) return;
+  const profile = weaponProfile(state, content);
+  emit({ type: 'shot', fromX: target.x, fromY: target.y - 8, toX: behind.actor.x, toY: behind.actor.y - 8 });
+  resolveStrike(state, content, map, player, behind.actor, profile.dice, profile.attack, false, 'pierce', emit);
+}
+
 function fromBehind(player: Actor, mob: Actor): boolean {
   if (mob.facing === 's') return player.y + 6 < mob.y;
   if (mob.facing === 'n') return player.y - 6 > mob.y;
@@ -208,7 +250,7 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
     return;
   }
   const target = findActor(state, state.targetId);
-  if (!target || !target.alive || target.kind !== 'mob' || target.pet) {
+  if (!target || !target.alive || target.kind !== 'mob' || target.pet || target.ally) {
     emit({ type: 'log', text: 'You have nothing in your sights.' });
     return;
   }
@@ -268,25 +310,30 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
       return;
     }
     emit({ type: 'field', x: target.x, y: target.y, radius });
+    emitFlourish(ability, player.x, player.y, target.x, target.y, emit);
     for (const mob of victims) {
       if (ability.slowMs) {
         mob.slowMs = Math.max(mob.slowMs, ability.slowMs);
         mob.slowRate = ability.slowFactor ?? 0.5;
       }
       if (ability.stunMs) mob.stunMs = Math.max(mob.stunMs, ability.stunMs);
-      resolveStrike(state, content, map, player, mob, undeadDice(state, ability, mob), spellAttack(state), false, ability.verb ?? 'chill', emit);
+      resolveStrike(state, content, map, player, mob, undeadDice(state, ability, mob), spellAttack(state), false, ability.verb ?? 'chill', emit, { signature: ability.signature === true });
       if (mob.alive) addHate(state, content, map, mob, player.id, ability.hate, emit);
     }
+    splitCast(state, content, map, player, target, victims.map((mob) => mob.id), undeadDice(state, ability, target), emit);
     emit({ type: 'log', text: `${ability.name} catches ${victims.length === 1 ? 'one foe' : `${victims.length} foes`}.` });
     return;
   }
   if (kind === 'bolt') {
     emit({ type: 'bolt', fromX: player.x, fromY: player.y - 12, toX: target.x, toY: target.y - 8 });
+    emitFlourish(ability, player.x, player.y, target.x, target.y, emit);
     if (ability.slowMs) {
       target.slowMs = Math.max(target.slowMs, ability.slowMs);
       target.slowRate = ability.slowFactor ?? 0.5;
     }
-    resolveStrike(state, content, map, player, target, undeadDice(state, ability, target), spellAttack(state), false, ability.verb ?? 'pierce', emit);
+    resolveStrike(state, content, map, player, target, undeadDice(state, ability, target), spellAttack(state), false, ability.verb ?? 'pierce', emit, { signature: ability.signature === true });
+    splitCast(state, content, map, player, target, [target.id], undeadDice(state, ability, target), emit);
+    if (ability.flourish === 'shot') pierceShot(state, content, map, player, target, emit);
   } else if (kind === 'dot') {
     target.dotMs = Math.max(target.dotMs, ability.dotMs ?? 5000);
     target.dotAmount = ability.dotAmount ?? 2;
@@ -294,7 +341,8 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   } else {
     const profile = weaponProfile(state, content);
     const dice = kind === 'backstab' ? ability.damage : ability.damage.bonus || ability.damage.sides > 4 ? ability.damage : ability.damage;
-    resolveStrike(state, content, map, player, target, dice, profile.attack, true, ability.verb ?? 'strike', emit);
+    resolveStrike(state, content, map, player, target, dice, profile.attack, true, ability.verb ?? 'strike', emit, { signature: ability.signature === true });
+    emitFlourish(ability, player.x, player.y, target.x, target.y, emit);
   }
   if (target.alive && target.kind === 'mob') {
     const hate = target.hate.find((entry) => entry.id === player.id);
@@ -559,6 +607,7 @@ export function resolveStrike(
   alwaysHit: boolean,
   verb: string,
   emit: Emit,
+  flags?: { signature?: boolean },
 ): void {
   if (!target.alive || state.dead) return;
   if (target.kind === 'player' && (state.invulnMs > 0 || (state.gm?.on && state.gm.invulnerable) || isSafe(map, target.x, target.y))) return;
@@ -567,9 +616,12 @@ export function resolveStrike(
   const chance = alwaysHit
     ? 1
     : hitChance(attack, source.level, defenseOf(state, content, target), target.level, content.tuning);
+  if (target.ally && (source.kind === 'player' || source.ally)) return;
+  if (source.ally && target.kind === 'player') return;
   if (target.kind === 'player' && state.evadeMs > 0 && roll(state) < 0.45) {
     emit({ type: 'miss', targetId: target.id, sourceId: source.id });
     emit({ type: 'log', text: 'You slip the blow.' });
+    frostTrail(state, source, emit);
     return;
   }
   if (roll(state) > chance) {
@@ -579,6 +631,7 @@ export function resolveStrike(
         ? `You miss ${objectName(target)}.`
         : `${cap(subject(source))} misses ${objectName(target)}.`;
     emit({ type: 'log', text: line });
+    if (target.kind === 'player') frostTrail(state, source, emit);
     return;
   }
   let damage = rollDice(state, dice) - Math.floor(acOf(state, content, target) / content.tuning.acMitigate);
@@ -587,7 +640,7 @@ export function resolveStrike(
   if (target.kind === 'player' && state.aegisMs > 0) damage = Math.max(1, Math.floor(damage * 0.7));
   const critChance =
     source.kind === 'player'
-      ? content.tuning.critBase + state.stats.dex * content.tuning.critPerDex
+      ? content.tuning.critBase + state.stats.dex * content.tuning.critPerDex + (state.gear?.crit ?? 0)
       : (content.mobs[source.defId]?.crit ?? 0.04);
   const crit = roll(state) < critChance;
   if (crit) damage = Math.max(1, Math.floor(damage * content.tuning.critMult));
@@ -602,6 +655,25 @@ export function resolveStrike(
       : `${cap(subject(source))} ${verb} ${objectName(target)}${how} for ${damage}.`;
   emit({ type: 'log', text: line });
   state.outOfCombatMs = 0;
+  if (source.kind === 'player' && (state.gear?.lifesteal ?? 0) > 0 && target.kind === 'mob') {
+    const leech = Math.floor(damage * state.gear.lifesteal);
+    if (leech > 0) {
+      const player = getPlayer(state);
+      const gained = Math.min(leech, player.maxHp - player.hp);
+      if (gained > 0) {
+        player.hp += gained;
+        emit({ type: 'heal', targetId: player.id, amount: gained });
+      }
+    }
+  }
+  if (source.kind === 'player' && flags?.signature && hasUnique(state, 'smite_leech')) {
+    const player = getPlayer(state);
+    const gained = Math.min(Math.max(1, Math.floor(damage * 0.3)), player.maxHp - player.hp);
+    if (gained > 0) {
+      player.hp += gained;
+      emit({ type: 'heal', targetId: player.id, amount: gained });
+    }
+  }
   if (source.kind === 'player' && content.classes[state.classId]?.resource === 'rage') {
     state.focus = Math.min(state.focusMax, state.focus + Math.max(1, Math.floor(damage / 2)));
   }
@@ -655,7 +727,7 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   }
   target.corpseMs = content.tuning.corpseFadeMs;
   target.respawnMs = target.pet ? 20000 : content.tuning.mobRespawnMs;
-  if (source.kind === 'player' || source.pet) noteQuestKill(state, content, target.defId, emit);
+  if (source.kind === 'player' || source.pet || (source.ally && target.defId === 'raid_goblin')) noteQuestKill(state, content, target.defId, emit);
   emit({ type: 'log', text: `${cap(subject(target))} falls.` });
   if (state.targetId === target.id) {
     state.targetId = null;
@@ -668,7 +740,8 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   for (const actor of state.actors) {
     if (actor.kind === 'mob') actor.hate = actor.hate.filter((hate) => hate.id !== target.id);
   }
-  if (source.kind !== 'player') return;
+  const raidHelp = source.ally && target.defId === 'raid_goblin';
+  if (source.kind !== 'player' && !raidHelp) return;
   if (content.classes[state.classId]?.resource === 'rage') {
     const player = getPlayer(state);
     const healed = Math.min(4 + state.level, player.maxHp - player.hp);
@@ -682,7 +755,8 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   if (!def) return;
   grantXp(state, content, xpYield(state.level, def.level, def.xp), emit);
   dropLoot(state, content, map, target, emit);
-  if (!target.pet) target.respawnMs = mobRespawnDelay(state, content, def.named === true, def.rare === true);
+  if (target.scripted) target.respawnMs = 86_400_000;
+  else if (!target.pet) target.respawnMs = mobRespawnDelay(state, content, def.named === true, def.rare === true);
 }
 
 /** Drop the current target. Used by the game master panel. */
@@ -721,6 +795,8 @@ function dropLoot(state: GameState, content: ContentDb, map: MapData, mob: Actor
     const qty = entry.min + Math.floor(roll(state) * span);
     if (qty <= 0) continue;
     const spot = scatter(state, map, mob.x, mob.y);
+    const dropped = rollDropStack(state, content, entry.itemId, qty, def);
+    const rarity = rarityOf(content.items[entry.itemId], dropped.rarity);
     state.ground.push({
       id: nextEntityId(state, 'ground'),
       x: spot.x,
@@ -730,7 +806,12 @@ function dropLoot(state: GameState, content: ContentDb, map: MapData, mob: Actor
       copper: 0,
       ageMs: 0,
       notifiedFull: false,
+      rarity: dropped.rarity,
+      affixes: dropped.affixes,
+      unique: dropped.unique,
     });
+    const name = content.items[entry.itemId]?.name ?? entry.itemId;
+    emit({ type: 'drop', x: spot.x, y: spot.y, rarity, itemId: entry.itemId, name });
   }
   if (def.coinMax > 0) {
     const span = def.coinMax - def.coinMin + 1;
@@ -1300,6 +1381,18 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       steerPet(state, content, map, mob, player, emit);
       continue;
     }
+    if (mob.ally) {
+      const foe = state.actors
+        .filter((actor) => actor.defId === 'raid_goblin' && actor.alive)
+        .sort((a, b) => dist(a, mob) - dist(b, mob))[0];
+      if (foe && dist(mob, foe) < 280) mob.hate = [{ id: foe.id, amount: 8 }];
+      else mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
+    } else if (mob.defId === 'raid_goblin') {
+      const guard = state.actors.find((actor) => actor.ally && actor.alive);
+      if (guard && dist(mob, guard) <= def.aggroRange && !mob.hate.some((hate) => hate.id === guard.id)) {
+        mob.hate.push({ id: guard.id, amount: 3 });
+      }
+    }
     if (state.gm?.on) mob.hate = [];
     if (mob.dormant) continue;
     if (mob.slowMs > 0) mob.slowMs = Math.max(0, mob.slowMs - TICK_MS);
@@ -1333,7 +1426,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     const unseen = state.sneakMs > 0 && dist(mob, player) > 32;
     const gray = conColor(state.level, mob.level) === 'gray';
     const wildlife = isHarmlessWildlife(def);
-    if (!state.gm?.on && !wildlife && def.aggroRange > 0 && !gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
+    if (!mob.ally && !state.gm?.on && !wildlife && def.aggroRange > 0 && !gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
       addHate(state, content, map, mob, player.id, 1, emit);
       continue;
     }
@@ -1364,12 +1457,15 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     const target = findActor(state, state.targetId);
     const profile = weaponProfile(state, content);
     const los = !profile.ranged || lineOfSight(map, player.x, player.y, target?.x ?? 0, target?.y ?? 0);
-    if (target?.alive && target.kind === 'mob' && !isSafe(map, player.x, player.y) && dist(player, target) <= profile.reach && los) {
+    if (target?.alive && target.kind === 'mob' && !target.ally && !isSafe(map, player.x, player.y) && dist(player, target) <= profile.reach && los) {
       player.attackMs -= TICK_MS;
       if (player.attackMs <= 0) {
         player.facing = facingOf(target.x - player.x, target.y - player.y, player.facing);
         standUp(state, emit);
-        if (profile.ranged) emit({ type: 'shot', fromX: player.x, fromY: player.y - 10, toX: target.x, toY: target.y - 8 });
+        if (profile.ranged) {
+          emit({ type: 'shot', fromX: player.x, fromY: player.y - 10, toX: target.x, toY: target.y - 8 });
+          pierceShot(state, content, map, player, target, emit);
+        }
         resolveStrike(state, content, map, player, target, profile.dice, profile.attack, false, profile.ranged ? 'shoot' : 'strike', emit);
         player.attackMs = profile.delayMs;
       }
@@ -1405,14 +1501,19 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
       if (pile.ageMs < tuning.groundTtlMs) kept.push(pile);
       continue;
     }
+    if (pile.chest) {
+      kept.push(pile);
+      continue;
+    }
     if (pile.copper > 0) {
       state.copper += pile.copper;
-      emit({ type: 'coin', copper: pile.copper });
+      emit({ type: 'coin', copper: pile.copper, x: pile.x, y: pile.y });
       emit({ type: 'log', text: `You find ${pile.copper} copper.` });
       pile.copper = 0;
     }
     if (pile.itemId && pile.qty > 0) {
-      const left = addItem(state, content, pile.itemId, pile.qty);
+      const mods = pile.rarity ? { rarity: pile.rarity, affixes: pile.affixes ?? [], ...(pile.unique ? { unique: pile.unique } : {}) } : undefined;
+      const left = addItem(state, content, pile.itemId, pile.qty, mods);
       const gained = pile.qty - left;
       if (gained > 0) {
         const name = content.items[pile.itemId]?.name ?? 'something';
@@ -1592,7 +1693,9 @@ function regenPool(
 
 export function respawnMobs(state: GameState, content: ContentDb): void {
   const player = getPlayer(state);
+  state.actors = state.actors.filter((actor) => !(actor.scripted && !actor.alive && actor.corpseMs <= 0));
   for (const mob of state.actors) {
+    if (mob.scripted) continue;
     if (mob.kind !== 'mob' || mob.alive || mob.respawnMs > 0) continue;
     if (!mob.pet && dist(mob, player) < 28) {
       mob.respawnMs = 1000;

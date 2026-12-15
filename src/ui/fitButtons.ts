@@ -9,7 +9,7 @@ import { clearBoxOfExclusion } from './exclusionZone';
 import { fitLabel, iconKey, MIN_LABEL_FONT_PX, type FitResult } from './labelFit';
 
 const RICH = '.book-row, .inspect-name, .quest-fold-toggle, .pick-grid button, .roster-list button';
-const SKIP = '.drag-handle, .resize-handle, .sheet-backdrop, .dir, .sheet-x, .pop-x, .corner-btn, .lock-btn';
+const SKIP = '.drag-handle, .resize-handle, .sheet-backdrop, .dir, .sheet-x, .pop-x, .corner-btn, .lock-btn, .barter-drop, .qty-ctl button';
 const STRUCTURED = '.menu-word, .sit-label, .slot-name, .slot-frame > small';
 
 let scheduled = 0;

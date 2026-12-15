@@ -78,7 +78,7 @@ describe('hud button hit testing', () => {
     page = await browser.newPage();
     await page.addInitScript(() => localStorage.clear());
     await page.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#menu-open', { timeout: 20000 });
+    await page.waitForSelector('#menu-open', { state: 'attached', timeout: 20000 });
   }, 60000);
 
   afterAll(async () => {

@@ -9,6 +9,7 @@ import { addItem } from './bags';
 import { maxFocus } from './formulas';
 import { classesForAbility, diceAverage, wearRefusal } from './wear';
 import { emptyQuests, getPlayer, refreshGear, syncCompanion } from './state';
+import { forcedStack, type Rarity } from './gear';
 
 /** SHA-256 of the unlock secret. The secret itself is not stored. */
 export const GM_PASSWORD_SHA256 = '8e0053c9b8317fa144b6b5da87d0c780a00a7fa66ba8956d803d60da2e694a8a';
@@ -50,6 +51,8 @@ export interface GmSnapshot {
   x: number;
   y: number;
   facing: Dir;
+  /** Worn affixes. Absent on snapshots taken before the Fun build. */
+  worn?: GameState['worn'];
 }
 
 export interface GmPowers {
@@ -197,6 +200,7 @@ export function takeGmSnapshot(state: GameState): GmSnapshot {
     x: player.x,
     y: player.y,
     facing: player.facing,
+    worn: { ...state.worn },
   };
 }
 
@@ -243,6 +247,7 @@ function applyBlessing(state: GameState, content: ContentDb): void {
   const player = getPlayer(state);
   player.level = cap;
   for (const slot of EQUIP_SLOTS) state.equipment[slot] = bestGearId(state, content, slot);
+  state.worn = {};
   refreshGear(state, content);
   player.hp = player.maxHp;
   state.mana = state.maxMana;
@@ -290,6 +295,7 @@ export function disableGm(state: GameState, content: ContentDb): { zoneId: strin
   state.xp = snap.xp;
   state.copper = snap.copper;
   state.equipment = { ...snap.equipment };
+  state.worn = snap.worn ? { ...snap.worn } : {};
   state.bags = cloneBags(snap.bags);
   state.learned = [...snap.learned];
   state.loadout = [...snap.loadout];
@@ -335,12 +341,16 @@ export function gmResetQuests(state: GameState, content: ContentDb): void {
 }
 
 /** Puts one item in the bags, opening a satchel when nothing else has room. Returns how many did not fit. */
-export function gmGiveItem(state: GameState, content: ContentDb, itemId: string): number {
+export function gmGiveItem(state: GameState, content: ContentDb, itemId: string, rarity?: Rarity): number {
   if (!state.gm?.on || !content.items[itemId]) return 1;
-  let left = addItem(state, content, itemId, 1);
+  const rolled = rarity ? forcedStack(state, content, itemId, rarity) : undefined;
+  const mods = rolled?.rarity
+    ? { rarity: rolled.rarity, affixes: rolled.affixes ?? [], ...(rolled.unique ? { unique: rolled.unique } : {}) }
+    : undefined;
+  let left = addItem(state, content, itemId, 1, mods);
   if (left > 0 && content.items.hide_satchel) {
     addItem(state, content, 'hide_satchel', 1);
-    left = addItem(state, content, itemId, left);
+    left = addItem(state, content, itemId, left, mods);
   }
   return left;
 }

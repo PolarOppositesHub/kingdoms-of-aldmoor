@@ -1,5 +1,6 @@
 import type { ContentDb, GameState, HeldBag, ItemStack } from './types';
 import { BAG_HOLDERS } from './types';
+import { applyMods, modsOfStack, readMods, sameStack, type ItemMods } from './gear';
 
 export function emptyBags(): (HeldBag | null)[] {
   return Array.from({ length: BAG_HOLDERS }, () => null);
@@ -47,7 +48,7 @@ export function firstConsumable(state: GameState, content: ContentDb): { bag: nu
 }
 
 /** Puts items into bags. Bags themselves take an empty holder. Returns how many did not fit. */
-export function addItem(state: GameState, content: ContentDb, itemId: string, qty: number): number {
+export function addItem(state: GameState, content: ContentDb, itemId: string, qty: number, mods?: ItemMods): number {
   const def = content.items[itemId];
   if (!def || qty <= 0) return qty;
   if (def.kind === 'bag') {
@@ -61,12 +62,24 @@ export function addItem(state: GameState, content: ContentDb, itemId: string, qt
     }
     return 0;
   }
+  const stamped = mods ? applyMods({ itemId, qty: 1 }, mods) : null;
   let left = qty;
-  if (def.stack > 1) {
+  if (def.stack > 1 && stamped) {
     for (const bag of state.bags) {
       if (!bag || left <= 0) continue;
       for (const slot of bag.slots) {
-        if (!slot || slot.itemId !== itemId || left <= 0) continue;
+        if (!slot || !sameStack(slot, stamped) || left <= 0) continue;
+        const room = def.stack - slot.qty;
+        const moved = Math.min(room, left);
+        slot.qty += moved;
+        left -= moved;
+      }
+    }
+  } else if (def.stack > 1) {
+    for (const bag of state.bags) {
+      if (!bag || left <= 0) continue;
+      for (const slot of bag.slots) {
+        if (!slot || slot.itemId !== itemId || modsOfStack(slot) || left <= 0) continue;
         const room = def.stack - slot.qty;
         const moved = Math.min(room, left);
         slot.qty += moved;
@@ -81,7 +94,7 @@ export function addItem(state: GameState, content: ContentDb, itemId: string, qt
       const index = bag.slots.findIndex((slot) => !slot);
       if (index < 0) continue;
       const moved = Math.min(def.stack, left);
-      bag.slots[index] = { itemId, qty: moved };
+      bag.slots[index] = stamped ? applyMods({ itemId, qty: moved }, mods) : { itemId, qty: moved };
       left -= moved;
       placed = true;
       break;
@@ -112,7 +125,7 @@ export function removeOne(state: GameState, bag: number, slot: number): ItemStac
   const held = state.bags[bag];
   const stack = held?.slots[slot];
   if (!held || !stack) return null;
-  const taken = { itemId: stack.itemId, qty: 1 };
+  const taken = applyMods({ itemId: stack.itemId, qty: 1 }, modsOfStack(stack));
   stack.qty -= 1;
   if (stack.qty <= 0) held.slots[slot] = null;
   return taken;
@@ -135,7 +148,7 @@ export function moveItem(state: GameState, content: ContentDb, fromBag: number, 
   const source = sourceBag.slots[fromSlot];
   if (!source) return false;
   const dest = destBag.slots[toSlot];
-  if (dest && dest.itemId === source.itemId) {
+  if (dest && sameStack(dest, source)) {
     const limit = content.items[source.itemId]?.stack ?? 1;
     const room = limit - dest.qty;
     if (room > 0) {
@@ -194,7 +207,8 @@ export function normalizeBags(raw: unknown): (HeldBag | null)[] {
       const stack = entry as { itemId?: unknown; qty?: unknown } | null;
       if (!stack || typeof stack.itemId !== 'string') return null;
       const qty = Math.max(1, Math.floor(Number(stack.qty) || 1));
-      return { itemId: stack.itemId, qty };
+      const mods = readMods(stack);
+      return mods ? applyMods({ itemId: stack.itemId, qty }, mods) : { itemId: stack.itemId, qty };
     });
     if (slots.length < 4) while (slots.length < 4) slots.push(null);
     bags[i] = { itemId: row.itemId, slots };

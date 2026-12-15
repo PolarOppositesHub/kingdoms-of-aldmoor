@@ -98,7 +98,6 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
           <span class="slot-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(race)} ${escapeHtml(cls)}</small><small>Lv ${slot.save.level}</small><small>${escapeHtml(zone)}</small></span>
         </button></li>`;
       });
-      if (canCreate()) rows.push('<li><button type="button" data-slot="new">+ Create New Character</button></li>');
       list.innerHTML = rows.join('');
     }
     const slot = slots.find((entry) => entry.id === selected);
@@ -115,14 +114,17 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
           .filter((id): id is string => Boolean(id))
           .map((id) => api.content.items[id]?.name ?? id);
         const name = slot.save.name || `${race} ${cls}`;
-        preview.innerHTML = `${doll(slot.save, raceScale(api.content, slot.save.raceId))}
-          <div class="preview-copy">
+        preview.innerHTML = `${doll(slot.save, 1.15)}
+          <div class="preview-copy stage-caption">
             <h2>${escapeHtml(name)}</h2>
             <p>${escapeHtml(race)} ${escapeHtml(cls)}</p>
-            <p>Level ${slot.save.level} · ${escapeHtml(zone)}</p>
-            <ul class="preview-stats">${stats}</ul>
-            <ul class="preview-gear">${gear.length ? gear.map((name) => `<li>+ ${name}</li>`).join('') : '<li>Traveling light</li>'}</ul>
+            <p>Level ${slot.save.level}</p>
+            <p>${escapeHtml(zone)}</p>
           </div>`;
+        const sheet = document.getElementById('roster-sheet-body');
+        if (sheet) {
+          sheet.innerHTML = `<h2>${escapeHtml(name)}</h2><ul class="preview-stats">${stats}</ul><ul class="preview-gear">${gear.length ? gear.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('') : '<li>Traveling light</li>'}</ul>`;
+        }
       }
     }
     if (enter) enter.disabled = !slot;
@@ -192,6 +194,36 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   settingsBtn?.addEventListener('click', () => {
     paintSettings();
     show('settings-screen');
+  });
+  const stepHero = (dir: number) => {
+    const slots = listSlots();
+    if (!slots.length) return;
+    const index = Math.max(0, slots.findIndex((slot) => slot.id === selected));
+    const next = slots[(index + dir + slots.length) % slots.length];
+    if (!next) return;
+    selected = next.id;
+    selectSlot(next.id);
+    paintRoster();
+  };
+  document.getElementById('roster-prev')?.addEventListener('click', () => stepHero(-1));
+  document.getElementById('roster-next')?.addEventListener('click', () => stepHero(1));
+  document.getElementById('roster-details')?.addEventListener('click', () => {
+    const sheet = document.getElementById('roster-sheet');
+    if (sheet) sheet.hidden = false;
+  });
+  document.getElementById('roster-sheet-close')?.addEventListener('click', () => {
+    const sheet = document.getElementById('roster-sheet');
+    if (sheet) sheet.hidden = true;
+  });
+  const stage = document.getElementById('roster-stage');
+  let swipeX = 0;
+  stage?.addEventListener('pointerdown', (event) => {
+    swipeX = event.clientX;
+  });
+  stage?.addEventListener('pointerup', (event) => {
+    const dx = event.clientX - swipeX;
+    if (Math.abs(dx) < 36) return;
+    stepHero(dx < 0 ? 1 : -1);
   });
   document.getElementById('roster-back')?.addEventListener('click', title);
   document.getElementById('settings-back')?.addEventListener('click', title);

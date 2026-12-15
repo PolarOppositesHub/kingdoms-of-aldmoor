@@ -6,7 +6,7 @@ import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
 import { bindHudLayout, clearBoxOfExclusion, placedGearLayout, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
-import { addBack, addGet, addGive, barterHtml, barterLines, barterStamp, clearTray, dropLine, junkStacks, setBarterTab, shiftLine, type BarterTab } from './barter';
+import { addBack, addGet, addGive, barterHtml, barterLines, barterStamp, clearTray, dropLine, offerJunk, setBarterTab, shiftLine, type BarterTab } from './barter';
 import { bugStatus, installErrorCapture, sendBugReport } from './bugReport';
 import { FERRY_HINT } from '../sim/wayfinding';
 import { clampZoomForView, defaultZoom, zoomBand } from '../game/camera';
@@ -17,13 +17,15 @@ import { knownAbilities } from '../sim/systems';
 import { dockById, fareOf, levelWarning, PORTS, portById, routesForBoard } from '../sim/sea';
 import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, useGmPasswordHashForTests, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
 import { countItem, firstConsumable } from '../sim/bags';
+import { affixLabels, modsOfStack, rarityOf, setLines, wornMods } from '../sim/gear';
+import { directionLine, goalPoint, isGuide, trackerGoals } from '../sim/prologue';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
 import iconMeta from '../assets/icons.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
-import { AUTO_MOVE_KEY, TAP_MOVE_KEY, writePlayToggle } from '../game/playSettings';
+import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion, writePlayToggle } from '../game/playSettings';
 import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
 
 function slotMarkup(index: number, extra: string): string {
@@ -271,6 +273,10 @@ export function mountHud(api: GameApi): void {
       <div id="target-name">No target</div>
       <div id="target-meta"></div>
       <div class="bar hp target-hp" aria-label="Target health"><span id="target-fill"></span><em id="target-num">—</em></div>
+    </section>
+    <section id="quest-tracker" class="quest-tracker hud-widget" data-hud="tracker">
+      ${dragHandle('Move quests')}
+      <div class="tracker-body"></div>
     </section>
     <section class="vitals hud-widget" data-hud="vitals">
       ${dragHandle('Move player bars')}
@@ -679,10 +685,9 @@ export function mountHud(api: GameApi): void {
     else if (action === 'barter-back') addBack(button.dataset.item ?? '', Number(button.dataset.list) || 0, Number(button.dataset.cap) || 1);
     else if (action === 'barter-qty') shiftLine(button.dataset.key ?? '', Number(button.dataset.dir) || 0, Number(button.dataset.cap) || 1);
     else if (action === 'barter-drop') dropLine(button.dataset.key ?? '');
-    else if (action === 'barter-junk') {
-      for (const stack of junkStacks(api.getState(), api)) pushIntent({ type: 'sell', bag: stack.bag, slot: stack.slot, qty: stack.qty });
-      clearTray();
-    } else if (action === 'barter-trade') {
+    else if (action === 'barter-junk') offerJunk(api.getState(), api);
+    else if (action === 'barter-clear') clearTray();
+    else if (action === 'barter-trade') {
       const deal = barterLines();
       for (const line of deal) {
         if (line.side === 'give' && line.bag !== undefined && line.slot !== undefined) pushIntent({ type: 'sell', bag: line.bag, slot: line.slot, qty: line.qty });
@@ -795,6 +800,14 @@ export function mountHud(api: GameApi): void {
       const on = !api.getState().autoMoveTarget;
       writePlayToggle(AUTO_MOVE_KEY, on);
       pushIntent({ type: 'setAutoMove', on });
+    } else if (action === 'toggle-easy') {
+      writePlayToggle(EASY_MODE_KEY, !readPlayToggle(EASY_MODE_KEY));
+    } else if (action === 'toggle-motion') {
+      const next = !reduceMotion();
+      writePlayToggle(REDUCE_MOTION_KEY, next);
+      document.documentElement.dataset.reduceMotion = next ? '1' : '0';
+    } else if (action === 'ask-directions') {
+      pushIntent({ type: 'askDirections' });
     }
     else if (action === 'toggle-lock') layoutCtl?.setLocked(!(layoutCtl?.isLocked() ?? true));
     else if (action === 'reset-layout') layoutCtl?.reset();
@@ -843,7 +856,7 @@ export function mountHud(api: GameApi): void {
       pushIntent({ type: 'gmLevel', level: Number(input?.value) });
     } else if (action === 'gm-kill') pushIntent({ type: 'gmKill' });
     else if (action === 'gm-reset') pushIntent({ type: 'gmResetQuests' });
-    else if (action === 'gm-spawn') pushIntent({ type: 'gmSpawnItem', itemId: button.dataset.item ?? '' });
+    else if (action === 'gm-spawn') pushIntent({ type: 'gmSpawnItem', itemId: button.dataset.item ?? '', rarity: button.dataset.rarity === 'green' || button.dataset.rarity === 'blue' || button.dataset.rarity === 'purple' || button.dataset.rarity === 'orange' || button.dataset.rarity === 'gray' || button.dataset.rarity === 'white' ? button.dataset.rarity : undefined });
     const focusOnly = action === 'focus-item' || action === 'focus-slot' || action === 'inspect' || action === 'clear-inspect' || action === 'gm-unlock';
     if (!focusOnly) panelKey = '';
   });
@@ -895,6 +908,7 @@ export function mountHud(api: GameApi): void {
       __aldmoorTest?: {
         unlockGm: () => void;
         openPanel: (id: string) => void;
+        openBarter: (filled?: boolean) => void;
         refit: () => void;
         setGmHash: (hash: string | null) => void;
         setKeyboardBand: (band: { top: number; bottom: number } | null) => void;
@@ -920,6 +934,24 @@ export function mountHud(api: GameApi): void {
         pushIntent({ type: 'gmOn' });
         pushIntent({ type: 'openGm' });
         gmStamp += 1;
+        panelKey = '';
+      },
+      openBarter(filled = false) {
+        const state = api.getState();
+        const npc = state.actors.find((actor) => actor.kind === 'npc' && actor.defId === 'brenna') ?? state.actors.find((actor) => actor.kind === 'npc');
+        if (!npc) return;
+        state.ui.panel = 'merchant';
+        state.ui.npcId = npc.id;
+        state.ui.nodeId = null;
+        if (!filled) clearTray();
+        else {
+          const bag = state.bags.findIndex((entry) => entry);
+          if (bag >= 0) {
+            const slot = state.bags[bag]?.slots.findIndex((entry) => entry);
+            const stack = slot !== undefined && slot >= 0 ? state.bags[bag]?.slots[slot] : undefined;
+            if (stack && slot !== undefined && slot >= 0) addGive(bag, slot, stack.itemId, stack.qty, stack.rarity ? 1 : api.content.items[stack.itemId]?.value ?? 1);
+          }
+        }
         panelKey = '';
       },
       openPanel(id: string) {
@@ -1100,6 +1132,7 @@ export function mountHud(api: GameApi): void {
       lastLevel = state.level;
       showLevelUp(state.level);
     }
+    paintTracker(root, state, api);
     paintGmChrome(root, state, api, fpsRead());
     requestAnimationFrame(tick);
   };
@@ -1121,7 +1154,7 @@ export function mountHud(api: GameApi): void {
     list.innerHTML = rows
       .map(
         (item) =>
-          `<li><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}">${escapeHtml(item.name)}</button></li>`,
+          `<li><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}">${escapeHtml(item.name)}</button><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}" data-rarity="green">Green</button><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}" data-rarity="blue">Blue</button><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}" data-rarity="purple">Purple</button><button type="button" data-action="gm-spawn" data-item="${escapeHtml(item.id)}" data-rarity="orange">Orange</button></li>`,
       )
       .join('');
   });
@@ -1200,6 +1233,7 @@ function paintSpell(button: HTMLButtonElement, id: string | undefined, state: Ga
   button.classList.toggle('is-dry', dry);
   button.classList.toggle('is-wet', wet);
   button.classList.toggle('is-selected', index === selected);
+  button.classList.toggle('is-signature', ability.signature === true);
   if (art) art.setAttribute('style', iconStyle(id) ?? '');
   if (timer) timer.textContent = cooling ? `${Math.ceil(cd / 1000)}s` : '';
   if (pip) pip.textContent = cost > 0 ? String(cost) : '';
@@ -1245,6 +1279,16 @@ function bindAbilitySlots(root: HTMLElement, api: GameApi): void {
     root.addEventListener('pointercancel', up);
   });
   root.addEventListener('click', (event) => {
+    const toggle = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-action="tracker-toggle"]');
+    if (toggle) {
+      const open = readSetting('aldmoor-tracker', '1') !== '0';
+      try {
+        localStorage.setItem('aldmoor-tracker', open ? '0' : '1');
+      } catch {
+        /* private mode */
+      }
+      paintTracker(root, api.getState(), api);
+    }
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.spell');
     if (!button || !root.contains(button)) return;
     if (suppressClick) {
@@ -1709,7 +1753,8 @@ function paintPanel(
       if (bags.page !== (layoutCtl?.bagPage() ?? 0)) layoutCtl?.setBagPage(bags.page);
       parts.push(bags.html);
     } else if (id === 'merchant') {
-      parts.push(barterHtml(state, api, window.innerWidth, window.innerHeight));
+      const merchantBox = layoutCtl?.sheetBox('merchant') ?? { w: window.innerWidth, h: window.innerHeight, x: 0, y: 0 };
+  parts.push(barterHtml(state, api, merchantBox));
     } else if (id === 'gear' && focus && 'itemId' in focus) {
       parts.push(detailHtml(state, api, focus, window.innerHeight < 520));
     } else if (id === 'dialogue') parts.push(dialogueHtml(state, api));
@@ -1903,15 +1948,42 @@ function voyageHtml(state: GameState, api: GameApi): string {
   return windowHtml('voyage', port.name, `Your coin: ${coin}`, `<p class="speech">${escapeHtml(port.blurb)}</p><ul class="trade voyage-list">${rows}</ul>`);
 }
 
+function paintTracker(root: HTMLElement, state: GameState, api: GameApi): void {
+  const host = root.querySelector<HTMLElement>('#quest-tracker .tracker-body');
+  const widget = root.querySelector<HTMLElement>('#quest-tracker');
+  if (!host || !widget) return;
+  const open = readSetting('aldmoor-tracker', '1') !== '0';
+  widget.classList.toggle('is-collapsed', !open);
+  const goals = trackerGoals(state, api.content);
+  const easy = readPlayToggle(EASY_MODE_KEY);
+  const goal = easy ? goalPoint(state, api.map) : null;
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  const angle = goal && player ? (Math.atan2(goal.x - player.x, player.y - goal.y) * 180) / Math.PI : 0;
+  const arrow = easy && goal ? `<span class="quest-compass" style="display:inline-block;transform:rotate(${Math.round(angle)}deg)"><i class="quest-arrow" aria-hidden="true"></i></span>` : '';
+  const main = goals.main ? `<p><strong>${arrow}${escapeHtml(goals.main)}</strong></p>` : '<p>No task yet.</p>';
+  const sides = goals.sides.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
+  const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Quests' : 'Quests'}</button><div class="tracker-goals">${main}${sides}</div>`;
+  if (host.dataset.key !== `${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`) {
+    host.dataset.key = `${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`;
+    host.innerHTML = html;
+  }
+  const compass = host.querySelector<HTMLElement>('.quest-compass');
+  if (compass) compass.style.transform = `rotate(${angle}deg)`;
+}
+
 function dialogueHtml(state: GameState, api: GameApi): string {
   const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
   const def = npc ? api.content.npcs[npc.defId] : undefined;
   const node = def && state.ui.nodeId ? api.content.dialogue[def.dialogue]?.[state.ui.nodeId] : undefined;
+  if (def && state.ui.nodeId === 'aldmoor-directions') {
+    return windowHtml('dialogue', def.name, def.title, `<p class="speech">${escapeHtml(state.ui.body ?? directionLine(state))}</p><div class="choice-list"><button type="button" data-action="close">Thanks</button></div>`);
+  }
   if (!def || !node) return windowHtml('dialogue', 'Conversation', '', '<p class="empty">They have nothing to say.</p>');
   const choices = node.choices
     .map((choice, index) => `<button type="button" data-action="choice" data-index="${index}">${escapeHtml(choice.label)}</button>`)
     .join('');
-  return windowHtml('dialogue', def.name, def.title, `<p class="speech">${escapeHtml(node.text)}</p><div class="choice-list">${choices}</div>`);
+  const ask = isGuide(def.title, npc?.defId ?? '') ? `<button type="button" data-action="ask-directions">Ask for directions</button>` : '';
+  return windowHtml('dialogue', def.name, def.title, `<p class="speech">${escapeHtml(node.text)}</p><div class="choice-list">${choices}${ask}</div>`);
 }
 
 
@@ -2022,6 +2094,20 @@ function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
         const id = gx >= 0 && gy >= 0 && gx < zone.width && gy < zone.height ? zone.ground[gy * zone.width + gx] : 0;
         ctx.fillStyle = tileColor(id);
         ctx.fillRect(tx * scale, ty * scale, scale, scale);
+      }
+    }
+    if (readPlayToggle(EASY_MODE_KEY) && zone) {
+      const goal = goalPoint(state, api.map);
+      if (goal && goal.zoneId === chart.zone) {
+        const mark = tileOf(zone, goal.x, goal.y);
+        if (mark.tx >= chart.x && mark.ty >= chart.y && mark.tx < chart.x + chart.w && mark.ty < chart.y + chart.h) {
+          const gx = (mark.tx - chart.x) * scale + scale / 2;
+          const gy = (mark.ty - chart.y) * scale + scale / 2;
+          ctx.fillStyle = '#f0c56a';
+          ctx.beginPath();
+          ctx.arc(gx, gy, Math.max(3, scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     if (!player || state.zoneId !== chart.zone) continue;
@@ -2326,6 +2412,8 @@ function settingsHtml(state: GameState, api: GameApi): string {
         <button type="button" data-action="toggle-tap-move" aria-pressed="${state.tapToMove ? 'true' : 'false'}">Tap to move</button>
         <button type="button" data-action="toggle-auto-move" aria-pressed="${state.autoMoveTarget ? 'true' : 'false'}">Auto-move to target</button>
         <button type="button" data-action="toggle-aa-kill" aria-pressed="${aaOff ? 'true' : 'false'}">Auto-attack off on kill</button>
+        <button type="button" data-action="toggle-easy" aria-pressed="${readPlayToggle(EASY_MODE_KEY) ? 'true' : 'false'}">Easy mode</button>
+        <button type="button" data-action="toggle-motion" aria-pressed="${reduceMotion() ? 'true' : 'false'}">Reduce motion</button>
       </div>
     </section>
     <section class="settings-group">

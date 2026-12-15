@@ -8,6 +8,7 @@ import { tradePrice } from '../sim/pricing';
 import type { GameApi } from '../game/api';
 import type { GameState, ItemDef } from '../sim/types';
 import { formatCoin } from '../sim/formulas';
+import { affixLabels, modsOfStack, rarityOf, rarityValue, setLines } from '../sim/gear';
 
 export type BarterTab = 'goods' | 'buyback' | 'yours';
 
@@ -94,6 +95,27 @@ export function clearTray(): void {
   bump();
 }
 
+/** Stage every junk stack on the tray. The player still has to press Trade. */
+export function offerJunk(state: GameState, api: GameApi): number {
+  let added = 0;
+  for (const stack of junkStacks(state, api)) {
+    const existing = lines.find((line) => line.side === 'give' && line.bag === stack.bag && line.slot === stack.slot);
+    const list = rarityValue(stack.item.value, rarityOf(stack.item, state.bags[stack.bag]?.slots[stack.slot]?.rarity));
+    if (existing) {
+      if (existing.qty !== stack.qty || existing.list !== list) {
+        existing.qty = stack.qty;
+        existing.list = list;
+        added += 1;
+      }
+    } else {
+      lines.push({ key: `g-${stack.bag}-${stack.slot}`, side: 'give', itemId: stack.item.id, qty: stack.qty, bag: stack.bag, slot: stack.slot, list });
+      added += 1;
+    }
+  }
+  if (added) bump();
+  return added;
+}
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] ?? ch);
 }
@@ -132,10 +154,16 @@ function qtyPicker(line: TrayLine, cap: number): string {
   </span>`;
 }
 
+function itemTone(state: GameState, api: GameApi, itemId: string, bag?: number, slot?: number): { rarity: string; junk: boolean } {
+  const item = api.content.items[itemId];
+  const stack = bag !== undefined && slot !== undefined ? state.bags[bag]?.slots[slot] : undefined;
+  const rarity = rarityOf(item, stack?.rarity);
+  return { rarity, junk: item?.kind === 'junk' || rarity === 'gray' };
+}
+
 function trayHtml(state: GameState, api: GameApi): string {
   const { npc } = vendorOf(state, api);
   const npcId = npc?.defId ?? '';
-  const deal = barterDeal(state, api);
   const rows = lines
     .map((line) => {
       const item = api.content.items[line.itemId];
@@ -143,24 +171,35 @@ function trayHtml(state: GameState, api: GameApi): string {
       const price = tradePrice({ npcId, list: line.list, side, qty: line.qty });
       const cap = line.side === 'give' ? stackCap(state, line) : 99;
       const verb = line.side === 'give' ? 'Give' : 'Get';
-      return `<li>
-        <span><strong>${verb}</strong> ${escapeHtml(item?.name ?? line.itemId)}</span>
+      const tone = itemTone(state, api, line.itemId, line.bag, line.slot);
+      const tag = tone.junk && line.side === 'give' ? '<span class="junk-tag">Junk</span>' : '';
+      return `<li class="rarity-${tone.rarity}">
+        <span class="line-name"><strong>${verb}</strong> <span class="rarity-${tone.rarity}">${escapeHtml(item?.name ?? line.itemId)}</span>${tag}</span>
         ${qtyPicker(line, cap)}
-        <span>${escapeHtml(formatCoin(price, api.content.economy))}</span>
-        <button type="button" data-action="barter-drop" data-key="${escapeHtml(line.key)}" aria-label="Remove ${escapeHtml(item?.name ?? 'item')}">×</button>
+        <span class="line-price">${escapeHtml(formatCoin(price, api.content.economy))}</span>
+        <button type="button" class="barter-drop" data-action="barter-drop" data-key="${escapeHtml(line.key)}" aria-label="Remove ${escapeHtml(item?.name ?? 'item')}">×</button>
       </li>`;
     })
     .join('');
-  const netLabel = deal.net === 0 ? 'Even' : deal.net > 0 ? `You receive ${formatCoin(deal.net, api.content.economy)}` : `You pay ${formatCoin(-deal.net, api.content.economy)}`;
-  const disabled = !lines.length || !deal.affordable ? 'disabled' : '';
-  return `<section class="barter-tray" aria-label="Trade tray">
+  const empty = lines.length === 0;
+  return `<section class="barter-tray${empty ? ' is-empty' : ''}" aria-label="Trade tray">
     <h3>Trade</h3>
     <ul class="barter-lines">${rows || '<li class="empty">Nothing offered.</li>'}</ul>
+  </section>`;
+}
+
+export function barterFoot(state: GameState, api: GameApi): string {
+  const deal = barterDeal(state, api);
+  const netLabel = deal.net === 0 ? 'Even' : deal.net > 0 ? `You receive ${formatCoin(deal.net, api.content.economy)}` : `You pay ${formatCoin(-deal.net, api.content.economy)}`;
+  const disabled = !lines.length || !deal.affordable ? 'disabled' : '';
+  const clearDisabled = lines.length ? '' : 'disabled';
+  return `<footer class="barter-foot">
     <p class="barter-net">${escapeHtml(netLabel)}</p>
     <p class="barter-coin">Your coin ${escapeHtml(formatCoin(state.copper, api.content.economy))}</p>
     <button type="button" data-action="barter-junk">Sell all junk</button>
+    <button type="button" data-action="barter-clear" ${clearDisabled}>Clear tray</button>
     <button type="button" class="barter-trade" data-action="barter-trade" ${disabled}>Trade</button>
-  </section>`;
+  </footer>`;
 }
 
 function stackCap(state: GameState, line: TrayLine): number {
@@ -168,7 +207,7 @@ function stackCap(state: GameState, line: TrayLine): number {
   return state.bags[line.bag]?.slots[line.slot]?.qty ?? line.qty;
 }
 
-function goodsHtml(state: GameState, api: GameApi): string {
+function goodsHtml(state: GameState, api: GameApi): { html: string; rows: number } {
   const { npc, vendor } = vendorOf(state, api);
   const known = new Set(state.learned);
   const rows: string[] = [];
@@ -183,12 +222,17 @@ function goodsHtml(state: GameState, api: GameApi): string {
     const price = tradePrice({ npcId: npc?.defId ?? '', list: row.price, side: 'buy', qty: 1 });
     const label = locked ? `Lv ${taught?.level ?? 1}` : already ? 'Known' : formatCoin(price, api.content.economy);
     const act = locked || already ? 'disabled' : `data-action="barter-get" data-item="${escapeHtml(item.id)}" data-list="${row.price}"`;
-    rows.push(`<li class="shop-row"><button type="button" class="inspect-name" ${act}><span><strong>${escapeHtml(item.name)}</strong></span></button><button type="button" ${act}>${escapeHtml(label)}</button></li>`);
+    const rarity = rarityOf(item);
+    rows.push(`<li class="shop-row rarity-${rarity}"><button type="button" class="inspect-name" ${act}><span><strong class="rarity-${rarity}">${escapeHtml(item.name)}</strong></span></button><button type="button" ${act}>${escapeHtml(label)}</button></li>`);
   }
-  return `<section class="barter-col barter-merchant" aria-label="Merchant goods"><h3>Merchant</h3><ul class="shop-list">${rows.join('') || '<li>Nothing for sale.</li>'}</ul></section>`;
+  const empty = rows.length === 0;
+  return {
+    rows: rows.length,
+    html: `<section class="barter-col barter-merchant${empty ? ' is-empty' : ''}" aria-label="Merchant goods"><h3>Merchant</h3><ul class="shop-list">${rows.join('') || '<li class="empty">Nothing for sale.</li>'}</ul></section>`,
+  };
 }
 
-function bagsHtml(state: GameState, api: GameApi): string {
+function bagsHtml(state: GameState, api: GameApi): { html: string; rows: number } {
   const rows: string[] = [];
   state.bags.forEach((bag, bagIndex) => {
     if (!bag) return;
@@ -196,8 +240,14 @@ function bagsHtml(state: GameState, api: GameApi): string {
       if (!stack) return;
       const item = api.content.items[stack.itemId];
       if (!item) return;
-      const price = tradePrice({ npcId: '', list: item.value, side: 'sell', qty: 1 });
-      rows.push(`<li class="shop-row"><span><strong>${escapeHtml(item.name)}</strong> ×${stack.qty}</span><button type="button" data-action="barter-give" data-bag="${bagIndex}" data-slot="${slot}" data-item="${escapeHtml(item.id)}" data-list="${item.value}" data-cap="${stack.qty}">${escapeHtml(formatCoin(price, api.content.economy))}</button></li>`);
+      const rarity = rarityOf(item, stack.rarity);
+      const list = rarityValue(item.value, rarity);
+      const price = tradePrice({ npcId: '', list, side: 'sell', qty: 1 });
+      const tag = item.kind === 'junk' ? '<span class="junk-tag">Junk</span>' : '';
+      const mods = affixLabels(modsOfStack(stack));
+      const sets = setLines(state.equipment, item.id);
+      const hint = [...mods, ...sets].join(' · ');
+      rows.push(`<li class="shop-row rarity-${rarity}"><span class="line-name"><strong class="rarity-${rarity}">${escapeHtml(item.name)}</strong> ×${stack.qty}${tag}${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</span><button type="button" data-action="barter-give" data-bag="${bagIndex}" data-slot="${slot}" data-item="${escapeHtml(item.id)}" data-list="${list}" data-cap="${stack.qty}">${escapeHtml(formatCoin(price, api.content.economy))}</button></li>`);
     });
     const empty = bag.slots.every((slot) => !slot);
     if (empty) {
@@ -205,35 +255,47 @@ function bagsHtml(state: GameState, api: GameApi): string {
       rows.push(`<li class="shop-row"><span><strong>${escapeHtml(item?.name ?? 'Bag')}</strong> empty</span><button type="button" data-action="sell-bag" data-holder="${bagIndex}">Sell bag</button></li>`);
     }
   });
-  return `<section class="barter-col barter-bags" aria-label="Your goods"><h3>Your goods</h3><ul class="shop-list">${rows.join('') || '<li>Your bags are empty.</li>'}</ul></section>`;
+  const empty = rows.length === 0;
+  return {
+    rows: rows.length,
+    html: `<section class="barter-col barter-bags${empty ? ' is-empty' : ''}" aria-label="Your goods"><h3>Your goods</h3><ul class="shop-list">${rows.join('') || '<li class="empty">Your bags are empty.</li>'}</ul></section>`,
+  };
 }
 
-function buybackHtml(state: GameState, api: GameApi): string {
+function buybackHtml(state: GameState, api: GameApi): { html: string; rows: number } {
   const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
   const lots = buybackLots(npc?.defId ?? '');
   const rows = lots
     .map((lot) => {
       const item = api.content.items[lot.itemId];
       const price = tradePrice({ npcId: npc?.defId ?? '', list: lot.unit, side: 'buyback', qty: 1 });
-      return `<li class="shop-row"><span><strong>${escapeHtml(item?.name ?? lot.itemId)}</strong> ×${lot.qty}</span><button type="button" data-action="barter-back" data-item="${escapeHtml(lot.itemId)}" data-list="${lot.unit}" data-cap="${lot.qty}">${escapeHtml(formatCoin(price, api.content.economy))}</button></li>`;
-    })
-    .join('');
-  return `<section class="barter-col barter-back" aria-label="Buyback"><h3>Buyback</h3><ul class="shop-list">${rows || '<li>Nothing to buy back.</li>'}</ul></section>`;
+      const rarity = rarityOf(item);
+      return `<li class="shop-row rarity-${rarity}"><span class="line-name"><strong class="rarity-${rarity}">${escapeHtml(item?.name ?? lot.itemId)}</strong> ×${lot.qty}</span><button type="button" data-action="barter-back" data-item="${escapeHtml(lot.itemId)}" data-list="${lot.unit}" data-cap="${lot.qty}">${escapeHtml(formatCoin(price, api.content.economy))}</button></li>`;
+    });
+  const empty = rows.length === 0;
+  return {
+    rows: rows.length,
+    html: `<section class="barter-col barter-back${empty ? ' is-empty' : ''}" aria-label="Buyback"><h3>Buyback</h3><ul class="shop-list">${rows.join('') || '<li class="empty">Nothing to buy back.</li>'}</ul></section>`,
+  };
 }
 
-export function portraitBarter(width: number, height: number): boolean {
-  return width < 700 && height >= width;
+export function portraitBarter(width: number, _height = 0): boolean {
+  return width < 700;
 }
 
-export function barterHtml(state: GameState, api: GameApi, width: number, height: number): string {
+export function barterHtml(state: GameState, api: GameApi, box: { w: number; h: number }): string {
   const { npc, vendor } = vendorOf(state, api);
   resetBarter(npc?.defId ?? '');
   const title = vendor?.title ?? 'Barter';
   const coin = formatCoin(state.copper, api.content.economy);
-  const mode = portraitBarter(width, height) ? 'tabs' : 'columns';
+  const mode = portraitBarter(box.w, box.h) ? 'tabs' : 'columns';
   const showGoods = mode === 'columns' ? tab !== 'buyback' : tab === 'goods';
   const showBags = mode === 'columns' || tab === 'yours';
   const showBack = tab === 'buyback';
+  const goods = goodsHtml(state, api);
+  const bags = bagsHtml(state, api);
+  const back = buybackHtml(state, api);
+  const leftRows = showBack && mode === 'columns' ? back.rows : goods.rows;
   const pressed = (id: BarterTab) => (tab === id ? 'true' : 'false');
   const tabs =
     mode === 'tabs'
@@ -246,19 +308,20 @@ export function barterHtml(state: GameState, api: GameApi, width: number, height
           <button type="button" data-action="barter-tab" data-tab="goods" aria-pressed="${tab === 'buyback' ? 'false' : 'true'}">Goods</button>
           <button type="button" data-action="barter-tab" data-tab="buyback" aria-pressed="${pressed('buyback')}">Buyback</button>
         </div>`;
-  return `<div class="sheet gear shop-sheet barter-sheet" data-sheet="merchant" data-barter="${mode}" data-tab="${tab}">
+  return `<div class="sheet gear shop-sheet barter-sheet" data-sheet="merchant" data-barter="${mode}" data-tab="${tab}" style="--goods-rows:${leftRows};--bags-rows:${showBags ? bags.rows : 0}">
     <header class="sheet-bar">
       <div class="sheet-titles"><h2>${escapeHtml(title)} <span class="char-coin">${escapeHtml(coin)}</span></h2></div>
       <button type="button" class="sheet-x" data-action="close" aria-label="Close ${escapeHtml(title)}"><span aria-hidden="true">×</span></button>
     </header>
     <div class="sheet-body">
       ${tabs}
-      <div class="barter">
-        ${showGoods ? goodsHtml(state, api) : ''}
-        ${showBack ? buybackHtml(state, api) : ''}
+      <div class="barter" style="${mode === 'columns' ? `grid-template-columns:minmax(160px, ${leftRows}fr) minmax(240px, 300px) minmax(160px, ${bags.rows}fr)` : ''}">
+        ${showGoods ? goods.html : ''}
+        ${showBack ? back.html : ''}
         ${trayHtml(state, api)}
-        ${showBags ? bagsHtml(state, api) : ''}
+        ${showBags ? bags.html : ''}
       </div>
+      ${barterFoot(state, api)}
     </div>
   </div>`;
 }

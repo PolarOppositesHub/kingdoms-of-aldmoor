@@ -51,33 +51,42 @@
           </nav>
         </section>
         <section id="roster-screen" class="roster-screen" hidden>
-          <header class="brand brand-compact">
-            <svg class="emblem" viewBox="0 0 120 132" aria-hidden="true">
-              <path d="M60 6 L104 24 V68 C104 96 82 116 60 126 C38 116 16 96 16 68 V24 Z" fill="#1a1714" stroke="#c4923a" stroke-width="4"/>
-              <path d="M60 28 V86 M48 40 H72" stroke="#f0c56a" stroke-width="4" fill="none"/>
-            </svg>
-            <h1><span>Kingdoms</span> of Aldmoor</h1>
-          </header>
           <div class="roster-layout">
-            <ol id="roster-list" class="roster-list"></ol>
-            <div id="roster-preview" class="roster-preview"></div>
-          </div>
-          <p id="delete-confirm" hidden>Delete this hero? This cannot be undone. <button id="delete-yes" type="button">Delete</button> <button id="delete-no" type="button">Keep</button></p>
-          <div id="rename-form" class="rename-form" hidden>
-            <label for="rename-input">New name</label>
-            <div class="name-row">
-              <input id="rename-input" type="text" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="New name" aria-describedby="rename-error" />
-              <button id="rename-save" type="button">Save</button>
+            <div class="roster-menu">
+              <h1 class="roster-brand">Heroes</h1>
+              <ol id="roster-list" class="roster-list"></ol>
+              <div class="roster-switch">
+                <button id="roster-prev" type="button" aria-label="Previous hero">◀</button>
+                <button id="roster-next" type="button" aria-label="Next hero">▶</button>
+              </div>
+              <div class="roster-actions">
+                <button id="enter-world" type="button">Enter World</button>
+                <button id="roster-create" type="button">Create Character</button>
+                <button id="roster-rename" type="button">Rename</button>
+                <button id="roster-delete" type="button">Delete</button>
+                <button id="roster-back" type="button">Back</button>
+              </div>
+              <p id="delete-confirm" hidden>Delete this hero? This cannot be undone. <button id="delete-yes" type="button">Delete</button> <button id="delete-no" type="button">Keep</button></p>
+              <div id="rename-form" class="rename-form" hidden>
+                <label for="rename-input">New name</label>
+                <div class="name-row">
+                  <input id="rename-input" type="text" maxlength="40" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="New name" aria-describedby="rename-error" />
+                  <button id="rename-save" type="button">Save</button>
+                </div>
+                <p id="rename-error" class="name-error" role="alert" hidden></p>
+                <button id="rename-cancel" type="button">Cancel</button>
+              </div>
             </div>
-            <p id="rename-error" class="name-error" role="alert" hidden></p>
-            <button id="rename-cancel" type="button">Cancel</button>
+            <div id="roster-stage" class="roster-stage">
+              <div id="roster-preview" class="roster-preview"></div>
+              <button id="roster-details" type="button">Stats and gear</button>
+            </div>
           </div>
-          <div class="roster-actions">
-            <button id="enter-world" type="button">Enter World</button>
-            <button id="roster-create" type="button">Create Character</button>
-            <button id="roster-rename" type="button">Rename</button>
-            <button id="roster-delete" type="button">Delete</button>
-            <button id="roster-back" type="button">Back</button>
+          <div id="roster-sheet" class="roster-sheet" hidden>
+            <div class="roster-sheet-card" role="dialog" aria-label="Stats and gear">
+              <button id="roster-sheet-close" type="button">Close</button>
+              <div id="roster-sheet-body"></div>
+            </div>
           </div>
         </section>
         <section id="settings-screen" class="settings-screen" hidden>

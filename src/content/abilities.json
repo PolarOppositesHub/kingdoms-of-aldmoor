@@ -33,6 +33,8 @@
     "kind": "strike",
     "verb": "swing",
     "classId": "warrior",
+    "signature": true,
+    "flourish": "cleave",
     "blurb": "Deals 1d8+2 with a blow at melee (range 28). Costs nothing. Cooldown 6s. Level 1."
   },
   {
@@ -88,6 +90,8 @@
     "verb": "pierce",
     "mana": 6,
     "classId": "wizard",
+    "signature": true,
+    "flourish": "fire",
     "blurb": "Deals 1d8+4 with a ranged spell at range 200. Needs a clear line. Costs 6 mana. Cooldown 1.6s. Level 1."
   },
   {
@@ -172,6 +176,8 @@
     "slowMs": 4000,
     "slowFactor": 0.5,
     "classId": "shaman",
+    "signature": true,
+    "flourish": "frost",
     "blurb": "Deals 1d4+1 with a ranged spell at range 180. Slows the target to 50% speed for 4s. Needs a clear line. Costs 8 mana. Cooldown 5s. Level 1."
   },
   {
@@ -293,6 +299,8 @@
     "verb": "stab",
     "mana": 16,
     "classId": "rogue",
+    "signature": true,
+    "flourish": "arc",
     "blurb": "From behind only, deals 1d10+6 damage at melee (range 26). Costs 16 guile. Cooldown 6s. Level 1."
   },
   {
@@ -392,6 +400,8 @@
     "verb": "cleave",
     "mana": 12,
     "classId": "berserker",
+    "signature": true,
+    "flourish": "cleave",
     "blurb": "Deals 1d8+2 with a blow at melee (range 28). Costs 12 rage. Cooldown 4s. Level 1."
   },
   {
@@ -448,6 +458,8 @@
     "kind": "strike",
     "verb": "strike",
     "classId": "warden",
+    "signature": true,
+    "flourish": "smite",
     "blurb": "Deals 1d6+2 with a blow at melee (range 26). Costs nothing. Cooldown 2.5s. Level 1."
   },
   {
@@ -1152,6 +1164,8 @@
     "hate": 3,
     "kind": "bolt",
     "classId": "cleric",
+    "signature": true,
+    "flourish": "smite",
     "blurb": "Deals 1d6+2 with a ranged spell at range 180. Deals 8 extra damage to undead. Needs a clear line. Costs 6 mana. Cooldown 2.5s. Level 1.",
     "mana": 6,
     "verb": "spark",
@@ -1334,6 +1348,8 @@
     "hate": 3,
     "kind": "bolt",
     "classId": "enchanter",
+    "signature": true,
+    "flourish": "arc",
     "blurb": "Deals 1d3 with a ranged spell at range 180. Slows the target to 40% speed for 6s. Needs a clear line. Costs 6 mana. Cooldown 8s. Level 1.",
     "mana": 6,
     "slowMs": 6000,
@@ -1493,6 +1509,8 @@
     "hate": 6,
     "kind": "strike",
     "classId": "paladin",
+    "signature": true,
+    "flourish": "smite",
     "blurb": "Deals 1d8+2 with a blow at melee (range 28). Costs nothing. Cooldown 6s. Level 1.",
     "verb": "cut",
     "mana": 0
@@ -1668,6 +1686,8 @@
     "hate": 4,
     "kind": "bolt",
     "classId": "magician",
+    "signature": true,
+    "flourish": "fire",
     "blurb": "Deals 1d8+3 with a ranged spell at range 190. Needs a clear line. Costs 6 mana. Cooldown 2s. Level 1.",
     "mana": 6,
     "verb": "burn"
@@ -2829,6 +2849,8 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "druid",
+    "signature": true,
+    "flourish": "frost",
     "blurb": "Deals 1d6+1 with a ranged spell at range 200. Needs a clear line. Costs 6 mana. Cooldown 5s. Level 1.",
     "mana": 6,
     "verb": "pierce"
@@ -3093,6 +3115,8 @@
     "hate": 6,
     "kind": "bolt",
     "classId": "ranger",
+    "signature": true,
+    "flourish": "shot",
     "blurb": "Deals 1d6+1 with a ranged spell at range 200. Needs a clear line. Costs 4 mana. Cooldown 5s. Level 1.",
     "mana": 4,
     "verb": "shoot"

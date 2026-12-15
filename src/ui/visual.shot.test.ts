@@ -62,7 +62,7 @@ describe('HUD screenshot regression', () => {
     page = await browser.newPage();
     await page.addInitScript(() => localStorage.clear());
     await page.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#menu-open', { timeout: 30000 });
+    await page.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await page.evaluate(() => {
       const name = document.querySelector<HTMLInputElement>('#hero-name');
       if (name) {
@@ -142,6 +142,28 @@ describe('HUD screenshot regression', () => {
         }
       }
       expect(hud.hotImage === 'none' || !hud.hotImage.includes('repeating-linear-gradient')).toBe(true);
+      const tracker = await page.evaluate(() => {
+        const el = document.querySelector('#quest-tracker');
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        const zoneW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--exclusion-w')) || 120;
+        const zoneH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--exclusion-h')) || 48;
+        const zone = { x: window.innerWidth - zoneW, y: 0, w: zoneW, h: zoneH };
+        const overlap = rect.x < zone.x + zone.w && rect.x + rect.width > zone.x && rect.y < zone.y + zone.h && rect.y + rect.height > zone.y;
+        const toggle = el.querySelector('.tracker-toggle');
+        const toggleRect = toggle?.getBoundingClientRect();
+        return {
+          text: el.textContent ?? '',
+          overlap,
+          w: rect.width,
+          h: rect.height,
+          toggle: toggleRect ? Math.min(toggleRect.width, toggleRect.height) : 0,
+        };
+      });
+      expect(tracker, 'quest tracker').toBeTruthy();
+      expect(tracker!.overlap, 'tracker exclusion').toBe(false);
+      expect(tracker!.text).toMatch(/goblin|den|Quests/i);
+      expect(tracker!.toggle).toBeGreaterThanOrEqual(44);
 
       const png = await page.screenshot({ type: 'png' });
       const path = shotName(width, height, 'hud');
@@ -176,6 +198,137 @@ describe('HUD screenshot regression', () => {
       if (id === 'journal') expect(box!.text).toMatch(/Valdoria Road/);
       if (id === 'controls') expect(box!.text).toMatch(/Zoom/);
       if (id === 'settings') expect(box!.text).toMatch(/Report a bug/);
+      if (id === 'settings') expect(box!.text).toMatch(/Easy mode/);
     }
   }, 30000);
+
+  it('shows the quest tracker, the barter window, and the character select', async () => {
+    const shot = async (width: number, height: number, name: string) => {
+      const png = await page.screenshot({ type: 'png' });
+      const path = shotName(width, height, name);
+      if (process.env.UPDATE_SHOTS === '1' || !existsSync(path)) {
+        mkdirSync(join(path, '..'), { recursive: true });
+        if (process.env.UPDATE_SHOTS === '1') writeFileSync(path, png);
+      } else {
+        const baseline = PNG.sync.read(readFileSync(path));
+        const current = PNG.sync.read(png);
+        expect(diffRatio(current, baseline), path).toBeLessThan(0.08);
+      }
+    };
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await shot(390, 844, 'tracker');
+
+    await page.evaluate(() => {
+      const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
+      hooks?.openBarter(false);
+    });
+    await settle(page);
+    const empty = await page.evaluate(() => document.querySelector('.barter-foot')?.textContent ?? '');
+    expect(empty).toMatch(/Sell all junk/);
+    expect(empty).toMatch(/Clear tray/);
+    expect(empty).toMatch(/Trade/);
+    await shot(390, 844, 'barter-empty');
+
+    await page.evaluate(() => {
+      const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
+      hooks?.openBarter(true);
+    });
+    await settle(page);
+    await shot(390, 844, 'barter-tray');
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
+      hooks?.openBarter(false);
+    });
+    await settle(page);
+    const columns = await page.evaluate(() => document.querySelector('.barter-sheet')?.getAttribute('data-barter'));
+    expect(columns).toBe('columns');
+    await shot(1440, 900, 'barter-columns');
+
+    await page.evaluate(() => {
+      const hooks = (window as Window & { __aldmoorTest?: { openPanel: (name: string) => void } }).__aldmoorTest;
+      hooks?.openPanel('journal');
+    });
+    const roster = await browser.newPage();
+    await roster.setViewportSize({ width: 390, height: 844 });
+    await roster.addInitScript(() => {
+      const hero = {
+        version: 3,
+        savedAt: 1,
+        zoneId: 'hoffender',
+        x: 1600,
+        y: 2100,
+        facing: 's',
+        raceId: 'barbarian',
+        classId: 'warrior',
+        sex: 'female',
+        name: 'Bram',
+        level: 4,
+        xp: 12,
+        hp: 40,
+        mana: 0,
+        focus: 0,
+        copper: 20,
+        baseStats: { str: 14, sta: 12, agi: 10, dex: 10, wis: 8, int: 6, cha: 8 },
+        bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }, null, null, null, null, null, null, null],
+        equipment: { head: null, chest: 'cracked_leather_tunic', hands: null, legs: null, feet: 'cracked_leather_boots', primary: 'worn_axe', secondary: null },
+        quests: { wolf_pelts: { stage: 'active', progress: 1 } },
+        learned: ['kick'],
+        loadout: ['kick', '', '', '', ''],
+        charts: ['hoffender'],
+        petOrder: 'follow',
+        petStance: 'follow',
+        factions: {},
+        bindZone: 'hoffender',
+        bindX: 1500,
+        bindY: 2000,
+      };
+      const slots = ['Bram', 'Svea', 'Torin', 'Mira'].map((name, index) => ({
+        id: `c${index}`,
+        save: { ...hero, name, classId: index % 2 ? 'shaman' : 'warrior', level: index + 1 },
+      }));
+      localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
+    });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.waitForSelector('#roster-btn');
+    await roster.click('#roster-btn');
+    await roster.waitForSelector('#roster-screen:not([hidden])');
+    await settle(roster);
+    const hiddenHud = await roster.evaluate(() => getComputedStyle(document.getElementById('hud')!).display);
+    expect(hiddenHud).toBe('none');
+    const createVisible = await roster.evaluate(() => {
+      const button = document.getElementById('roster-create');
+      if (!button) return false;
+      const rect = button.getBoundingClientRect();
+      return rect.height >= 44 && rect.bottom <= window.innerHeight + 1;
+    });
+    expect(createVisible).toBe(true);
+    const rosterPng = await roster.screenshot({ type: 'png' });
+    const rosterPath = shotName(390, 844, 'roster');
+    if (process.env.UPDATE_SHOTS === '1' || !existsSync(rosterPath)) {
+      mkdirSync(join(rosterPath, '..'), { recursive: true });
+      if (process.env.UPDATE_SHOTS === '1') writeFileSync(rosterPath, rosterPng);
+    } else {
+      const baseline = PNG.sync.read(readFileSync(rosterPath));
+      const current = PNG.sync.read(rosterPng);
+      expect(diffRatio(current, baseline), rosterPath).toBeLessThan(0.08);
+    }
+    await roster.setViewportSize({ width: 1366, height: 1024 });
+    await settle(roster);
+    const widePng = await roster.screenshot({ type: 'png' });
+    const widePath = shotName(1366, 1024, 'roster');
+    if (process.env.UPDATE_SHOTS === '1' || !existsSync(widePath)) {
+      mkdirSync(join(widePath, '..'), { recursive: true });
+      if (process.env.UPDATE_SHOTS === '1') writeFileSync(widePath, widePng);
+    } else {
+      const baseline = PNG.sync.read(readFileSync(widePath));
+      const current = PNG.sync.read(widePng);
+      expect(diffRatio(current, baseline), widePath).toBeLessThan(0.08);
+    }
+    await roster.close();
+  }, 60000);
 });

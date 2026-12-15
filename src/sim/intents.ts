@@ -14,6 +14,8 @@ import { LOADOUT_CAP } from './types';
 import { wearRefusal } from './wear';
 import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from './sea';
 import { defaultCharacterName, validateCharacterName } from './names';
+import { modsOfStack, rarityOf, rarityValue } from './gear';
+import { PROLOGUE_QUEST, chestInReach, directionLine, nearestChest } from './prologue';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -88,7 +90,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       }
       case 'target': {
         const actor = findActor(state, intent.id);
-        if (!actor || !actor.alive || actor.pet) return;
+        if (!actor || !actor.alive || actor.pet || actor.ally) return;
         if (actor.kind !== 'mob' && actor.kind !== 'player') return;
         if (retapTarget(state, actor.id)) return;
         noteTarget(state, actor.id);
@@ -99,7 +101,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         return;
       case 'cycleTarget': {
         const nearby = state.actors
-          .filter((actor) => actor.kind === 'mob' && actor.alive && dist(actor, player) < 320)
+          .filter((actor) => actor.kind === 'mob' && actor.alive && !actor.ally && dist(actor, player) < 320)
           .sort((a, b) => dist(a, player) - dist(b, player));
         if (!nearby.length) {
           state.targetId = null;
@@ -199,6 +201,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.log = [arrived[race.id] ?? 'You wake at home.'];
           emit({ type: 'zone', zoneId: race.homeZone, x: race.homeX, y: race.homeY });
         }
+        state.prologue = 'due';
         return;
       }
       case 'talkTo': {
@@ -230,6 +233,17 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           if (npc) openDialogue(state, content, npc, emit);
           return;
         }
+        const chest = chestInReach(state, content);
+        if (chest) {
+          if (!chest.ready) {
+            emit({ type: 'log', text: 'The chest is strapped shut. The den is not clear yet.' });
+            return;
+          }
+          turnInQuest(state, content, PROLOGUE_QUEST, emit);
+          state.ground = state.ground.filter((pile) => pile.id !== chest.id);
+          emit({ type: 'log', text: 'The chest opens. Coin, and a cap folded on top.' });
+          return;
+        }
         const sign = nearestSign(map, player.x, player.y, 36);
         if (sign) {
           const berth = berthForSign(map.zoneId, sign.name);
@@ -247,6 +261,14 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           player.pathTx = -999;
           return;
         }
+        const chestWalk = nearestChest(state, player.x, player.y);
+        if (chestWalk && chestWalk.d <= 180) {
+          state.input.dest = { x: chestWalk.x, y: chestWalk.y };
+          state.input.pendingInteract = null;
+          state.input.pendingSign = null;
+          player.pathTx = -999;
+          return;
+        }
         const farSign = nearestSign(map, player.x, player.y, 160);
         if (farSign) {
           state.input.pendingSign = farSign.name;
@@ -256,6 +278,14 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           return;
         }
         emit({ type: 'log', text: 'Nothing here to look at.' });
+        return;
+      }
+      case 'askDirections': {
+        const npc = findActor(state, state.ui.npcId);
+        const line = directionLine(state);
+        if (npc) emit({ type: 'bark', actorId: npc.id, text: line });
+        emit({ type: 'log', text: line });
+        state.ui = { panel: 'dialogue', npcId: state.ui.npcId, nodeId: 'aldmoor-directions', title: npc?.name ?? 'Directions', body: line };
         return;
       }
       case 'choice': {
@@ -420,6 +450,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         const requested = intent.qty === undefined ? 1 : Math.floor(intent.qty);
         if (!Number.isFinite(requested) || requested < 1) return;
         const itemId = stack.itemId;
+        const unit = rarityValue(item.value, rarityOf(item, stack.rarity));
         const qty = Math.min(requested, countItem(state, itemId));
         if (qty < 1) return;
         let left = qty;
@@ -429,9 +460,9 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         if (stack.qty <= 0) bag.slots[intent.slot] = null;
         if (left > 0) takeItems(state, itemId, left);
         const seller = findActor(state, state.ui.npcId);
-        const paid = tradePrice({ npcId: seller?.defId ?? '', list: item.value, side: 'sell', qty });
+        const paid = tradePrice({ npcId: seller?.defId ?? '', list: unit, side: 'sell', qty });
         state.copper += paid;
-        rememberSale(seller?.defId ?? '', itemId, qty, item.value);
+        rememberSale(seller?.defId ?? '', itemId, qty, unit);
         const name = qty === 1 ? `a ${item.name}` : `${qty} ${item.name}${item.name.endsWith('s') ? '' : 's'}`;
         emit({ type: 'log', text: `You sell ${name} for ${paid} copper.` });
         return;
@@ -481,16 +512,20 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         const slot = item.slot;
         const previous = state.equipment[slot];
+        const incoming = modsOfStack(held);
+        const previousMods = state.worn[slot];
         removeOne(state, intent.bag, intent.slot);
         if (previous) {
-          const leftover = addItem(state, content, previous, 1);
+          const leftover = addItem(state, content, previous, 1, previousMods);
           if (leftover > 0) {
-            addItem(state, content, item.id, 1);
+            addItem(state, content, item.id, 1, incoming);
             emit({ type: 'log', text: 'Your bags are full.' });
             return;
           }
         }
         state.equipment[slot] = item.id;
+        if (incoming) state.worn[slot] = incoming;
+        else delete state.worn[slot];
         if (slot === 'primary' && item.delayMs && player.attackMs > item.delayMs) player.attackMs = item.delayMs;
         refreshGear(state, content);
         emit({ type: 'log', text: `You equip the ${item.name}.` });
@@ -499,12 +534,14 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'unequip': {
         const worn = state.equipment[intent.slot];
         if (!worn) return;
-        const left = addItem(state, content, worn, 1);
+        const mods = state.worn[intent.slot];
+        const left = addItem(state, content, worn, 1, mods);
         if (left > 0) {
           emit({ type: 'log', text: 'Your bags are full.' });
           return;
         }
         state.equipment[intent.slot] = null;
+        delete state.worn[intent.slot];
         refreshGear(state, content);
         const name = content.items[worn]?.name ?? 'item';
         emit({ type: 'log', text: `You take off the ${name}.` });
@@ -742,7 +779,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'gmSpawnItem': {
         if (!state.gm?.on) return;
         const name = content.items[intent.itemId]?.name ?? 'that';
-        const left = gmGiveItem(state, content, intent.itemId);
+        const left = gmGiveItem(state, content, intent.itemId, intent.rarity);
         emit({ type: 'log', text: left > 0 ? `No room for ${name}.` : `${name} is in your bags.` });
         return;
       }

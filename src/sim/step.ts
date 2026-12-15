@@ -2,6 +2,7 @@ import type { ContentDb, GameState, MapData } from './types';
 import { TICK_MS } from './types';
 import { collect } from './events';
 import { ai, civilians, combat, movement, pickups, portals, regen, respawnMobs, respawnPlayer } from './systems';
+import { tendStory } from './prologue';
 
 /**
  * One fixed simulation tick.
@@ -39,6 +40,7 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
     combat(state, content, map, emit);
     pickups(state, content, emit);
     regen(state, content, map);
+    tendStory(state, content, map, emit);
     respawnMobs(state, content);
     state.timeMs += TICK_MS;
     state.tick += 1;

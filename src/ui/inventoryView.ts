@@ -5,6 +5,7 @@ import { bodySprite, playerVisuals, raceScale } from '../sim/appearance';
 import type { EquipSlot, GameState, ItemDef } from '../sim/types';
 import { askPrice, knownAbilities } from '../sim/systems';
 import { armorLabel, classListLabel, gripLabel, inspectGear, SLOT_LABEL, wearRefusal } from '../sim/wear';
+import { affixLabels, modsOfStack, rarityOf, setLines, wornMods } from '../sim/gear';
 import iconsUrl from '../assets/icons.png?url';
 import iconMeta from '../assets/icons.json';
 import actorsUrl from '../assets/actors.png?url';
@@ -111,7 +112,8 @@ export function characterHtml(state: GameState, api: GameApi, layout: GearLayout
   const slot = (id: EquipSlot) => {
     const worn = state.equipment[id];
     const item = worn ? api.content.items[worn] : undefined;
-    return `<button type="button" class="slot-frame slot-${id}" data-action="focus-slot" data-source="worn" data-equip-slot="${id}" data-item="${worn ?? ''}" data-inspect="${worn ?? ''}" data-drop="equip" aria-label="${SLOT_LABEL[id]}${item ? `, ${item.name}` : ', empty'}">
+    const rarity = item ? rarityOf(item, wornMods(state, id)?.rarity) : null;
+    return `<button type="button" class="slot-frame slot-${id}${rarity ? ` rarity-${rarity}` : ''}" data-action="focus-slot" data-source="worn" data-equip-slot="${id}" data-item="${worn ?? ''}" data-inspect="${worn ?? ''}" data-drop="equip" aria-label="${SLOT_LABEL[id]}${item ? `, ${item.name}` : ', empty'}">
       <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
       <small>${SLOT_LABEL[id]}</small>
     </button>`;
@@ -184,9 +186,12 @@ function bagCell(state: GameState, api: GameApi, cell: BagSlotRef): string {
   const stack = state.bags[cell.bag]?.slots[cell.slot];
   const item = stack ? api.content.items[stack.itemId] : undefined;
   const tint = `bag-tint-${cell.bag % 8}`;
-  return `<button type="button" class="slot-frame bag-cell ${tint}${item ? '' : ' is-empty'}" data-action="focus-item" data-source="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-bag="${cell.bag}" data-slot="${cell.slot}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}, bag ${cell.bagNo}, ${stack?.qty}` : `Empty, bag ${cell.bagNo}`}">
+  const rarity = item ? rarityOf(item, stack?.rarity) : null;
+  const junk = item?.kind === 'junk' ? '<em class="junk-tag">Junk</em>' : '';
+  return `<button type="button" class="slot-frame bag-cell ${tint}${item ? '' : ' is-empty'}${rarity ? ` rarity-${rarity}` : ''}" data-action="focus-item" data-source="bag" data-item="${item?.id ?? ''}" data-inspect="${item?.id ?? ''}" data-bag="${cell.bag}" data-slot="${cell.slot}" data-drag="item" data-drop="item" aria-label="${item ? `${item.name}${item.kind === 'junk' ? ', junk' : ''}, bag ${cell.bagNo}, ${stack?.qty}` : `Empty, bag ${cell.bagNo}`}">
     <span class="bag-no">${cell.bagNo}</span>
     <span class="slot-art">${item ? iconHtml(item.id) : ''}</span>
+    ${junk}
     <small>${stack && stack.qty > 1 ? stack.qty : ''}</small>
   </button>`;
 }
@@ -265,6 +270,9 @@ export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, s
     ? `${item.slot ? SLOT_LABEL[item.slot] : 'Gear'} · ${item.armorType ? armorLabel(item.armorType) : item.grip ? gripLabel(item.grip) : item.kind}`
     : view.kicker;
   const loc = focus.bag !== undefined && focus.slot !== undefined ? { bag: focus.bag, slot: focus.slot } : findHeld(state, item.id);
+  const stackMods = focus.source === 'worn' && focus.equipSlot ? wornMods(state, focus.equipSlot) : loc ? modsOfStack(state.bags[loc.bag]?.slots[loc.slot]) : undefined;
+  const rarity = rarityOf(item, stackMods?.rarity);
+  const extra = [...affixLabels(stackMods), ...setLines(state.equipment, item.id)];
   const refusal = wearRefusal(state, item);
   const ask = focus.source === 'shop' ? priced(state, api, item.id) : null;
   const rows = keyStats(item, view.compare)
@@ -286,7 +294,8 @@ export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, s
     ask !== null ? `<button type="button" data-action="buy" data-item="${item.id}">Buy ${formatCoin(ask, api.content.economy)}</button>` : '',
     `<button type="button" data-action="more-stats">More stats</button>`,
   ].join('');
-  return `<div class="pop-top">${iconHtml(item.id, 'icon pop-icon')}<div class="pop-titles"><strong class="pop-name">${escapeHtml(view.name)}</strong><small>${escapeHtml(kicker)}</small></div>${popClose()}</div>${rows ? `<table class="pop-table"><tbody>${rows}</tbody></table>` : ''}${note}<div class="pop-actions">${actions}</div>`;
+  const bonus = extra.length ? `<p class="pop-note">${extra.map((line) => escapeHtml(line)).join('<br>')}</p>` : '';
+  return `<div class="pop-top rarity-${rarity}">${iconHtml(item.id, 'icon pop-icon')}<div class="pop-titles"><strong class="pop-name rarity-${rarity}">${escapeHtml(view.name)}</strong><small>${escapeHtml(kicker)}</small></div>${popClose()}</div>${bonus}${rows ? `<table class="pop-table"><tbody>${rows}</tbody></table>` : ''}${note}<div class="pop-actions">${actions}</div>`;
 }
 
 function sellControls(state: GameState, api: GameApi, item: ItemDef, bag: number, slot: number, qty: number): string {

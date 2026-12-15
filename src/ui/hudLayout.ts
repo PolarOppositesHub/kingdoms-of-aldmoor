@@ -25,7 +25,7 @@ export {
 
 export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
-export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps'] as const;
+export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps', 'tracker'] as const;
 
 export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'controls', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear'] as const;
 
@@ -70,6 +70,7 @@ export const HUD_LIMITS: Record<HudId, HudLimits> = {
   util: { minW: 88, minH: 44, maxW: 1600, maxH: 320 },
   menu: { minW: 44, minH: 44, maxW: 240, maxH: 200 },
   dps: { minW: 88, minH: 36, maxW: 280, maxH: 140 },
+  tracker: { minW: 88, minH: 44, maxW: 280, maxH: 168 },
 };
 
 /**
@@ -90,6 +91,7 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   util: { w: 210, h: 64 },
   menu: { w: 88, h: 52 },
   dps: { w: 148, h: 64 },
+  tracker: { w: 188, h: 96 },
 };
 
 /**
@@ -125,6 +127,7 @@ const RESIZE_LABEL: Record<HudId, string> = {
   util: 'Resize action buttons',
   menu: 'Resize menu',
   dps: 'Resize DPS meter',
+  tracker: 'Resize quest tracker',
 };
 
 export function defaultHudLayout(): HudLayoutFile {
@@ -478,6 +481,32 @@ function findOpenSpot(
   return null;
 }
 
+/** Quest tracker sits on a free edge, clear of the top-right exclusion corner. */
+function placeTracker(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
+  const exclusion: HudBox = { x: frameRight - TOP_RIGHT_EXCLUSION_WIDTH, y: frameTop, w: TOP_RIGHT_EXCLUSION_WIDTH, h: TOP_RIGHT_EXCLUSION_MIN_HEIGHT };
+  const narrow = frameRight - frameLeft < 420;
+  if (narrow) {
+    const box = {
+      x: frameLeft + 136,
+      y: frameTop + TOP_RIGHT_EXCLUSION_MIN_HEIGHT,
+      w: Math.min(168, Math.max(HUD_LIMITS.tracker.minW, frameRight - (frameLeft + 136) - 8)),
+      h: HUD_LIMITS.tracker.minH,
+    };
+    if (!overlapsAny(box, [...occupied, exclusion])) return box;
+  }
+  const spot = findOpenSpot(
+    'tracker',
+    { x: frameLeft + 8, y: frameTop + 56, w: narrow ? 120 : 188, h: narrow ? 44 : 96 },
+    [...occupied, exclusion],
+    frameLeft,
+    frameTop,
+    frameRight,
+    frameBottom,
+  );
+  if (spot && !overlapsAny(spot, [...occupied, exclusion])) return spot;
+  return { x: frameLeft + 8, y: frameBottom - 52, w: HUD_LIMITS.tracker.minW, h: HUD_LIMITS.tracker.minH };
+}
+
 /** Park the DPS meter on a free edge. Old layouts omit it and receive this spot. */
 function placeDps(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
   const limits = HUD_LIMITS.dps;
@@ -569,7 +598,14 @@ function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, Hud
   const util: HudBox = { x: menu.x, y: menu.y + menu.h + g, w: 88, h: 52 };
   const dps: HudBox = { x: left, y: target.y + target.h + g, w: Math.min(120, vitalsW), h: 36 };
   void hotbar;
-  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, 'hotbar-a': { ...arc }, 'hotbar-b': arc };
+  const tracker = placeTracker(
+    [vitals, target, pet, pad, sit, maps, log, util, menu, dps, arc, reserve],
+    Math.round(frame.left),
+    Math.round(frame.top),
+    Math.round(frame.right),
+    Math.round(frame.bottom),
+  );
+  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, tracker, 'hotbar-a': { ...arc }, 'hotbar-b': arc };
 }
 
 function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
@@ -761,7 +797,8 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   ]);
 
   const dps = placeDps([...taken, sit, hotA, hotB], frameLeft, frameTop, frameRight, frameBottom);
-  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, 'hotbar-a': hotA, 'hotbar-b': hotB };
+  const tracker = placeTracker([...taken, sit, hotA, hotB, dps], frameLeft, frameTop, frameRight, frameBottom);
+  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, tracker, 'hotbar-a': hotA, 'hotbar-b': hotB };
 }
 
 /**
@@ -780,7 +817,40 @@ export function defaultHudBox(
   void mode;
   const frame = safeFrame(viewWidth, viewHeight, inset);
   const style = resolveHotbarStyle(viewWidth, viewHeight, fit.hotbar);
+  if (id === 'tracker') return trackerDefault(viewWidth, viewHeight, inset, fit);
   return clampHudBox(layoutHud(frame, style)[id], HUD_LIMITS[id], viewWidth, viewHeight, inset);
+}
+
+/** Sit the quest tracker in a gap left after the other windows have been clamped. */
+function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, fit: HudFit): HudBox {
+  const style = resolveHotbarStyle(viewWidth, viewHeight, fit.hotbar);
+  const hidden: HudId = style === 'arc' ? 'hotbar-a' : 'hotbar-b';
+  const occupied = HUD_IDS.filter((id) => id !== 'tracker' && id !== hidden).map((id) => defaultHudBox(id, viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait', viewWidth, viewHeight, inset, fit));
+  const exclusion: HudBox = {
+    x: viewWidth - TOP_RIGHT_EXCLUSION_WIDTH,
+    y: 0,
+    w: TOP_RIGHT_EXCLUSION_WIDTH,
+    h: Math.max(inset.top, TOP_RIGHT_EXCLUSION_MIN_HEIGHT),
+  };
+  const sizes = [
+    { w: 188, h: 96 },
+    { w: 160, h: 72 },
+    { w: 120, h: 44 },
+    { w: 88, h: 44 },
+  ];
+  const right = viewWidth - inset.right;
+  const bottom = viewHeight - inset.bottom;
+  for (const size of sizes) {
+    for (let y = inset.top; y <= bottom - size.h; y += 8) {
+      for (let x = inset.left; x <= right - size.w; x += 8) {
+        const box = { x, y, w: size.w, h: size.h };
+        if (windowsOverlap(box, exclusion)) continue;
+        if (occupied.some((other) => windowsOverlap(box, other))) continue;
+        return box;
+      }
+    }
+  }
+  return { x: inset.left, y: Math.min(bottom - 44, inset.top + TOP_RIGHT_EXCLUSION_MIN_HEIGHT), w: 88, h: 44 };
 }
 
 export function resolveHudBox(
@@ -973,6 +1043,7 @@ export type HudLayoutCtl = {
   setGearWindows: (windows: GearWindow[]) => void;
   bagPage: () => number;
   setBagPage: (page: number) => void;
+  sheetBox: (kind: SheetId) => HudBox;
 };
 
 /**
@@ -1111,7 +1182,7 @@ function ensureHudScale(el: HTMLElement): HTMLElement {
 function fitHudScale(el: HTMLElement, id: HudId): void {
   const design = HUD_DESIGN[id];
   const scaleEl = ensureHudScale(el);
-  if (id === 'log' || id === 'menu' || REFLOW_HUD.has(id)) {
+  if (id === 'log' || id === 'menu' || id === 'tracker' || REFLOW_HUD.has(id)) {
     scaleEl.style.transform = 'none';
     scaleEl.style.width = '100%';
     scaleEl.style.height = '100%';
@@ -1549,6 +1620,10 @@ export function bindHudLayout(): HudLayoutCtl {
       next.bagPage = readPage(page);
       file = next;
       persist(next);
+    },
+    sheetBox: (kind: SheetId) => {
+      const { width, height } = viewSize();
+      return resolveSheetBox(kind, file.sheets[kind], width, height, insets());
     },
     mountSheet: (sheet: HTMLElement, kind: SheetId) => {
       sheet.dataset.sheet = kind;
