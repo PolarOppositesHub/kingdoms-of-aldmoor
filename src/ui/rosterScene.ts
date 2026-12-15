@@ -58,26 +58,7 @@ function tree(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number
   ctx.fill();
 }
 
-function pedestal(ctx: CanvasRenderingContext2D, w: number, h: number, stone: string): void {
-  const cx = w / 2;
-  const base = h * 0.78;
-  ctx.fillStyle = stone;
-  ctx.beginPath();
-  ctx.ellipse(cx, base, Math.min(90, w * 0.22), 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#1a140e';
-  ctx.beginPath();
-  ctx.ellipse(cx, base - 4, Math.min(70, w * 0.16), 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#f0c56a';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(cx, base, Math.min(90, w * 0.22), 14, 0, 0, Math.PI * 2);
-  ctx.stroke();
-}
-
-function classAccent(ctx: CanvasRenderingContext2D, hero: SceneHero, w: number, h: number, accent: string): void {
-  const y = h * 0.72;
+function classAccent(ctx: CanvasRenderingContext2D, hero: SceneHero, w: number, y: number, accent: string): void {
   const cls = hero.classId;
   ctx.fillStyle = accent;
   if (cls === 'shaman' || cls === 'warden' || cls === 'druid') {
@@ -91,7 +72,7 @@ function classAccent(ctx: CanvasRenderingContext2D, hero: SceneHero, w: number, 
     ctx.strokeStyle = accent;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(w / 2, y, 54, 0, Math.PI * 2);
+    ctx.arc(w / 2, y - 20, 28, 0, Math.PI * 2);
     ctx.stroke();
   } else if (cls === 'cleric' || cls === 'paladin') {
     ctx.fillRect(w * 0.78, y - 64, 6, 64);
@@ -101,7 +82,7 @@ function classAccent(ctx: CanvasRenderingContext2D, hero: SceneHero, w: number, 
     tree(ctx, w * 0.84, y, 0.9, accent);
   } else if (cls === 'rogue') {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(0, y - 40, w, 80);
+    ctx.fillRect(0, y - 36, w, 36);
   }
 }
 
@@ -124,54 +105,64 @@ export function paintRosterScene(canvas: HTMLCanvasElement, hero: SceneHero | nu
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
+  const floor = floorLine(parent, h);
+  canvas.dataset.floor = String(Math.round(floor));
   const race = hero?.raceId ?? 'human';
   if (race === 'dark_elf') {
     ctx.fillStyle = tone.accent;
-    for (const [x, y, r] of [[w * 0.2, h * 0.3, 8], [w * 0.78, h * 0.22, 6], [w * 0.62, h * 0.4, 5]] as const) {
+    for (const [x, y, r] of [[w * 0.2, floor * 0.4, 8], [w * 0.78, floor * 0.28, 6], [w * 0.62, floor * 0.52, 5]] as const) {
       ctx.globalAlpha = 0.7;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    column(ctx, w * 0.12, h * 0.78, 18, h * 0.46, tone.stone);
-    column(ctx, w * 0.78, h * 0.78, 22, h * 0.55, tone.stone);
+    column(ctx, w * 0.12, floor, 18, floor * 0.46, tone.stone);
+    column(ctx, w * 0.78, floor, 22, floor * 0.55, tone.stone);
   } else if (race === 'wood_elf' || race === 'halfling') {
-    tree(ctx, w * 0.14, h * 0.74, 1.3, tone.far);
-    tree(ctx, w * 0.86, h * 0.76, 1.1, tone.far);
-    tree(ctx, w * 0.28, h * 0.78, 0.8, tone.accent);
+    tree(ctx, w * 0.14, floor, 1.3, tone.far);
+    tree(ctx, w * 0.86, floor, 1.1, tone.far);
+    tree(ctx, w * 0.28, floor, 0.8, tone.accent);
   } else if (race === 'barbarian' || race === 'zasarizian') {
-    hill(ctx, -20, h * 0.72, w * 0.55, h * 0.38, tone.far);
-    hill(ctx, w * 0.45, h * 0.74, w * 0.6, h * 0.32, tone.stone);
+    hill(ctx, -20, floor, w * 0.55, floor * 0.42, tone.far);
+    hill(ctx, w * 0.45, floor, w * 0.6, floor * 0.34, tone.stone);
   } else if (race === 'dwarf' || race === 'ogre') {
     ctx.fillStyle = tone.accent;
     ctx.globalAlpha = 0.35;
     ctx.beginPath();
-    ctx.arc(w * 0.2, h * 0.7, 28, 0, Math.PI * 2);
+    ctx.arc(w * 0.2, floor - 8, 28, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
-    column(ctx, w * 0.72, h * 0.76, 26, h * 0.4, tone.stone);
+    column(ctx, w * 0.72, floor, 26, floor * 0.4, tone.stone);
   } else if (race === 'troll') {
     ctx.strokeStyle = tone.far;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(w * 0.15, h * 0.78);
-    ctx.lineTo(w * 0.22, h * 0.4);
-    ctx.lineTo(w * 0.3, h * 0.78);
+    ctx.moveTo(w * 0.15, floor);
+    ctx.lineTo(w * 0.22, floor * 0.5);
+    ctx.lineTo(w * 0.3, floor);
     ctx.stroke();
   } else {
-    column(ctx, w * 0.1, h * 0.78, 16, h * 0.42, tone.stone);
-    column(ctx, w * 0.82, h * 0.78, 16, h * 0.5, tone.stone);
-    hill(ctx, w * 0.25, h * 0.7, w * 0.5, h * 0.22, tone.far);
+    column(ctx, w * 0.1, floor, 16, floor * 0.42, tone.stone);
+    column(ctx, w * 0.82, floor, 16, floor * 0.5, tone.stone);
+    hill(ctx, w * 0.25, floor, w * 0.5, floor * 0.28, tone.far);
   }
 
   ctx.fillStyle = tone.ground;
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.72);
-  ctx.lineTo(w, h * 0.66);
+  ctx.moveTo(0, floor - 8);
+  ctx.lineTo(w, floor - 18);
   ctx.lineTo(w, h);
   ctx.lineTo(0, h);
   ctx.fill();
-  if (hero) classAccent(ctx, hero, w, h, tone.accent);
-  pedestal(ctx, w, h, tone.stone);
+  if (hero) classAccent(ctx, hero, w, floor, tone.accent);
+}
+
+/** The ring sits just above the name, so the location line is not on it. */
+function floorLine(parent: HTMLElement | null, h: number): number {
+  const caption = parent?.querySelector('.stage-caption');
+  if (!caption || !parent) return Math.round(h * 0.72);
+  const gap = caption.getBoundingClientRect().top - parent.getBoundingClientRect().top;
+  if (gap < 48) return Math.round(h * 0.72);
+  return Math.round(Math.max(h * 0.42, Math.min(h * 0.84, gap - 22)));
 }

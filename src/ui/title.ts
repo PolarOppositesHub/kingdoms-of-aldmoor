@@ -41,15 +41,24 @@ function layerStyle(rowName: string): string {
   return `--frame-y:-${row * frameH}px;--step:${frameW}px;width:${frameW}px;height:${frameH}px;background-image:url(${portraitUrl});background-size:${sheetW}px ${sheetH}px;`;
 }
 
-function doll(save: CharacterSave, scale: number): string {
+function doll(save: CharacterSave): string {
   const layers = (KIT[save.classId] ?? [])
     .map((part) => `<span class="doll-layer" style="${layerStyle(raceGearRow(save.raceId, gearRowForSex(part, save.sex)))}"></span>`)
     .join('');
-  return `<div class="pedestal"><div class="doll-stage" style="transform:scale(${scale});transform-origin:bottom center">
+  return `<div class="stand"><div class="pedestal"><div class="doll-stage">
     <span class="doll-shadow"></span>
     <span class="doll-layer doll-body" style="${layerStyle(bodySprite(save.raceId, save.sex))}"></span>
     ${layers}
-  </div></div>`;
+  </div><span class="hero-ring" aria-hidden="true"></span></div></div>`;
+}
+
+function syncRosterScroll(): void {
+  const list = document.getElementById('roster-list');
+  const more = document.getElementById('roster-more');
+  if (!list || !more) return;
+  const overflow = list.scrollHeight > list.clientHeight + 2;
+  const atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+  more.hidden = !(overflow && !atEnd);
 }
 
 function escapeHtml(value: string): string {
@@ -103,6 +112,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
         </button></li>`;
       });
       list.innerHTML = rows.join('');
+      syncRosterScroll();
     }
     const slot = slots.find((entry) => entry.id === selected);
     if (preview) {
@@ -118,7 +128,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
           .filter((id): id is string => Boolean(id))
           .map((id) => api.content.items[id]?.name ?? id);
         const name = slot.save.name || `${race} ${cls}`;
-        preview.innerHTML = `${doll(slot.save, 1)}
+        preview.innerHTML = `${doll(slot.save)}
           <div class="preview-copy stage-caption">
             <h2>${escapeHtml(name)}</h2>
             <p>${escapeHtml(race)} ${escapeHtml(cls)}</p>
@@ -196,6 +206,12 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   rosterBtn?.addEventListener('click', () => {
     paintRoster();
     show('roster-screen');
+    requestAnimationFrame(() => {
+      syncRosterScroll();
+      const scene = document.getElementById('roster-scene');
+      const slot = listSlots().find((entry) => entry.id === selected);
+      if (scene instanceof HTMLCanvasElement) paintRosterScene(scene, slot ? { raceId: slot.save.raceId, classId: slot.save.classId } : null);
+    });
   });
   newBtn?.addEventListener('click', () => {
     if (!canCreate()) return;
@@ -236,9 +252,11 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     if (Math.abs(dx) < 36) return;
     stepHero(dx < 0 ? 1 : -1);
   });
+  list?.addEventListener('scroll', () => syncRosterScroll());
   window.addEventListener('resize', () => {
     const screen = document.getElementById('roster-screen');
     const scene = document.getElementById('roster-scene');
+    syncRosterScroll();
     if (!screen || screen.hidden || !(scene instanceof HTMLCanvasElement)) return;
     const slot = listSlots().find((entry) => entry.id === selected);
     paintRosterScene(scene, slot ? { raceId: slot.save.raceId, classId: slot.save.classId } : null);
