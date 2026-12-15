@@ -3186,21 +3186,17 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 .roster-screen .roster-list::-webkit-scrollbar-track { background: #241c14; }
 .roster-screen .roster-list::-webkit-scrollbar-thumb { background: #f0c56a; border-radius: 5px; }
 .roster-more {
-  position: absolute;
-  left: 0;
-  right: 12px;
-  bottom: 0;
-  z-index: 2;
-  height: 22px;
+  position: static;
+  flex: none;
+  height: 18px;
   pointer-events: none;
   color: #f0c56a;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-align: center;
-  line-height: 22px;
+  line-height: 18px;
   text-shadow: 0 1px 0 #000;
-  background: linear-gradient(transparent, rgba(14, 12, 10, 0.96) 55%);
 }
 .roster-more[hidden] { display: none !important; }
 .roster-stage {
@@ -3267,6 +3263,8 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   width: 96px;
   height: 160px;
   flex: none;
+  align-self: center;
+  justify-self: center;
   overflow: visible;
   transform-origin: bottom center;
   transform: scale(1);

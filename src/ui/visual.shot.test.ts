@@ -421,6 +421,99 @@ describe('HUD screenshot regression', () => {
     await roster.close();
   }, 60000);
 
+  it('centers the hero on the pedestal ring', async () => {
+    const roster = await browser.newPage();
+    await roster.setViewportSize({ width: 390, height: 844 });
+    await roster.addInitScript(() => {
+      const hero = {
+        version: 3,
+        savedAt: 1,
+        zoneId: 'illindral',
+        x: 1600,
+        y: 2100,
+        facing: 's',
+        raceId: 'dark_elf',
+        classId: 'rogue',
+        sex: 'female',
+        name: 'Veyrik',
+        level: 1,
+        xp: 12,
+        hp: 40,
+        mana: 0,
+        focus: 0,
+        copper: 20,
+        baseStats: { str: 10, sta: 10, agi: 14, dex: 14, wis: 8, int: 8, cha: 8 },
+        bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }, null, null, null, null, null, null, null],
+        equipment: { head: null, chest: 'cracked_leather_tunic', hands: null, legs: null, feet: 'cracked_leather_boots', primary: 'skinning_knife', secondary: null },
+        quests: {},
+        learned: ['sneak'],
+        loadout: ['sneak', '', '', '', ''],
+        charts: [],
+        petOrder: 'follow',
+        petStance: 'follow',
+        factions: {},
+        bindZone: 'illindral',
+        bindX: 1500,
+        bindY: 2000,
+      };
+      const slots = ['Veyrik', 'Svea', 'Torin', 'Mira'].map((name, index) => ({
+        id: `c${index}`,
+        save: {
+          ...hero,
+          name,
+          raceId: index === 1 ? 'wood_elf' : index === 2 ? 'human' : 'dark_elf',
+          classId: index === 1 ? 'ranger' : index === 2 ? 'warrior' : 'rogue',
+          level: index + 1,
+        },
+      }));
+      localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
+    });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+    await roster.click('#roster-btn');
+    await roster.waitForSelector('.hero-ring');
+    const views = [
+      [390, 844],
+      [844, 390],
+      [667, 375],
+      [669, 902],
+      [1024, 1366],
+      [1366, 1024],
+    ] as const;
+    for (const [width, height] of views) {
+      await roster.setViewportSize({ width, height });
+      await settle(roster);
+      const placed = await roster.evaluate(() => {
+        const doll = document.querySelector('.doll-stage')?.getBoundingClientRect();
+        const ring = document.querySelector('.hero-ring')?.getBoundingClientRect();
+        const list = document.getElementById('roster-list')?.getBoundingClientRect();
+        const more = document.getElementById('roster-more');
+        const moreBox = more && !more.hidden ? more.getBoundingClientRect() : null;
+        const covered = [...document.querySelectorAll('#roster-list button')]
+          .filter((el) => {
+            if (!moreBox || !list) return false;
+            const row = el.getBoundingClientRect();
+            const top = Math.max(row.top, list.top);
+            const bottom = Math.min(row.bottom, list.bottom);
+            return bottom - top > 1 && top < moreBox.bottom && bottom > moreBox.top;
+          })
+          .map((el) => el.querySelector('strong')?.textContent ?? '');
+        return {
+          dollMid: doll ? (doll.left + doll.right) / 2 : 0,
+          ringMid: ring ? (ring.left + ring.right) / 2 : 0,
+          feetGap: doll && ring ? ring.top - doll.bottom : 99,
+          covered,
+        };
+      });
+      const label = `${width}x${height}`;
+      expect(Math.abs(placed.dollMid - placed.ringMid), label).toBeLessThan(4);
+      expect(placed.feetGap, label).toBeGreaterThanOrEqual(-8);
+      expect(placed.feetGap, label).toBeLessThanOrEqual(14);
+      expect(placed.covered, label).toEqual([]);
+    }
+    await roster.close();
+  }, 60000);
+
   it('keeps the optional build label off the HUD and the dead corner', async () => {
     await page.evaluate(() => localStorage.setItem('aldmoor-show-build', '1'));
     for (const [width, height] of VIEWS) {
