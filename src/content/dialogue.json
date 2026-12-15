@@ -574,6 +574,8 @@
       "text": "Sigrun Ashmantle. I captain the scouts. The frost wolves are on every road out of this gate, and I am short of people who come back. Will you thin them?",
       "choices": [
         { "label": "I'll cull the wolves.", "action": "acceptQuest", "quest": "teeth_at_the_gate" },
+        { "label": "I'll clear the wolf den.", "action": "acceptQuest", "quest": "whitepine_den" },
+        { "label": "The den is clear.", "action": "turnIn", "quest": "whitepine_den" },
         { "label": "What is out there?", "next": "wilds" },
         { "label": "Another time.", "action": "close" }
       ]
@@ -648,8 +650,12 @@
       "choices": [{ "label": "I'm going.", "action": "close" }]
     },
     "done": {
-      "text": "The ridge is walked. Hearth Pass has a fire, and I still want this gate quiet.",
-      "choices": [{ "label": "Captain.", "action": "close" }]
+      "text": "The ridge is walked. Hearth Pass has a fire, and I still want this gate quiet. The wolf den in Whitepine still needs a hunter, if you have not cleared it.",
+      "choices": [
+        { "label": "I'll clear the wolf den.", "action": "acceptQuest", "quest": "whitepine_den" },
+        { "label": "The den is clear.", "action": "turnIn", "quest": "whitepine_den" },
+        { "label": "Captain.", "action": "close" }
+      ]
     }
   },
   "brand": {

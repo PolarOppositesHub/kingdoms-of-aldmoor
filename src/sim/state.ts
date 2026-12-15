@@ -6,6 +6,7 @@ import { bodySprite, raceScale } from './appearance';
 import { defaultUi } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
 import { freshGm } from './gm';
+import { collectGear, emptyGear } from './gear';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -73,6 +74,8 @@ export function blankActor(partial: Pick<Actor, 'id' | 'kind' | 'defId' | 'name'
     dormant: false,
     scale: 1,
     barkMs: 0,
+    ally: false,
+    scripted: false,
     ...partial,
   };
 }
@@ -217,8 +220,19 @@ export function refreshGear(state: GameState, content: ContentDb): void {
     bonusHp += bonus.hp ?? 0;
     bonusMana += bonus.mana ?? 0;
   }
+  const extra = collectGear(state, content);
+  stats.str += extra.bonus.str ?? 0;
+  stats.sta += extra.bonus.sta ?? 0;
+  stats.agi += extra.bonus.agi ?? 0;
+  stats.dex += extra.bonus.dex ?? 0;
+  stats.wis += extra.bonus.wis ?? 0;
+  stats.int += extra.bonus.int ?? 0;
+  stats.cha += extra.bonus.cha ?? 0;
+  bonusHp += extra.bonus.hp ?? 0;
+  bonusMana += extra.bonus.mana ?? 0;
+  state.gear = extra;
   state.stats = stats;
-  state.ac = armorAc(content, state);
+  state.ac = armorAc(content, state) + extra.ac;
   const player = getPlayer(state);
   player.maxHp = maxHp(content, state.classId, state.level, stats) + bonusHp;
   if (player.hp > player.maxHp) player.hp = player.maxHp;
@@ -419,6 +433,11 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     deathMs: 0,
     events: [],
     gm: freshGm(),
+    prologue: 'done',
+    raid: null,
+    raidBarkAt: 0,
+    worn: {},
+    gear: emptyGear(),
   };
   configurePlayer(world, content, cls.id);
   refreshMobActivity(world, map);
@@ -436,7 +455,7 @@ export function refreshMobActivity(state: GameState, map: MapData): void {
   const pcx = Math.floor(player.x / cell);
   const pcy = Math.floor(player.y / cell);
   const ranked = state.actors
-    .filter((actor) => actor.kind === 'mob' && !actor.pet)
+    .filter((actor) => actor.kind === 'mob' && !actor.pet && !actor.scripted && !actor.ally)
     .map((mob) => {
       const cx = Math.floor(mob.homeX / cell);
       const cy = Math.floor(mob.homeY / cell);
@@ -446,6 +465,9 @@ export function refreshMobActivity(state: GameState, map: MapData): void {
       const dy = mob.y - player.y;
       return { mob, cheb, engaged, d: dx * dx + dy * dy };
     });
+  for (const actor of state.actors) {
+    if (actor.kind === 'mob' && (actor.scripted || actor.ally)) actor.dormant = false;
+  }
   ranked.sort((a, b) => Number(b.engaged) - Number(a.engaged) || a.cheb - b.cheb || a.d - b.d);
   let active = 0;
   for (const row of ranked) {

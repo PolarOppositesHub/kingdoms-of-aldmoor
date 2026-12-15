@@ -75,7 +75,7 @@ describe('game master password field', () => {
       console.error('PAGE', error);
     });
     await page.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#menu-open', { timeout: 30000 });
+    await page.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await page.click('#new-btn');
     await page.waitForSelector('#hero-name');
     await page.fill('#hero-name', 'Bram');

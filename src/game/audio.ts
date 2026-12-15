@@ -17,9 +17,12 @@ export type SoundName =
   | 'snare'
   | 'step'
   | 'step2'
-  | 'door';
+  | 'door'
+  | 'burst'
+  | 'loot'
+  | 'chime';
 
-const SFX: SoundName[] = ['hit', 'hurt', 'miss', 'coin', 'level', 'aggro', 'death', 'ui', 'cast', 'snare', 'step', 'step2', 'door'];
+const SFX: SoundName[] = ['hit', 'hurt', 'miss', 'coin', 'level', 'aggro', 'death', 'ui', 'cast', 'snare', 'step', 'step2', 'door', 'burst', 'loot', 'chime'];
 
 const SAMPLE_GAIN: Record<SoundName, number> = {
   hit: 0.9,
@@ -35,6 +38,9 @@ const SAMPLE_GAIN: Record<SoundName, number> = {
   step: 0.32,
   step2: 0.3,
   door: 0.62,
+  burst: 0.55,
+  loot: 0.5,
+  chime: 0.62,
 };
 
 export interface AudioBus {
@@ -325,6 +331,16 @@ export function createAudio(): AudioBus {
     else if (name === 'door') {
       noise(0.18, 0.1, 700);
       tone(90, 0.16, 'triangle', 0.05, -40);
+    } else if (name === 'burst') {
+      noise(0.12, 0.16, 500);
+      tone(180, 0.1, 'square', 0.04, -80);
+    } else if (name === 'loot') {
+      tone(520, 0.06, 'square', 0.04);
+      tone(780, 0.08, 'square', 0.035);
+    } else if (name === 'chime') {
+      tone(880, 0.1, 'sine', 0.05);
+      tone(1320, 0.16, 'sine', 0.04);
+      tone(1760, 0.2, 'sine', 0.03);
     }
   }
 

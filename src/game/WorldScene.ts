@@ -18,7 +18,7 @@ function zoneIdFromPath(path: string): string {
   return path.split('/').pop()?.replace(/\.tmj$/, '') ?? path;
 }
 import { controls } from './controls';
-import { AUTO_MOVE_KEY, TAP_MOVE_KEY, readPlayToggle } from './playSettings';
+import { AUTO_MOVE_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion } from './playSettings';
 import type { GameApi } from './api';
 import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
@@ -91,6 +91,8 @@ interface ActorView {
   prevY: number;
   flash: number;
   lunge: number;
+  knockX: number;
+  knockY: number;
   layers: Phaser.GameObjects.Sprite[];
   sitAt: number;
   standAt: number;
@@ -139,6 +141,9 @@ export class WorldScene extends Phaser.Scene {
   private bolts: { dot: Phaser.GameObjects.Arc; x: number; y: number; tx: number; ty: number; t: number; speed: number }[] = [];
   private fields: { g: Phaser.GameObjects.Graphics; life: number }[] = [];
   private floaters: Floater[] = [];
+  private coins: { sprite: Phaser.GameObjects.Sprite; life: number }[] = [];
+  private beams: { g: Phaser.GameObjects.Graphics; id: string }[] = [];
+  private shakeMs = 0;
   private bracket!: Phaser.GameObjects.Graphics;
   private snow!: Phaser.GameObjects.Graphics;
   private flakes: { x: number; y: number; s: number; v: number }[] = [];
@@ -804,8 +809,23 @@ export class WorldScene extends Phaser.Scene {
       if (event.type === 'damage') {
         this.audio.play(event.targetId === playerId ? 'hurt' : 'hit');
         const view = this.views.get(event.targetId);
-        if (view) view.flash = 1;
-        this.float(`${event.crit ? '!' : ''}${event.amount}`, event.targetId, event.crit ? '#e6c15a' : event.targetId === playerId ? '#e15d4c' : '#f4f0e6');
+        const source = this.state.actors.find((actor) => actor.id === event.sourceId);
+        const target = this.state.actors.find((actor) => actor.id === event.targetId);
+        if (view) {
+          view.flash = event.crit ? 1 : 0.7;
+          if (source && target && !reduceMotion()) {
+            const dx = target.x - source.x;
+            const dy = target.y - source.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const kick = event.crit ? 10 : 5;
+            view.knockX = (dx / len) * kick;
+            view.knockY = (dy / len) * kick;
+          }
+        }
+        const critColor = '#f0c56a';
+        const plain = event.targetId === playerId ? '#e15d4c' : '#f4f0e6';
+        this.float(`${event.crit ? '' : ''}${event.amount}`, event.targetId, event.crit ? critColor : plain, event.crit ? 14 : 8);
+        if (event.crit && event.targetId !== playerId && !reduceMotion()) this.shakeMs = 160;
       } else if (event.type === 'miss') {
         this.audio.play('miss');
         this.float('miss', event.targetId, '#9aa3ad');
@@ -813,6 +833,16 @@ export class WorldScene extends Phaser.Scene {
         this.float(`+${event.amount}`, event.targetId, '#7dcea0');
       } else if (event.type === 'coin') {
         this.audio.play('coin');
+        if (event.x !== undefined && event.y !== undefined) this.flyCoin(event.x, event.y);
+      } else if (event.type === 'drop') {
+        this.audio.play(event.rarity === 'blue' || event.rarity === 'purple' || event.rarity === 'orange' ? 'chime' : 'loot');
+        if (event.rarity === 'blue' || event.rarity === 'purple' || event.rarity === 'orange') this.rareBanner(event.name ?? 'A rare find', event.rarity);
+      } else if (event.type === 'death') {
+        this.audio.play('burst');
+        const fallen = this.state.actors.find((actor) => actor.id === event.actorId);
+        if (fallen && fallen.kind !== 'player') this.deathBurst(fallen.x, fallen.y);
+      } else if (event.type === 'flourish') {
+        this.flourish(event.style, event.x, event.y, event.x2, event.y2);
       } else if (event.type === 'level') {
         this.audio.play('level');
       } else if (event.type === 'aggro') {
@@ -850,11 +880,22 @@ export class WorldScene extends Phaser.Scene {
         this.time.delayedCall(200, () => this.fade.classList.remove('on'));
       } else if (event.type === 'bark') {
         this.bubble(event.text, event.actorId);
+        if (event.text === 'Hold the gate!') this.gateToast();
       } else if (event.type === 'swing') {
         const view = this.views.get(event.actorId);
         if (view) view.lunge = 1;
       }
     }
+  }
+
+  private gateToast(): void {
+    const toast = document.getElementById('toast');
+    if (!toast) return;
+    toast.textContent = 'Hold the gate!';
+    toast.hidden = false;
+    window.setTimeout(() => {
+      if (toast.textContent === 'Hold the gate!') toast.hidden = true;
+    }, 3200);
   }
 
   private bubble(text: string, actorId: string): void {
@@ -874,15 +915,15 @@ export class WorldScene extends Phaser.Scene {
     this.floaters.push({ text: label, life: 2600, vy: 0 });
   }
 
-  private float(text: string, actorId: string, color: string): void {
+  private float(text: string, actorId: string, color: string, size = 8): void {
     const actor = this.state.actors.find((entry) => entry.id === actorId);
     if (!actor || this.floaters.length > 24) return;
     const label = this.add.text(actor.x, actor.y - 28, text, {
       fontFamily: 'ui-sans-serif, system-ui, sans-serif',
-      fontSize: '8px',
+      fontSize: `${size}px`,
       color,
       stroke: '#1c1418',
-      strokeThickness: 2,
+      strokeThickness: size > 10 ? 4 : 2,
       resolution: 2,
     });
     label.setOrigin(0.5, 1);
@@ -921,6 +962,21 @@ export class WorldScene extends Phaser.Scene {
       if (floater.life <= 0) {
         floater.text.destroy();
         this.floaters.splice(i, 1);
+      }
+    }
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    for (let i = this.coins.length - 1; i >= 0; i--) {
+      const coin = this.coins[i];
+      coin.life += delta;
+      const t = Math.min(1, coin.life / 420);
+      if (player) {
+        coin.sprite.x += (player.x - coin.sprite.x) * Math.min(1, delta / 180);
+        coin.sprite.y += (player.y - 16 - coin.sprite.y) * Math.min(1, delta / 180);
+      }
+      coin.sprite.setAlpha(1 - t);
+      if (t >= 1) {
+        coin.sprite.destroy();
+        this.coins.splice(i, 1);
       }
     }
   }
@@ -977,9 +1033,34 @@ export class WorldScene extends Phaser.Scene {
         sprite.setOrigin(0.5, 1);
         this.groundViews.set(pile.id, sprite);
       }
-      sprite.setPosition(pile.x, pile.y);
+      const bob = pile.ageMs < 480 ? Math.sin((pile.ageMs / 480) * Math.PI) * (reduceMotion() ? 2 : 10) : 0;
+      sprite.setPosition(pile.x, pile.y - bob);
       sprite.setDepth(pile.y);
-      sprite.setVisible(pile.ageMs > 40);
+      sprite.setVisible(pile.ageMs > 40 || pile.chest === true);
+      if (pile.chest) {
+        sprite.setFrame('pouch');
+        sprite.setTint(0xf0c56a);
+        sprite.setScale(1.35);
+      } else {
+        sprite.clearTint();
+        sprite.setScale(1);
+        if (pile.itemId) sprite.setFrame('pouch');
+        else sprite.setFrame('coins');
+      }
+      const rare = pile.rarity === 'blue' || pile.rarity === 'purple' || pile.rarity === 'orange';
+      let beam = this.beams.find((entry) => entry.id === pile.id);
+      if (rare && !beam) {
+        const g = this.add.graphics().setDepth(pile.y - 1);
+        this.beams.push({ g, id: pile.id });
+        beam = this.beams[this.beams.length - 1];
+      }
+      if (beam) {
+        const color = pile.rarity === 'orange' ? 0xe8943a : pile.rarity === 'purple' ? 0xb06ad6 : 0x4aa3e8;
+        beam.g.clear();
+        beam.g.fillStyle(color, 0.45);
+        const height = pile.rarity === 'orange' ? 64 : pile.rarity === 'purple' ? 48 : 36;
+        beam.g.fillRect(pile.x - 2, pile.y - height, 4, height);
+      }
     }
     for (const [id, sprite] of this.groundViews) {
       if (!live.has(id)) {
@@ -987,6 +1068,11 @@ export class WorldScene extends Phaser.Scene {
         this.groundViews.delete(id);
       }
     }
+    this.beams = this.beams.filter((beam) => {
+      if (live.has(beam.id)) return true;
+      beam.g.destroy();
+      return false;
+    });
   }
 
   private syncActors(alpha: number): void {
@@ -1003,9 +1089,10 @@ export class WorldScene extends Phaser.Scene {
     for (const actor of state.actors) {
       let view = this.views.get(actor.id);
       if (!view) {
-        const wolf = actor.kind === 'mob';
-        const hero = actor.kind === 'player' && !!atlas.hero;
-        const person = actor.kind === 'npc' && !!atlas.people?.rows[actor.sprite];
+      const personSprite = Boolean(atlas.people?.rows[actor.sprite]);
+      const wolf = actor.kind === 'mob' && !(actor.ally && personSprite);
+      const hero = actor.kind === 'player' && !!atlas.hero;
+      const person = (actor.kind === 'npc' || actor.ally === true) && personSprite;
         const shadow = this.add.ellipse(actor.x, actor.y, wolf ? 14 : 16, 5, 0x1a1614, 0.35);
         const key = hero ? 'hero' : person ? 'people' : 'actors';
         const sprite = this.add.sprite(actor.x, actor.y, key, 0);
@@ -1028,7 +1115,7 @@ export class WorldScene extends Phaser.Scene {
           resolution: 2,
         });
         label.setOrigin(0.5, 1);
-        view = { sprite, shadow, label, prevX: actor.x, prevY: actor.y, flash: 0, lunge: 0, layers, sitAt: 0, standAt: 0, dieAt: 0, wasDown: false, wasDead: false };
+        view = { sprite, shadow, label, prevX: actor.x, prevY: actor.y, flash: 0, lunge: 0, knockX: 0, knockY: 0, layers, sitAt: 0, standAt: 0, dieAt: 0, wasDown: false, wasDead: false };
         this.views.set(actor.id, view);
       }
       if (actor.dormant) {
@@ -1047,9 +1134,11 @@ export class WorldScene extends Phaser.Scene {
       }
       const facing = actor.facing;
       const lunge = view.lunge * 5;
-      const ox = facing === 'e' ? lunge : facing === 'w' ? -lunge : 0;
-      const oy = facing === 's' ? lunge : facing === 'n' ? -lunge : 0;
+      const ox = (facing === 'e' ? lunge : facing === 'w' ? -lunge : 0) + view.knockX;
+      const oy = (facing === 's' ? lunge : facing === 'n' ? -lunge : 0) + view.knockY;
       view.lunge = Math.max(0, view.lunge - 0.12);
+      view.knockX *= 0.72;
+      view.knockY *= 0.72;
       const bodyScale = actor.scale || 1;
       view.sprite.setScale(bodyScale);
       view.shadow.setScale(bodyScale);
@@ -1061,7 +1150,7 @@ export class WorldScene extends Phaser.Scene {
       const moving = Math.hypot(actor.x - view.prevX, actor.y - view.prevY) > 0.15;
       const wet = actor.alive && isSwimming(this.mapData, actor.x, actor.y);
       const heroSheet = actor.kind === 'player' ? atlas.hero : undefined;
-      const personSheet = actor.kind === 'npc' && atlas.people?.rows[actor.sprite] !== undefined ? atlas.people : undefined;
+      const personSheet = (actor.kind === 'npc' || actor.ally) && atlas.people?.rows[actor.sprite] !== undefined ? atlas.people : undefined;
       const detailed = heroSheet ?? personSheet;
       const petSwim = actor.pet && wet && !detailed;
       const bodyKey = detailed ? (actor.kind === 'player' ? 'hero' : 'people') : petSwim ? 'actors-swim' : 'actors';
@@ -1162,6 +1251,15 @@ export class WorldScene extends Phaser.Scene {
     const px = view ? view.sprite.x : player.x;
     const py = view ? view.sprite.y : player.y;
     this.followHero(px, py);
+    if (this.shakeMs > 0) {
+      if (reduceMotion()) this.shakeMs = 0;
+      else {
+        this.shakeMs = Math.max(0, this.shakeMs - 16);
+        const mag = 2.2 * (this.shakeMs / 160);
+        this.cam.scrollX += Math.sin(this.time.now * 0.09) * mag;
+        this.cam.scrollY += Math.cos(this.time.now * 0.08) * mag;
+      }
+    }
     this.syncScenery();
 
     const fire = Math.floor(this.time.now / 180) % 2 === 0 ? 'firepit' : 'firepit_b';
@@ -1198,5 +1296,48 @@ export class WorldScene extends Phaser.Scene {
     this.cam.useBounds = false;
     this.applyZoom();
     this.cam.setScroll(scroll.scrollX, scroll.scrollY);
+  }
+
+  private flyCoin(x: number, y: number): void {
+    if (!this.textures.exists('props')) return;
+    const sprite = this.add.sprite(x, y, 'props', 'coins').setDepth(6000).setScale(1);
+    this.coins.push({ sprite, life: 0 });
+  }
+
+  private deathBurst(x: number, y: number): void {
+    const g = this.add.graphics().setDepth(5200);
+    g.fillStyle(0xf4efe6, 0.9);
+    const n = reduceMotion() ? 4 : 10;
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2;
+      g.fillCircle(x + Math.cos(angle) * 8, y - 10 + Math.sin(angle) * 6, 2);
+    }
+    this.fields.push({ g, life: 420 });
+  }
+
+  private flourish(style: string, x: number, y: number, x2: number, y2: number): void {
+    const g = this.add.graphics().setDepth(5300);
+    const color = style === 'fire' ? 0xe25b2a : style === 'smite' ? 0xf0c56a : style === 'shot' ? 0xe6c15a : style === 'frost' ? 0x9fd4ff : 0xf4efe6;
+    g.lineStyle(style === 'fire' ? 3 : 2, color, 0.95);
+    if (style === 'fire' || style === 'cleave' || style === 'arc') g.strokeCircle(x2, y2, style === 'fire' ? 28 : 18);
+    else g.lineBetween(x, y - 12, x2, y2 - 8);
+    this.fields.push({ g, life: style === 'fire' ? 520 : 360 });
+    this.audio.play(style === 'fire' ? 'cast' : style === 'frost' ? 'snare' : 'hit');
+  }
+
+  private rareBanner(name: string, rarity: string): void {
+    let banner = document.getElementById('loot-banner');
+    if (!banner) {
+      banner = document.createElement('p');
+      banner.id = 'loot-banner';
+      banner.className = 'loot-banner';
+      document.getElementById('app')?.appendChild(banner);
+    }
+    banner.dataset.rarity = rarity;
+    banner.textContent = rarity === 'orange' ? `Legendary: ${name}` : rarity === 'purple' ? `Epic: ${name}` : `Rare: ${name}`;
+    banner.hidden = false;
+    window.setTimeout(() => {
+      if (banner) banner.hidden = true;
+    }, 2200);
   }
 }

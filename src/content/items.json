@@ -685,7 +685,7 @@
   {
     "id": "iron_ore",
     "name": "iron ore",
-    "kind": "junk",
+    "kind": "material",
     "value": 6,
     "weight": 1.4,
     "stack": 20,
@@ -780,7 +780,7 @@
   {
     "id": "troll_hide",
     "name": "troll hide",
-    "kind": "junk",
+    "kind": "material",
     "value": 14,
     "weight": 1.8,
     "stack": 10,
@@ -1116,7 +1116,7 @@
   {
     "id": "pine_resin",
     "name": "pine resin",
-    "kind": "junk",
+    "kind": "material",
     "value": 5,
     "weight": 0.3,
     "stack": 20,
@@ -1784,7 +1784,7 @@
   {
     "id": "cinder_coal",
     "name": "cinder coal",
-    "kind": "junk",
+    "kind": "material",
     "value": 3,
     "weight": 0.2,
     "stack": 20,
@@ -1824,7 +1824,7 @@
   {
     "id": "drake_scale",
     "name": "drake scale",
-    "kind": "junk",
+    "kind": "material",
     "value": 28,
     "weight": 0.2,
     "stack": 20,
@@ -2610,7 +2610,7 @@
   {
     "id": "green_sap",
     "name": "green sap",
-    "kind": "junk",
+    "kind": "material",
     "value": 2,
     "weight": 0.2,
     "stack": 20,

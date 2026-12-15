@@ -151,5 +151,19 @@
     "rewardCopper": 150,
     "rewardXp": 700,
     "reward": "The Frostfang axe, 150 copper, and 700 experience"
+  },
+  {
+    "id": "whitepine_den",
+    "name": "The Den Outside",
+    "giver": "Sigrun Ashmantle",
+    "description": "Clear the wolf den. In Hoffender, head out the north gate and follow the road east into Whitepine. The den sits in the pines past the frozen creek. A strapped chest waits when the den is quiet.",
+    "objective": "Clear the wolf den",
+    "itemId": "",
+    "need": 4,
+    "killId": "den_wolf",
+    "rewardCopper": 40,
+    "rewardXp": 50,
+    "rewardItem": "leather_cap",
+    "reward": "The den chest: 40 copper, 50 experience, and a leather cap"
   }
 ]

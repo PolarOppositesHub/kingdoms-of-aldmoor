@@ -79,7 +79,7 @@ export interface FactionNeed {
 export interface ItemDef {
   id: string;
   name: string;
-  kind: 'junk' | 'consumable' | 'weapon' | 'armor' | 'scroll' | 'bag' | 'chart';
+  kind: 'junk' | 'material' | 'consumable' | 'weapon' | 'armor' | 'scroll' | 'bag' | 'chart';
   value: number;
   stack: number;
   blurb: string;
@@ -219,6 +219,9 @@ export interface AbilityDef {
   slowMs?: number;
   slowFactor?: number;
   heal?: number;
+  /** The class signature. Shown with a glow on the hotbar and a flourish when cast. */
+  signature?: boolean;
+  flourish?: 'smite' | 'fire' | 'shot' | 'frost' | 'cleave' | 'arc';
   buff?: 'evade' | 'sneak' | 'power' | 'aegis' | 'anchor' | 'flow';
   buffMs?: number;
   dotMs?: number;
@@ -384,6 +387,10 @@ export interface Roster {
 export interface ItemStack {
   itemId: string;
   qty: number;
+  /** Absent on saves from before the Fun build. Junk then reads as gray, and every other item as white. */
+  rarity?: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange';
+  affixes?: { id: string; label: string; crit?: number; lifesteal?: number; ac?: number; str?: number; sta?: number; agi?: number; dex?: number; wis?: number; int?: number; cha?: number; hp?: number; mana?: number }[];
+  unique?: string;
 }
 
 /** One of the eight bag holders. Null means the holder is empty. */
@@ -442,6 +449,12 @@ export interface Actor {
   scale: number;
   /** Townsfolk who walk the streets. Quest givers stay put. */
   ambient?: boolean;
+  /** Fights beside the player. The opening guard. Not written to the save. */
+  ally?: boolean;
+  /** Spawned for a scene. Does not respawn with the camp. */
+  scripted?: boolean;
+  /** This raid corpse has already been added to the saved kill count. */
+  raidCounted?: boolean;
   /** Milliseconds until the next unprompted line. */
   barkMs: number;
 }
@@ -455,6 +468,12 @@ export interface GroundItem {
   copper: number;
   ageMs: number;
   notifiedFull: boolean;
+  /** Rolled when the pile dropped. Absent on coin piles and on older ground. */
+  rarity?: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange';
+  affixes?: ItemStack['affixes'];
+  unique?: string;
+  /** A strapped reward chest. It stays until the player opens it. */
+  chest?: boolean;
 }
 
 export interface GameState {
@@ -567,6 +586,31 @@ export interface GameState {
   events: SimEvent[];
   /** Session tools. Absent on heroes created before game master mode. Never written as the saved hero. */
   gm: GmState;
+  /**
+   * Opening raid. Absent or done on heroes saved before the Fun build.
+   * Only a brand-new character starts at due.
+   */
+  prologue: 'due' | 'done';
+  /**
+   * Goblins still standing in the opening raid. Absent on old saves and on heroes
+   * who are not in the raid. Missing means "no progress recorded", not "zero killed".
+   */
+  raid: RaidProgress | null;
+  /** Last sim time the guard called the hero back to the gate. Not written to the save. */
+  raidBarkAt: number;
+  /** Affixes on the piece currently worn in each slot. Old saves leave this empty. */
+  worn: Partial<Record<EquipSlot, { rarity: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange'; affixes: NonNullable<ItemStack['affixes']>; unique?: string }>>;
+  /** Recomputed from worn gear. Not written to the save. */
+  gear: { crit: number; lifesteal: number; ac: number; uniques: string[]; bonus: ItemBonus };
+}
+
+export interface RaidProgress {
+  total: number;
+  killed: number;
+  rewarded: boolean;
+  gateX: number;
+  gateY: number;
+  zoneId: string;
 }
 
 export type SimEvent =
@@ -575,7 +619,9 @@ export type SimEvent =
   | { type: 'miss'; targetId: string; sourceId: string }
   | { type: 'heal'; targetId: string; amount: number }
   | { type: 'loot'; itemId: string; qty: number }
-  | { type: 'coin'; copper: number }
+  | { type: 'coin'; copper: number; x?: number; y?: number }
+  | { type: 'drop'; x: number; y: number; rarity?: string; itemId: string | null; name?: string }
+  | { type: 'flourish'; style: string; x: number; y: number; x2: number; y2: number }
   | { type: 'death'; actorId: string }
   | { type: 'playerDeath' }
   | { type: 'level'; level: number }
@@ -639,7 +685,8 @@ export type Intent =
   | { type: 'gmLevel'; level: number }
   | { type: 'gmKill' }
   | { type: 'gmResetQuests' }
-  | { type: 'gmSpawnItem'; itemId: string };
+  | { type: 'gmSpawnItem'; itemId: string; rarity?: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange' }
+  | { type: 'askDirections' };
 
 export interface Spawn {
   kind: string;
