@@ -3169,18 +3169,54 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 }
 .roster-menu { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow: hidden; }
 .roster-brand { margin: 0; flex: none; color: #f0d090; letter-spacing: 0.08em; text-transform: uppercase; font-size: 22px; }
-.roster-scroll { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.roster-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+  container-name: roster;
+  overflow: hidden;
+}
 .roster-screen .roster-actions { flex: none; flex-direction: column; width: 100%; margin-top: 0; }
 .roster-screen .roster-list {
-  flex: 1 1 auto;
+  flex: none;
+  align-self: stretch;
+  gap: 4px;
   min-height: 0;
-  max-height: 100%;
+  /* Whole rows only: 48px row + 4px gap, so a row's border never sits under the arrows. */
+  max-height: calc(round(down, 100cqb + 4px, 52px) - 4px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #f0c56a #241c14;
   box-sizing: border-box;
+}
+.roster-screen .roster-list li { flex: none; }
+.roster-screen .roster-list button {
+  height: 48px;
+  min-height: 44px;
+  padding: 4px 8px;
+}
+.roster-screen .slot-copy {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  line-height: 1.15;
+}
+.roster-screen .slot-copy strong,
+.roster-screen .slot-copy small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .roster-screen .roster-list::-webkit-scrollbar { width: 10px; }
 .roster-screen .roster-list::-webkit-scrollbar-track { background: #241c14; }
@@ -3303,10 +3339,20 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 .reward-actions { display: flex; gap: 8px; margin-top: 8px; }
 .reward-actions button { flex: 1; min-height: 44px; }
 @media (max-width: 800px) and (orientation: portrait) {
-  .roster-layout { display: flex; flex-direction: column; }
-  .roster-stage { order: -1; flex: 0 0 240px; height: 240px; min-height: 240px; max-height: 240px; }
+  .roster-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 240px) minmax(auto, 1fr);
+  }
+  .roster-stage { order: -1; flex: none; height: auto; min-height: 0; max-height: 240px; }
   .roster-switch { display: flex; }
-  .roster-menu { flex: 1 1 auto; }
+  .roster-menu { display: flex; height: 100%; min-height: 0; }
+  .roster-screen .roster-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .roster-screen .roster-actions button { min-height: 44px; padding: 6px 8px; }
+}
+@media (max-width: 800px) and (orientation: portrait) and (max-height: 720px) {
+  .roster-layout { grid-template-rows: minmax(120px, 200px) minmax(auto, 1fr); }
+  .roster-stage { max-height: 200px; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .roster-menu { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 4px; }

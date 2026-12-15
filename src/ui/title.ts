@@ -99,7 +99,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
         const name = slot.save.name || `${race} ${cls}`;
         return `<li><button type="button" data-slot="${slot.id}" aria-pressed="${pressed ? 'true' : 'false'}">
           <span class="slot-index">${index + 1}</span>
-          <span class="slot-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(race)} ${escapeHtml(cls)}</small><small>Lv ${slot.save.level}</small><small>${escapeHtml(zone)}</small></span>
+          <span class="slot-copy"><strong>${escapeHtml(name)}</strong><small>${escapeHtml(race)} ${escapeHtml(cls)} · Lv ${slot.save.level} · ${escapeHtml(zone)}</small></span>
         </button></li>`;
       });
       list.innerHTML = rows.join('');
