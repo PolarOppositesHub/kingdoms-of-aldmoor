@@ -33,6 +33,7 @@ import { fixWorld } from './world-fix.mjs';
 import { sculptCoasts } from './coastline.mjs';
 import { paintAbilityIcon, scrollIcon } from './ability-icons.mjs';
 import { paintArchitectureTiles } from './building-tiles.mjs';
+import { gnollPoses } from './gnoll-art.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const assetDir = join(root, 'src', 'assets');
@@ -1981,6 +1982,7 @@ function buildActors() {
     dragonkin: 73,
     ash_wolf: 74,
     rat: 75,
+    gnoll: 76,
   };
   const sheet = createImage(cols * fw, Object.keys(rowOf).length * fh);
 
@@ -2365,6 +2367,16 @@ function buildActors() {
       put(row, dir, 1, img, dir === 3);
     }
   }
+
+  const gnoll = gnollPoses();
+  put(rowOf.gnoll, 0, 0, gnoll.s[0]);
+  put(rowOf.gnoll, 0, 1, gnoll.s[1]);
+  put(rowOf.gnoll, 1, 0, gnoll.e[0]);
+  put(rowOf.gnoll, 1, 1, gnoll.e[1]);
+  put(rowOf.gnoll, 2, 0, gnoll.n[0]);
+  put(rowOf.gnoll, 2, 1, gnoll.n[1]);
+  put(rowOf.gnoll, 3, 0, gnoll.e[0], true);
+  put(rowOf.gnoll, 3, 1, gnoll.e[1], true);
 
   return {
     sheet,
