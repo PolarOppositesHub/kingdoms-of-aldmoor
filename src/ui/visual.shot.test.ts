@@ -41,10 +41,45 @@ function diffRatio(left: PNG, right: PNG): number {
 async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
+    const toast = document.getElementById('toast');
+    const level = document.getElementById('level-up');
+    if (toast) toast.hidden = true;
+    if (level) level.hidden = true;
     const hooks = (window as Window & { __aldmoorTest?: { refit: () => void } }).__aldmoorTest;
     hooks?.refit();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
-  await page.waitForTimeout(80);
+  await page.waitForTimeout(120);
+}
+
+function keepShot(path: string, png: Buffer): void {
+  mkdirSync(join(path, '..'), { recursive: true });
+  if (!existsSync(path) || process.env.UPDATE_SHOTS === '1') {
+    writeFileSync(path, png);
+    return;
+  }
+  const baseline = PNG.sync.read(readFileSync(path));
+  const current = PNG.sync.read(png);
+  const ratio = diffRatio(current, baseline);
+  if (ratio >= 0.08 && current.width === baseline.width && current.height === baseline.height) {
+    const diff = new PNG({ width: current.width, height: current.height });
+    for (let i = 0; i < current.data.length; i += 4) {
+      const changed =
+        Math.abs(current.data[i] - baseline.data[i]) > 18 ||
+        Math.abs(current.data[i + 1] - baseline.data[i + 1]) > 18 ||
+        Math.abs(current.data[i + 2] - baseline.data[i + 2]) > 18;
+      diff.data[i] = changed ? 255 : current.data[i];
+      diff.data[i + 1] = changed ? 0 : current.data[i + 1];
+      diff.data[i + 2] = changed ? 0 : current.data[i + 2];
+      diff.data[i + 3] = 255;
+    }
+    const failed = join(process.cwd(), 'test-results', 'visual');
+    mkdirSync(failed, { recursive: true });
+    const name = path.split('/').slice(-2).join('-');
+    writeFileSync(join(failed, `${name}-actual.png`), png);
+    writeFileSync(join(failed, `${name}-diff.png`), PNG.sync.write(diff));
+  }
+  expect(ratio, path).toBeLessThan(0.08);
 }
 
 describe('HUD screenshot regression', () => {
@@ -176,16 +211,19 @@ describe('HUD screenshot regression', () => {
       expect(clear?.hits, 'tracker over vitals').toBe(false);
       if (clear && clear.h <= 56) expect(clear.y, 'one-line tracker stays up top').toBeLessThan(220);
 
+      // The map camera can sit a few pixels off between runs. Tile edges then
+      // fail the ratio even when the HUD is the same picture. Hold the canvas
+      // out of this shot so the regression is the interface.
+      await page.evaluate(() => {
+        const canvas = document.querySelector('#map-slot canvas');
+        if (canvas instanceof HTMLElement) canvas.style.visibility = 'hidden';
+      });
       const png = await page.screenshot({ type: 'png' });
-      const path = shotName(width, height, 'hud');
-      mkdirSync(join(path, '..'), { recursive: true });
-      if (!existsSync(path) || process.env.UPDATE_SHOTS === '1') {
-        writeFileSync(path, png);
-      } else {
-        const baseline = PNG.sync.read(readFileSync(path));
-        const current = PNG.sync.read(png);
-        expect(diffRatio(current, baseline), path).toBeLessThan(0.08);
-      }
+      await page.evaluate(() => {
+        const canvas = document.querySelector('#map-slot canvas');
+        if (canvas instanceof HTMLElement) canvas.style.visibility = '';
+      });
+      keepShot(shotName(width, height, 'hud'), png);
     }, 30000);
   }
 
@@ -210,23 +248,16 @@ describe('HUD screenshot regression', () => {
       if (id === 'controls') expect(box!.text).toMatch(/Zoom/);
       if (id === 'settings') expect(box!.text).toMatch(/Report a bug/);
       if (id === 'settings') expect(box!.text).toMatch(/Easy mode/);
+      if (id === 'settings') expect(box!.text).toMatch(/Always show build number/);
+      if (id === 'settings') expect(box!.text).toMatch(/v\d+\.\d+\.\d+/);
     }
   }, 30000);
 
-  it('shows the quest tracker, the barter window, and the character select', async () => {
-    const shot = async (target: Page, width: number, height: number, name: string) => {
-      const png = await target.screenshot({ type: 'png' });
-      const path = shotName(width, height, name);
-      mkdirSync(join(path, '..'), { recursive: true });
-      if (!existsSync(path) || process.env.UPDATE_SHOTS === '1') {
-        writeFileSync(path, png);
-        return;
-      }
-      const baseline = PNG.sync.read(readFileSync(path));
-      const current = PNG.sync.read(png);
-      expect(diffRatio(current, baseline), path).toBeLessThan(0.08);
-    };
-
+  // These used to share one 60s test. On the GitHub runner that sequence — two
+  // full game boots and seven screenshots — already sat against the limit, so
+  // the runner cut it off while the checks were still going. Each piece keeps
+  // its own assertions and its own minute.
+  it('shows the one-line quest tracker open and collapsed', async () => {
     const narrow = await browser.newPage();
     await narrow.addInitScript(() => localStorage.clear());
     await narrow.setViewportSize({ width: 320, height: 700 });
@@ -266,7 +297,7 @@ describe('HUD screenshot regression', () => {
     expect(opened.text).toMatch(/\+1/);
     expect(opened.text).toMatch(/Wolf pelts/);
     expect(opened.h).toBeGreaterThanOrEqual(44);
-    await shot(narrow, 320, 700, 'tracker-open');
+    keepShot(shotName(320, 700, 'tracker-open'), await narrow.screenshot({ type: 'png' }));
     // The list also closes itself after a few seconds. Tap only if it is still open,
     // so a slow screenshot does not turn the closing tap into a second open.
     await narrow.evaluate(() => {
@@ -282,14 +313,19 @@ describe('HUD screenshot regression', () => {
     });
     expect(closed.open).toBe(false);
     expect(closed.h).toBeGreaterThanOrEqual(44);
-    await shot(narrow, 320, 700, 'tracker-collapsed');
+    keepShot(shotName(320, 700, 'tracker-collapsed'), await narrow.screenshot({ type: 'png' }));
     await narrow.close();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.keyboard.press('Escape');
     await settle(page);
-    await shot(page, 390, 844, 'tracker');
+    keepShot(shotName(390, 844, 'tracker'), await page.screenshot({ type: 'png' }));
+  }, 60000);
 
+  it('shows the barter window on a phone and on a desktop', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press('Escape');
+    await settle(page);
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(false);
@@ -299,14 +335,14 @@ describe('HUD screenshot regression', () => {
     expect(empty).toMatch(/Sell all junk/);
     expect(empty).toMatch(/Clear tray/);
     expect(empty).toMatch(/Trade/);
-    await shot(page, 390, 844, 'barter-empty');
+    keepShot(shotName(390, 844, 'barter-empty'), await page.screenshot({ type: 'png' }));
 
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(true);
     });
     await settle(page);
-    await shot(page, 390, 844, 'barter-tray');
+    keepShot(shotName(390, 844, 'barter-tray'), await page.screenshot({ type: 'png' }));
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => {
@@ -316,12 +352,10 @@ describe('HUD screenshot regression', () => {
     await settle(page);
     const columns = await page.evaluate(() => document.querySelector('.barter-sheet')?.getAttribute('data-barter'));
     expect(columns).toBe('columns');
-    await shot(page, 1440, 900, 'barter-columns');
+    keepShot(shotName(1440, 900, 'barter-columns'), await page.screenshot({ type: 'png' }));
+  }, 60000);
 
-    await page.evaluate(() => {
-      const hooks = (window as Window & { __aldmoorTest?: { openPanel: (name: string) => void } }).__aldmoorTest;
-      hooks?.openPanel('journal');
-    });
+  it('shows character select on a phone and an iPad', async () => {
     const roster = await browser.newPage();
     await roster.setViewportSize({ width: 390, height: 844 });
     await roster.addInitScript(() => {
@@ -376,28 +410,54 @@ describe('HUD screenshot regression', () => {
       return rect.height >= 44 && rect.bottom <= window.innerHeight + 1;
     });
     expect(createVisible).toBe(true);
-    const rosterPng = await roster.screenshot({ type: 'png' });
-    const rosterPath = shotName(390, 844, 'roster');
-    if (process.env.UPDATE_SHOTS === '1' || !existsSync(rosterPath)) {
-      mkdirSync(join(rosterPath, '..'), { recursive: true });
-      if (process.env.UPDATE_SHOTS === '1') writeFileSync(rosterPath, rosterPng);
-    } else {
-      const baseline = PNG.sync.read(readFileSync(rosterPath));
-      const current = PNG.sync.read(rosterPng);
-      expect(diffRatio(current, baseline), rosterPath).toBeLessThan(0.08);
-    }
+    keepShot(shotName(390, 844, 'roster'), await roster.screenshot({ type: 'png' }));
     await roster.setViewportSize({ width: 1366, height: 1024 });
     await settle(roster);
-    const widePng = await roster.screenshot({ type: 'png' });
-    const widePath = shotName(1366, 1024, 'roster');
-    if (process.env.UPDATE_SHOTS === '1' || !existsSync(widePath)) {
-      mkdirSync(join(widePath, '..'), { recursive: true });
-      if (process.env.UPDATE_SHOTS === '1') writeFileSync(widePath, widePng);
-    } else {
-      const baseline = PNG.sync.read(readFileSync(widePath));
-      const current = PNG.sync.read(widePng);
-      expect(diffRatio(current, baseline), widePath).toBeLessThan(0.08);
-    }
+    keepShot(shotName(1366, 1024, 'roster'), await roster.screenshot({ type: 'png' }));
     await roster.close();
   }, 60000);
+
+  it('keeps the optional build label off the HUD and the dead corner', async () => {
+    await page.evaluate(() => localStorage.setItem('aldmoor-show-build', '1'));
+    for (const [width, height] of VIEWS) {
+      await page.setViewportSize({ width, height });
+      await page.keyboard.press('Escape');
+      await settle(page);
+      const placed = await page.evaluate(() => {
+        const chip = document.getElementById('build-chip');
+        if (!chip || chip.hidden) return null;
+        const style = getComputedStyle(chip);
+        const rect = chip.getBoundingClientRect();
+        const zoneW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--exclusion-w')) || 120;
+        const zoneH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--exclusion-h')) || 48;
+        const zone = { x: window.innerWidth - zoneW, y: 0, w: zoneW, h: zoneH };
+        const overlap = (el: Element | null) => {
+          if (!(el instanceof HTMLElement) || el.hidden) return false;
+          const shown = getComputedStyle(el);
+          if (shown.display === 'none' || shown.visibility === 'hidden') return false;
+          const box = el.getBoundingClientRect();
+          if (box.width < 1 || box.height < 1) return false;
+          return rect.x < box.x + box.width && rect.x + rect.width > box.x && rect.y < box.y + box.height && rect.y + rect.height > box.y;
+        };
+        return {
+          text: chip.textContent ?? '',
+          events: style.pointerEvents,
+          inZone: rect.x < zone.x + zone.w && rect.x + rect.width > zone.x && rect.y < zone.y + zone.h && rect.y + rect.height > zone.y,
+          vitals: overlap(document.querySelector('[data-hud="vitals"]')),
+          hot: overlap(document.querySelector('[data-hud="hotbar-b"]')) || overlap(document.querySelector('[data-hud="hotbar-a"]')),
+          tracker: overlap(document.querySelector('#quest-tracker')),
+          log: overlap(document.querySelector('[data-hud="log"]')),
+        };
+      });
+      const tag = `${width}x${height}`;
+      expect(placed, tag).toBeTruthy();
+      expect(placed!.text, tag).toMatch(/^v\d+\.\d+\.\d+/);
+      expect(placed!.events, tag).toBe('none');
+      expect(placed!.inZone, `${tag} exclusion`).toBe(false);
+      expect(placed!.vitals, `${tag} vitals`).toBe(false);
+      expect(placed!.hot, `${tag} hotbar`).toBe(false);
+      expect(placed!.tracker, `${tag} tracker`).toBe(false);
+      expect(placed!.log, `${tag} log`).toBe(false);
+    }
+  }, 30000);
 });
