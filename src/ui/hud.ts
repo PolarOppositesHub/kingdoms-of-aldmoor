@@ -8,7 +8,6 @@ import { bindHudLayout, clearBoxOfExclusion, placedGearLayout, resolveHotbarStyl
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
 import { addBack, addGet, addGive, barterHtml, barterLines, barterStamp, clearTray, dropLine, offerJunk, setBarterTab, shiftLine, type BarterTab } from './barter';
 import { bugStatus, installErrorCapture, sendBugReport } from './bugReport';
-import { FERRY_HINT } from '../sim/wayfinding';
 import { clampZoomForView, defaultZoom, zoomBand } from '../game/camera';
 import { writeCameraZoom, currentZoomSlot } from '../game/zoomStore';
 import { itemIconKey } from '../sim/icons';
@@ -18,7 +17,7 @@ import { dockById, fareOf, levelWarning, PORTS, portById, routesForBoard } from 
 import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, useGmPasswordHashForTests, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
 import { countItem, firstConsumable } from '../sim/bags';
 import { affixLabels, modsOfStack, rarityOf, setLines, wornMods } from '../sim/gear';
-import { directionLine, goalPoint, isGuide, prologueQuestCopy, trackerGoals } from '../sim/prologue';
+import { compassDegrees, directionLine, gateGuardSpeech, goalPoint, guideMarks, isGuide, prologueQuestCopy, trackerGoals } from '../sim/prologue';
 import { freshTrackerDrop, stepTrackerDrop } from './trackerDrop';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
@@ -191,6 +190,42 @@ function gmPasswordFrom(target: EventTarget | null): HTMLInputElement | null {
   return el.closest('label')?.querySelector<HTMLInputElement>('[data-gm="password"]') ?? null;
 }
 
+function textField(node: EventTarget | null): HTMLInputElement | HTMLTextAreaElement | null {
+  const el = node instanceof Element ? node : null;
+  const field = el?.closest('input, textarea');
+  if (field instanceof HTMLTextAreaElement) return field;
+  if (!(field instanceof HTMLInputElement)) return null;
+  if (field.type === 'range' || field.type === 'checkbox' || field.type === 'radio' || field.type === 'button' || field.type === 'submit') return null;
+  return field;
+}
+
+function editingText(): boolean {
+  return textField(document.activeElement) !== null;
+}
+
+const typedFields = new Map<string, string>();
+
+function fieldKey(field: HTMLInputElement | HTMLTextAreaElement): string {
+  return field.dataset.bug || field.dataset.gm || field.id || '';
+}
+
+function rememberTyped(root: ParentNode): void {
+  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((field) => {
+    if (!textField(field)) return;
+    const key = fieldKey(field);
+    if (key) typedFields.set(key, field.value);
+  });
+}
+
+function restoreTyped(root: ParentNode): void {
+  root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea').forEach((field) => {
+    if (!textField(field)) return;
+    const key = fieldKey(field);
+    if (!key || !typedFields.has(key) || document.activeElement === field) return;
+    field.value = typedFields.get(key) ?? '';
+  });
+}
+
 function editingGmPassword(): boolean {
   const active = document.activeElement;
   return active instanceof HTMLInputElement && active.dataset.gm === 'password';
@@ -252,6 +287,12 @@ function focusGmPassword(target: EventTarget | null): void {
   seatGmPassword();
 }
 
+function focusTextField(target: EventTarget | null): void {
+  const field = textField(target);
+  if (!field || document.activeElement === field) return;
+  field.focus({ preventScroll: true });
+}
+
 function inspectHost(target: EventTarget | null): HTMLElement | null {
   const node = target instanceof HTMLElement ? target : null;
   if (!node || node.closest('.qty-ctl, .qty-input, [data-action="close"], [data-action="clear-inspect"]')) return null;
@@ -296,6 +337,7 @@ export function mountHud(api: GameApi): void {
       <div class="mana-line" id="mana-line" hidden>
         <div class="bar mana" aria-label="Mana"><span id="mana-fill"></span><em id="mana-num"></em></div>
       </div>
+      <div id="buffs" class="buff-row" hidden></div>
     </section>
     <section class="pet-panel hud-widget" id="pet-panel" data-hud="pet" hidden>
       ${dragHandle('Move pet window')}
@@ -880,6 +922,7 @@ export function mountHud(api: GameApi): void {
   };
   const revealGmPassword = (event: Event) => {
     focusGmPassword(event.target);
+    focusTextField(event.target);
   };
   panel.addEventListener('touchstart', revealGmPassword, { capture: true, passive: true });
   panel.addEventListener('click', revealGmPassword, true);
@@ -1127,13 +1170,16 @@ export function mountHud(api: GameApi): void {
     const view = `${window.innerWidth}x${window.innerHeight}`;
     const focusKey = focusKeyOf(detail);
     const key = `${panelSignature(state)}|${gear}|${layoutCtl?.bagPage() ?? 0}|${merchantPageLive}|${moreStats ? 1 : 0}|${view}|${abandonId}|${journalFolds.active ? 1 : 0}${journalFolds.done ? 1 : 0}|${bookPick}|${gmStamp}`;
+    rememberTyped(panel);
     // Rebuilding the sheet drops the focused field. iOS then closes the keyboard, and a later focus() cannot open it.
-    if (key !== panelKey && !editingGmPassword()) {
+    if (key !== panelKey && !editingText()) {
       panelKey = key;
       merchantPageLive = paintPanel(panel, state, api, detail, abandonId, journalFolds, bookPick, moreStats);
+      restoreTyped(panel);
       showGmLockNote();
     }
-    paintPopover(panel, state, api, detail);
+    paintPopover(panel, state, api, moreStats ? null : detail);
+    paintReward(state, api);
     if (!hintedFight && state.ui.panel === 'none' && !isSafe(api.map, getXY(state).x, getXY(state).y)) {
       hintedFight = true;
       if (state.maxMana > 0) showToast('Tap a wolf, then Shard. Rime slows a pack. The blue bar is mana.');
@@ -1524,7 +1570,22 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
     }
   }
   const progress = xpProgress(api.content, state.level, state.xp);
-  const xpText = progress.capped ? `Lv ${state.level} XP max` : `Lv ${state.level} XP ${Math.floor(progress.ratio * 100)}%`;
+  const xpText = progress.capped ? `Lv ${state.level} · max` : `Lv ${state.level} · ${Math.floor(progress.ratio * 100)}%`;
+  const buffs = root.querySelector<HTMLElement>('#buffs');
+  if (buffs) {
+    if (state.sneakMs > 0) {
+      const secs = Math.max(1, Math.ceil(state.sneakMs / 1000));
+      const stamp = `sneak:${secs}`;
+      buffs.hidden = false;
+      if (buffs.dataset.stamp !== stamp) {
+        buffs.dataset.stamp = stamp;
+        buffs.innerHTML = `<span class="buff sneak-buff" title="Sneak">${iconHtml('sneak')}<em>${secs}s</em></span>`;
+      }
+    } else {
+      buffs.hidden = true;
+      delete buffs.dataset.stamp;
+    }
+  }
   root.querySelectorAll<HTMLElement>('.xp-readout').forEach((node) => {
     node.textContent = xpText;
   });
@@ -1810,6 +1871,38 @@ function paintPanel(
 
 let merchantPageLive = 0;
 
+function paintReward(state: GameState, api: GameApi): void {
+  let offer = document.getElementById('reward-offer');
+  if (!offer) {
+    offer = document.createElement('div');
+    offer.id = 'reward-offer';
+    offer.className = 'reward-offer';
+    offer.hidden = true;
+    document.getElementById('app')?.appendChild(offer);
+  }
+  const prompt = state.rewardPrompt;
+  if (!prompt) {
+    offer.hidden = true;
+    delete offer.dataset.stamp;
+    return;
+  }
+  const item = api.content.items[prompt.itemId];
+  const stamp = `${prompt.itemId}:${prompt.bag}:${prompt.slot}`;
+  if (offer.dataset.stamp !== stamp) {
+    offer.dataset.stamp = stamp;
+    const name = item?.name ?? 'weapon';
+    offer.innerHTML = `<p class="reward-kicker">The guard hands you</p><div class="reward-item rarity-green">${iconHtml(prompt.itemId, 'icon')}<strong class="rarity-green">${escapeHtml(name)}</strong><small>Green</small></div><div class="reward-actions"><button type="button" id="reward-equip">Equip</button><button type="button" id="reward-later">Later</button></div>`;
+    offer.querySelector('#reward-equip')?.addEventListener('click', () => {
+      pushIntent({ type: 'equip', bag: prompt.bag, slot: prompt.slot });
+      state.rewardPrompt = null;
+    });
+    offer.querySelector('#reward-later')?.addEventListener('click', () => {
+      state.rewardPrompt = null;
+    });
+  }
+  offer.hidden = false;
+}
+
 function paintPopover(panel: HTMLElement, state: GameState, api: GameApi, focus: PanelFocus): void {
   const tip = panel.querySelector<HTMLElement>('#item-popover');
   if (!tip) return;
@@ -1980,7 +2073,7 @@ function paintTracker(root: HTMLElement, state: GameState, api: GameApi): void {
   const easy = readPlayToggle(EASY_MODE_KEY);
   const goal = easy ? goalPoint(state, api.map) : null;
   const player = state.actors.find((actor) => actor.id === state.playerId);
-  const angle = goal && player ? (Math.atan2(goal.x - player.x, player.y - goal.y) * 180) / Math.PI : 0;
+  const angle = goal && player ? compassDegrees(player.x, player.y, goal.x, goal.y) : 0;
   const arrow = easy && goal ? `<span class="quest-compass" style="display:inline-block;transform:rotate(${Math.round(angle)}deg)"><i class="quest-arrow" aria-hidden="true"></i></span>` : '';
   const oneLine = widget.clientHeight > 0 && widget.clientHeight <= 56;
   widget.classList.toggle('is-one', oneLine);
@@ -2031,6 +2124,10 @@ function dialogueHtml(state: GameState, api: GameApi): string {
   const npc = state.actors.find((actor) => actor.id === state.ui.npcId);
   const def = npc ? api.content.npcs[npc.defId] : undefined;
   const node = def && state.ui.nodeId ? api.content.dialogue[def.dialogue]?.[state.ui.nodeId] : undefined;
+  if (state.ui.nodeId === 'gate-guard') {
+    const body = gateGuardSpeech(state, api.content);
+    return windowHtml('dialogue', 'Gate guard', 'At the gate', `<p class="speech">${escapeHtml(body)}</p><div class="choice-list"><button type="button" data-action="close">I'll help</button></div>`);
+  }
   if (def && state.ui.nodeId === 'aldmoor-directions') {
     return windowHtml('dialogue', def.name, def.title, `<p class="speech">${escapeHtml(state.ui.body ?? directionLine(state))}</p><div class="choice-list"><button type="button" data-action="close">Thanks</button></div>`);
   }
@@ -2110,9 +2207,7 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
     ? '<p class="empty">Nothing in progress.</p>'
     : '<p class="empty">No quests yet. Eirik at the warrior guild is looking for pelts.</p>');
   const doneBody = done.join('') || '<p class="empty">No completed quests.</p>';
-  const roads = `<section class="journal-hint"><h3>Roads</h3><p>${escapeHtml(FERRY_HINT)}</p></section>`;
   const body = [
-    roads,
     journalFold('active', 'Active Quests', folds.active, active.length, activeBody),
     journalFold('done', 'Completed Quests', folds.done, done.length, doneBody),
   ].join('');
@@ -2132,6 +2227,18 @@ function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
       for (let tx = 0; tx < zone.width; tx++) {
         ctx.fillStyle = tileColor(zone.ground[ty * zone.width + tx] ?? 0);
         ctx.fillRect(tx * scale, ty * scale, scale, scale);
+      }
+    }
+    if (readPlayToggle(EASY_MODE_KEY)) {
+      for (const goal of guideMarks(state, api.map, api.zones, api.content)) {
+        if (goal.zoneId !== zone.zoneId) continue;
+        const mark = tileOf(zone, goal.x, goal.y);
+        const gx = mark.tx * scale + scale / 2;
+        const gy = mark.ty * scale + scale / 2;
+        ctx.fillStyle = '#f0c56a';
+        ctx.beginPath();
+        ctx.arc(gx, gy, Math.max(3, scale), 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
@@ -2154,8 +2261,9 @@ function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
       }
     }
     if (readPlayToggle(EASY_MODE_KEY) && zone) {
-      const goal = goalPoint(state, api.map);
-      if (goal && goal.zoneId === chart.zone) {
+      const marks = guideMarks(state, api.map, api.zones, api.content);
+      for (const goal of marks) {
+        if (goal.zoneId !== chart.zone) continue;
         const mark = tileOf(zone, goal.x, goal.y);
         if (mark.tx >= chart.x && mark.ty >= chart.y && mark.tx < chart.x + chart.w && mark.ty < chart.y + chart.h) {
           const gx = (mark.tx - chart.x) * scale + scale / 2;
@@ -2164,6 +2272,9 @@ function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
           ctx.beginPath();
           ctx.arc(gx, gy, Math.max(3, scale), 0, Math.PI * 2);
           ctx.fill();
+          ctx.strokeStyle = '#1c1418';
+          ctx.lineWidth = 1;
+          ctx.stroke();
         }
       }
     }

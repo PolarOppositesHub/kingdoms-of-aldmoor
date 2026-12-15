@@ -9,11 +9,11 @@ describe('place and zone names', () => {
     expect(chartPlaceName('zorvath_watch')).toBe('Zorvath Watch');
   });
 
-  it('names the docks, the west quay, and the east dock', () => {
+  it('names the docks, the west dock, and the east dock', () => {
     const docks = locate('hoffender', 20, 200, 256, 256);
     expect(docks.place).toBe('Hoffender Docks');
     expect(docks.zone).toBe('Frostmere Wilds');
-    expect(locationLabel('thornhaven', 20, 140, 256, 256)).toBe('Thornhaven West Quay - Kingdom of Valdoria');
+    expect(locationLabel('thornhaven', 20, 140, 256, 256)).toBe('Thornhaven West Dock - Kingdom of Valdoria');
     expect(locationLabel('valdoria', 240, 112, 256, 256)).toBe('Valdoria East Dock - Kingdom of Valdoria');
   });
 

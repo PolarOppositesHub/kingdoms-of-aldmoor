@@ -516,7 +516,8 @@ export class WorldScene extends Phaser.Scene {
       const hit = this.pickActor(world.x, world.y);
       if (hit?.kind === 'mob' && hit.alive) {
         this.dragging = false;
-        controls.queue.push({ type: 'target', id: hit.id });
+        if (hit.ally && !hit.pet && hit.defId === 'town_guard') controls.queue.push({ type: 'talkTo', id: hit.id });
+        else controls.queue.push({ type: 'target', id: hit.id });
         return;
       }
       if (hit?.kind === 'npc') {
@@ -1189,7 +1190,8 @@ export class WorldScene extends Phaser.Scene {
       const corpse = !actor.alive && actor.kind === 'mob';
       view.sprite.setVisible(!corpse || actor.corpseMs > 0);
       view.shadow.setVisible(view.sprite.visible);
-      view.sprite.setAlpha(corpse ? 0.55 : 1);
+      const sneaking = actor.kind === 'player' && state.sneakMs > 0;
+      view.sprite.setAlpha(corpse ? 0.55 : sneaking ? 0.35 : 1);
       if (view.flash > 0) {
         view.sprite.setTintFill(0xfff4ea);
         view.flash = Math.max(0, view.flash - 0.15);
@@ -1208,6 +1210,7 @@ export class WorldScene extends Phaser.Scene {
         }
         const gearCols = atlas.hero.dirs.length * atlas.hero.framesPerDir;
         layer.setVisible(view.sprite.visible);
+        layer.setAlpha(view.sprite.alpha);
         layer.setFrame(gearRow * gearCols + dirIndex * atlas.hero.framesPerDir + frame);
         layer.setPosition(view.sprite.x, view.sprite.y);
         layer.setScale(bodyScale);

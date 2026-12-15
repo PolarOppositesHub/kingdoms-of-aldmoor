@@ -11,7 +11,7 @@
       ]
     },
     "south": {
-      "text": "South is Valdoria, and Blackpine Tower, a castle in the pines. North is Hoffender. East of this court, the Lightbrune Pass goes to Brightforge. The grass track further east only comes back to the wilds. The west quay is Thornhaven's harbor. Eldenmoor is not a walk from here. It is a ship from Valdoria.",
+      "text": "South is Valdoria, and Blackpine Tower, a castle in the pines. North is Hoffender. East of this court, the Lightbrune Pass goes to Brightforge. The grass track further east only comes back to the wilds. The west dock is Thornhaven's harbor. Eldenmoor is not a walk from here. It is a ship from Valdoria.",
       "choices": [
         { "label": "Show me your goods.", "action": "merchant" },
         { "label": "Back.", "action": "close" }
@@ -383,7 +383,7 @@
   },
   "wren": {
     "start": {
-      "text": "Wren Holt. I teach the grove path to Valdorians. The boughs in Canipure keep their own rule. My list is the same work, sold here. If you want the free ferry, do not wait on the west quay. That quay is charters. Walk Thornhaven's south edge onto Valdoria Road, then east to the trade ship.",
+      "text": "Wren Holt. I teach the grove path to Valdorians. The boughs in Canipure keep their own rule. My list is the same work, sold here. If you want the free ferry, do not wait on the west dock. That dock is charters. Walk Thornhaven's south edge onto Valdoria Road, then east to the trade ship.",
       "choices": [
         { "label": "Show me the drills.", "action": "merchant" },
         { "label": "Another time.", "action": "close" }

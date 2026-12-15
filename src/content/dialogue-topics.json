@@ -76,7 +76,7 @@
       {
         "key": "route",
         "ask": "This is not the golden route?",
-        "answer": "It is not. I only tie the small boats. The quay holds. Tova counts the ropes. The ship to Eldenmoor leaves Valdoria's east dock."
+        "answer": "It is not. I only tie the small boats. The dock holds. Tova counts the ropes. The ship to Eldenmoor leaves Valdoria's east dock."
       },
       {
         "key": "lane",
@@ -105,7 +105,7 @@
       {
         "key": "king",
         "ask": "Where is King Aldric?",
-        "answer": "In the Thornhaven castle yard, not out on the quay. The king does not fish. Odda keeps Graymoor, inland."
+        "answer": "In the Thornhaven castle yard, not out on the dock. The king does not fish. Odda keeps Graymoor, inland."
       }
     ],
     "ned_cooper": [

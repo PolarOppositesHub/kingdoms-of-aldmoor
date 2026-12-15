@@ -244,7 +244,11 @@ describe('HUD screenshot regression', () => {
       expect(box, id).toBeTruthy();
       expect(box!.h, id).toBeGreaterThan(120);
       expect(box!.y, id).toBeGreaterThanOrEqual(40);
-      if (id === 'journal') expect(box!.text).toMatch(/Valdoria Road/);
+      if (id === 'journal') {
+        expect(box!.text).toMatch(/Active Quests/);
+        expect(box!.text).not.toMatch(/Roads/);
+        expect(box!.text).not.toMatch(/quay/i);
+      }
       if (id === 'controls') expect(box!.text).toMatch(/Zoom/);
       if (id === 'settings') expect(box!.text).toMatch(/Report a bug/);
       if (id === 'settings') expect(box!.text).toMatch(/Easy mode/);

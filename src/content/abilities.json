@@ -280,7 +280,28 @@
     "buffMs": 10000,
     "mana": 12,
     "classId": "rogue",
-    "blurb": "Enemies lose sight of you past a few steps, and current hate drops. for 10s. Costs 12 guile. Cooldown 12s. Level 1."
+    "blurb": "You fade. Enemies notice you only if you bump them or you attack. Moving keeps the fade. for 10s. Costs 12 guile. Cooldown 12s. Level 1."
+  },
+  {
+    "id": "sap",
+    "name": "Sap",
+    "short": "Sap",
+    "level": 1,
+    "cooldownMs": 12000,
+    "range": 26,
+    "damage": {
+      "n": 1,
+      "sides": 4,
+      "bonus": 0
+    },
+    "hate": 4,
+    "kind": "stun",
+    "verb": "sap",
+    "mana": 10,
+    "stunMs": 4000,
+    "fromSneak": true,
+    "classId": "rogue",
+    "blurb": "From sneak only. A light blow that stuns for 4s. They do not turn. Costs 10 guile. Cooldown 12s. Level 1."
   },
   {
     "id": "backstab",
@@ -675,8 +696,9 @@
     "mana": 14,
     "dotMs": 8000,
     "dotAmount": 4,
+    "stunMs": 2000,
     "classId": "rogue",
-    "blurb": "Deals 1d6+2 damage at melee (range 26). then 4 more damage over 8s. Costs 14 guile. Cooldown 9s. Level 12."
+    "blurb": "Deals 1d6+2 damage at melee (range 26). then 4 more damage over 8s. Stuns for 2s, even in a fight. Costs 14 guile. Cooldown 9s. Level 12."
   },
   {
     "id": "night_step",

@@ -240,7 +240,7 @@ export function chartAt(zoneId: string, tx: number, ty: number): { id: string; b
 function subPlace(zoneId: string, tx: number, ty: number, mapW: number, mapH: number, chartId: string | null): string | null {
   const bay = CHARTS.bay;
   if (chartId === 'bay' && bay && ty >= bay.y + Math.floor(bay.h * 0.5)) return 'Hoffender Docks';
-  if (zoneId === 'thornhaven' && chartId !== 'graymoor' && tx < 70 && ty >= 80) return 'Thornhaven West Quay';
+  if (zoneId === 'thornhaven' && chartId !== 'graymoor' && tx < 70 && ty >= 80) return 'Thornhaven West Dock';
   if (zoneId === 'valdoria' && mapW > 0 && mapH > 0) {
     const nx = tx / mapW;
     const ny = ty / mapH;

@@ -2,11 +2,11 @@
  * The opening raid and the first hunt. New heroes only.
  * A save with no prologue field already lived in the world and skips this.
  */
-import type { ContentDb, GameState, MapData } from './types';
+import type { ContentDb, GameState, MapData, QuestDef } from './types';
 import type { Emit } from './events';
 import { grantXp } from './systems';
 import { blankActor, getPlayer, nextEntityId } from './state';
-import { addItem } from './bags';
+import { addItem, countItem } from './bags';
 import { bodyBlocked } from './map';
 import { forcedStack, type ItemMods } from './gear';
 import { prologuePlace, prologueZone, type ProloguePlace } from './prologuePlaces';
@@ -76,7 +76,31 @@ export function denAnchor(map: MapData): { x: number; y: number } | null {
   return ring[0] ?? null;
 }
 
-export function goalPoint(state: GameState, map: MapData): { x: number; y: number; zoneId: string } | null {
+export interface GuidePoint {
+  x: number;
+  y: number;
+  zoneId: string;
+}
+
+/**
+ * Clockwise degrees from north. 0 is up.
+ * The arrow glyph is drawn pointing up, so this value is the CSS rotation.
+ * A previous chevron pointed east at rest, which put a north goal 90 degrees off.
+ */
+export const ARROW_BASE_DEG = 0;
+
+export function compassDegrees(fromX: number, fromY: number, toX: number, toY: number): number {
+  const bearing = (Math.atan2(toX - fromX, fromY - toY) * 180) / Math.PI;
+  return (bearing + ARROW_BASE_DEG + 360) % 360;
+}
+
+/** True when the drawn arrow, including its base direction, points up. */
+export function arrowPointsUp(fromX: number, fromY: number, toX: number, toY: number): boolean {
+  const deg = compassDegrees(fromX, fromY, toX, toY);
+  return deg <= 0.5 || deg >= 359.5;
+}
+
+function prologueAim(state: GameState, map: MapData): GuidePoint | null {
   if (state.prologue === 'due') {
     const raiderId = placeFor(state.zoneId, state.bindZone).raiderId;
     const goblin = state.actors.find((actor) => actor.defId === raiderId && actor.alive);
@@ -95,6 +119,149 @@ export function goalPoint(state: GameState, map: MapData): { x: number; y: numbe
     if (anchor && map.zoneId === state.zoneId) return { ...anchor, zoneId: state.zoneId };
   }
   return null;
+}
+
+function zoneMaps(map: MapData, zones?: Record<string, MapData>): MapData[] {
+  const all = zones ? Object.values(zones) : [];
+  if (!all.some((entry) => entry.zoneId === map.zoneId)) all.push(map);
+  return all;
+}
+
+function doorsOf(map: MapData): { x: number; y: number; toZone: string }[] {
+  const found: { x: number; y: number; toZone: string }[] = [];
+  for (const spawn of map.spawns) {
+    if ((spawn.kind === 'door' || spawn.kind === 'zone') && spawn.toZone) found.push({ x: spawn.x, y: spawn.y, toZone: spawn.toZone });
+  }
+  return found;
+}
+
+/** The door in `fromZone` that starts the shortest walk to `toZone`. */
+export function exitToward(fromZone: string, toZone: string, zones: MapData[]): GuidePoint | null {
+  if (fromZone === toZone) return null;
+  const byId = new Map(zones.map((entry) => [entry.zoneId, entry]));
+  const prev = new Map<string, { zone: string; x: number; y: number } | null>();
+  const queue = [fromZone];
+  prev.set(fromZone, null);
+  while (queue.length) {
+    const id = queue.shift();
+    if (!id) break;
+    const here = byId.get(id);
+    if (!here) continue;
+    for (const door of doorsOf(here)) {
+      if (prev.has(door.toZone)) continue;
+      prev.set(door.toZone, { zone: id, x: door.x, y: door.y });
+      queue.push(door.toZone);
+    }
+  }
+  if (!prev.has(toZone)) return null;
+  let hop = prev.get(toZone) ?? null;
+  let first: { zone: string; x: number; y: number } | null = null;
+  while (hop) {
+    first = hop;
+    if (hop.zone === fromZone) break;
+    hop = prev.get(hop.zone) ?? null;
+  }
+  if (!first || first.zone !== fromZone) return null;
+  return { x: first.x, y: first.y, zoneId: fromZone };
+}
+
+function giverMatches(spawnName: string, defName: string, giver: string): boolean {
+  const wanted = giver.trim().toLowerCase();
+  if (!wanted) return false;
+  const names = [spawnName, defName].map((name) => name.trim().toLowerCase()).filter((name) => name.length > 2);
+  return names.some((name) => name === wanted || wanted.startsWith(name));
+}
+
+function findNpc(giver: string, content: ContentDb, zones: MapData[]): GuidePoint | null {
+  for (const map of zones) {
+    for (const spawn of map.spawns) {
+      if (spawn.kind !== 'npc') continue;
+      const def = content.npcs[spawn.defId];
+      if (giverMatches(spawn.name, def?.name ?? '', giver)) return { x: spawn.x, y: spawn.y, zoneId: map.zoneId };
+    }
+  }
+  return null;
+}
+
+function findMobSpawn(defId: string, zones: MapData[], prefer: string): GuidePoint | null {
+  let fallback: GuidePoint | null = null;
+  for (const map of zones) {
+    for (const spawn of map.spawns) {
+      if (spawn.kind !== 'mob' || spawn.defId !== defId) continue;
+      const point = { x: spawn.x, y: spawn.y, zoneId: map.zoneId };
+      if (map.zoneId === prefer) return point;
+      if (!fallback) fallback = point;
+    }
+  }
+  return fallback;
+}
+
+function findDropper(itemId: string, content: ContentDb, zones: MapData[], prefer: string): GuidePoint | null {
+  if (!itemId) return null;
+  for (const mob of Object.values(content.mobs)) {
+    if (!mob.loot.some((entry) => entry.itemId === itemId)) continue;
+    const spot = findMobSpawn(mob.id, zones, prefer);
+    if (spot) return spot;
+  }
+  return null;
+}
+
+function livingMob(state: GameState, defId: string): GuidePoint | null {
+  const mob = state.actors.find((actor) => actor.kind === 'mob' && actor.alive && actor.defId === defId);
+  if (!mob) return null;
+  return { x: mob.x, y: mob.y, zoneId: state.zoneId };
+}
+
+function mainQuest(state: GameState, content: ContentDb): QuestDef | null {
+  const active = content.quests.filter((quest) => state.quests[quest.id]?.stage === 'active');
+  return active.find((quest) => quest.id === PROLOGUE_QUEST) ?? active[0] ?? null;
+}
+
+function questTarget(state: GameState, content: ContentDb, quest: QuestDef, zones: MapData[]): GuidePoint | null {
+  const progress = state.quests[quest.id];
+  if (!progress || progress.stage !== 'active') return null;
+  const prefer = state.zoneId;
+  if (quest.killId && progress.progress < quest.need) {
+    const killId = quest.killId === 'den_wolf' ? placeFor(state.zoneId, state.bindZone).denId : quest.killId;
+    return livingMob(state, killId) ?? findMobSpawn(killId, zones, prefer) ?? findMobSpawn(quest.killId, zones, prefer);
+  }
+  if (quest.itemId && countItem(state, quest.itemId) < quest.need) {
+    return findDropper(quest.itemId, content, zones, prefer) ?? findNpc(quest.giver, content, zones);
+  }
+  return findNpc(quest.giver, content, zones);
+}
+
+/**
+ * Where the easy-mode arrow should point.
+ * A target in this zone is used directly. A target elsewhere becomes the
+ * zone exit that leads toward it.
+ */
+export function goalPoint(state: GameState, map: MapData, zones?: Record<string, MapData>, content?: ContentDb): GuidePoint | null {
+  const opening = prologueAim(state, map);
+  if (opening) return opening;
+  if (!content) return null;
+  const quest = mainQuest(state, content);
+  if (!quest || quest.id === PROLOGUE_QUEST) return null;
+  const all = zoneMaps(map, zones);
+  const target = questTarget(state, content, quest, all);
+  if (!target) return null;
+  if (target.zoneId === map.zoneId) return target;
+  return exitToward(map.zoneId, target.zoneId, all);
+}
+
+/** Pins for the current aim and, when it differs, the real target in its own zone. */
+export function guideMarks(state: GameState, map: MapData, zones?: Record<string, MapData>, content?: ContentDb): GuidePoint[] {
+  const aim = goalPoint(state, map, zones, content);
+  const marks: GuidePoint[] = [];
+  if (aim) marks.push(aim);
+  if (!content) return marks;
+  const quest = mainQuest(state, content);
+  if (!quest || quest.id === PROLOGUE_QUEST) return marks;
+  const target = questTarget(state, content, quest, zoneMaps(map, zones));
+  if (!target) return marks;
+  const same = marks.some((mark) => mark.zoneId === target.zoneId && Math.hypot(mark.x - target.x, mark.y - target.y) < 8);
+  if (!same) marks.push(target);
+  return marks;
 }
 
 function spawnMob(
@@ -205,17 +372,56 @@ function spawnRemaining(state: GameState, content: ContentDb, map: MapData): voi
   }
 }
 
-/** The guard calls the hero back. At most once every few seconds. */
-function holdTheGate(state: GameState, emit: Emit): void {
+export function pluralMob(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return 'raiders';
+  return /s$/i.test(trimmed) ? trimmed : `${trimmed}s`;
+}
+
+export function raidCountLine(state: GameState, content: ContentDb): string | null {
+  const raid = state.raid;
+  if (!raid || state.prologue !== 'due') return null;
+  const place = prologuePlace(raid.zoneId) ?? placeFor(state.zoneId, state.bindZone);
+  const name = content.mobs[place.raiderId]?.name ?? 'raider';
+  const label = pluralMob(name);
+  const titled = label.charAt(0).toUpperCase() + label.slice(1);
+  return `${titled} ${raid.killed}/${raid.total}`;
+}
+
+export function isGateGuard(actor: { ally?: boolean; defId: string; pet?: boolean }): boolean {
+  return actor.ally === true && actor.pet !== true && actor.defId === 'town_guard';
+}
+
+export function gateGuardSpeech(state: GameState, content: ContentDb): string {
+  const place = placeFor(state.zoneId, state.bindZone);
+  const raid = state.raid;
+  if (state.prologue === 'due' && raid && !raid.rewarded) {
+    const name = content.mobs[place.raiderId]?.name ?? 'raiders';
+    return `${place.raidAsk} ${raid.killed} of ${raid.total} ${pluralMob(name)} are down.`;
+  }
+  return place.doneLine;
+}
+
+/** The guard keeps asking for help while the raid is up, and calls you back if you wander. */
+function holdTheGate(state: GameState, content: ContentDb, emit: Emit): void {
   const raid = state.raid;
   if (!raid || raid.rewarded || state.prologue !== 'due') return;
+  if (state.raidBarkAt > 0 && state.timeMs - state.raidBarkAt < GATE_BARK_MS) return;
   const player = getPlayer(state);
-  const away = state.zoneId !== raid.zoneId || Math.hypot(player.x - raid.gateX, player.y - raid.gateY) > GATE_LEASH;
+  const inZone = state.zoneId === raid.zoneId;
+  const away = !inZone || Math.hypot(player.x - raid.gateX, player.y - raid.gateY) > GATE_LEASH;
+  const guard = state.actors.find((actor) => isGateGuard(actor) && actor.alive);
+  const place = prologuePlace(raid.zoneId) ?? placeFor(state.zoneId, state.bindZone);
+  const name = content.mobs[place.raiderId]?.name ?? 'raiders';
+  const help = `Help me! The ${pluralMob(name)} are at the gate!`;
+  const helpAt = state.raidHelpAt ?? 0;
+  if (guard && inZone && (helpAt <= 0 || state.timeMs - helpAt >= GATE_BARK_MS)) {
+    state.raidHelpAt = state.timeMs;
+    emit({ type: 'bark', actorId: guard.id, text: away ? 'Hold the gate!' : help });
+  }
   if (!away) return;
   if (state.raidBarkAt > 0 && state.timeMs - state.raidBarkAt < GATE_BARK_MS) return;
   state.raidBarkAt = state.timeMs;
-  const guard = state.actors.find((actor) => actor.ally && actor.alive && !actor.pet);
-  if (guard) emit({ type: 'bark', actorId: guard.id, text: 'Hold the gate!' });
   emit({ type: 'log', text: 'Hold the gate!' });
 }
 
@@ -229,8 +435,27 @@ function giftWeapon(state: GameState, content: ContentDb, emit: Emit): void {
   };
   const left = addItem(state, content, weapon, 1, mods);
   const name = content.items[weapon]?.name ?? 'weapon';
-  if (left > 0) emit({ type: 'log', text: `The guard holds out a ${name}, but your bags are full.` });
-  else emit({ type: 'log', text: `The guard presses a ${name} into your hands. It is better than the one you woke with.` });
+  if (left > 0) {
+    emit({ type: 'log', text: `The guard holds out a ${name}, but your bags are full.` });
+    return;
+  }
+  const found = findGreenGift(state, weapon);
+  if (found) state.rewardPrompt = { itemId: weapon, bag: found.bag, slot: found.slot };
+  emit({ type: 'log', text: `The guard presses a ${name} into your hands. It is better than the one you woke with.` });
+  const guard = state.actors.find((actor) => isGateGuard(actor) && actor.alive);
+  if (guard) emit({ type: 'bark', actorId: guard.id, text: `Take this ${name}. It is better than the one you woke with.` });
+}
+
+function findGreenGift(state: GameState, itemId: string): { bag: number; slot: number } | null {
+  for (let bag = 0; bag < state.bags.length; bag++) {
+    const held = state.bags[bag];
+    if (!held) continue;
+    for (let slot = 0; slot < held.slots.length; slot++) {
+      const stack = held.slots[slot];
+      if (stack?.itemId === itemId && stack.rarity === 'green') return { bag, slot };
+    }
+  }
+  return null;
 }
 
 function takeUp(state: GameState, content: ContentDb, questId: string, emit: Emit): void {
@@ -313,7 +538,7 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
       const living = state.actors.filter((actor) => actor.defId === raiderId && actor.alive);
       const wiped = goblins.length > 0 && living.length === 0;
       if (state.raid.killed >= state.raid.total && state.raid.total > 0 && (wiped || living.length === 0)) finishPrologue(state, content, emit);
-      else holdTheGate(state, emit);
+      else holdTheGate(state, content, emit);
     }
   }
   const den = state.quests[PROLOGUE_QUEST];
@@ -365,7 +590,7 @@ export function prologueQuestCopy(state: GameState): { name: string; giver: stri
 export function trackerGoals(state: GameState, content: ContentDb): { main: string; sides: string[] } {
   const place = placeFor(state.zoneId, state.bindZone);
   if (state.prologue === 'due') {
-    return { main: place.raidTitle, sides: sideLines(state, content, '') };
+    return { main: raidCountLine(state, content) ?? place.raidTitle, sides: sideLines(state, content, '') };
   }
   const active = content.quests.filter((quest) => state.quests[quest.id]?.stage === 'active');
   const den = active.find((quest) => quest.id === PROLOGUE_QUEST);

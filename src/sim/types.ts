@@ -230,6 +230,8 @@ export interface AbilityDef {
   vsUndead?: number;
   /** How long a stun holds, when this spell stuns. */
   stunMs?: number;
+  /** The cast only lands while sneak is up. Sap is the rogue opener. */
+  fromSneak?: boolean;
   /** Heal over time, in addition to any instant heal. */
   hotMs?: number;
   hotAmount?: number;
@@ -536,6 +538,11 @@ export interface GameState {
   /** Node name to the timeMs when it can be gathered again. */
   nodeReady: Record<string, number>;
   sneakMs: number;
+  /**
+   * Green weapon the gate guard just handed over, waiting on Equip or Later.
+   * Not written to the character save. The item is already in the bags.
+   */
+  rewardPrompt?: { itemId: string; bag: number; slot: number } | null;
   evadeMs: number;
   powerMs: number;
   aegisMs: number;
@@ -598,6 +605,8 @@ export interface GameState {
   raid: RaidProgress | null;
   /** Last sim time the guard called the hero back to the gate. Not written to the save. */
   raidBarkAt: number;
+  /** Last time the gate guard asked for help. Not written to the save. */
+  raidHelpAt?: number;
   /** Affixes on the piece currently worn in each slot. Old saves leave this empty. */
   worn: Partial<Record<EquipSlot, { rarity: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange'; affixes: NonNullable<ItemStack['affixes']>; unique?: string }>>;
   /** Recomputed from worn gear. Not written to the save. */

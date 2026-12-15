@@ -98,6 +98,7 @@
     "blurb": "Quiet feet, a knife from behind, and a step that is not where the blow lands.",
     "abilities": [
       "sneak",
+      "sap",
       "backstab",
       "evade"
     ],

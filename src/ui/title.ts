@@ -11,6 +11,7 @@ import { BUILD_LABEL } from '../game/buildId';
 import { syncBuildChip } from './buildChip';
 import atlas from '../assets/atlas.json';
 import portraitUrl from '../assets/portrait.png?url';
+import { paintRosterScene } from './rosterScene';
 
 const STATS = ['str', 'sta', 'agi', 'dex', 'wis', 'int', 'cha'] as const;
 const KIT: Record<string, string[]> = {
@@ -117,13 +118,15 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
           .filter((id): id is string => Boolean(id))
           .map((id) => api.content.items[id]?.name ?? id);
         const name = slot.save.name || `${race} ${cls}`;
-        preview.innerHTML = `${doll(slot.save, 1.15)}
+        preview.innerHTML = `${doll(slot.save, 1)}
           <div class="preview-copy stage-caption">
             <h2>${escapeHtml(name)}</h2>
             <p>${escapeHtml(race)} ${escapeHtml(cls)}</p>
             <p>Level ${slot.save.level}</p>
             <p>${escapeHtml(zone)}</p>
           </div>`;
+        const scene = document.getElementById('roster-scene');
+        if (scene instanceof HTMLCanvasElement) paintRosterScene(scene, { raceId: slot.save.raceId, classId: slot.save.classId });
         const sheet = document.getElementById('roster-sheet-body');
         if (sheet) {
           sheet.innerHTML = `<h2>${escapeHtml(name)}</h2><ul class="preview-stats">${stats}</ul><ul class="preview-gear">${gear.length ? gear.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('') : '<li>Traveling light</li>'}</ul>`;
@@ -232,6 +235,13 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     const dx = event.clientX - swipeX;
     if (Math.abs(dx) < 36) return;
     stepHero(dx < 0 ? 1 : -1);
+  });
+  window.addEventListener('resize', () => {
+    const screen = document.getElementById('roster-screen');
+    const scene = document.getElementById('roster-scene');
+    if (!screen || screen.hidden || !(scene instanceof HTMLCanvasElement)) return;
+    const slot = listSlots().find((entry) => entry.id === selected);
+    paintRosterScene(scene, slot ? { raceId: slot.save.raceId, classId: slot.save.classId } : null);
   });
   document.getElementById('roster-back')?.addEventListener('click', title);
   document.getElementById('settings-back')?.addEventListener('click', title);

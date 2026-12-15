@@ -12,7 +12,7 @@ import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, sy
 import { addItem, countItem, takeItems } from './bags';
 import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
-import { countsAsDenKill } from './prologuePlaces';
+import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 
 export { addItem };
 
@@ -265,6 +265,10 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   }
   if (kind === 'backstab' && !fromBehind(player, target)) {
     emit({ type: 'log', text: 'They are not turned away.' });
+    return;
+  }
+  if (ability.fromSneak && state.sneakMs <= 0) {
+    emit({ type: 'log', text: `${ability.name} only lands from sneak.` });
     return;
   }
   if (kind === 'charm') {
@@ -682,6 +686,22 @@ export function resolveStrike(
   if (target.hp <= 0) finishKill(state, content, map, source, target, emit);
 }
 
+/** The raider this city's gate guard is fighting. Null once the raid is over. */
+function activeRaiderId(state: GameState): string | null {
+  const raid = state.raid;
+  if (!raid || raid.rewarded) return null;
+  return prologuePlace(raid.zoneId)?.raiderId ?? 'raid_goblin';
+}
+
+/** A dead opening raider counts once, whoever landed the blow. */
+function creditRaidKill(state: GameState, target: Actor): void {
+  const raid = state.raid;
+  if (!raid || raid.rewarded || target.raidCounted) return;
+  if (target.defId !== activeRaiderId(state)) return;
+  target.raidCounted = true;
+  state.raid = { ...raid, killed: Math.min(raid.total, raid.killed + 1) };
+}
+
 function noteQuestKill(state: GameState, content: ContentDb, defId: string, emit: Emit): void {
   for (const def of content.quests) {
     if (!def.killId || (def.killId !== defId && !(def.killId === 'den_wolf' && countsAsDenKill(defId)))) continue;
@@ -728,7 +748,10 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   }
   target.corpseMs = content.tuning.corpseFadeMs;
   target.respawnMs = target.pet ? 20000 : content.tuning.mobRespawnMs;
-  if (source.kind === 'player' || source.pet || (source.ally && target.defId === 'raid_goblin')) noteQuestKill(state, content, target.defId, emit);
+  creditRaidKill(state, target);
+  const raider = activeRaiderId(state);
+  const raidHelp = Boolean(raider) && source.ally && target.defId === raider;
+  if (source.kind === 'player' || source.pet || raidHelp) noteQuestKill(state, content, target.defId, emit);
   emit({ type: 'log', text: `${cap(subject(target))} falls.` });
   if (state.targetId === target.id) {
     state.targetId = null;
@@ -741,7 +764,6 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   for (const actor of state.actors) {
     if (actor.kind === 'mob') actor.hate = actor.hate.filter((hate) => hate.id !== target.id);
   }
-  const raidHelp = source.ally && target.defId === 'raid_goblin';
   if (source.kind !== 'player' && !raidHelp) return;
   if (content.classes[state.classId]?.resource === 'rage') {
     const player = getPlayer(state);
@@ -982,6 +1004,13 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
   if (state.input.pendingInteract) {
     const npc = findActor(state, state.input.pendingInteract);
     if (npc && dist(player, npc) <= tuning.interactRange) {
+      if (npc.ally && !npc.pet && npc.defId === 'town_guard') {
+        state.input.pendingInteract = null;
+        state.input.dest = null;
+        player.path = [];
+        state.ui = { panel: 'dialogue', npcId: npc.id, nodeId: 'gate-guard', title: 'Gate guard', body: null };
+        return;
+      }
       openDialogue(state, content, npc, emit);
       return;
     }
@@ -1383,12 +1412,13 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       continue;
     }
     if (mob.ally) {
-      const foe = state.actors
-        .filter((actor) => actor.defId === 'raid_goblin' && actor.alive)
-        .sort((a, b) => dist(a, mob) - dist(b, mob))[0];
+      const raider = activeRaiderId(state);
+      const foe = raider
+        ? state.actors.filter((actor) => actor.defId === raider && actor.alive).sort((a, b) => dist(a, mob) - dist(b, mob))[0]
+        : undefined;
       if (foe && dist(mob, foe) < 280) mob.hate = [{ id: foe.id, amount: 8 }];
       else mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
-    } else if (mob.defId === 'raid_goblin') {
+    } else if (activeRaiderId(state) && mob.defId === activeRaiderId(state)) {
       const guard = state.actors.find((actor) => actor.ally && actor.alive);
       if (guard && dist(mob, guard) <= def.aggroRange && !mob.hate.some((hate) => hate.id === guard.id)) {
         mob.hate.push({ id: guard.id, amount: 3 });
@@ -1424,10 +1454,10 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       mob.ai = 'idle';
       mob.path = [];
     }
-    const unseen = state.sneakMs > 0 && dist(mob, player) > 32;
     const gray = conColor(state.level, mob.level) === 'gray';
     const wildlife = isHarmlessWildlife(def);
-    if (!mob.ally && !state.gm?.on && !wildlife && def.aggroRange > 0 && !gray && !playerHidden && !unseen && dist(mob, player) <= def.aggroRange && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
+    const notice = state.sneakMs > 0 ? Math.min(def.aggroRange, 8) : def.aggroRange;
+    if (!mob.ally && !state.gm?.on && !wildlife && notice > 0 && !gray && !playerHidden && dist(mob, player) <= notice && lineOfSight(map, mob.x, mob.y, player.x, player.y)) {
       addHate(state, content, map, mob, player.id, 1, emit);
       continue;
     }
@@ -1462,6 +1492,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
       player.attackMs -= TICK_MS;
       if (player.attackMs <= 0) {
         player.facing = facingOf(target.x - player.x, target.y - player.y, player.facing);
+        state.sneakMs = 0;
         standUp(state, emit);
         if (profile.ranged) {
           emit({ type: 'shot', fromX: player.x, fromY: player.y - 10, toX: target.x, toY: target.y - 8 });
@@ -1476,6 +1507,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
   for (const mob of state.actors) {
     if (state.dead) return;
     if (mob.kind !== 'mob' || !mob.alive || mob.pet || state.gm?.on) continue;
+    if (mob.stunMs > 0) continue;
     const target = topHateTarget(state, mob);
     if (!target) continue;
     if (dist(mob, target) > tuning.meleeRange) continue;

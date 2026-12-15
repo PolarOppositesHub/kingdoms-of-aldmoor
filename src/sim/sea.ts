@@ -102,9 +102,9 @@ export const PORTS: SeaPort[] = [
     zoneId: 'thornhaven',
     name: 'Thornhaven',
     caution: 1,
-    blurb: 'West quay. This water is not the golden route. It does not cross to Vaelmoor.',
+    blurb: 'West dock. This water is not the golden route. It does not cross to Vaelmoor.',
     clerks: ['tova', 'tamsin_quay'],
-    docks: [{ id: 'west_quay', name: 'West quay', anchor: { kind: 'sign', name: 'Thornhaven harbor' } }],
+    docks: [{ id: 'west_quay', name: 'West dock', anchor: { kind: 'sign', name: 'Thornhaven harbor' } }],
   },
   {
     id: 'valdoria',
