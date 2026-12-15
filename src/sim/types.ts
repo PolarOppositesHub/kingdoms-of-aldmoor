@@ -453,6 +453,8 @@ export interface Actor {
   ally?: boolean;
   /** Spawned for a scene. Does not respawn with the camp. */
   scripted?: boolean;
+  /** This raid corpse has already been added to the saved kill count. */
+  raidCounted?: boolean;
   /** Milliseconds until the next unprompted line. */
   barkMs: number;
 }
@@ -589,10 +591,26 @@ export interface GameState {
    * Only a brand-new character starts at due.
    */
   prologue: 'due' | 'done';
+  /**
+   * Goblins still standing in the opening raid. Absent on old saves and on heroes
+   * who are not in the raid. Missing means "no progress recorded", not "zero killed".
+   */
+  raid: RaidProgress | null;
+  /** Last sim time the guard called the hero back to the gate. Not written to the save. */
+  raidBarkAt: number;
   /** Affixes on the piece currently worn in each slot. Old saves leave this empty. */
   worn: Partial<Record<EquipSlot, { rarity: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange'; affixes: NonNullable<ItemStack['affixes']>; unique?: string }>>;
   /** Recomputed from worn gear. Not written to the save. */
   gear: { crit: number; lifesteal: number; ac: number; uniques: string[]; bonus: ItemBonus };
+}
+
+export interface RaidProgress {
+  total: number;
+  killed: number;
+  rewarded: boolean;
+  gateX: number;
+  gateY: number;
+  zoneId: string;
 }
 
 export type SimEvent =

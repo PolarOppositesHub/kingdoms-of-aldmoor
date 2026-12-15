@@ -164,6 +164,17 @@ describe('HUD screenshot regression', () => {
       expect(tracker!.overlap, 'tracker exclusion').toBe(false);
       expect(tracker!.text).toMatch(/goblin|den|Quests/i);
       expect(tracker!.toggle).toBeGreaterThanOrEqual(44);
+      const clear = await page.evaluate(() => {
+        const trackerEl = document.querySelector('#quest-tracker');
+        const vitals = document.querySelector('[data-hud="vitals"]');
+        if (!trackerEl || !vitals) return null;
+        const a = trackerEl.getBoundingClientRect();
+        const b = vitals.getBoundingClientRect();
+        const hits = a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+        return { hits, y: a.y, h: a.height };
+      });
+      expect(clear?.hits, 'tracker over vitals').toBe(false);
+      if (clear && clear.h <= 56) expect(clear.y, 'one-line tracker stays up top').toBeLessThan(220);
 
       const png = await page.screenshot({ type: 'png' });
       const path = shotName(width, height, 'hud');
@@ -203,23 +214,76 @@ describe('HUD screenshot regression', () => {
   }, 30000);
 
   it('shows the quest tracker, the barter window, and the character select', async () => {
-    const shot = async (width: number, height: number, name: string) => {
-      const png = await page.screenshot({ type: 'png' });
+    const shot = async (target: Page, width: number, height: number, name: string) => {
+      const png = await target.screenshot({ type: 'png' });
       const path = shotName(width, height, name);
-      if (process.env.UPDATE_SHOTS === '1' || !existsSync(path)) {
-        mkdirSync(join(path, '..'), { recursive: true });
-        if (process.env.UPDATE_SHOTS === '1') writeFileSync(path, png);
-      } else {
-        const baseline = PNG.sync.read(readFileSync(path));
-        const current = PNG.sync.read(png);
-        expect(diffRatio(current, baseline), path).toBeLessThan(0.08);
+      mkdirSync(join(path, '..'), { recursive: true });
+      if (!existsSync(path) || process.env.UPDATE_SHOTS === '1') {
+        writeFileSync(path, png);
+        return;
       }
+      const baseline = PNG.sync.read(readFileSync(path));
+      const current = PNG.sync.read(png);
+      expect(diffRatio(current, baseline), path).toBeLessThan(0.08);
     };
+
+    const narrow = await browser.newPage();
+    await narrow.addInitScript(() => localStorage.clear());
+    await narrow.setViewportSize({ width: 320, height: 700 });
+    await narrow.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await narrow.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+    await narrow.evaluate(() => {
+      const name = document.querySelector<HTMLInputElement>('#hero-name');
+      if (name) {
+        name.value = 'Bram';
+        name.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const enter = document.getElementById('enter') as HTMLButtonElement | null;
+      if (enter) {
+        enter.disabled = false;
+        enter.click();
+      }
+    });
+    await narrow.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+    await narrow.evaluate(() => {
+      const hooks = (window as Window & { __aldmoorTest?: { seedSide: () => void } }).__aldmoorTest;
+      hooks?.seedSide();
+    });
+    await settle(narrow);
+    const opened = await narrow.evaluate(() => {
+      const el = document.querySelector('#quest-tracker');
+      const toggle = el?.querySelector('.tracker-toggle');
+      const rect = toggle?.getBoundingClientRect();
+      return {
+        one: el?.classList.contains('is-one') ?? false,
+        open: el?.classList.contains('is-open') ?? false,
+        text: el?.textContent ?? '',
+        h: rect ? rect.height : 0,
+      };
+    });
+    expect(opened.one).toBe(true);
+    expect(opened.open).toBe(true);
+    expect(opened.text).toMatch(/\+1/);
+    expect(opened.text).toMatch(/Wolf pelts/);
+    expect(opened.h).toBeGreaterThanOrEqual(44);
+    await shot(narrow, 320, 700, 'tracker-open');
+    await narrow.evaluate(() => document.querySelector<HTMLButtonElement>('#quest-tracker .tracker-toggle')?.click());
+    await settle(narrow);
+    const closed = await narrow.evaluate(() => {
+      const el = document.querySelector('#quest-tracker');
+      const toggle = el?.querySelector('.tracker-toggle');
+      const rect = toggle?.getBoundingClientRect();
+      return { open: el?.classList.contains('is-open') ?? false, h: rect ? rect.height : 0 };
+    });
+    expect(closed.open).toBe(false);
+    expect(closed.h).toBeGreaterThanOrEqual(44);
+    await shot(narrow, 320, 700, 'tracker-collapsed');
+    await narrow.close();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.keyboard.press('Escape');
     await settle(page);
-    await shot(390, 844, 'tracker');
+    await shot(page, 390, 844, 'tracker');
 
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
@@ -230,14 +294,14 @@ describe('HUD screenshot regression', () => {
     expect(empty).toMatch(/Sell all junk/);
     expect(empty).toMatch(/Clear tray/);
     expect(empty).toMatch(/Trade/);
-    await shot(390, 844, 'barter-empty');
+    await shot(page, 390, 844, 'barter-empty');
 
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(true);
     });
     await settle(page);
-    await shot(390, 844, 'barter-tray');
+    await shot(page, 390, 844, 'barter-tray');
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.evaluate(() => {
@@ -247,7 +311,7 @@ describe('HUD screenshot regression', () => {
     await settle(page);
     const columns = await page.evaluate(() => document.querySelector('.barter-sheet')?.getAttribute('data-barter'));
     expect(columns).toBe('columns');
-    await shot(1440, 900, 'barter-columns');
+    await shot(page, 1440, 900, 'barter-columns');
 
     await page.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openPanel: (name: string) => void } }).__aldmoorTest;
@@ -294,7 +358,7 @@ describe('HUD screenshot regression', () => {
       localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
     });
     await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
-    await roster.waitForSelector('#roster-btn');
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await roster.click('#roster-btn');
     await roster.waitForSelector('#roster-screen:not([hidden])');
     await settle(roster);

@@ -835,22 +835,33 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
   const sizes = [
     { w: 188, h: 96 },
     { w: 160, h: 72 },
+    { w: 176, h: 44 },
+    { w: 160, h: 44 },
     { w: 120, h: 44 },
     { w: 88, h: 44 },
   ];
   const right = viewWidth - inset.right;
   const bottom = viewHeight - inset.bottom;
-  for (const size of sizes) {
-    for (let y = inset.top; y <= bottom - size.h; y += 8) {
-      for (let x = inset.left; x <= right - size.w; x += 8) {
-        const box = { x, y, w: size.w, h: size.h };
-        if (windowsOverlap(box, exclusion)) continue;
-        if (occupied.some((other) => windowsOverlap(box, other))) continue;
-        return box;
+  const place = (maxTop: number): HudBox | null => {
+    for (const size of sizes) {
+      const limit = Math.min(bottom - size.h, maxTop);
+      for (let y = inset.top; y <= limit; y += 8) {
+        for (let x = inset.left; x <= right - size.w; x += 8) {
+          const box = { x, y, w: size.w, h: size.h };
+          if (windowsOverlap(box, exclusion)) continue;
+          if (occupied.some((other) => windowsOverlap(box, other))) continue;
+          return box;
+        }
       }
     }
-  }
-  return { x: inset.left, y: Math.min(bottom - 44, inset.top + TOP_RIGHT_EXCLUSION_MIN_HEIGHT), w: 88, h: 44 };
+    return null;
+  };
+  // Prefer a seat in the upper band so a wide one-line bar is not dropped over the log.
+  // The tall list still wins when it fits up there. A lower seat is only the last resort.
+  return (
+    place(inset.top + 192) ??
+    place(bottom) ?? { x: inset.left, y: Math.min(bottom - 44, inset.top + TOP_RIGHT_EXCLUSION_MIN_HEIGHT), w: 88, h: 44 }
+  );
 }
 
 export function resolveHudBox(

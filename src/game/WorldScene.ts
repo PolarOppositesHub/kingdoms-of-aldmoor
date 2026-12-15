@@ -880,11 +880,22 @@ export class WorldScene extends Phaser.Scene {
         this.time.delayedCall(200, () => this.fade.classList.remove('on'));
       } else if (event.type === 'bark') {
         this.bubble(event.text, event.actorId);
+        if (event.text === 'Hold the gate!') this.gateToast();
       } else if (event.type === 'swing') {
         const view = this.views.get(event.actorId);
         if (view) view.lunge = 1;
       }
     }
+  }
+
+  private gateToast(): void {
+    const toast = document.getElementById('toast');
+    if (!toast) return;
+    toast.textContent = 'Hold the gate!';
+    toast.hidden = false;
+    window.setTimeout(() => {
+      if (toast.textContent === 'Hold the gate!') toast.hidden = true;
+    }, 3200);
   }
 
   private bubble(text: string, actorId: string): void {

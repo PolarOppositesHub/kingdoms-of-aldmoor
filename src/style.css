@@ -2970,11 +2970,66 @@ strong.rarity-orange, .pop-name.rarity-orange { color: #e89a3c; }
 .loot-banner[data-rarity="blue"] { --rarity: #5aa7e6; }
 .loot-banner[data-rarity="purple"] { --rarity: #c084e0; }
 .loot-banner[data-rarity="orange"] { --rarity: #e89a3c; }
-.quest-tracker { pointer-events: auto; }
+.quest-tracker { pointer-events: auto; overflow: visible; }
+.quest-tracker.is-fit,
+.quest-tracker.is-fit > .hud-scale { overflow: visible; }
 .quest-tracker .tracker-toggle { min-height: 44px; min-width: 44px; width: 100%; text-align: left; }
-.quest-tracker .tracker-body { display: flex; flex-direction: column; gap: 2px; }
+.quest-tracker .tracker-body { display: flex; flex-direction: column; gap: 2px; height: 100%; }
 .quest-tracker.is-collapsed .tracker-goals { display: none; }
 .quest-tracker p { margin: 0; font-size: 13px; line-height: 1.25; }
+.quest-tracker.is-one .tracker-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+.quest-tracker.is-one .tracker-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quest-tracker.is-one .tracker-more {
+  flex: none;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid #f0c56a;
+  color: #f0c56a;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+.quest-tracker.is-one .tracker-drop {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 100%;
+  max-width: 240px;
+  padding: 8px;
+  background: rgba(18, 14, 12, 0.96);
+  border: 2px solid #8a6840;
+  box-sizing: border-box;
+  transition: opacity 160ms ease;
+}
+.quest-tracker.is-one .tracker-drop[hidden] {
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quest-tracker.is-one .tracker-drop { transition: none; }
+}
 .quest-arrow {
   display: inline-block;
   width: 18px;

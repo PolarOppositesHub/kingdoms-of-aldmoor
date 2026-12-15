@@ -1,4 +1,4 @@
-import { EQUIP_SLOTS, LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldBag, type ItemStack, type MapData, type PetOrder, type PetStance } from './types';
+import { EQUIP_SLOTS, LOADOUT_CAP, type ContentDb, type Equipment, type GameState, type HeldBag, type ItemStack, type MapData, type PetOrder, type PetStance, type RaidProgress } from './types';
 import { emptyQuests, grantLevelOne, levelOneAbilityIds, refreshGear, syncCompanion } from './state';
 import { bodySprite, raceScale } from './appearance';
 import { bagsFromLegacy, normalizeBags } from './bags';
@@ -78,6 +78,29 @@ export interface CharacterSave {
   prologue?: 'due' | 'done';
   /** Affixes on worn pieces. Absent on older saves, which keep the plain item. */
   worn?: GameState['worn'];
+  /**
+   * Opening-raid kills. Absent on every save from before this field, and on heroes
+   * who are not in the raid. Those saves load with no raid progress.
+   */
+  raid?: RaidProgress;
+}
+
+function readRaid(raw: unknown): RaidProgress | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const row = raw as Partial<RaidProgress>;
+  if (typeof row.total !== 'number' || typeof row.killed !== 'number') return undefined;
+  if (!Number.isFinite(row.total) || !Number.isFinite(row.killed)) return undefined;
+  const total = Math.max(0, Math.floor(row.total));
+  const killed = Math.max(0, Math.min(total, Math.floor(row.killed)));
+  if (typeof row.gateX !== 'number' || typeof row.gateY !== 'number' || typeof row.zoneId !== 'string' || !row.zoneId) return undefined;
+  return {
+    total,
+    killed,
+    rewarded: row.rewarded === true,
+    gateX: row.gateX,
+    gateY: row.gateY,
+    zoneId: row.zoneId,
+  };
 }
 
 function readWorn(raw: unknown): GameState['worn'] {
@@ -153,6 +176,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     ...(snap ? { gmSnapshot: snap } : {}),
     prologue: state.prologue === 'due' ? 'due' : 'done',
     worn: snap?.worn ? { ...snap.worn } : { ...state.worn },
+    ...(state.raid ? { raid: { ...state.raid } } : {}),
   };
 }
 
@@ -271,6 +295,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     ...(cameraZoom != null ? { cameraZoom } : {}),
     prologue: row.prologue === 'due' ? 'due' : 'done',
     worn: readWorn(row.worn),
+    ...(readRaid(row.raid) ? { raid: readRaid(row.raid) } : {}),
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -374,6 +399,8 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.uiPrefs = normalizeUi(save.ui, save.raceId);
   state.autoAttackOffOnKill = save.autoAttackOffOnKill !== false;
   state.prologue = save.prologue === 'due' ? 'due' : 'done';
+  state.raid = save.raid ? { ...save.raid } : null;
+  state.raidBarkAt = 0;
   state.worn = save.worn ? { ...save.worn } : {};
   if (save.cameraZoom != null) state.cameraZoom = save.cameraZoom;
   state.dps = emptyDpsMeter();

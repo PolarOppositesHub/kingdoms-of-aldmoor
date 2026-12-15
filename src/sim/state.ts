@@ -434,6 +434,8 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     events: [],
     gm: freshGm(),
     prologue: 'done',
+    raid: null,
+    raidBarkAt: 0,
     worn: {},
     gear: emptyGear(),
   };

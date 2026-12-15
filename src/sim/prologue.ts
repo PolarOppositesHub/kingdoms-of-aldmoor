@@ -135,18 +135,59 @@ function spawnMob(
   );
 }
 
+const GATE_LEASH = 320;
+const GATE_BARK_MS = 8000;
+
+function spawnGuard(state: GameState, content: ContentDb, x: number, y: number): void {
+  if (state.actors.some((actor) => actor.ally && actor.alive)) return;
+  spawnMob(state, content, 'town_guard', x, y, { ally: true, sprite: 'folk_barb_guard', name: 'gate guard' });
+}
+
+function spawnGoblins(state: GameState, content: ContentDb, map: MapData, x: number, y: number, count: number): number {
+  const spots = ringTiles(map, x, y, 2, 14);
+  let spawned = 0;
+  for (const spot of spots) {
+    if (spawned >= count) break;
+    spawnMob(state, content, RAID_MOB, spot.x, spot.y, { sprite: 'kobold', name: 'goblin raider' });
+    spawned += 1;
+  }
+  return spawned;
+}
+
 function spawnRaid(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   if (map.zoneId === 'test') return;
   const player = getPlayer(state);
   const spots = ringTiles(map, player.x, player.y, 4, 14);
   if (spots.length < 2) return;
   const guardAt = spots[0];
-  const pack = spots.slice(1, 5);
-  spawnMob(state, content, 'town_guard', guardAt.x, guardAt.y, { ally: true, sprite: 'folk_barb_guard', name: 'gate guard' });
-  pack.forEach((spot, index) => {
-    spawnMob(state, content, RAID_MOB, spot.x, spot.y, { sprite: 'kobold', name: index === 0 ? 'goblin raider' : 'goblin raider' });
-  });
+  const spawned = spawnGoblins(state, content, map, guardAt.x, guardAt.y, 4);
+  if (!spawned) return;
+  spawnGuard(state, content, guardAt.x, guardAt.y);
+  state.raid = { total: spawned, killed: 0, rewarded: false, gateX: guardAt.x, gateY: guardAt.y, zoneId: map.zoneId };
   emit({ type: 'log', text: 'Goblins hit the gate. A guard is already outside. Step out and stand with them.' });
+}
+
+function spawnRemaining(state: GameState, content: ContentDb, map: MapData): void {
+  const raid = state.raid;
+  if (!raid || raid.rewarded || raid.zoneId !== map.zoneId) return;
+  spawnGuard(state, content, raid.gateX, raid.gateY);
+  const living = state.actors.filter((actor) => actor.defId === RAID_MOB && actor.alive).length;
+  const left = raid.total - raid.killed;
+  if (left > living) spawnGoblins(state, content, map, raid.gateX, raid.gateY, left - living);
+}
+
+/** The guard calls the hero back. At most once every few seconds. */
+function holdTheGate(state: GameState, emit: Emit): void {
+  const raid = state.raid;
+  if (!raid || raid.rewarded || state.prologue !== 'due') return;
+  const player = getPlayer(state);
+  const away = state.zoneId !== raid.zoneId || Math.hypot(player.x - raid.gateX, player.y - raid.gateY) > GATE_LEASH;
+  if (!away) return;
+  if (state.raidBarkAt > 0 && state.timeMs - state.raidBarkAt < GATE_BARK_MS) return;
+  state.raidBarkAt = state.timeMs;
+  const guard = state.actors.find((actor) => actor.ally && actor.alive);
+  if (guard) emit({ type: 'bark', actorId: guard.id, text: 'Hold the gate!' });
+  emit({ type: 'log', text: 'Hold the gate!' });
 }
 
 function giftWeapon(state: GameState, content: ContentDb, emit: Emit): void {
@@ -173,7 +214,9 @@ function takeUp(state: GameState, content: ContentDb, questId: string, emit: Emi
 }
 
 function finishPrologue(state: GameState, content: ContentDb, emit: Emit): void {
+  if (state.prologue === 'done' || state.raid?.rewarded) return;
   state.prologue = 'done';
+  if (state.raid) state.raid = { ...state.raid, killed: state.raid.total, rewarded: true };
   if (state.level < 2) grantXp(state, content, 80, emit);
   giftWeapon(state, content, emit);
   takeUp(state, content, PROLOGUE_QUEST, emit);
@@ -217,9 +260,29 @@ function spawnChest(state: GameState, map: MapData): void {
 export function tendStory(state: GameState, content: ContentDb, map: MapData, emit: Emit): void {
   if (map.zoneId === 'test') return;
   if (state.prologue === 'due') {
-    const goblins = state.actors.filter((actor) => actor.defId === RAID_MOB);
-    if (!goblins.length && !state.actors.some((actor) => actor.ally)) spawnRaid(state, content, map, emit);
-    else if (goblins.length && goblins.every((actor) => !actor.alive)) finishPrologue(state, content, emit);
+    if (state.raid?.rewarded) {
+      state.prologue = 'done';
+    } else if (!state.raid) {
+      const goblins = state.actors.filter((actor) => actor.defId === RAID_MOB);
+      if (!goblins.length && !state.actors.some((actor) => actor.ally)) spawnRaid(state, content, map, emit);
+    } else if (state.raid.zoneId !== map.zoneId && state.raid.killed === 0) {
+      state.raid = null;
+      spawnRaid(state, content, map, emit);
+    } else {
+      const goblins = state.actors.filter((actor) => actor.defId === RAID_MOB);
+      let killed = state.raid.killed;
+      for (const goblin of goblins) {
+        if (goblin.alive || goblin.raidCounted) continue;
+        goblin.raidCounted = true;
+        killed += 1;
+      }
+      state.raid = { ...state.raid, killed: Math.min(state.raid.total, killed) };
+      if (map.zoneId === state.raid.zoneId) spawnRemaining(state, content, map);
+      const living = state.actors.filter((actor) => actor.defId === RAID_MOB && actor.alive);
+      const wiped = goblins.length > 0 && living.length === 0;
+      if (state.raid.killed >= state.raid.total && state.raid.total > 0 && (wiped || living.length === 0)) finishPrologue(state, content, emit);
+      else holdTheGate(state, emit);
+    }
   }
   const den = state.quests[PROLOGUE_QUEST];
   if (!den || den.stage !== 'active') return;
@@ -254,9 +317,16 @@ export function chestInReach(state: GameState, content: ContentDb): { id: string
   return { id: chest.id, ready };
 }
 
+function sideLines(state: GameState, content: ContentDb, skip: string): string[] {
+  return content.quests
+    .filter((quest) => quest.id !== skip && state.quests[quest.id]?.stage === 'active')
+    .slice(0, 2)
+    .map((quest) => quest.objective || quest.name);
+}
+
 export function trackerGoals(state: GameState, content: ContentDb): { main: string; sides: string[] } {
   if (state.prologue === 'due') {
-    return { main: 'Break the goblin raid', sides: [] };
+    return { main: 'Break the goblin raid', sides: sideLines(state, content, '') };
   }
   const active = content.quests.filter((quest) => state.quests[quest.id]?.stage === 'active');
   const den = active.find((quest) => quest.id === PROLOGUE_QUEST);

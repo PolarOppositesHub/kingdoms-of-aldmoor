@@ -19,6 +19,7 @@ import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, useGmPasswordHashFo
 import { countItem, firstConsumable } from '../sim/bags';
 import { affixLabels, modsOfStack, rarityOf, setLines, wornMods } from '../sim/gear';
 import { directionLine, goalPoint, isGuide, trackerGoals } from '../sim/prologue';
+import { freshTrackerDrop, stepTrackerDrop } from './trackerDrop';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
 import iconMeta from '../assets/icons.json';
@@ -44,6 +45,9 @@ function dragHandle(label: string): string {
 }
 
 let layoutCtl: HudLayoutCtl | null = null;
+
+let trackerDrop = freshTrackerDrop();
+let trackerTap = false;
 
 function readSetting(key: string, fallback: string): string {
   try {
@@ -909,6 +913,7 @@ export function mountHud(api: GameApi): void {
         unlockGm: () => void;
         openPanel: (id: string) => void;
         openBarter: (filled?: boolean) => void;
+        seedSide: () => void;
         refit: () => void;
         setGmHash: (hash: string | null) => void;
         setKeyboardBand: (band: { top: number; bottom: number } | null) => void;
@@ -935,6 +940,10 @@ export function mountHud(api: GameApi): void {
         pushIntent({ type: 'openGm' });
         gmStamp += 1;
         panelKey = '';
+      },
+      seedSide() {
+        const quest = api.getState().quests.wolf_pelts;
+        if (quest && quest.stage === 'none') quest.stage = 'active';
       },
       openBarter(filled = false) {
         const state = api.getState();
@@ -1281,13 +1290,19 @@ function bindAbilitySlots(root: HTMLElement, api: GameApi): void {
   root.addEventListener('click', (event) => {
     const toggle = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-action="tracker-toggle"]');
     if (toggle) {
-      const open = readSetting('aldmoor-tracker', '1') !== '0';
-      try {
-        localStorage.setItem('aldmoor-tracker', open ? '0' : '1');
-      } catch {
-        /* private mode */
+      const widget = toggle.closest('#quest-tracker');
+      if (widget?.classList.contains('is-one')) {
+        trackerTap = true;
+        paintTracker(root, api.getState(), api);
+      } else {
+        const open = readSetting('aldmoor-tracker', '1') !== '0';
+        try {
+          localStorage.setItem('aldmoor-tracker', open ? '0' : '1');
+        } catch {
+          /* private mode */
+        }
+        paintTracker(root, api.getState(), api);
       }
-      paintTracker(root, api.getState(), api);
     }
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.spell');
     if (!button || !root.contains(button)) return;
@@ -1952,19 +1967,52 @@ function paintTracker(root: HTMLElement, state: GameState, api: GameApi): void {
   const host = root.querySelector<HTMLElement>('#quest-tracker .tracker-body');
   const widget = root.querySelector<HTMLElement>('#quest-tracker');
   if (!host || !widget) return;
-  const open = readSetting('aldmoor-tracker', '1') !== '0';
-  widget.classList.toggle('is-collapsed', !open);
+  document.documentElement.dataset.reduceMotion = reduceMotion() ? '1' : '0';
   const goals = trackerGoals(state, api.content);
   const easy = readPlayToggle(EASY_MODE_KEY);
   const goal = easy ? goalPoint(state, api.map) : null;
   const player = state.actors.find((actor) => actor.id === state.playerId);
   const angle = goal && player ? (Math.atan2(goal.x - player.x, player.y - goal.y) * 180) / Math.PI : 0;
   const arrow = easy && goal ? `<span class="quest-compass" style="display:inline-block;transform:rotate(${Math.round(angle)}deg)"><i class="quest-arrow" aria-hidden="true"></i></span>` : '';
+  const oneLine = widget.clientHeight > 0 && widget.clientHeight <= 56;
+  widget.classList.toggle('is-one', oneLine);
+  if (oneLine) {
+    const moving = state.input.x !== 0 || state.input.y !== 0 || state.input.dest !== null;
+    trackerDrop = stepTrackerDrop(trackerDrop, {
+      now: performance.now(),
+      goalKey: `${goals.main}|${goals.sides.join('|')}`,
+      tap: trackerTap,
+      moving,
+      x: player?.x ?? 0,
+      y: player?.y ?? 0,
+    });
+    trackerTap = false;
+    widget.classList.toggle('is-open', trackerDrop.open);
+    widget.classList.remove('is-collapsed');
+    const badge = goals.sides.length ? `<span class="tracker-more">+${goals.sides.length}</span>` : '';
+    const label = goals.main || 'No task yet';
+    const rows = [goals.main, ...goals.sides].filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join('');
+    const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="false"><span class="tracker-main">${arrow}${escapeHtml(label)}</span>${badge}</button><div class="tracker-drop" hidden>${rows || '<p>No task yet.</p>'}</div>`;
+    if (host.dataset.key !== `${label}|${goals.sides.join('|')}|${easy ? 1 : 0}`) {
+      host.dataset.key = `${label}|${goals.sides.join('|')}|${easy ? 1 : 0}`;
+      host.innerHTML = html;
+    }
+    const toggle = host.querySelector<HTMLButtonElement>('.tracker-toggle');
+    if (toggle) toggle.setAttribute('aria-expanded', trackerDrop.open ? 'true' : 'false');
+    const drop = host.querySelector<HTMLElement>('.tracker-drop');
+    if (drop) drop.hidden = !trackerDrop.open;
+    const compass = host.querySelector<HTMLElement>('.quest-compass');
+    if (compass) compass.style.transform = `rotate(${angle}deg)`;
+    return;
+  }
+  const open = readSetting('aldmoor-tracker', '1') !== '0';
+  widget.classList.toggle('is-collapsed', !open);
+  widget.classList.remove('is-open');
   const main = goals.main ? `<p><strong>${arrow}${escapeHtml(goals.main)}</strong></p>` : '<p>No task yet.</p>';
   const sides = goals.sides.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
-  const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Quests' : 'Quests'}</button><div class="tracker-goals">${main}${sides}</div>`;
-  if (host.dataset.key !== `${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`) {
-    host.dataset.key = `${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`;
+  const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="${open ? 'true' : 'false'}">Quests</button><div class="tracker-goals">${main}${sides}</div>`;
+  if (host.dataset.key !== `wide|${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`) {
+    host.dataset.key = `wide|${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`;
     host.innerHTML = html;
   }
   const compass = host.querySelector<HTMLElement>('.quest-compass');
