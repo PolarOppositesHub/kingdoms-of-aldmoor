@@ -21,7 +21,7 @@
   --vv-height: 100%;
   --keyboard: 0px;
   color-scheme: dark;
-  font-family: Palatino, "Palatino Linotype", Georgia, serif;
+  font-family: Tinos, "Liberation Serif", Palatino, "Palatino Linotype", Georgia, serif;
 }
 
 @font-face {
@@ -861,6 +861,44 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   padding: 10px 12px;
   font-size: 15px;
   pointer-events: none;
+}
+.build-chip {
+  position: fixed;
+  z-index: 6;
+  margin: 0;
+  padding: 1px 5px;
+  font-family: Tinos, "Liberation Serif", Georgia, serif;
+  font-size: 11px;
+  line-height: 14px;
+  color: rgba(244, 241, 234, 0.8);
+  background: rgba(14, 12, 10, 0.55);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  max-width: calc(100vw - 16px);
+}
+.build-chip[hidden] { display: none !important; }
+#update-toast {
+  position: fixed;
+  z-index: 30;
+  left: 8px;
+  right: 128px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: #1c1418;
+  background: #f0c56a;
+  border: 2px solid #1c1418;
+  text-align: left;
+}
+#update-toast[hidden] { display: none !important; }
+.build-readout {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--gold);
 }
 #level-up {
   position: fixed;
@@ -2973,6 +3011,23 @@ strong.rarity-orange, .pop-name.rarity-orange { color: #e89a3c; }
 .quest-tracker { pointer-events: auto; overflow: visible; }
 .quest-tracker.is-fit,
 .quest-tracker.is-fit > .hud-scale { overflow: visible; }
+/* The wide tracker keeps its lines inside the window. The one-line list still drops out. */
+.quest-tracker.is-fit:not(.is-one),
+.quest-tracker.is-fit:not(.is-one) > .hud-scale {
+  overflow: hidden;
+}
+.quest-tracker:not(.is-one) .tracker-goals {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.quest-tracker:not(.is-one) .tracker-goals p,
+.quest-tracker:not(.is-one) .tracker-goals strong {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .quest-tracker .tracker-toggle { min-height: 44px; min-width: 44px; width: 100%; text-align: left; }
 .quest-tracker .tracker-body { display: flex; flex-direction: column; gap: 2px; height: 100%; }
 .quest-tracker.is-collapsed .tracker-goals { display: none; }

@@ -1,5 +1,7 @@
 import './style.css';
 import { installErrorCapture } from './ui/bugReport';
+import { shouldOfferUpdate } from './game/swUpdate';
+import { syncBuildChip } from './ui/buildChip';
 
 installErrorCapture();
 import { bindLabelFit } from './ui/fitButtons';
@@ -38,6 +40,7 @@ function applyLayout(): void {
   const wide = isWideLayout(window.innerWidth, window.innerHeight);
   app!.dataset.layout = wide ? 'wide' : 'portrait';
   document.documentElement.style.setProperty('--side', `${sideColumnWidth(window.innerWidth, window.innerHeight, fill)}px`);
+  syncBuildChip();
 }
 
 try {
@@ -207,8 +210,32 @@ new ResizeObserver(() => fitMap()).observe(mapSlot);
 window.addEventListener('resize', () => requestAnimationFrame(fitMap));
 requestAnimationFrame(fitMap);
 
+const updateToast = document.getElementById('update-toast');
+updateToast?.addEventListener('click', () => window.location.reload());
+
+function offerUpdate(): void {
+  if (!updateToast) return;
+  updateToast.hidden = false;
+}
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
+      .then((registration) => {
+        const watch = (worker: ServiceWorker | null) => {
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (shouldOfferUpdate(hadController, worker.state)) offerUpdate();
+          });
+        };
+        watch(registration.installing);
+        registration.addEventListener('updatefound', () => watch(registration.installing));
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) registration.update().catch(() => undefined);
+        });
+      })
+      .catch(() => undefined);
   });
 }

@@ -26,8 +26,10 @@ import iconMeta from '../assets/icons.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
-import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion, writePlayToggle } from '../game/playSettings';
+import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, SHOW_BUILD_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion, writePlayToggle } from '../game/playSettings';
+import { BUILD_LABEL } from '../game/buildId';
 import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
+import { syncBuildChip } from './buildChip';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -806,6 +808,11 @@ export function mountHud(api: GameApi): void {
       pushIntent({ type: 'setAutoMove', on });
     } else if (action === 'toggle-easy') {
       writePlayToggle(EASY_MODE_KEY, !readPlayToggle(EASY_MODE_KEY));
+    } else if (action === 'toggle-show-build') {
+      const on = !readPlayToggle(SHOW_BUILD_KEY);
+      writePlayToggle(SHOW_BUILD_KEY, on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      syncBuildChip();
     } else if (action === 'toggle-motion') {
       const next = !reduceMotion();
       writePlayToggle(REDUCE_MOTION_KEY, next);
@@ -1142,6 +1149,7 @@ export function mountHud(api: GameApi): void {
       showLevelUp(state.level);
     }
     paintTracker(root, state, api);
+    syncBuildChip();
     paintGmChrome(root, state, api, fpsRead());
     requestAnimationFrame(tick);
   };
@@ -2453,6 +2461,13 @@ function settingsHtml(state: GameState, api: GameApi): string {
     'Settings',
     'Colors travel with this hero. Layout and audio stay on this device.',
     `<section class="settings-group">
+      <h3>Build</h3>
+      <p class="build-readout">${escapeHtml(BUILD_LABEL)}</p>
+      <div class="settings">
+        <button type="button" data-action="toggle-show-build" aria-pressed="${readPlayToggle(SHOW_BUILD_KEY) ? 'true' : 'false'}">Always show build number</button>
+      </div>
+    </section>
+    <section class="settings-group">
       <h3>Controls &amp; Combat</h3>
       <div class="settings">
         <button type="button" data-action="open-controls">Controls</button>

@@ -57,6 +57,7 @@ export const LABEL_ABBREVIATIONS: Record<string, string> = {
   'reset layout': 'Reset',
   'fill the screen': 'Fill',
   'dps meter': 'DPS',
+  'always show build number': 'Build #',
   'sound off': 'Mute',
   'sound on': 'Sound',
   'reset to race default': 'Race',

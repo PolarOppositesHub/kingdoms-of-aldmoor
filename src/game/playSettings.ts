@@ -3,6 +3,8 @@ export const TAP_MOVE_KEY = 'aldmoor-tap-move';
 export const AUTO_MOVE_KEY = 'aldmoor-auto-move';
 /** Guidance arrow and map pin. Missing means off. */
 export const EASY_MODE_KEY = 'aldmoor-easy-mode';
+/** On-screen build label. Missing means off, so old devices stay quiet. */
+export const SHOW_BUILD_KEY = 'aldmoor-show-build';
 /** Screen shake and heavy hit motion. Missing follows the operating system. */
 export const REDUCE_MOTION_KEY = 'aldmoor-reduce-motion';
 
