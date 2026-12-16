@@ -321,8 +321,15 @@ describe('HUD screenshot regression', () => {
     expect(opened.text).toMatch(/\+1/);
     expect(opened.text).toMatch(/Wolf pelts/);
     expect(opened.h).toBeGreaterThanOrEqual(44);
-    const clearDrop = async (view: { setViewportSize: (size: { width: number; height: number }) => Promise<void>; evaluate: typeof narrow.evaluate; click: typeof narrow.click }) => {
-      const placed = await view.evaluate(() => {
+    for (const [width, height] of [[320, 700], [340, 760], [375, 667], [844, 390]] as const) {
+      await narrow.setViewportSize({ width, height });
+      await settle(narrow);
+      const placed = await narrow.evaluate(() => {
+        const tracker = document.querySelector('#quest-tracker');
+        const toggle = tracker?.querySelector<HTMLButtonElement>('.tracker-toggle');
+        // The first open closes itself after a few seconds. A click is a manual open and stays.
+        if (tracker?.classList.contains('is-open')) toggle?.click();
+        toggle?.click();
         const hits = (a: DOMRect, b: DOMRect | null) =>
           Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
         const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
@@ -331,7 +338,8 @@ describe('HUD screenshot regression', () => {
         const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
         const names = ['lock', 'help', 'menu'];
         const over: string[] = [];
-        if (drop && !document.querySelector('.tracker-drop')?.hasAttribute('hidden')) {
+        const dropEl = document.querySelector('.tracker-drop');
+        if (drop && dropEl && !dropEl.hasAttribute('hidden')) {
           blockers.forEach((blocker, index) => {
             if (hits(drop, blocker)) over.push(names[index]);
           });
@@ -339,17 +347,8 @@ describe('HUD screenshot regression', () => {
         const lines = [...document.querySelectorAll<HTMLElement>('.tracker-drop p')].filter((line) => line.getClientRects().length > 0);
         const clipped = lines.some((line) => line.scrollWidth > line.clientWidth + 1);
         const mainClipped = Boolean(main && main.scrollWidth > main.clientWidth + 1);
-        return { over, clipped, mainClipped, open: document.querySelector('#quest-tracker')?.classList.contains('is-open') ?? false };
+        return { over, clipped, mainClipped, open: tracker?.classList.contains('is-open') ?? false };
       });
-      return placed;
-    };
-    for (const [width, height] of [[320, 700], [340, 760], [375, 667], [844, 390]] as const) {
-      await narrow.setViewportSize({ width, height });
-      await settle(narrow);
-      const openNow = await narrow.evaluate(() => document.querySelector('#quest-tracker')?.classList.contains('is-open') ?? false);
-      if (!openNow) await narrow.click('.tracker-toggle');
-      await settle(narrow);
-      const placed = await clearDrop(narrow);
       expect(placed.open, `${width}x${height} open`).toBe(true);
       expect(placed.over, `${width}x${height} list`).toEqual([]);
       expect(placed.clipped, `${width}x${height} lines`).toBe(false);
