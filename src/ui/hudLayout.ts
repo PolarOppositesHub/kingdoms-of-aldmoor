@@ -35,6 +35,8 @@ export type HudId = (typeof HUD_IDS)[number];
 export type SheetId = (typeof SHEET_IDS)[number];
 export type GearWindow = (typeof GEAR_WINDOWS)[number];
 export type HudMode = 'portrait' | 'wide';
+/** Saved layouts. Phone, tablet, and desktop no longer share one wide spot list. */
+export type LayoutBucket = 'phone-portrait' | 'phone-landscape' | 'tablet-portrait' | 'tablet-landscape' | 'desktop';
 export type HudPoint = { x: number; y: number };
 export type HudBox = { x: number; y: number; w: number; h: number };
 export type HudSpot = HudPoint & { w?: number; h?: number };
@@ -53,6 +55,14 @@ export type HudLayoutFile = {
   windows: GearWindow[];
   /** Combined-bag page. Not part of the character save. */
   bagPage: number;
+  /**
+   * Spots saved for one screen class. Missing keys fall back to portrait or wide,
+   * so a layout file from before this split still loads.
+   */
+  buckets?: Partial<Record<LayoutBucket, Partial<Record<HudId, HudSpot>>>>;
+  sheetBuckets?: Partial<Record<LayoutBucket, Partial<Record<SheetId, SheetSpot>>>>;
+  /** Padlock position. Missing means the default corner, clear of the status bar. */
+  lock?: Partial<Record<LayoutBucket, HudSpot>>;
 };
 
 const EMPTY_INSET: HudInset = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -131,7 +141,51 @@ const RESIZE_LABEL: Record<HudId, string> = {
 };
 
 export function defaultHudLayout(): HudLayoutFile {
-  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {}, windows: [], bagPage: 0 };
+  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {}, windows: [], bagPage: 0, buckets: {}, sheetBuckets: {}, lock: {} };
+}
+
+const LAYOUT_BUCKETS: readonly LayoutBucket[] = ['phone-portrait', 'phone-landscape', 'tablet-portrait', 'tablet-landscape', 'desktop'];
+
+export function layoutBucket(viewWidth: number, viewHeight: number): LayoutBucket {
+  const short = Math.min(viewWidth, viewHeight);
+  const long = Math.max(viewWidth, viewHeight);
+  const wide = viewHeight > 0 && viewWidth / viewHeight > 0.92;
+  if (short <= 500) return wide ? 'phone-landscape' : 'phone-portrait';
+  if (!wide) return 'tablet-portrait';
+  // A wide tablet is closer to square than a desktop monitor.
+  if (short > 0 && long / short >= 1.45) return 'desktop';
+  return 'tablet-landscape';
+}
+
+export function bucketMode(bucket: LayoutBucket): HudMode {
+  return bucket === 'phone-portrait' || bucket === 'tablet-portrait' ? 'portrait' : 'wide';
+}
+
+function isBucket(value: string): value is LayoutBucket {
+  return (LAYOUT_BUCKETS as readonly string[]).includes(value);
+}
+
+export function hudSpotFor(file: HudLayoutFile, id: HudId, viewWidth: number, viewHeight: number): HudSpot | undefined {
+  const bucket = layoutBucket(viewWidth, viewHeight);
+  return file.buckets?.[bucket]?.[id] ?? file[bucketMode(bucket)][id];
+}
+
+export function sheetSpotFor(file: HudLayoutFile, kind: SheetId, viewWidth: number, viewHeight: number): SheetSpot | undefined {
+  const bucket = layoutBucket(viewWidth, viewHeight);
+  return file.sheetBuckets?.[bucket]?.[kind] ?? file.sheets[kind];
+}
+
+export function playSize(): { width: number; height: number } {
+  if (typeof document !== 'undefined') {
+    const app = document.getElementById('app');
+    if (app && app.clientWidth > 0 && app.clientHeight > 0) {
+      return { width: Math.round(app.clientWidth), height: Math.round(app.clientHeight) };
+    }
+  }
+  const viewport = typeof window !== 'undefined' ? window.visualViewport : null;
+  const width = viewport?.width ?? (typeof window !== 'undefined' ? window.innerWidth : 0);
+  const height = viewport?.height ?? (typeof window !== 'undefined' ? window.innerHeight : 0);
+  return { width: Math.round(width), height: Math.round(height) };
 }
 
 /** Drop saved spots and sizes. The lock stays where the player left it. */
@@ -224,6 +278,37 @@ function readSheets(value: unknown): Partial<Record<SheetId, SheetSpot>> {
   return sheets;
 }
 
+function readBuckets(value: unknown): Partial<Record<LayoutBucket, Partial<Record<HudId, HudSpot>>>> {
+  const buckets: Partial<Record<LayoutBucket, Partial<Record<HudId, HudSpot>>>> = {};
+  if (!value || typeof value !== 'object') return buckets;
+  for (const [key, spots] of Object.entries(value)) {
+    if (!isBucket(key)) continue;
+    buckets[key] = readSpots(spots);
+  }
+  return buckets;
+}
+
+function readSheetBuckets(value: unknown): Partial<Record<LayoutBucket, Partial<Record<SheetId, SheetSpot>>>> {
+  const buckets: Partial<Record<LayoutBucket, Partial<Record<SheetId, SheetSpot>>>> = {};
+  if (!value || typeof value !== 'object') return buckets;
+  for (const [key, spots] of Object.entries(value)) {
+    if (!isBucket(key)) continue;
+    buckets[key] = readSheets(spots);
+  }
+  return buckets;
+}
+
+function readLock(value: unknown): Partial<Record<LayoutBucket, HudSpot>> {
+  const lock: Partial<Record<LayoutBucket, HudSpot>> = {};
+  if (!value || typeof value !== 'object') return lock;
+  for (const [key, spot] of Object.entries(value)) {
+    if (!isBucket(key)) continue;
+    const next = readSpot(spot);
+    if (next) lock[key] = next;
+  }
+  return lock;
+}
+
 export function parseHudLayout(raw: string | null): HudLayoutFile {
   const fresh = defaultHudLayout();
   if (!raw) return fresh;
@@ -236,6 +321,9 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
     fresh.sheets = readSheets(parsed.sheets);
     fresh.windows = readWindows(parsed.windows);
     fresh.bagPage = readPage(parsed.bagPage);
+    fresh.buckets = readBuckets(parsed.buckets);
+    fresh.sheetBuckets = readSheetBuckets(parsed.sheetBuckets);
+    fresh.lock = readLock(parsed.lock);
     return fresh;
   } catch {
     return fresh;
@@ -385,6 +473,56 @@ export function windowsOverlap(a: HudBox, b: HudBox): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+/** Lock button and the help button. The tracker stays out of this column. */
+export function hudChromeBox(viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
+  const zone = topRightExclusionZone(viewWidth, viewHeight, inset);
+  const gap = 8;
+  const button = 44;
+  const top = Math.max(finiteInset(inset.top), 0);
+  return { x: zone.x - gap - button, y: top, w: button + gap, h: gap + button + gap + button };
+}
+
+export const SNAP_PX = 12;
+
+/** Pull a dragged window onto a neighbor's edge, or flush against it, when it is close. */
+export function snapHudBox(box: HudBox, others: readonly HudBox[], viewWidth: number, viewHeight: number): HudBox {
+  const xs = [0, viewWidth - box.w];
+  const ys = [0, viewHeight - box.h];
+  for (const other of others) {
+    xs.push(other.x, other.x + other.w - box.w, other.x + other.w, other.x - box.w);
+    ys.push(other.y, other.y + other.h - box.h, other.y + other.h, other.y - box.h);
+  }
+  const pick = (value: number, edges: number[]) => {
+    let best = value;
+    let bestD = SNAP_PX + 1;
+    for (const edge of edges) {
+      if (!Number.isFinite(edge)) continue;
+      const gap = Math.abs(edge - value);
+      if (gap <= SNAP_PX && gap < bestD) {
+        bestD = gap;
+        best = edge;
+      }
+    }
+    return Math.round(best);
+  };
+  return { ...box, x: pick(box.x, xs), y: pick(box.y, ys) };
+}
+
+const LOCK_LIMITS: HudLimits = { minW: 44, minH: 44, maxW: 120, maxH: 160 };
+
+export function defaultLockBox(viewWidth: number, viewHeight: number, inset: HudInset = EMPTY_INSET): HudBox {
+  const zone = topRightExclusionZone(viewWidth, viewHeight, inset);
+  const w = 76;
+  const h = 100;
+  return clampHudBox(
+    { x: Math.max(0, zone.x - 8 - w), y: Math.max(finiteInset(inset.top), 8), w, h },
+    LOCK_LIMITS,
+    viewWidth,
+    viewHeight,
+    inset,
+  );
+}
+
 function safeFrame(viewWidth: number, viewHeight: number, inset: HudInset) {
   const left = finiteInset(inset.left);
   const top = finiteInset(inset.top);
@@ -484,26 +622,28 @@ function findOpenSpot(
 /** Quest tracker sits on a free edge, clear of the top-right exclusion corner. */
 function placeTracker(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
   const exclusion: HudBox = { x: frameRight - TOP_RIGHT_EXCLUSION_WIDTH, y: frameTop, w: TOP_RIGHT_EXCLUSION_WIDTH, h: TOP_RIGHT_EXCLUSION_MIN_HEIGHT };
-  const narrow = frameRight - frameLeft < 420;
+  const chrome: HudBox = { x: exclusion.x - 8 - 44, y: frameTop, w: 52, h: 8 + 44 + 8 + 44 };
+  const blocked = [...occupied, exclusion, chrome];
+  const narrow = frameRight - frameLeft < 420 || frameBottom - frameTop < 420;
   if (narrow) {
     const box = {
-      x: frameLeft + 136,
-      y: frameTop + TOP_RIGHT_EXCLUSION_MIN_HEIGHT,
-      w: Math.min(168, Math.max(HUD_LIMITS.tracker.minW, frameRight - (frameLeft + 136) - 8)),
+      x: frameLeft + 8,
+      y: frameTop + chrome.h + 8,
+      w: Math.min(168, Math.max(HUD_LIMITS.tracker.minW, frameRight - frameLeft - 16)),
       h: HUD_LIMITS.tracker.minH,
     };
-    if (!overlapsAny(box, [...occupied, exclusion])) return box;
+    if (!overlapsAny(box, blocked)) return box;
   }
   const spot = findOpenSpot(
     'tracker',
     { x: frameLeft + 8, y: frameTop + 56, w: narrow ? 120 : 188, h: narrow ? 44 : 96 },
-    [...occupied, exclusion],
+    blocked,
     frameLeft,
     frameTop,
     frameRight,
     frameBottom,
   );
-  if (spot && !overlapsAny(spot, [...occupied, exclusion])) return spot;
+  if (spot && !overlapsAny(spot, blocked)) return spot;
   return { x: frameLeft + 8, y: frameBottom - 52, w: HUD_LIMITS.tracker.minW, h: HUD_LIMITS.tracker.minH };
 }
 
@@ -832,14 +972,25 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
     w: TOP_RIGHT_EXCLUSION_WIDTH,
     h: Math.max(inset.top, TOP_RIGHT_EXCLUSION_MIN_HEIGHT),
   };
-  const sizes = [
-    { w: 188, h: 96 },
-    { w: 160, h: 72 },
-    { w: 176, h: 44 },
-    { w: 160, h: 44 },
-    { w: 120, h: 44 },
-    { w: 88, h: 44 },
-  ];
+  const chrome = hudChromeBox(viewWidth, viewHeight, inset);
+  const blocked = [...occupied, exclusion, chrome];
+  const oneLine = viewWidth <= 400 || viewHeight <= 450;
+  const sizes = oneLine
+    ? [
+        { w: 188, h: 44 },
+        { w: 160, h: 44 },
+        { w: 120, h: 44 },
+        { w: 88, h: 44 },
+      ]
+    : [
+        { w: 220, h: 112 },
+        { w: 188, h: 96 },
+        { w: 160, h: 72 },
+        { w: 176, h: 44 },
+        { w: 160, h: 44 },
+        { w: 120, h: 44 },
+        { w: 88, h: 44 },
+      ];
   const right = viewWidth - inset.right;
   const bottom = viewHeight - inset.bottom;
   const place = (maxTop: number): HudBox | null => {
@@ -848,8 +999,7 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
       for (let y = inset.top; y <= limit; y += 8) {
         for (let x = inset.left; x <= right - size.w; x += 8) {
           const box = { x, y, w: size.w, h: size.h };
-          if (windowsOverlap(box, exclusion)) continue;
-          if (occupied.some((other) => windowsOverlap(box, other))) continue;
+          if (blocked.some((other) => windowsOverlap(box, other))) continue;
           return box;
         }
       }
@@ -1256,7 +1406,7 @@ function hidden(el: HTMLElement): boolean {
 }
 
 function viewSize(): { width: number; height: number } {
-  return { width: window.innerWidth, height: window.innerHeight };
+  return playSize();
 }
 
 /** Publish the dead-corner size, and outline it when `?exclusion=1` is set. */
@@ -1291,6 +1441,21 @@ function paintExclusionChrome(width: number, height: number, edge: HudInset): vo
   ].join(';');
 }
 
+function paintLockWidget(file: HudLayoutFile, width: number, height: number, edge: HudInset): void {
+  const el = document.querySelector<HTMLElement>('.hud-failsafe');
+  if (!el) return;
+  const bucket = layoutBucket(width, height);
+  const saved = file.lock?.[bucket];
+  const box = saved
+    ? clampHudBox({ x: saved.x, y: saved.y, w: saved.w ?? 76, h: saved.h ?? 100 }, LOCK_LIMITS, width, height, edge)
+    : defaultLockBox(width, height, edge);
+  el.classList.add('is-placed');
+  el.style.left = `${box.x}px`;
+  el.style.top = `${box.y}px`;
+  el.style.width = `${box.w}px`;
+  el.style.height = `${box.h}px`;
+}
+
 function applyFile(file: HudLayoutFile): void {
   paintLock(file.locked);
   const { width, height } = viewSize();
@@ -1298,16 +1463,16 @@ function applyFile(file: HudLayoutFile): void {
   const current = mode();
   const style = fit();
   const edge = insets();
-  const spots = file[current];
   for (const el of widgets()) {
     const id = el.dataset.hud;
     if (!id || !isHudId(id)) continue;
     ensureResizeHandle(el, RESIZE_LABEL[id]);
     if (hidden(el)) continue;
-    const spot = spots[id];
+    const spot = hudSpotFor(file, id, width, height);
     const box = resolveHudBox(id, spot, current, width, height, edge, style);
     paintWidget(el, box, Boolean(spot), Boolean(spot?.w || spot?.h));
   }
+  paintLockWidget(file, width, height, edge);
   for (const sheet of document.querySelectorAll<HTMLElement>('[data-sheet]')) {
     const kind = sheet.dataset.sheet;
     if (!kind || !isSheetId(kind)) continue;
@@ -1321,7 +1486,7 @@ function paintSheet(sheet: HTMLElement, kind: SheetId, file: HudLayoutFile, widt
   if (!sheet.querySelector('.drag-handle')) {
     sheet.insertAdjacentHTML('afterbegin', dragHandle('Move window'));
   }
-  const saved = file.sheets[kind];
+  const saved = sheetSpotFor(file, kind, width, height);
   const box = resolveSheetBox(kind, saved, width, height, edge);
   sheet.classList.add('is-fit');
   sheet.classList.toggle('is-sized', Boolean(saved));
@@ -1400,9 +1565,25 @@ export function bindHudLayout(): HudLayoutCtl {
       w: current.w,
       h: current.h,
     };
-    if (current.sheet && isSheetId(current.id)) return clampSheetMove(current.id, point, width, height, edge);
-    const clamped = clampHudPoint(point.x, point.y, current.w, current.h, width, height, edge);
-    return { ...clamped, w: current.w, h: current.h };
+    const snapped = snapHudBox(point, neighborBoxes(current.id), width, height);
+    if (current.id === 'lock') return clampHudBox(snapped, LOCK_LIMITS, width, height, edge);
+    if (current.sheet && isSheetId(current.id)) return clampSheetMove(current.id, snapped, width, height, edge);
+    const clamped = clampHudPoint(snapped.x, snapped.y, snapped.w, snapped.h, width, height, edge);
+    return { ...clamped, w: snapped.w, h: snapped.h };
+  };
+
+  const neighborBoxes = (selfId: string): HudBox[] => {
+    const boxes: HudBox[] = [];
+    const nodes = [...widgets(), ...document.querySelectorAll<HTMLElement>('.hud-failsafe')];
+    for (const el of nodes) {
+      if (el.dataset.hud === selfId) continue;
+      if (selfId === 'lock' && el.classList.contains('hud-failsafe')) continue;
+      if (hidden(el)) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) continue;
+      boxes.push({ x: rect.left, y: rect.top, w: rect.width, h: rect.height });
+    }
+    return boxes;
   };
 
   const paintGesture = (current: Gesture, clientX: number, clientY: number) => {
@@ -1418,25 +1599,41 @@ export function bindHudLayout(): HudLayoutCtl {
       sheet.style.height = `${box.h}px`;
       return;
     }
+    if (current.id === 'lock') {
+      const lock = document.querySelector<HTMLElement>('.hud-failsafe');
+      if (!lock) return;
+      lock.classList.add('is-placed');
+      lock.style.left = `${box.x}px`;
+      lock.style.top = `${box.y}px`;
+      lock.style.width = `${box.w}px`;
+      lock.style.height = `${box.h}px`;
+      return;
+    }
     const widget = widgets().find((el) => el.dataset.hud === current.id);
     if (!widget) return;
-    paintWidget(widget, box, true, current.kind === 'resize' || Boolean(file[mode()][current.id as HudId]?.w));
+    const { width, height } = viewSize();
+    const saved = isHudId(current.id) ? hudSpotFor(file, current.id, width, height) : undefined;
+    paintWidget(widget, box, true, current.kind === 'resize' || Boolean(saved?.w));
   };
 
   const commit = (current: Gesture, clientX: number, clientY: number) => {
     const box = liveBox(current, clientX, clientY);
     const next = store();
-    if (current.sheet && isSheetId(current.id)) {
-      const prev = next.sheets[current.id];
-      next.sheets[current.id] = {
-        x: box.x,
-        y: box.y,
-        w: box.w,
-        h: box.h,
-        ...(prev ? {} : {}),
+    const { width, height } = viewSize();
+    const bucket = layoutBucket(width, height);
+    if (current.id === 'lock') {
+      next.lock = { ...next.lock, [bucket]: { x: box.x, y: box.y, w: box.w, h: box.h } };
+    } else if (current.sheet && isSheetId(current.id)) {
+      const prev = sheetSpotFor(next, current.id, width, height);
+      next.sheetBuckets = {
+        ...next.sheetBuckets,
+        [bucket]: {
+          ...next.sheetBuckets?.[bucket],
+          [current.id]: { x: box.x, y: box.y, w: box.w, h: box.h, ...(prev ? {} : {}) },
+        },
       };
     } else if (isHudId(current.id)) {
-      const prev = next[mode()][current.id];
+      const prev = hudSpotFor(next, current.id, width, height);
       const spot: HudSpot = { x: box.x, y: box.y };
       if (current.kind === 'resize') {
         spot.w = box.w;
@@ -1445,7 +1642,7 @@ export function bindHudLayout(): HudLayoutCtl {
         if (prev?.w) spot.w = prev.w;
         if (prev?.h) spot.h = prev.h;
       }
-      next[mode()][current.id] = spot;
+      next.buckets = { ...next.buckets, [bucket]: { ...next.buckets?.[bucket], [current.id]: spot } };
     }
     file = next;
     persist(next);
@@ -1458,6 +1655,28 @@ export function bindHudLayout(): HudLayoutCtl {
       if (event.button !== 0 || gesture) return;
       const target = event.target as HTMLElement | null;
       if (!target) return;
+      const lockHost = target.closest<HTMLElement>('.hud-failsafe');
+      if (lockHost && target.closest('.drag-handle') && !file.locked) {
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = lockHost.getBoundingClientRect();
+        gesture = {
+          kind: 'move',
+          id: 'lock',
+          sheet: false,
+          pointer: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          originX: rect.left,
+          originY: rect.top,
+          w: rect.width,
+          h: rect.height,
+          moved: false,
+          grip: false,
+        };
+        lockHost.setPointerCapture(event.pointerId);
+        return;
+      }
       const handle = target.closest<HTMLElement>('.resize-handle, .drag-handle');
       const host = target.closest<HTMLElement>('[data-hud], [data-sheet]');
       if (!host) return;
@@ -1520,6 +1739,10 @@ export function bindHudLayout(): HudLayoutCtl {
         lastGrip = null;
         const next = store();
         delete next.sheets[current.id];
+        const { width, height } = viewSize();
+        const bucket = layoutBucket(width, height);
+        const sheetBucket = next.sheetBuckets?.[bucket];
+        if (sheetBucket && isSheetId(current.id)) delete sheetBucket[current.id];
         file = next;
         persist(next);
         applyFile(next);
@@ -1537,59 +1760,10 @@ export function bindHudLayout(): HudLayoutCtl {
 
   const onResize = () => {
     if (gesture) return;
-    const { width, height } = viewSize();
-    paintDensity(width, height);
-    const live = store();
-    const current = mode();
-    const style = fit();
-    const edge = insets();
-    const spots = live[current];
-    let changed = false;
-    for (const el of widgets()) {
-      const id = el.dataset.hud;
-      if (!id || !isHudId(id)) continue;
-      ensureResizeHandle(el, RESIZE_LABEL[id]);
-      if (hidden(el)) continue;
-      const spot = spots[id];
-      const box = resolveHudBox(id, spot, current, width, height, edge, style);
-      paintWidget(el, box, Boolean(spot), Boolean(spot?.w || spot?.h));
-      if (!spot) continue;
-      const moved = box.x !== spot.x || box.y !== spot.y;
-      const sized = (spot.w !== undefined && box.w !== spot.w) || (spot.h !== undefined && box.h !== spot.h);
-      if (!moved && !sized) continue;
-      const saved: HudSpot = { x: box.x, y: box.y };
-      if (spot.w !== undefined) saved.w = box.w;
-      if (spot.h !== undefined) saved.h = box.h;
-      spots[id] = saved;
-      changed = true;
-    }
-    for (const sheet of document.querySelectorAll<HTMLElement>('[data-sheet]')) {
-      const kind = sheet.dataset.sheet;
-      if (!kind || !isSheetId(kind)) continue;
-      const saved = live.sheets[kind];
-      paintSheet(sheet, kind, live, width, height, edge);
-      if (!saved) continue;
-      if (kind === 'character' || kind === 'bags') {
-        const box = resolveGearSheet(kind, saved, width, height, edge);
-        const next: SheetSpot = { w: box.w, h: box.h, x: box.x, y: box.y };
-        if (next.w !== saved.w || next.h !== saved.h || next.x !== saved.x || next.y !== saved.y) {
-          live.sheets[kind] = next;
-          changed = true;
-        }
-        continue;
-      }
-      const box = resolveSheetBox(kind, saved, width, height, edge);
-      const next: SheetSpot = { w: box.w, h: box.h };
-      if (saved.x !== undefined) next.x = box.x;
-      if (saved.y !== undefined) next.y = box.y;
-      if (next.w !== saved.w || next.h !== saved.h || next.x !== saved.x || next.y !== saved.y) {
-        live.sheets[kind] = next;
-        changed = true;
-      }
-    }
-    if (changed) persist(live);
-    file = live;
-    paintExclusionChrome(width, height, edge);
+    // Clamped spots are painted only. Writing them back used to erase the layout
+    // for the size the player is about to return to.
+    file = store();
+    applyFile(file);
   };
   window.addEventListener('resize', onResize);
   window.visualViewport?.addEventListener('resize', onResize);

@@ -31,15 +31,27 @@ function applyLayout(): void {
   const fill = document.documentElement.dataset.fill === '1';
   const viewport = window.visualViewport;
   const layoutHeight = window.innerHeight;
-  const height = viewport?.height ?? layoutHeight;
+  const height = Math.round(viewport?.height ?? layoutHeight);
+  const width = Math.round(viewport?.width ?? window.innerWidth);
   const offsetTop = viewport?.offsetTop ?? 0;
   const keyboard = Math.max(0, Math.round(layoutHeight - height - offsetTop));
+  // Keep the playfield on the visible viewport. A later mismatch between the
+  // large layout height and the visible height left a strip of world the HUD
+  // could not enter.
+  document.documentElement.style.height = `${height}px`;
+  document.body.style.height = `${height}px`;
+  app!.style.top = '0px';
+  app!.style.left = '0px';
+  app!.style.width = `${width}px`;
+  app!.style.height = `${height}px`;
+  document.documentElement.style.setProperty('--play-h', `${height}px`);
   document.documentElement.style.setProperty('--vv-top', `${Math.round(offsetTop)}px`);
-  document.documentElement.style.setProperty('--vv-height', `${Math.round(height)}px`);
+  document.documentElement.style.setProperty('--vv-height', `${height}px`);
   document.documentElement.style.setProperty('--keyboard', `${keyboard}px`);
-  const wide = isWideLayout(window.innerWidth, window.innerHeight);
+  if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+  const wide = isWideLayout(width, height);
   app!.dataset.layout = wide ? 'wide' : 'portrait';
-  document.documentElement.style.setProperty('--side', `${sideColumnWidth(window.innerWidth, window.innerHeight, fill)}px`);
+  document.documentElement.style.setProperty('--side', `${sideColumnWidth(width, height, fill)}px`);
   syncBuildChip();
 }
 

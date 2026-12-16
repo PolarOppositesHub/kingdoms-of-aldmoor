@@ -1,4 +1,4 @@
-import { registerEdgeMaps } from './edges';
+import { inBorderPass, registerEdgeMaps } from './edges';
 import { bodyBlocked, tryMove } from './map';
 import { placeFerrySigns } from './wayfinding';
 import { TICK_MS, type Dir, type MapData, type Spawn } from './types';
@@ -283,6 +283,7 @@ function pickLanding(dest: MapData, edge: Edge, cross: number, facing: Dir): { x
         ty = cross + a;
       }
       if (!standsOpen(dest, tx, ty)) continue;
+      if (dest.spawns.some((spawn) => spawn.kind === 'door' && spawn.toZone && inBorderPass(dest, spawn, tx, ty))) continue;
       const here = nearestEdge(tx, ty, dest.width, dest.height);
       if (here.edge !== edge || here.inset > 18) continue;
       const spot = feet(tx, ty, dest.tileWidth);

@@ -2267,11 +2267,18 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
     expect(buyer.learned).toContain('green_crown');
 
     const outsider = createWorld(content, hall, 5);
-    applyHero(outsider, content, 'dwarf', 'warrior', bonus);
+    applyHero(outsider, content, 'human', 'druid', bonus);
     getPlayer(outsider).x = trainer.x;
     getPlayer(outsider).y = trainer.y + 8;
     applyIntent(outsider, { type: 'talkTo', id: trainer.id }, content, hall);
     expect(outsider.ui.nodeId).toBe('outsider');
+    const otherClass = createWorld(content, hall, 51);
+    applyHero(otherClass, content, 'wood_elf', 'warrior', bonus);
+    getPlayer(otherClass).x = trainer.x;
+    getPlayer(otherClass).y = trainer.y + 8;
+    applyIntent(otherClass, { type: 'talkTo', id: trainer.id }, content, hall);
+    expect(otherClass.ui.panel).toBe('none');
+    expect(otherClass.log.at(-1)).toMatch(/trains Druids only/);
     applyIntent(outsider, { type: 'choice', index: 0 }, content, hall);
     expect(outsider.ui.panel).not.toBe('merchant');
 
