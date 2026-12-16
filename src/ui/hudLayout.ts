@@ -619,24 +619,33 @@ function findOpenSpot(
   return null;
 }
 
-/** Quest tracker sits on a free edge, clear of the top-right exclusion corner. */
+/** Open list under a one-line tracker. The seat has to keep this clear too. */
+const TRACKER_DROP = 76;
+
+/**
+ * One-line quest tracker. The bar and the list that opens under it stay clear
+ * of the lock, the help button, the menu, and every other window.
+ * A wider bar wins so the goal is readable. The highest such seat wins.
+ */
 function placeTracker(occupied: readonly HudBox[], frameLeft: number, frameTop: number, frameRight: number, frameBottom: number): HudBox {
   const exclusion: HudBox = { x: frameRight - TOP_RIGHT_EXCLUSION_WIDTH, y: frameTop, w: TOP_RIGHT_EXCLUSION_WIDTH, h: TOP_RIGHT_EXCLUSION_MIN_HEIGHT };
-  const chrome: HudBox = { x: exclusion.x - 8 - 44, y: frameTop, w: 52, h: 8 + 44 + 8 + 44 };
-  const blocked = [...occupied, exclusion, chrome];
-  const narrow = frameRight - frameLeft < 420 || frameBottom - frameTop < 420;
-  if (narrow) {
-    const box = {
-      x: frameLeft + 8,
-      y: frameTop + chrome.h + 8,
-      w: Math.min(168, Math.max(HUD_LIMITS.tracker.minW, frameRight - frameLeft - 16)),
-      h: HUD_LIMITS.tracker.minH,
-    };
-    if (!overlapsAny(box, blocked)) return box;
+  const lock: HudBox = { x: exclusion.x - 8 - 76, y: frameTop, w: 84, h: 8 + 44 + 8 + 44 };
+  const blocked = [...occupied, exclusion, lock];
+  const widths = [240, 220, 200, 180, 160, 136, 120];
+  for (const w of widths) {
+    if (w > frameRight - frameLeft) continue;
+    for (let y = frameTop; y + 44 + 4 + TRACKER_DROP <= frameBottom; y += 8) {
+      for (let x = frameLeft; x + w <= frameRight; x += 8) {
+        const bar = { x, y, w, h: 44 };
+        const list = { x, y: y + 44 + 4, w, h: TRACKER_DROP };
+        if (overlapsAny(bar, blocked) || overlapsAny(list, blocked)) continue;
+        return bar;
+      }
+    }
   }
   const spot = findOpenSpot(
     'tracker',
-    { x: frameLeft + 8, y: frameTop + 56, w: narrow ? 120 : 188, h: narrow ? 44 : 96 },
+    { x: frameLeft + 8, y: frameTop + 56, w: 160, h: 44 },
     blocked,
     frameLeft,
     frameTop,
@@ -965,53 +974,12 @@ export function defaultHudBox(
 function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, fit: HudFit): HudBox {
   const style = resolveHotbarStyle(viewWidth, viewHeight, fit.hotbar);
   const hidden: HudId = style === 'arc' ? 'hotbar-a' : 'hotbar-b';
-  const occupied = HUD_IDS.filter((id) => id !== 'tracker' && id !== hidden).map((id) => defaultHudBox(id, viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait', viewWidth, viewHeight, inset, fit));
-  const exclusion: HudBox = {
-    x: viewWidth - TOP_RIGHT_EXCLUSION_WIDTH,
-    y: 0,
-    w: TOP_RIGHT_EXCLUSION_WIDTH,
-    h: Math.max(inset.top, TOP_RIGHT_EXCLUSION_MIN_HEIGHT),
-  };
-  const chrome = hudChromeBox(viewWidth, viewHeight, inset);
-  const blocked = [...occupied, exclusion, chrome];
-  const oneLine = viewWidth <= 400 || viewHeight <= 450;
-  const sizes = oneLine
-    ? [
-        { w: 188, h: 44 },
-        { w: 160, h: 44 },
-        { w: 120, h: 44 },
-        { w: 88, h: 44 },
-      ]
-    : [
-        { w: 220, h: 112 },
-        { w: 188, h: 96 },
-        { w: 160, h: 72 },
-        { w: 176, h: 44 },
-        { w: 160, h: 44 },
-        { w: 120, h: 44 },
-        { w: 88, h: 44 },
-      ];
-  const right = viewWidth - inset.right;
-  const bottom = viewHeight - inset.bottom;
-  const place = (maxTop: number): HudBox | null => {
-    for (const size of sizes) {
-      const limit = Math.min(bottom - size.h, maxTop);
-      for (let y = inset.top; y <= limit; y += 8) {
-        for (let x = inset.left; x <= right - size.w; x += 8) {
-          const box = { x, y, w: size.w, h: size.h };
-          if (blocked.some((other) => windowsOverlap(box, other))) continue;
-          return box;
-        }
-      }
-    }
-    return null;
-  };
-  // Prefer a seat in the upper band so a wide one-line bar is not dropped over the log.
-  // The tall list still wins when it fits up there. A lower seat is only the last resort.
-  return (
-    place(inset.top + 192) ??
-    place(bottom) ?? { x: inset.left, y: Math.min(bottom - 44, inset.top + TOP_RIGHT_EXCLUSION_MIN_HEIGHT), w: 88, h: 44 }
-  );
+  const mode = viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait';
+  // Pet and the damage meter stay hidden until the player has one. A fresh
+  // screen should not save them a hole the quest line cannot use.
+  const idle = new Set<HudId>(['pet', 'dps']);
+  const occupied = HUD_IDS.filter((id) => id !== 'tracker' && id !== hidden && !idle.has(id)).map((id) => defaultHudBox(id, mode, viewWidth, viewHeight, inset, fit));
+  return placeTracker(occupied, inset.left, inset.top, viewWidth - inset.right, viewHeight - inset.bottom);
 }
 
 export function resolveHudBox(
@@ -1463,14 +1431,28 @@ function applyFile(file: HudLayoutFile): void {
   const current = mode();
   const style = fit();
   const edge = insets();
+  const shown: HudBox[] = [];
+  let trackerEl: HTMLElement | null = null;
   for (const el of widgets()) {
     const id = el.dataset.hud;
     if (!id || !isHudId(id)) continue;
     ensureResizeHandle(el, RESIZE_LABEL[id]);
     if (hidden(el)) continue;
+    if (id === 'tracker') {
+      trackerEl = el;
+      continue;
+    }
     const spot = hudSpotFor(file, id, width, height);
     const box = resolveHudBox(id, spot, current, width, height, edge, style);
     paintWidget(el, box, Boolean(spot), Boolean(spot?.w || spot?.h));
+    shown.push(box);
+  }
+  if (trackerEl) {
+    const spot = hudSpotFor(file, 'tracker', width, height);
+    const box = spot
+      ? resolveHudBox('tracker', spot, current, width, height, edge, style)
+      : placeTracker(shown, edge.left, edge.top, width - edge.right, height - edge.bottom);
+    paintWidget(trackerEl, box, Boolean(spot), Boolean(spot?.w || spot?.h));
   }
   paintLockWidget(file, width, height, edge);
   for (const sheet of document.querySelectorAll<HTMLElement>('[data-sheet]')) {

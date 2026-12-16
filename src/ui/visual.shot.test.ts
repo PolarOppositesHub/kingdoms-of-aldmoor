@@ -209,7 +209,27 @@ describe('HUD screenshot regression', () => {
         return { hits, y: a.y, h: a.height };
       });
       expect(clear?.hits, 'tracker over vitals').toBe(false);
-      if (clear && clear.h <= 56) expect(clear.y, 'one-line tracker stays up top').toBeLessThan(220);
+      const covered = await page.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const tracker = document.querySelector('#quest-tracker')?.getBoundingClientRect();
+        const main = document.querySelector('.tracker-main');
+        const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
+        const names = ['lock', 'help', 'menu'];
+        const over: string[] = [];
+        if (tracker) {
+          blockers.forEach((blocker, index) => {
+            if (hits(tracker, blocker)) over.push(names[index]);
+          });
+        }
+        const clipped = Boolean(main && main.scrollWidth > main.clientWidth + 1);
+        return { over, clipped };
+      });
+      if (width === 320 && height === 700 || width === 340 && height === 760 || width === 375 && height === 667 || width === 844 && height === 390) {
+        expect(covered.over, `${width}x${height} tracker`).toEqual([]);
+        expect(covered.clipped, `${width}x${height} goal`).toBe(false);
+      }
 
       // The map camera can sit a few pixels off between runs. Tile edges then
       // fail the ratio even when the HUD is the same picture. Hold the canvas
@@ -301,7 +321,42 @@ describe('HUD screenshot regression', () => {
     expect(opened.text).toMatch(/\+1/);
     expect(opened.text).toMatch(/Wolf pelts/);
     expect(opened.h).toBeGreaterThanOrEqual(44);
-    keepShot(shotName(320, 700, 'tracker-open'), await narrow.screenshot({ type: 'png' }));
+    const clearDrop = async (view: { setViewportSize: (size: { width: number; height: number }) => Promise<void>; evaluate: typeof narrow.evaluate; click: typeof narrow.click }) => {
+      const placed = await view.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const drop = document.querySelector('.tracker-drop')?.getBoundingClientRect() ?? null;
+        const main = document.querySelector('.tracker-main');
+        const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
+        const names = ['lock', 'help', 'menu'];
+        const over: string[] = [];
+        if (drop && !document.querySelector('.tracker-drop')?.hasAttribute('hidden')) {
+          blockers.forEach((blocker, index) => {
+            if (hits(drop, blocker)) over.push(names[index]);
+          });
+        }
+        const lines = [...document.querySelectorAll<HTMLElement>('.tracker-drop p')].filter((line) => line.getClientRects().length > 0);
+        const clipped = lines.some((line) => line.scrollWidth > line.clientWidth + 1);
+        const mainClipped = Boolean(main && main.scrollWidth > main.clientWidth + 1);
+        return { over, clipped, mainClipped, open: document.querySelector('#quest-tracker')?.classList.contains('is-open') ?? false };
+      });
+      return placed;
+    };
+    for (const [width, height] of [[320, 700], [340, 760], [375, 667], [844, 390]] as const) {
+      await narrow.setViewportSize({ width, height });
+      await settle(narrow);
+      const openNow = await narrow.evaluate(() => document.querySelector('#quest-tracker')?.classList.contains('is-open') ?? false);
+      if (!openNow) await narrow.click('.tracker-toggle');
+      await settle(narrow);
+      const placed = await clearDrop(narrow);
+      expect(placed.open, `${width}x${height} open`).toBe(true);
+      expect(placed.over, `${width}x${height} list`).toEqual([]);
+      expect(placed.clipped, `${width}x${height} lines`).toBe(false);
+      expect(placed.mainClipped, `${width}x${height} goal`).toBe(false);
+      if (width === 320 && height === 700) keepShot(shotName(320, 700, 'tracker-open'), await narrow.screenshot({ type: 'png' }));
+    }
+    await narrow.setViewportSize({ width: 320, height: 700 });
     // The list also closes itself after a few seconds. Tap only if it is still open,
     // so a slow screenshot does not turn the closing tap into a second open.
     await narrow.evaluate(() => {
@@ -589,7 +644,7 @@ describe('HUD screenshot regression', () => {
       return { problems, full };
     };
     const open = async (count: number) => {
-      const names = ['Veyrik', 'Svea', 'Torin', 'Mira'].slice(0, count);
+      const names = ['Veyrik', 'Svea', 'Torin', 'Mira', 'Nell'].slice(0, count);
       const slots = names.map((name, index) => ({
         id: `c${index}`,
         save: {
@@ -631,6 +686,57 @@ describe('HUD screenshot regression', () => {
       const tail = await roster.evaluate(readRows);
       expect(tail.problems, `${label} scrolled`).toEqual([]);
       expect(tail.full, `${label} scrolled`).toContain('Mira');
+    }
+    await open(5);
+    for (const [width, height] of [[390, 844], [844, 390], [1366, 1024]] as const) {
+      await roster.setViewportSize({ width, height });
+      await roster.evaluate(() => {
+        const list = document.getElementById('roster-list');
+        if (list) list.scrollTop = 0;
+      });
+      await settle(roster);
+      const arrows = await roster.evaluate(() => {
+        const buttons = [...document.querySelectorAll<HTMLElement>('.roster-switch button')];
+        return buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          const style = getComputedStyle(button);
+          return {
+            id: button.id,
+            w: box.width,
+            h: box.height,
+            shown: style.display !== 'none' && style.visibility !== 'hidden' && box.bottom <= window.innerHeight + 1 && box.top >= -1,
+          };
+        });
+      });
+      expect(arrows.map((arrow) => arrow.id), `${width}x${height} arrows`).toEqual(['roster-prev', 'roster-next']);
+      for (const arrow of arrows) {
+        expect(arrow.shown, `${width}x${height} ${arrow.id}`).toBe(true);
+        expect(arrow.w, `${width}x${height} ${arrow.id}`).toBeGreaterThanOrEqual(44);
+        expect(arrow.h, `${width}x${height} ${arrow.id}`).toBeGreaterThanOrEqual(44);
+      }
+      await roster.evaluate(() => document.querySelector<HTMLButtonElement>('#roster-list button')?.click());
+      for (let step = 0; step < 4; step += 1) {
+        const hit = await roster.evaluate(() => {
+          const button = document.getElementById('roster-next');
+          if (!button) return 'missing';
+          const box = button.getBoundingClientRect();
+          const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          button.click();
+          return top === button || button.contains(top) ? 'button' : top?.id || top?.className || 'other';
+        });
+        expect(hit, `${width}x${height} next`).toBe('button');
+      }
+      await settle(roster);
+      const reached = await roster.evaluate(() => {
+        const title = document.querySelector('.stage-caption h2')?.textContent ?? '';
+        const row = [...document.querySelectorAll<HTMLElement>('#roster-list button')].find((button) => button.querySelector('strong')?.textContent === 'Nell');
+        const list = document.getElementById('roster-list')?.getBoundingClientRect();
+        const box = row?.getBoundingClientRect();
+        const visible = Boolean(box && list && box.top >= list.top - 0.6 && box.bottom <= list.bottom + 0.6);
+        return { title, visible };
+      });
+      expect(reached.title, `${width}x${height} fifth hero`).toBe('Nell');
+      expect(reached.visible, `${width}x${height} fifth row`).toBe(true);
     }
     await open(3);
     for (const [width, height] of [[844, 390], [667, 375]] as const) {

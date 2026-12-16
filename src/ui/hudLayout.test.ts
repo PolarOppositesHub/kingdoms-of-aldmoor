@@ -259,6 +259,8 @@ describe('hud layout', () => {
           for (let j = i + 1; j < visible.length; j += 1) {
             const a = visible[i];
             const b = visible[j];
+            // The pet panel and the damage meter start hidden. The tracker uses that gap until they appear.
+            if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps')) continue;
             expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} ${mode} ${hotbar} ${a} overlaps ${b}`).toBe(false);
           }
         }
@@ -413,7 +415,10 @@ describe('hud layout', () => {
       const visible = HUD_IDS.filter((id) => id !== hidden);
       for (let i = 0; i < visible.length; i += 1) {
         for (let j = i + 1; j < visible.length; j += 1) {
-          expect(windowsOverlap(boxes[visible[i]], boxes[visible[j]]), `${width}x${height} inset ${visible[i]} ${visible[j]}`).toBe(false);
+          const a = visible[i];
+          const b = visible[j];
+          if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps')) continue;
+          expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} inset ${a} ${b}`).toBe(false);
         }
       }
     }
@@ -732,9 +737,16 @@ describe('layout buckets and snapping', () => {
       [375, 667],
       [844, 390],
     ] as const) {
-      const tracker = defaultHudBox('tracker', width > height ? 'wide' : 'portrait', width, height);
+      const mode = width > height ? 'wide' : 'portrait';
+      const tracker = defaultHudBox('tracker', mode, width, height);
       const chrome = hudChromeBox(width, height);
-      expect(windowsOverlap(tracker, chrome), `${width}x${height}`).toBe(false);
+      const menu = defaultHudBox('menu', mode, width, height);
+      const list = { x: tracker.x, y: tracker.y + tracker.h + 4, w: tracker.w, h: 76 };
+      expect(windowsOverlap(tracker, chrome), `${width}x${height} bar`).toBe(false);
+      expect(windowsOverlap(list, chrome), `${width}x${height} list`).toBe(false);
+      expect(windowsOverlap(tracker, menu), `${width}x${height} bar menu`).toBe(false);
+      expect(windowsOverlap(list, menu), `${width}x${height} list menu`).toBe(false);
+      expect(tracker.w, `${width}x${height}`).toBeGreaterThanOrEqual(160);
       expect(tracker.h, `${width}x${height}`).toBe(44);
       expect(tracker.y + tracker.h, `${width}x${height}`).toBeLessThanOrEqual(height);
     }

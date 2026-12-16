@@ -2278,7 +2278,8 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
     getPlayer(otherClass).y = trainer.y + 8;
     applyIntent(otherClass, { type: 'talkTo', id: trainer.id }, content, hall);
     expect(otherClass.ui.panel).toBe('none');
-    expect(otherClass.log.at(-1)).toMatch(/trains Druids only/);
+    expect(otherClass.ui.nodeId).toBeNull();
+    expect(otherClass.log.some((line) => /trains/.test(line))).toBe(false);
     applyIntent(outsider, { type: 'choice', index: 0 }, content, hall);
     expect(outsider.ui.panel).not.toBe('merchant');
 

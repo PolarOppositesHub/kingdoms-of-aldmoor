@@ -3132,14 +3132,19 @@ strong.rarity-orange, .pop-name.rarity-orange { color: #e89a3c; }
   position: absolute;
   left: 0;
   top: calc(100% + 4px);
-  z-index: 30;
-  min-width: 100%;
-  max-width: 240px;
+  z-index: 5;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
   padding: 8px;
   background: rgba(18, 14, 12, 0.96);
   border: 2px solid #8a6840;
   box-sizing: border-box;
   transition: opacity 160ms ease;
+}
+.quest-tracker.is-one .tracker-drop p {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .quest-tracker.is-one .tracker-drop[hidden] {
   display: block;
@@ -3243,7 +3248,8 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   min-height: 0;
   overflow: hidden;
 }
-.roster-menu { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow: hidden; }
+.roster-menu { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow: hidden; }
+.roster-stage { z-index: 1; }
 .roster-brand { margin: 0; flex: none; color: #f0d090; letter-spacing: 0.08em; text-transform: uppercase; font-size: 22px; }
 .roster-scroll {
   position: relative;
@@ -3416,6 +3422,17 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 .reward-item { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px; }
 .reward-actions { display: flex; gap: 8px; margin-top: 8px; }
 .reward-actions button { flex: 1; min-height: 44px; }
+@media (min-width: 801px) and (min-height: 521px) {
+  .roster-menu {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .roster-brand { grid-column: 1; grid-row: 1; align-self: center; }
+  .roster-switch { grid-column: 2; grid-row: 1; align-self: center; flex: none; }
+  .roster-scroll { grid-column: 1 / -1; grid-row: 2; align-self: stretch; }
+  .roster-actions { grid-column: 1 / -1; grid-row: 3; align-self: stretch; }
+}
 @media (max-width: 800px) and (orientation: portrait) {
   .roster-layout {
     display: grid;

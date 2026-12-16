@@ -1154,8 +1154,6 @@ export function openDialogue(state: GameState, content: ContentDb, npc: Actor, _
     state.input.y = 0;
     player.path = [];
     player.facing = facingOf(npc.x - player.x, npc.y - player.y, player.facing);
-    _emit({ type: 'bark', actorId: npc.id, text: refused });
-    _emit({ type: 'log', text: refused });
     return;
   }
   let nodeId = 'start';
