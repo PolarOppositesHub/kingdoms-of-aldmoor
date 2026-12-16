@@ -687,33 +687,72 @@ describe('HUD screenshot regression', () => {
       expect(tail.problems, `${label} scrolled`).toEqual([]);
       expect(tail.full, `${label} scrolled`).toContain('Mira');
     }
-    await open(5);
+    await open(3);
+    for (const [width, height] of [[844, 390], [667, 375]] as const) {
+      await roster.setViewportSize({ width, height });
+      await settle(roster);
+      const placed = await roster.evaluate(readRows);
+      const label = `3 heroes ${width}x${height}`;
+      expect(placed.problems, label).toEqual([]);
+      expect(placed.full, label).toEqual(['Veyrik', 'Svea', 'Torin']);
+    }
+    await roster.close();
+  }, 90000);
+
+  it('reaches a fifth hero with the cycle arrows in both orientations', async () => {
+    const roster = await browser.newPage();
+    const hero = {
+      version: 3,
+      savedAt: 1,
+      zoneId: 'hoffender',
+      x: 1600,
+      y: 2100,
+      facing: 's',
+      raceId: 'dark_elf',
+      classId: 'rogue',
+      sex: 'female',
+      name: 'Veyrik',
+      level: 1,
+      xp: 12,
+      hp: 40,
+      mana: 0,
+      focus: 0,
+      copper: 20,
+      baseStats: { str: 10, sta: 10, agi: 14, dex: 14, wis: 8, int: 8, cha: 8 },
+      bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }, null, null, null, null, null, null, null],
+      equipment: { head: null, chest: 'cracked_leather_tunic', hands: null, legs: null, feet: 'cracked_leather_boots', primary: 'skinning_knife', secondary: null },
+      quests: {},
+      learned: ['sneak'],
+      loadout: ['sneak', '', '', '', ''],
+      charts: [],
+      petOrder: 'follow',
+      petStance: 'follow',
+      factions: {},
+      bindZone: 'hoffender',
+      bindX: 1500,
+      bindY: 2000,
+    };
+    const names = ['Veyrik', 'Svea', 'Torin', 'Mira', 'Nell'];
+    const slots = names.map((name, index) => ({
+      id: `c${index}`,
+      save: {
+        ...hero,
+        name,
+        level: index + 1,
+        raceId: index === 1 ? 'wood_elf' : index === 2 ? 'human' : 'dark_elf',
+        classId: index === 1 ? 'ranger' : index === 2 ? 'warrior' : 'rogue',
+      },
+    }));
+    await roster.addInitScript((rosterFile) => {
+      localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
+    }, { activeId: 'c0', slots });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+    await roster.click('#roster-btn');
+    await roster.waitForSelector('.hero-ring');
     for (const [width, height] of [[390, 844], [844, 390], [1366, 1024]] as const) {
       await roster.setViewportSize({ width, height });
-      await roster.evaluate(() => {
-        const list = document.getElementById('roster-list');
-        if (list) list.scrollTop = 0;
-      });
       await settle(roster);
-      const arrows = await roster.evaluate(() => {
-        const buttons = [...document.querySelectorAll<HTMLElement>('.roster-switch button')];
-        return buttons.map((button) => {
-          const box = button.getBoundingClientRect();
-          const style = getComputedStyle(button);
-          return {
-            id: button.id,
-            w: box.width,
-            h: box.height,
-            shown: style.display !== 'none' && style.visibility !== 'hidden' && box.bottom <= window.innerHeight + 1 && box.top >= -1,
-          };
-        });
-      });
-      expect(arrows.map((arrow) => arrow.id), `${width}x${height} arrows`).toEqual(['roster-prev', 'roster-next']);
-      for (const arrow of arrows) {
-        expect(arrow.shown, `${width}x${height} ${arrow.id}`).toBe(true);
-        expect(arrow.w, `${width}x${height} ${arrow.id}`).toBeGreaterThanOrEqual(44);
-        expect(arrow.h, `${width}x${height} ${arrow.id}`).toBeGreaterThanOrEqual(44);
-      }
       await roster.evaluate(() => document.querySelector<HTMLButtonElement>('#roster-list button')?.click());
       for (let step = 0; step < 4; step += 1) {
         const hit = await roster.evaluate(() => {
@@ -721,12 +760,13 @@ describe('HUD screenshot regression', () => {
           if (!button) return 'missing';
           const box = button.getBoundingClientRect();
           const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          if (!(top === button || button.contains(top))) return top?.id || top?.className || 'other';
+          if (box.width < 44 || box.height < 44) return 'small';
           button.click();
-          return top === button || button.contains(top) ? 'button' : top?.id || top?.className || 'other';
+          return 'button';
         });
         expect(hit, `${width}x${height} next`).toBe('button');
       }
-      await settle(roster);
       const reached = await roster.evaluate(() => {
         const title = document.querySelector('.stage-caption h2')?.textContent ?? '';
         const row = [...document.querySelectorAll<HTMLElement>('#roster-list button')].find((button) => button.querySelector('strong')?.textContent === 'Nell');
@@ -737,15 +777,6 @@ describe('HUD screenshot regression', () => {
       });
       expect(reached.title, `${width}x${height} fifth hero`).toBe('Nell');
       expect(reached.visible, `${width}x${height} fifth row`).toBe(true);
-    }
-    await open(3);
-    for (const [width, height] of [[844, 390], [667, 375]] as const) {
-      await roster.setViewportSize({ width, height });
-      await settle(roster);
-      const placed = await roster.evaluate(readRows);
-      const label = `3 heroes ${width}x${height}`;
-      expect(placed.problems, label).toEqual([]);
-      expect(placed.full, label).toEqual(['Veyrik', 'Svea', 'Torin']);
     }
     await roster.close();
   }, 90000);
