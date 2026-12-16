@@ -24,6 +24,7 @@ import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
 import { settleCrossings } from '../sim/crossings';
+import { openBorderRoads } from '../sim/edges';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
 import { zoneLineTiles } from '../sim/gm';
 import { applyTownFringe } from '../sim/townFringe';
@@ -201,6 +202,7 @@ export class WorldScene extends Phaser.Scene {
     this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
     for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
     settleCrossings(this.zones);
+    openBorderRoads(this.zones);
     for (const map of Object.values(this.zones)) applyTownFringe(map, this.content);
     this.mapData = this.zones.hoffender;
     registerSeaZones(Object.values(this.zones));

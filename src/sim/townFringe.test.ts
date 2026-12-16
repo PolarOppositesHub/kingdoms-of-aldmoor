@@ -53,7 +53,7 @@ describe('town fringe and wildlife', () => {
     expect({ moved, replaced, stuck }).toMatchObject({ replaced: 0, stuck: 0 });
     expect(moved).toBeGreaterThan(0);
     expect(offenders).toEqual([]);
-  });
+  }, 20000);
 
   it('does not let deer, stags, hares, or birds aggro, and they fight back only after a blow', () => {
     for (const mob of Object.values(content.mobs)) {

@@ -3,7 +3,7 @@ import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { exitFacing } from './crossings';
-import { edgeCross } from './edges';
+import { edgeCross, passHop } from './edges';
 import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
 import { isHarmlessWildlife } from './wildlife';
 import { berthForSign, openVoyage, seaDoorInfo } from './sea';
@@ -13,6 +13,8 @@ import { addItem, countItem, takeItems } from './bags';
 import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
+import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
+import { activeClassIds, trainerRefusal } from './classTrainer';
 
 export { addItem };
 
@@ -1143,6 +1145,17 @@ function yrsaNode(state: GameState, content: ContentDb): string {
 export function openDialogue(state: GameState, content: ContentDb, npc: Actor, _emit: Emit): void {
   const def = content.npcs[npc.defId];
   if (!def) return;
+  const refused = trainerRefusal(content, def, activeClassIds(state));
+  if (refused) {
+    const player = getPlayer(state);
+    state.input.dest = null;
+    state.input.pendingInteract = null;
+    state.input.x = 0;
+    state.input.y = 0;
+    player.path = [];
+    player.facing = facingOf(npc.x - player.x, npc.y - player.y, player.facing);
+    return;
+  }
   let nodeId = 'start';
   if (npc.defId === 'sigrun') nodeId = sigrunNode(state, content);
   else if (npc.defId === 'kara') {
@@ -1413,11 +1426,19 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     if (mob.ally) {
       const raider = activeRaiderId(state);
-      const foe = raider
-        ? state.actors.filter((actor) => actor.defId === raider && actor.alive).sort((a, b) => dist(a, mob) - dist(b, mob))[0]
-        : undefined;
-      if (foe && dist(mob, foe) < 280) mob.hate = [{ id: foe.id, amount: 8 }];
-      else mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
+      const helpingRaid = Boolean(raider) && raidAtGate(state, state.zoneId);
+      if (helpingRaid) {
+        const foe = state.actors.filter((actor) => actor.defId === raider && actor.alive).sort((a, b) => dist(a, mob) - dist(b, mob))[0];
+        if (foe && dist(mob, foe) < 280) mob.hate = [{ id: foe.id, amount: 8 }];
+        else mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
+      } else if (mob.defId === 'town_guard' && !mob.pet) {
+        const gate = gateCenter(map);
+        const foe = gate ? gateWatchFoe(state, content, gate) : null;
+        if (foe) mob.hate = [{ id: foe.id, amount: 8 }];
+        else mob.hate = [];
+      } else {
+        mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
+      }
     } else if (activeRaiderId(state) && mob.defId === activeRaiderId(state)) {
       const guard = state.actors.find((actor) => actor.ally && actor.alive);
       if (guard && dist(mob, guard) <= def.aggroRange && !mob.hate.some((hate) => hate.id === guard.id)) {
@@ -1867,7 +1888,7 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
     return;
   }
   const player = getPlayer(state);
-  const hop = edgeCross(map, player.x, player.y);
+  const hop = edgeCross(map, player.x, player.y) ?? passHop(map, player.x, player.y);
   if (hop && !state.input.pendingInteract && !state.input.pendingSign) {
     emit({ type: 'zone', zoneId: hop.zoneId, x: hop.x, y: hop.y, facing: hop.facing });
     state.portalLockMs = 800;

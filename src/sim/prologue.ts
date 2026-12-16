@@ -10,6 +10,7 @@ import { addItem, countItem } from './bags';
 import { bodyBlocked } from './map';
 import { forcedStack, type ItemMods } from './gear';
 import { prologuePlace, prologueZone, type ProloguePlace } from './prologuePlaces';
+import { raidAtGate } from './gateWatch';
 
 export const PROLOGUE_QUEST = 'whitepine_den';
 export const RAID_MOB = 'raid_goblin';
@@ -541,6 +542,7 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
       else holdTheGate(state, content, emit);
     }
   }
+  ensureGateGuard(state, content, map);
   const den = state.quests[PROLOGUE_QUEST];
   if (!den || den.stage !== 'active') return;
   const denId = denIdFor(map.zoneId);
@@ -549,6 +551,15 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
   if (!spawned && den.progress < denNeed(content)) spawnDen(state, content, map);
   if (den.progress >= denNeed(content) || (spawned && living === 0 && den.progress >= denNeed(content))) spawnChest(state, map);
   if (den.progress >= denNeed(content)) spawnChest(state, map);
+}
+
+/** One gate guard after the opening raid. The raid itself keeps the single guard already outside. */
+function ensureGateGuard(state: GameState, content: ContentDb, map: MapData): void {
+  if (raidAtGate(state, map.zoneId)) return;
+  const place = prologuePlace(map.zoneId);
+  if (!place) return;
+  const spot = tileCenter(map, place.guard.tx, place.guard.ty);
+  spawnGuard(state, content, spot.x, spot.y, place.guardSprite);
 }
 
 function denNeed(content: ContentDb): number {

@@ -209,7 +209,27 @@ describe('HUD screenshot regression', () => {
         return { hits, y: a.y, h: a.height };
       });
       expect(clear?.hits, 'tracker over vitals').toBe(false);
-      if (clear && clear.h <= 56) expect(clear.y, 'one-line tracker stays up top').toBeLessThan(220);
+      const covered = await page.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const tracker = document.querySelector('#quest-tracker')?.getBoundingClientRect();
+        const main = document.querySelector('.tracker-main');
+        const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
+        const names = ['lock', 'help', 'menu'];
+        const over: string[] = [];
+        if (tracker) {
+          blockers.forEach((blocker, index) => {
+            if (hits(tracker, blocker)) over.push(names[index]);
+          });
+        }
+        const clipped = Boolean(main && main.scrollWidth > main.clientWidth + 1);
+        return { over, clipped };
+      });
+      if (width === 320 && height === 700 || width === 340 && height === 760 || width === 375 && height === 667 || width === 844 && height === 390) {
+        expect(covered.over, `${width}x${height} tracker`).toEqual([]);
+        expect(covered.clipped, `${width}x${height} goal`).toBe(false);
+      }
 
       // The map camera can sit a few pixels off between runs. Tile edges then
       // fail the ratio even when the HUD is the same picture. Hold the canvas
@@ -301,7 +321,41 @@ describe('HUD screenshot regression', () => {
     expect(opened.text).toMatch(/\+1/);
     expect(opened.text).toMatch(/Wolf pelts/);
     expect(opened.h).toBeGreaterThanOrEqual(44);
-    keepShot(shotName(320, 700, 'tracker-open'), await narrow.screenshot({ type: 'png' }));
+    for (const [width, height] of [[320, 700], [340, 760], [375, 667], [844, 390]] as const) {
+      await narrow.setViewportSize({ width, height });
+      await settle(narrow);
+      const placed = await narrow.evaluate(() => {
+        const tracker = document.querySelector('#quest-tracker');
+        const toggle = tracker?.querySelector<HTMLButtonElement>('.tracker-toggle');
+        // The first open closes itself after a few seconds. A click is a manual open and stays.
+        if (tracker?.classList.contains('is-open')) toggle?.click();
+        toggle?.click();
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const drop = document.querySelector('.tracker-drop')?.getBoundingClientRect() ?? null;
+        const main = document.querySelector('.tracker-main');
+        const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
+        const names = ['lock', 'help', 'menu'];
+        const over: string[] = [];
+        const dropEl = document.querySelector('.tracker-drop');
+        if (drop && dropEl && !dropEl.hasAttribute('hidden')) {
+          blockers.forEach((blocker, index) => {
+            if (hits(drop, blocker)) over.push(names[index]);
+          });
+        }
+        const lines = [...document.querySelectorAll<HTMLElement>('.tracker-drop p')].filter((line) => line.getClientRects().length > 0);
+        const clipped = lines.some((line) => line.scrollWidth > line.clientWidth + 1);
+        const mainClipped = Boolean(main && main.scrollWidth > main.clientWidth + 1);
+        return { over, clipped, mainClipped, open: tracker?.classList.contains('is-open') ?? false };
+      });
+      expect(placed.open, `${width}x${height} open`).toBe(true);
+      expect(placed.over, `${width}x${height} list`).toEqual([]);
+      expect(placed.clipped, `${width}x${height} lines`).toBe(false);
+      expect(placed.mainClipped, `${width}x${height} goal`).toBe(false);
+      if (width === 320 && height === 700) keepShot(shotName(320, 700, 'tracker-open'), await narrow.screenshot({ type: 'png' }));
+    }
+    await narrow.setViewportSize({ width: 320, height: 700 });
     // The list also closes itself after a few seconds. Tap only if it is still open,
     // so a slow screenshot does not turn the closing tap into a second open.
     await narrow.evaluate(() => {
@@ -589,7 +643,7 @@ describe('HUD screenshot regression', () => {
       return { problems, full };
     };
     const open = async (count: number) => {
-      const names = ['Veyrik', 'Svea', 'Torin', 'Mira'].slice(0, count);
+      const names = ['Veyrik', 'Svea', 'Torin', 'Mira', 'Nell'].slice(0, count);
       const slots = names.map((name, index) => ({
         id: `c${index}`,
         save: {
@@ -640,6 +694,88 @@ describe('HUD screenshot regression', () => {
       const label = `3 heroes ${width}x${height}`;
       expect(placed.problems, label).toEqual([]);
       expect(placed.full, label).toEqual(['Veyrik', 'Svea', 'Torin']);
+    }
+    await roster.close();
+  }, 90000);
+
+  it('reaches a fifth hero with the cycle arrows in both orientations', async () => {
+    const roster = await browser.newPage();
+    const hero = {
+      version: 3,
+      savedAt: 1,
+      zoneId: 'hoffender',
+      x: 1600,
+      y: 2100,
+      facing: 's',
+      raceId: 'dark_elf',
+      classId: 'rogue',
+      sex: 'female',
+      name: 'Veyrik',
+      level: 1,
+      xp: 12,
+      hp: 40,
+      mana: 0,
+      focus: 0,
+      copper: 20,
+      baseStats: { str: 10, sta: 10, agi: 14, dex: 14, wis: 8, int: 8, cha: 8 },
+      bags: [{ itemId: 'threadbare_sack', slots: [null, null, null, null] }, null, null, null, null, null, null, null],
+      equipment: { head: null, chest: 'cracked_leather_tunic', hands: null, legs: null, feet: 'cracked_leather_boots', primary: 'skinning_knife', secondary: null },
+      quests: {},
+      learned: ['sneak'],
+      loadout: ['sneak', '', '', '', ''],
+      charts: [],
+      petOrder: 'follow',
+      petStance: 'follow',
+      factions: {},
+      bindZone: 'hoffender',
+      bindX: 1500,
+      bindY: 2000,
+    };
+    const names = ['Veyrik', 'Svea', 'Torin', 'Mira', 'Nell'];
+    const slots = names.map((name, index) => ({
+      id: `c${index}`,
+      save: {
+        ...hero,
+        name,
+        level: index + 1,
+        raceId: index === 1 ? 'wood_elf' : index === 2 ? 'human' : 'dark_elf',
+        classId: index === 1 ? 'ranger' : index === 2 ? 'warrior' : 'rogue',
+      },
+    }));
+    await roster.addInitScript((rosterFile) => {
+      localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
+    }, { activeId: 'c0', slots });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+    await roster.click('#roster-btn');
+    await roster.waitForSelector('.hero-ring');
+    for (const [width, height] of [[390, 844], [844, 390], [1366, 1024]] as const) {
+      await roster.setViewportSize({ width, height });
+      await settle(roster);
+      await roster.evaluate(() => document.querySelector<HTMLButtonElement>('#roster-list button')?.click());
+      for (let step = 0; step < 4; step += 1) {
+        const hit = await roster.evaluate(() => {
+          const button = document.getElementById('roster-next');
+          if (!button) return 'missing';
+          const box = button.getBoundingClientRect();
+          const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          if (!(top === button || button.contains(top))) return top?.id || top?.className || 'other';
+          if (box.width < 44 || box.height < 44) return 'small';
+          button.click();
+          return 'button';
+        });
+        expect(hit, `${width}x${height} next`).toBe('button');
+      }
+      const reached = await roster.evaluate(() => {
+        const title = document.querySelector('.stage-caption h2')?.textContent ?? '';
+        const row = [...document.querySelectorAll<HTMLElement>('#roster-list button')].find((button) => button.querySelector('strong')?.textContent === 'Nell');
+        const list = document.getElementById('roster-list')?.getBoundingClientRect();
+        const box = row?.getBoundingClientRect();
+        const visible = Boolean(box && list && box.top >= list.top - 0.6 && box.bottom <= list.bottom + 0.6);
+        return { title, visible };
+      });
+      expect(reached.title, `${width}x${height} fifth hero`).toBe('Nell');
+      expect(reached.visible, `${width}x${height} fifth row`).toBe(true);
     }
     await roster.close();
   }, 90000);

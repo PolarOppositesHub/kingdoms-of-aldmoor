@@ -136,6 +136,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     if (enter) enter.disabled = !slot;
     if (remove) remove.disabled = !slot;
     if (rename) rename.disabled = !slot;
+    list?.querySelector<HTMLElement>('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
     if (confirm) confirm.hidden = true;
     if (renameForm) renameForm.hidden = true;
     paintPlay();

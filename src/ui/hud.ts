@@ -4,10 +4,12 @@ import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
 import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
 import { tileColor } from '../sim/mapColors';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
-import { bindHudLayout, clearBoxOfExclusion, placedGearLayout, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
+import { bindHudLayout, clearBoxOfExclusion, layoutBucket, placedGearLayout, playSize, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
 import { addBack, addGet, addGive, barterHtml, barterLines, barterStamp, clearTray, dropLine, offerJunk, setBarterTab, shiftLine, type BarterTab } from './barter';
-import { bugStatus, installErrorCapture, sendBugReport } from './bugReport';
+import { bugAttachments, bugStatus, installErrorCapture, sendBugReport, setBugAttachments } from './bugReport';
+import { attackFace } from './attackFace';
+import { activeClassIds } from '../sim/classTrainer';
 import { clampZoomForView, defaultZoom, zoomBand } from '../game/camera';
 import { writeCameraZoom, currentZoomSlot } from '../game/zoomStore';
 import { itemIconKey } from '../sim/icons';
@@ -201,6 +203,61 @@ function textField(node: EventTarget | null): HTMLInputElement | HTMLTextAreaEle
 
 function editingText(): boolean {
   return textField(document.activeElement) !== null;
+}
+
+function paintBugNote(): void {
+  const bug = bugStatus();
+  const note = document.querySelector<HTMLElement>('[data-bug="note"]');
+  if (note) {
+    note.textContent = bug.note;
+    note.classList.toggle('is-sent', bug.status === 'sent');
+    note.classList.toggle('is-failed', bug.status === 'failed');
+  }
+  const names = document.querySelector<HTMLElement>('[data-bug="file-names"]');
+  if (names) {
+    const files = bugAttachments();
+    names.textContent = files.length ? files.map((file) => file.name).join(', ') : '';
+  }
+}
+
+function bugContext(api: GameApi, description: string) {
+  const state = api.getState();
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  const race = api.content.roster.races.find((entry) => entry.id === state.raceId)?.name ?? state.raceId;
+  const classes = activeClassIds(state)
+    .map((id) => api.content.classes[id]?.name ?? id)
+    .join(', ');
+  const abilities = state.loadout
+    .map((id, index) => `${index + 1} ${id ? (api.content.abilities[id]?.name ?? id) : 'empty'}`)
+    .join(', ');
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  const play = playSize();
+  const target = state.actors.find((actor) => actor.id === state.targetId);
+  const pet = state.actors.find((actor) => actor.pet && actor.alive);
+  const gm = state.gm;
+  return {
+    description,
+    zoneId: state.zoneId,
+    x: player?.x ?? 0,
+    y: player?.y ?? 0,
+    gm: gm?.on ? `on speed ${gm.speed}` : 'off',
+    character: player?.name ?? '',
+    level: state.level,
+    race,
+    classes,
+    abilities,
+    orientation: height >= width ? 'portrait' : 'landscape',
+    screen: `${width}x${height}`,
+    dpr: String(window.devicePixelRatio || 1),
+    layoutLocked: layoutCtl?.isLocked() === false ? 'no' : 'yes',
+    layout: layoutBucket(play.width, play.height),
+    easyMode: readPlayToggle(EASY_MODE_KEY) ? 'on' : 'off',
+    autoAttack: state.autoAttack ? 'on' : 'off',
+    target: target?.alive ? target.name : 'none',
+    pet: pet && !state.petAway ? 'out' : 'no',
+    files: bugAttachments(),
+  };
 }
 
 const typedFields = new Map<string, string>();
@@ -405,6 +462,7 @@ export function mountHud(api: GameApi): void {
             <span class="slot-art weapon-art"></span>
             <span class="slot-sweep" aria-hidden="true"></span>
             <span class="slot-timer"></span>
+            <span class="atk-state" hidden>ON</span>
           </button>
         </div>
         <div class="xp-edge">
@@ -492,6 +550,7 @@ export function mountHud(api: GameApi): void {
   const failsafe = document.createElement('div');
   failsafe.className = 'hud-failsafe';
   failsafe.innerHTML = `
+    ${dragHandle('Move layout lock')}
     <button type="button" id="hud-lock" class="lock-btn" aria-pressed="true" aria-label="Layout locked. Unlock to move or resize windows.">
       <span class="lock-glyph" aria-hidden="true"></span>
     </button>
@@ -531,7 +590,10 @@ export function mountHud(api: GameApi): void {
     pushIntent({ type: 'openGm' });
   });
   root.querySelectorAll<HTMLButtonElement>('.atk').forEach((button) => {
-    button.addEventListener('click', () => pushIntent({ type: 'toggleAutoAttack' }));
+    button.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement | null)?.closest('.spell')) return;
+      pushIntent({ type: 'toggleAutoAttack' });
+    });
   });
   root.querySelectorAll<HTMLButtonElement>('.sit-btn').forEach((button) => {
     button.addEventListener('click', () => pushIntent({ type: 'toggleSit' }));
@@ -752,17 +814,9 @@ export function mountHud(api: GameApi): void {
     else if (action === 'bug-send') {
       const form = button.closest('form');
       const field = form?.querySelector<HTMLTextAreaElement>('[data-bug="body"]');
-      const state = api.getState();
-      const player = state.actors.find((actor) => actor.id === state.playerId);
-      const gm = state.gm;
-      void sendBugReport({
-        description: field?.value ?? '',
-        zoneId: state.zoneId,
-        x: player?.x ?? 0,
-        y: player?.y ?? 0,
-        gm: gm?.on ? `on speed ${gm.speed}` : 'off',
-      }).then(() => {
-        panelKey = '';
+      void sendBugReport(bugContext(api, field?.value ?? '')).then(() => {
+        paintBugNote();
+        if (!editingText()) panelKey = '';
       });
     }
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
@@ -1125,6 +1179,11 @@ export function mountHud(api: GameApi): void {
   });
   panel.addEventListener('change', (event) => {
     const target = event.target as HTMLInputElement;
+    if (target.dataset.bug === 'files') {
+      setBugAttachments([...(target.files ?? [])]);
+      paintBugNote();
+      return;
+    }
     if (target.dataset.audio !== 'master' && target.dataset.audio !== 'sfx' && target.dataset.audio !== 'ambience' && target.dataset.audio !== 'music') return;
     api.audio.unlock();
     api.audio.play('ui');
@@ -1178,6 +1237,7 @@ export function mountHud(api: GameApi): void {
       restoreTyped(panel);
       showGmLockNote();
     }
+    paintBugNote();
     paintPopover(panel, state, api, moreStats ? null : detail);
     paintReward(state, api);
     if (!hintedFight && state.ui.panel === 'none' && !isSafe(api.map, getXY(state).x, getXY(state).y)) {
@@ -1248,12 +1308,16 @@ function paintAttack(root: HTMLElement, state: GameState, api: GameApi): void {
   const ranged = grip === 'bow' || grip === 'thrown' || grip === 'sling';
   const wet = isSwimming(api.map, player.x, player.y);
   root.querySelectorAll<HTMLButtonElement>('.atk').forEach((button) => {
+    const face = attackFace(state.autoAttack, ranged, wet);
     button.style.setProperty('--cd', String(Math.round(frac * 100)));
-    button.setAttribute('aria-pressed', state.autoAttack ? 'true' : 'false');
-    button.setAttribute('aria-label', wet ? "Can't fight in the water" : ranged ? 'Shoot' : 'Attack');
-    button.classList.toggle('is-selected', state.autoAttack);
+    button.setAttribute('aria-pressed', face.on ? 'true' : 'false');
+    button.setAttribute('aria-label', face.aria);
+    button.classList.toggle('is-selected', face.on);
+    button.classList.toggle('is-on', face.on);
     button.classList.toggle('is-wet', wet);
-    if (button.classList.contains('util-atk')) setButtonLabel(button, ranged ? 'SHOT' : 'ATK');
+    if (button.classList.contains('util-atk')) setButtonLabel(button, face.label);
+    const badge = button.querySelector<HTMLElement>('.atk-state');
+    if (badge) badge.hidden = !face.on;
     const icon = button.querySelector<HTMLElement>('.weapon-art');
     if (icon) icon.setAttribute('style', art ?? '');
     const timer = button.querySelector('.slot-timer');
@@ -1360,6 +1424,8 @@ function bindAbilitySlots(root: HTMLElement, api: GameApi): void {
     }
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.spell');
     if (!button || !root.contains(button)) return;
+    event.preventDefault();
+    event.stopPropagation();
     if (suppressClick) {
       suppressClick = false;
       event.preventDefault();
@@ -2109,9 +2175,9 @@ function paintTracker(root: HTMLElement, state: GameState, api: GameApi): void {
   const open = readSetting('aldmoor-tracker', '1') !== '0';
   widget.classList.toggle('is-collapsed', !open);
   widget.classList.remove('is-open');
-  const main = goals.main ? `<p><strong>${arrow}${escapeHtml(goals.main)}</strong></p>` : '<p>No task yet.</p>';
+  const mainText = goals.main || 'No task yet';
   const sides = goals.sides.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
-  const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="${open ? 'true' : 'false'}">Quests</button><div class="tracker-goals">${main}${sides}</div>`;
+  const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="${open ? 'true' : 'false'}"><span class="tracker-main">${arrow}${escapeHtml(mainText)}</span></button><div class="tracker-goals">${sides}</div>`;
   if (host.dataset.key !== `wide|${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`) {
     host.dataset.key = `wide|${open ? 1 : 0}|${goals.main}|${goals.sides.join('|')}|${easy ? 1 : 0}|${goal ? 1 : 0}`;
     host.innerHTML = html;
@@ -2525,7 +2591,7 @@ function helpHtml(state: GameState, api: GameApi): string {
       ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
       <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. The journal keeps the quests you are on and the ones you have finished. Abandon drops an active quest, and the one who gave it will offer it again.</li>
       <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A wolf, an ember, or a charmed foe uses one window: Attack, Back Off, Follow, Guard, Sit, and Hold. Attack sends it at your target once. It stops when that foe falls, or when you press Back Off, and it does not pick the next one. Follow and Guard step in only when you attack, or when something attacks you or the pet. Hold will not. Sit rests it. Dismiss sends a wolf or ember away, and Call brings it back.</li>
-      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock at the top corner unlocks it if Menu is covered, and Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Drag the corner to resize. Every window has a close mark in the top corner, kept clear of the camera corner. Tap the dimmed ground outside a window to close it. Escape does the same on a keyboard. Settings also has Done along the bottom. The choice is remembered on this device.</li>
+      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock starts at the top corner and can be dragged when the layout is unlocked. It stays above the other windows so you can lock them again. If something still covers it, Settings can lock or unlock the layout. Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Windows snap when you set them side by side. Drag the corner to resize. Every window has a close mark in the top corner, kept clear of the camera corner. Tap the dimmed ground outside a window to close it. Escape does the same on a keyboard. Settings also has Done along the bottom. The choice is remembered on this device, separately for each screen shape.</li>
       <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Harbor masters, dock hands, and the pier signs charter other coastal boats for coin. A crossing plays for a few seconds, and a tap brings you ashore. The Dread March and Morzul are walked, not sailed. Zasar is the Zasarizian circle. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
     </ul>
     <button type="button" data-action="reload">Return to the title</button>`;
@@ -2546,8 +2612,12 @@ function bugFormHtml(): string {
       <h3>Report a bug</h3>
       <form class="bug-form" data-bug="form" action="#" onsubmit="return false">
         <label class="slider">What happened <textarea data-bug="body" maxlength="2000" placeholder="What you did, and what you expected."></textarea></label>
+        <label class="slider">Screenshots or recordings
+          <input type="file" data-bug="files" accept="image/*,video/mp4,video/quicktime,video/*" multiple />
+        </label>
+        <p class="bug-files" data-bug="file-names"></p>
         <div class="settings"><button type="button" data-action="bug-send">Send report</button></div>
-        <p class="bug-note ${tone}">${escapeHtml(bug.note)}</p>
+        <p class="bug-note ${tone}" data-bug="note">${escapeHtml(bug.note)}</p>
       </form>
     </section>`;
 }

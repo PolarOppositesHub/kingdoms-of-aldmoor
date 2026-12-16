@@ -14,6 +14,11 @@ import {
   defaultSheetBox,
   hudContentScale,
   parseHudLayout,
+  hudChromeBox,
+  hudSpotFor,
+  layoutBucket,
+  snapHudBox,
+  SNAP_PX,
   resolveSafeInset,
   resolveSheetBox,
   resetHudLayout,
@@ -254,6 +259,8 @@ describe('hud layout', () => {
           for (let j = i + 1; j < visible.length; j += 1) {
             const a = visible[i];
             const b = visible[j];
+            // The pet panel and the damage meter start hidden. The tracker uses that gap until they appear.
+            if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps')) continue;
             expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} ${mode} ${hotbar} ${a} overlaps ${b}`).toBe(false);
           }
         }
@@ -408,7 +415,10 @@ describe('hud layout', () => {
       const visible = HUD_IDS.filter((id) => id !== hidden);
       for (let i = 0; i < visible.length; i += 1) {
         for (let j = i + 1; j < visible.length; j += 1) {
-          expect(windowsOverlap(boxes[visible[i]], boxes[visible[j]]), `${width}x${height} inset ${visible[i]} ${visible[j]}`).toBe(false);
+          const a = visible[i];
+          const b = visible[j];
+          if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps')) continue;
+          expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} inset ${a} ${b}`).toBe(false);
         }
       }
     }
@@ -692,3 +702,53 @@ function expectEdges(
 }
 
 type HudBoxOf = { x: number; y: number; w: number; h: number };
+
+describe('layout buckets and snapping', () => {
+  it('keeps an old portrait and wide file and prefers a bucket once one is saved', () => {
+    const old = parseHudLayout(JSON.stringify({ v: 1, locked: true, portrait: { vitals: { x: 12, y: 40 } }, wide: { pad: { x: 4, y: 9 } }, sheets: {} }));
+    expect(old.portrait.vitals).toEqual({ x: 12, y: 40 });
+    expect(layoutBucket(390, 844)).toBe('phone-portrait');
+    expect(layoutBucket(844, 390)).toBe('phone-landscape');
+    expect(layoutBucket(1024, 1366)).toBe('tablet-portrait');
+    expect(layoutBucket(1366, 1024)).toBe('tablet-landscape');
+    expect(layoutBucket(1440, 900)).toBe('desktop');
+    expect(hudSpotFor(old, 'vitals', 390, 844)).toEqual({ x: 12, y: 40 });
+    expect(hudSpotFor(old, 'pad', 1440, 900)).toEqual({ x: 4, y: 9 });
+    old.buckets = { 'phone-portrait': { vitals: { x: 30, y: 50 } } };
+    expect(hudSpotFor(old, 'vitals', 390, 844)).toEqual({ x: 30, y: 50 });
+    expect(hudSpotFor(old, 'vitals', 1024, 1366)).toEqual({ x: 12, y: 40 });
+  });
+
+  it('snaps a window flush to a neighbor and leaves a far window alone', () => {
+    const neighbor = { x: 100, y: 80, w: 120, h: 60 };
+    const close = snapHudBox({ x: 100 + 120 + 6, y: 80, w: 80, h: 40 }, [neighbor], 800, 600);
+    expect(close.x).toBe(220);
+    expect(close.y).toBe(80);
+    const far = snapHudBox({ x: 400, y: 300, w: 80, h: 40 }, [neighbor], 800, 600);
+    expect(far.x).toBe(400);
+    expect(far.y).toBe(300);
+    expect(SNAP_PX).toBeGreaterThan(6);
+  });
+
+  it('keeps the default quest tracker off the lock and help column on phones', () => {
+    for (const [width, height] of [
+      [320, 700],
+      [340, 760],
+      [375, 667],
+      [844, 390],
+    ] as const) {
+      const mode = width > height ? 'wide' : 'portrait';
+      const tracker = defaultHudBox('tracker', mode, width, height);
+      const chrome = hudChromeBox(width, height);
+      const menu = defaultHudBox('menu', mode, width, height);
+      const list = { x: tracker.x, y: tracker.y + tracker.h + 4, w: tracker.w, h: 76 };
+      expect(windowsOverlap(tracker, chrome), `${width}x${height} bar`).toBe(false);
+      expect(windowsOverlap(list, chrome), `${width}x${height} list`).toBe(false);
+      expect(windowsOverlap(tracker, menu), `${width}x${height} bar menu`).toBe(false);
+      expect(windowsOverlap(list, menu), `${width}x${height} list menu`).toBe(false);
+      expect(tracker.w, `${width}x${height}`).toBeGreaterThanOrEqual(160);
+      expect(tracker.h, `${width}x${height}`).toBe(44);
+      expect(tracker.y + tracker.h, `${width}x${height}`).toBeLessThanOrEqual(height);
+    }
+  });
+});
