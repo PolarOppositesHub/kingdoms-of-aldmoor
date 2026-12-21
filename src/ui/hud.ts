@@ -31,6 +31,7 @@ import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, SHOW_BUILD_KEY, TAP_MO
 import { BUILD_LABEL } from '../game/buildId';
 import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
 import { syncBuildChip } from './buildChip';
+import { firstListable, itemSellPrice, runsForLevel } from '../sim/phoneLoop';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -487,6 +488,7 @@ export function mountHud(api: GameApi): void {
     <div id="game-menu" class="game-menu" hidden>
       <div class="game-menu-card" role="menu" aria-label="Menu">
         <button type="button" id="journal">Journal</button>
+        <button type="button" id="camp">Camp</button>
         <button type="button" id="controls">Controls</button>
         <button type="button" id="book">Spells</button>
         <button type="button" id="settings">Settings</button>
@@ -616,6 +618,10 @@ export function mountHud(api: GameApi): void {
   root.querySelector('#journal')!.addEventListener('click', () => {
     abandonId = '';
     pushIntent({ type: 'openJournal' });
+  });
+  root.querySelector('#camp')!.addEventListener('click', () => {
+    closeGameMenu();
+    pushIntent({ type: 'openCamp', now: Date.now() });
   });
   root.querySelector('#controls')!.addEventListener('click', () => {
     closeGameMenu();
@@ -811,6 +817,17 @@ export function mountHud(api: GameApi): void {
       }
       clearTray();
     } else if (action === 'open-controls') pushIntent({ type: 'openControls' });
+    else if (action === 'start-run') pushIntent({ type: 'startRun', id: button.dataset.run ?? '', now: Date.now() });
+    else if (action === 'leave-run') pushIntent({ type: 'leaveRun' });
+    else if (action === 'claim-bounty') pushIntent({ type: 'claimBounty', id: button.dataset.bounty ?? '' });
+    else if (action === 'start-job') pushIntent({ type: 'startJob', kind: (button.dataset.job as 'gather' | 'scout' | 'craft') || 'gather', now: Date.now() });
+    else if (action === 'cancel-job') pushIntent({ type: 'cancelJob' });
+    else if (action === 'list-lot') {
+      const pick = firstListable(api.getState());
+      if (pick) pushIntent({ type: 'listAuction', bag: pick.bag, slot: pick.slot, price: itemSellPrice(api.content, pick.stack.itemId, pick.stack.qty), now: Date.now() });
+    } else if (action === 'cancel-lot') pushIntent({ type: 'cancelListing', id: button.dataset.lot ?? '' });
+    else if (action === 'buy-lot') pushIntent({ type: 'buyLot', id: button.dataset.lot ?? '' });
+    else if (action === 'dismiss-welcome') pushIntent({ type: 'dismissWelcome' });
     else if (action === 'bug-send') {
       const form = button.closest('form');
       const field = form?.querySelector<HTMLTextAreaElement>('[data-bug="body"]');
@@ -1076,6 +1093,7 @@ export function mountHud(api: GameApi): void {
         else if (id === 'maps') pushIntent({ type: 'openMaps' });
         else if (id === 'pack') pushIntent({ type: 'openPack' });
         else if (id === 'gm') pushIntent({ type: 'openGm' });
+        else if (id === 'camp') pushIntent({ type: 'openCamp', now: Date.now() });
         else return;
         panelKey = '';
       },
@@ -1821,7 +1839,8 @@ function panelSignature(state: GameState): string {
   const gm = state.gm;
   const gmKey = gm ? `${gm.on ? 1 : 0}:${gm.invulnerable ? 1 : 0}:${gm.speed}:${gm.noclip ? 1 : 0}:${gm.reveal ? 1 : 0}:${gm.overlay ? 1 : 0}` : '';
   const bug = bugStatus();
-  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}|${gmKey}|${barterStamp()}|${state.cameraZoom ?? ''}|${bug.status}|${bug.note}`;
+  const phone = state.phone ? `${state.phone.day}|${state.phone.bounties.map((row) => `${row.id}:${row.progress}:${row.claimed ? 1 : 0}`).join(',')}|${state.phone.lots.map((row) => `${row.id}:${row.sold ? 1 : 0}`).join(',')}|${state.phone.job?.kind ?? ''}|${state.phone.run?.killed ?? ''}` : '';
+  return `${player?.name ?? ''}|${state.ui.panel}|${state.ui.nodeId}|${state.ui.npcId}|${state.ui.title}|${state.level}|${state.copper}|${worn}|${bag}|${quest}|${state.loadout.join(',')}|${state.learned.join(',')}|${state.charts.join(',')}|${state.petOrder}|${state.petStance}|${state.dead ? 1 : 0}|${state.autoAttackOffOnKill ? 1 : 0}|${state.tapToMove ? 1 : 0}|${state.autoMoveTarget ? 1 : 0}|${spot}|${gmKey}|${barterStamp()}|${state.cameraZoom ?? ''}|${bug.status}|${bug.note}|${phone}`;
 }
 
 let fpsFrames = 0;
@@ -1917,6 +1936,9 @@ function paintPanel(
     else if (id === 'gm') parts.push(gmHtml(state, api));
     else if (id === 'help') parts.push(helpHtml(state, api));
     else if (id === 'controls') parts.push(controlsHtml());
+    else if (id === 'camp') parts.push(campHtml(state, api));
+    else if (id === 'welcome') parts.push(welcomeHtml(state));
+    else if (id === 'runend') parts.push(runEndHtml(state));
   }
   panel.hidden = false;
   if (backdrop) backdrop.hidden = false;
@@ -2486,6 +2508,54 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => bool
     drag = null;
     ghost.hidden = true;
   });
+}
+
+function campHtml(state: GameState, api: GameApi): string {
+  const phone = state.phone;
+  const runs = runsForLevel(state.level)
+    .map((run) => `<li><span><strong>${escapeHtml(run.title)}</strong><small>${run.need} foes · about a short sitting</small></span><button type="button" data-action="start-run" data-run="${escapeHtml(run.id)}">Start</button></li>`)
+    .join('');
+  const bounties = (phone?.bounties ?? [])
+    .map((bounty) => {
+      const ready = !bounty.claimed && bounty.progress >= bounty.need;
+      const label = bounty.claimed ? 'Paid' : ready ? 'Claim' : `${bounty.progress}/${bounty.need}`;
+      return `<li><span><strong>${escapeHtml(bounty.title)}</strong><small>${escapeHtml(bounty.detail)}</small><small>${bounty.rewardCopper} copper · ${bounty.rewardXp} experience</small></span><button type="button" data-action="claim-bounty" data-bounty="${escapeHtml(bounty.id)}" ${ready ? '' : 'disabled'}>${label}</button></li>`;
+    })
+    .join('');
+  const job = phone?.job
+    ? `<p class="speech">${escapeHtml(phone.job.helper)} is on a ${escapeHtml(phone.job.kind)} job. Up to eight hours count.</p><button type="button" data-action="cancel-job">Call off</button>`
+    : `<div class="choice-list"><button type="button" data-action="start-job" data-job="gather">Gather</button><button type="button" data-action="start-job" data-job="scout">Scout</button><button type="button" data-action="start-job" data-job="craft">Craft</button></div>`;
+  const lots = (phone?.lots ?? [])
+    .filter((lot) => !lot.sold)
+    .map((lot) => {
+      const name = api.content.items[lot.itemId]?.name ?? lot.itemId;
+      const price = formatCoin(lot.price, api.content.economy);
+      if (lot.seller === 'board') {
+        return `<li><span><strong>${escapeHtml(name)}</strong><small>${lot.qty} · ${price}</small></span><button type="button" data-action="buy-lot" data-lot="${escapeHtml(lot.id)}">Buy</button></li>`;
+      }
+      return `<li><span><strong>${escapeHtml(name)}</strong><small>Your listing · ${lot.qty} · ${price}</small></span><button type="button" data-action="cancel-lot" data-lot="${escapeHtml(lot.id)}">Take back</button></li>`;
+    })
+    .join('');
+  const active = phone?.run && !phone.run.done ? `<p class="speech">${escapeHtml(phone.run.title)}: ${phone.run.killed}/${phone.run.need}</p><button type="button" data-action="leave-run">Leave run</button>` : '';
+  const body = `${active}<h3>Camp runs</h3><ul class="trade">${runs}</ul><h3>Daily bounties</h3><ul class="trade">${bounties || '<li>No contracts today.</li>'}</ul><h3>Camp jobs</h3>${job}<h3>Auction</h3><p class="speech">List a stack from your bags, or buy what the board still holds. Prices follow the same trade purse as every merchant.</p><button type="button" data-action="list-lot">List first stack</button><ul class="trade">${lots || '<li>The board is quiet.</li>'}</ul>`;
+  return windowHtml('camp', 'Camp', 'Short runs, daily contracts, jobs, and the auction.', body);
+}
+
+function welcomeHtml(state: GameState): string {
+  const lines = state.phone?.welcome?.lines ?? [];
+  const body = lines.length
+    ? `<ul class="trade">${lines.map((line) => `<li><span>${escapeHtml(line.text)}</span></li>`).join('')}</ul><button type="button" data-action="dismiss-welcome">Continue</button>`
+    : '<p class="speech">Nothing new came in while you were away.</p><button type="button" data-action="dismiss-welcome">Continue</button>';
+  return windowHtml('welcome', 'Welcome back', 'What finished while you were away.', body);
+}
+
+function runEndHtml(state: GameState): string {
+  return windowHtml(
+    'runend',
+    state.ui.title ?? 'Camp clear',
+    'A short run, finished.',
+    `<p class="speech">${escapeHtml(state.ui.body ?? 'The camp is quiet.')}</p><button type="button" data-action="leave-run">Return</button>`,
+  );
 }
 
 function inspectHtml(state: GameState): string {

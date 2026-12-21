@@ -10,6 +10,7 @@ import { emptyDpsMeter } from './dps';
 import { defaultCharacterName, validateCharacterName } from './names';
 import type { GmSnapshot } from './gm';
 import { readMods } from './gear';
+import { emptyPhone, readPhone, type PhoneState } from './phoneLoop';
 
 export const SAVE_VERSION = 3;
 
@@ -83,6 +84,11 @@ export interface CharacterSave {
    * who are not in the raid. Those saves load with no raid progress.
    */
   raid?: RaidProgress;
+  /**
+   * Phone-loop board. Absent on saves from before camp runs, bounties, jobs, and the auction.
+   * Those heroes load with an empty board and lose no progress.
+   */
+  phone?: PhoneState;
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -177,6 +183,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     prologue: state.prologue === 'due' ? 'due' : 'done',
     worn: snap?.worn ? { ...snap.worn } : { ...state.worn },
     ...(state.raid ? { raid: { ...state.raid } } : {}),
+    phone: state.phone ? { ...state.phone, bounties: state.phone.bounties.map((row) => ({ ...row })), lots: state.phone.lots.map((row) => ({ ...row })), job: state.phone.job ? { ...state.phone.job } : null, run: state.phone.run ? { ...state.phone.run, mobIds: [...state.phone.run.mobIds] } : null, welcome: null } : emptyPhone(),
   };
 }
 
@@ -296,6 +303,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     prologue: row.prologue === 'due' ? 'due' : 'done',
     worn: readWorn(row.worn),
     ...(readRaid(row.raid) ? { raid: readRaid(row.raid) } : {}),
+    phone: readPhone(row.phone),
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -409,6 +417,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.raid = save.raid ? { ...save.raid } : null;
   state.raidBarkAt = 0;
   state.worn = save.worn ? { ...save.worn } : {};
+  state.phone = readPhone(save.phone);
   if (save.cameraZoom != null) state.cameraZoom = save.cameraZoom;
   state.dps = emptyDpsMeter();
   if (save.bindZone && typeof save.bindX === 'number' && typeof save.bindY === 'number') {

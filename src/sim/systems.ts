@@ -3,7 +3,7 @@ import { pushLog, type Emit } from './events';
 import { emptyDpsMeter, notePlayerDamage } from './dps';
 import { conColor, dist, facingOf, hitChance, petStrike, roll, rollDice, xpLossFraction, xpToNext, xpYield } from './formulas';
 import { exitFacing } from './crossings';
-import { edgeCross, passHop } from './edges';
+import { doorHop, edgeCross, passHop } from './edges';
 import { bodyBlocked, findPath, isSafe, isSwimming, lineOfSight, tileOf, tryMove, type Passage } from './map';
 import { isHarmlessWildlife } from './wildlife';
 import { berthForSign, openVoyage, seaDoorInfo } from './sea';
@@ -15,6 +15,7 @@ import { hasUnique, rarityOf, rollDropStack } from './gear';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
 import { activeClassIds, trainerRefusal } from './classTrainer';
+import { notePhoneGather, notePhoneKill } from './phoneLoop';
 
 export { addItem };
 
@@ -754,6 +755,7 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   const raider = activeRaiderId(state);
   const raidHelp = Boolean(raider) && source.ally && target.defId === raider;
   if (source.kind === 'player' || source.pet || raidHelp) noteQuestKill(state, content, target.defId, emit);
+  if (source.kind === 'player' || source.pet || raidHelp) notePhoneKill(state, content, target.defId, emit);
   emit({ type: 'log', text: `${cap(subject(target))} falls.` });
   if (state.targetId === target.id) {
     state.targetId = null;
@@ -1906,12 +1908,13 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
         if (state.ui.panel === 'none' && !state.dead) openVoyage(state, sea.portId, sea.dockId);
         return;
       }
+      const hop = doorHop(map, spawn, player.x, player.y);
       emit({
         type: 'zone',
         zoneId: spawn.toZone,
-        x: spawn.toX ?? spawn.x,
-        y: spawn.toY ?? spawn.y,
-        facing: exitFacing(map, spawn.x, spawn.y),
+        x: hop?.x ?? spawn.toX ?? spawn.x,
+        y: hop?.y ?? spawn.toY ?? spawn.y,
+        facing: hop?.facing ?? exitFacing(map, spawn.x, spawn.y),
       });
       state.portalLockMs = 800;
       player.path = [];
@@ -1943,6 +1946,7 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
         const name = content.items[spawn.defId]?.name ?? 'ore';
         emit({ type: 'log', text: `You break off some ${name}.` });
         emit({ type: 'loot', itemId: spawn.defId, qty: 1 });
+        notePhoneGather(state, spawn.defId, 1, emit);
       }
       return;
     }

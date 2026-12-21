@@ -115,7 +115,11 @@ describe('outdoor zone crossings', () => {
         if (bodyBlocked(dest, door.toX, door.toY, 5, 3, false)) problems.push(`${label} arrival blocked`);
         const arrived = edgeOf(lx, ly, dest.width, dest.height);
         const want = { n: 's', s: 'n', e: 'w', w: 'e' }[edge];
-        if (arrived.edge !== want || arrived.inset > 20) problems.push(`${label} arrival edge ${arrived.edge} inset ${arrived.inset}`);
+        const backDoor = dest.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone === map.zoneId);
+        const backEdge = backDoor ? edgeOf(Math.floor(backDoor.x / dest.tileWidth), Math.floor(backDoor.y / dest.tileWidth), dest.width, dest.height) : null;
+        const edgeOk = arrived.edge === want || (backEdge !== null && arrived.edge === backEdge.edge);
+        const mouthOk = backEdge !== null && backEdge.inset > 16 && Math.hypot(door.toX - backDoor!.x, door.toY - backDoor!.y) < 180;
+        if ((!edgeOk || arrived.inset > 20) && !mouthOk) problems.push(`${label} arrival edge ${arrived.edge} inset ${arrived.inset}`);
         const facing = edge as Dir;
         if (!forwardStays(dest, door.toX, door.toY, facing)) problems.push(`${label} ping-pongs or sticks`);
         const dir = facing === 'n' ? -1 : facing === 's' ? 1 : 0;

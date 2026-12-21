@@ -210,9 +210,63 @@ function tileOn(map: MapData, edge: Edge, along: number, inset: number): { tx: n
   return { tx: map.width - 1 - inset, ty: clamped };
 }
 
+function returnDoor(dest: MapData, fromZone: string, edge: Edge): Spawn | null {
+  let best: Spawn | null = null;
+  let bestScore = Infinity;
+  for (const spawn of dest.spawns) {
+    if (spawn.kind !== 'door' || spawn.toZone !== fromZone) continue;
+    if (isSeaDoor(dest.zoneId, spawn)) continue;
+    const tile = spawnTile(dest, spawn);
+    const here = nearestEdge(tile.tx, tile.ty, dest.width, dest.height);
+    const score = (here.edge === edge ? 0 : 100) + here.inset;
+    if (score < bestScore) {
+      bestScore = score;
+      best = spawn;
+    }
+  }
+  return best;
+}
+
+/** Keep the offset from the road: two tiles beside the door arrive two tiles beside the far door. */
+function mappedAlong(map: MapData, door: Spawn, dest: MapData, along: number, destEdge: Edge): number {
+  const src = spawnTile(map, door);
+  const srcEdge = nearestEdge(src.tx, src.ty, map.width, map.height).edge;
+  const srcAlong = alongOf(src.tx, src.ty, srcEdge);
+  const back = returnDoor(dest, map.zoneId, destEdge);
+  if (!back) {
+    const srcLen = Math.max(1, lengthOf(map, srcEdge) - 1);
+    const destLen = Math.max(1, lengthOf(dest, destEdge) - 1);
+    return Math.round((along / srcLen) * destLen);
+  }
+  const destTile = spawnTile(dest, back);
+  const backEdge = nearestEdge(destTile.tx, destTile.ty, dest.width, dest.height).edge;
+  const backAlong = alongOf(destTile.tx, destTile.ty, backEdge);
+  return backAlong + (along - srcAlong);
+}
+
+function inAnyPass(map: MapData, tx: number, ty: number): boolean {
+  for (const spawn of map.spawns) {
+    if (spawn.kind !== 'door' || !spawn.toZone) continue;
+    if (inBorderPass(map, spawn, tx, ty)) return true;
+  }
+  return false;
+}
+
 function landOn(dest: MapData, edge: Edge, along: number): { x: number; y: number } | null {
-  for (let inset = 3; inset <= 10; inset += 1) {
-    for (let delta = 0; delta <= 14; delta += 1) {
+  for (let inset = 8; inset <= 14; inset += 1) {
+    for (let delta = 0; delta <= 16; delta += 1) {
+      for (const sign of delta === 0 ? [0] : [-delta, delta]) {
+        const spot = tileOn(dest, edge, along + sign, inset);
+        if (!openLand(dest, spot.tx, spot.ty)) continue;
+        if (inAnyPass(dest, spot.tx, spot.ty)) continue;
+        const at = feet(dest, spot.tx, spot.ty);
+        if (dest.spawns.some((spawn) => spawn.kind === 'door' && spawn.toZone && Math.hypot(spawn.x - at.x, spawn.y - at.y) < 28)) continue;
+        return at;
+      }
+    }
+  }
+  for (let inset = 3; inset <= 12; inset += 1) {
+    for (let delta = 0; delta <= 16; delta += 1) {
       for (const sign of delta === 0 ? [0] : [-delta, delta]) {
         const spot = tileOn(dest, edge, along + sign, inset);
         if (!openLand(dest, spot.tx, spot.ty)) continue;
@@ -221,6 +275,85 @@ function landOn(dest: MapData, edge: Edge, along: number): { x: number; y: numbe
     }
   }
   return null;
+}
+
+function arrivalEdge(dest: MapData, fromZone: string, fallback: Edge): Edge {
+  const back = returnDoor(dest, fromZone, fallback);
+  if (!back) return fallback;
+  const tile = spawnTile(dest, back);
+  return nearestEdge(tile.tx, tile.ty, dest.width, dest.height).edge;
+}
+
+function landNearDoor(dest: MapData, door: Spawn, alongDelta: number): { x: number; y: number } | null {
+  const tile = spawnTile(dest, door);
+  const here = nearestEdge(tile.tx, tile.ty, dest.width, dest.height);
+  const cx = dest.width / 2;
+  const cy = dest.height / 2;
+  const inwardX = Math.sign(cx - tile.tx) || 0;
+  const inwardY = Math.sign(cy - tile.ty) || 0;
+  const alongX = here.edge === 'n' || here.edge === 's' ? 1 : 0;
+  const alongY = here.edge === 'w' || here.edge === 'e' ? 1 : 0;
+  for (let dist = 3; dist <= 10; dist += 1) {
+    for (let delta = 0; delta <= 8; delta += 1) {
+      for (const sign of delta === 0 ? [0] : [-delta, delta]) {
+        const tx = tile.tx + inwardX * dist + alongX * (alongDelta + sign);
+        const ty = tile.ty + inwardY * dist + alongY * (alongDelta + sign);
+        if (!openLand(dest, tx, ty)) continue;
+        if (Math.hypot(tx - tile.tx, ty - tile.ty) < 2) continue;
+        return feet(dest, tx, ty);
+      }
+    }
+  }
+  return landOn(dest, here.edge, alongOf(tile.tx, tile.ty, here.edge) + alongDelta);
+}
+
+function hopTo(map: MapData, door: Spawn, along: number, facing: Dir): EdgeHop | null {
+  const dest = maps.get(door.toZone ?? '');
+  if (!dest) return null;
+  const here = nearestEdge(Math.floor(door.x / map.tileWidth), Math.floor(door.y / map.tileWidth), map.width, map.height);
+  const fallback = opposite(here.inset <= 24 ? here.edge : facing);
+  const back = returnDoor(dest, map.zoneId, fallback);
+  const src = spawnTile(map, door);
+  const srcEdge = nearestEdge(src.tx, src.ty, map.width, map.height);
+  const srcAlong = alongOf(src.tx, src.ty, srcEdge.edge);
+  const alongDelta = along - srcAlong;
+  if (back) {
+    const backTile = spawnTile(dest, back);
+    const backPlace = nearestEdge(backTile.tx, backTile.ty, dest.width, dest.height);
+    if (backPlace.inset > 16 || here.inset > 16) {
+      const spot = landNearDoor(dest, back, alongDelta);
+      if (!spot) return null;
+      return { zoneId: dest.zoneId, x: spot.x, y: spot.y, facing };
+    }
+  }
+  const destEdge = arrivalEdge(dest, map.zoneId, fallback);
+  const destAlong = mappedAlong(map, door, dest, along, destEdge);
+  const spot = landOn(dest, destEdge, destAlong);
+  if (!spot) return null;
+  return { zoneId: dest.zoneId, x: spot.x, y: spot.y, facing };
+}
+
+/** Seat a land door on a chosen edge and along, on open ground. Map files stay as drawn. */
+export function seatDoorOnEdge(map: MapData, spawn: Spawn, edge: Edge, along: number, others: Spawn[]): boolean {
+  let best: { tx: number; ty: number; score: number } | null = null;
+  for (let inset = 2; inset <= 10; inset += 1) {
+    for (let delta = 0; delta <= 18; delta += 1) {
+      for (const sign of delta === 0 ? [0] : [-delta, delta]) {
+        const tile = tileOn(map, edge, along + sign, inset);
+        if (!openLand(map, tile.tx, tile.ty)) continue;
+        const spot = feet(map, tile.tx, tile.ty);
+        if (others.some((door) => door !== spawn && Math.hypot(door.x - spot.x, door.y - spot.y) < 28)) continue;
+        const road = isPath(map, tile.tx, tile.ty);
+        const score = (road ? 0 : 30) + Math.abs(sign) * 8 + Math.abs(inset - 4);
+        if (!best || score < best.score) best = { tx: tile.tx, ty: tile.ty, score };
+      }
+    }
+  }
+  if (!best) return false;
+  const spot = feet(map, best.tx, best.ty);
+  spawn.x = spot.x;
+  spawn.y = spot.y;
+  return true;
 }
 
 export interface EdgeHop {
@@ -254,15 +387,7 @@ export function edgeCross(map: MapData, x: number, y: number): EdgeHop | null {
       door = candidate;
     }
   }
-  const dest = maps.get(door.toZone ?? '');
-  if (!dest) return null;
-  const srcLen = Math.max(1, lengthOf(map, here.edge) - 1);
-  const destEdge = opposite(here.edge);
-  const destLen = Math.max(1, lengthOf(dest, destEdge) - 1);
-  const destAlong = Math.round((along / srcLen) * destLen);
-  const spot = landOn(dest, destEdge, destAlong);
-  if (!spot) return null;
-  return { zoneId: dest.zoneId, x: spot.x, y: spot.y, facing: facingOf(here.edge) };
+  return hopTo(map, door, along, facingOf(here.edge));
 }
 
 /** A road tile beside a border door. Lands the same way as stepping off the map edge. */
@@ -289,21 +414,20 @@ export function passHop(map: MapData, x: number, y: number): EdgeHop | null {
     }
   }
   if (!door) return null;
-  const dest = maps.get(door.toZone ?? '');
-  if (!dest) return null;
-  const facing = facingOf(here.edge);
-  if (typeof door.toX === 'number' && typeof door.toY === 'number') {
-    const ax = Math.floor(door.toX / dest.tileWidth);
-    const ay = Math.floor(door.toY / dest.tileWidth);
-    if (openLand(dest, ax, ay)) return { zoneId: dest.zoneId, x: door.toX, y: door.toY, facing };
-  }
-  const srcLen = Math.max(1, lengthOf(map, here.edge) - 1);
-  const destEdge = opposite(here.edge);
-  const destLen = Math.max(1, lengthOf(dest, destEdge) - 1);
-  const destAlong = Math.round((along / srcLen) * destLen);
-  const spot = landOn(dest, destEdge, destAlong);
-  if (!spot) return null;
-  return { zoneId: dest.zoneId, x: spot.x, y: spot.y, facing };
+  return hopTo(map, door, along, facingOf(here.edge));
+}
+
+/** Interior mouths and any leftover door trigger. Offset from the door is kept. */
+export function doorHop(map: MapData, spawn: Spawn, x: number, y: number): EdgeHop | null {
+  if (!spawn.toZone) return null;
+  const dest = maps.get(spawn.toZone);
+  if (!dest || !isOutdoorMap(map) || !isOutdoorMap(dest)) return null;
+  const tx = Math.floor(x / map.tileWidth);
+  const ty = Math.floor(y / map.tileWidth);
+  const here = nearestEdge(tx, ty, map.width, map.height);
+  const along = alongOf(tx, ty, here.edge);
+  const facing = facingOf(here.inset <= 24 ? here.edge : 's');
+  return hopTo(map, spawn, along, facing);
 }
 
 /**

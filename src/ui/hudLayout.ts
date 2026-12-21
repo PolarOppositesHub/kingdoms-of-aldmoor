@@ -27,7 +27,7 @@ export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
 export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps', 'tracker'] as const;
 
-export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'controls', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear'] as const;
+export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'controls', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear', 'camp', 'welcome', 'runend'] as const;
 
 export const GEAR_WINDOWS = ['character', 'bags'] as const;
 
