@@ -1,4 +1,5 @@
-import { inBorderPass, registerEdgeMaps } from './edges';
+import { inBorderPass, registerEdgeMaps, seatDoorOnEdge } from './edges';
+import { isSeaDoor } from './sea';
 import { bodyBlocked, tryMove } from './map';
 import { placeFerrySigns } from './wayfinding';
 import { TICK_MS, type Dir, type MapData, type Spawn } from './types';
@@ -311,6 +312,103 @@ function mapsOf(zones: Map<string, MapData> | Record<string, MapData>): Map<stri
   return new Map(Object.entries(zones));
 }
 
+function landDoorList(map: MapData, maps: Map<string, MapData>): Spawn[] {
+  return map.spawns.filter((spawn) => {
+    if (spawn.kind !== 'door' || !spawn.toZone || isSeaDoor(map.zoneId, spawn)) return false;
+    const dest = maps.get(spawn.toZone);
+    return Boolean(dest && outdoor(dest));
+  });
+}
+
+function doorEdge(map: MapData, spawn: Spawn): { edge: Edge; inset: number; along: number } {
+  const tx = Math.floor(spawn.x / map.tileWidth);
+  const ty = Math.floor(spawn.y / map.tileWidth);
+  const here = nearestEdge(tx, ty, map.width, map.height);
+  return { edge: here.edge, inset: here.inset, along: alongOf(tx, ty, here.edge) };
+}
+
+function returnDoorOf(map: MapData, fromZone: string, prefer?: Edge): Spawn | undefined {
+  const doors = map.spawns.filter((spawn) => spawn.kind === 'door' && spawn.toZone === fromZone && !isSeaDoor(map.zoneId, spawn));
+  if (!doors.length) return undefined;
+  if (prefer) {
+    const match = doors.find((spawn) => doorEdge(map, spawn).edge === prefer && doorEdge(map, spawn).inset <= 16);
+    if (match) return match;
+  }
+  return doors.slice().sort((a, b) => doorEdge(map, a).inset - doorEdge(map, b).inset)[0];
+}
+
+/**
+ * Map v28 stays as drawn. In memory, every land border gets a return door on
+ * the edge you arrive at, so walking straight back returns to the zone you left.
+ * Shared edges keep one door per neighbor, spaced by the far road.
+ */
+function alignRoundTrips(maps: Map<string, MapData>, changes: CrossingChange[]): void {
+  const outdoorMaps = [...maps.values()].filter(outdoor);
+  const born = new Map<Spawn, string>();
+  for (const map of outdoorMaps) {
+    for (const door of landDoorList(map, maps)) {
+      const place = doorEdge(map, door);
+      born.set(door, `${place.edge}:${place.along}`);
+    }
+  }
+  for (const map of outdoorMaps) {
+    for (const door of landDoorList(map, maps)) {
+      const dest = maps.get(door.toZone ?? '');
+      if (!dest) continue;
+      const src = doorEdge(map, door);
+      if (src.inset > 16) continue;
+      const back = returnDoorOf(dest, map.zoneId, opposite(src.edge));
+      if (!back) continue;
+      const placed = doorEdge(dest, back);
+      if (placed.inset > 16) continue;
+      const want = opposite(src.edge);
+      if (placed.edge === want && placed.inset <= 16) continue;
+      const others = dest.spawns.filter((spawn) => spawn.kind === 'door');
+      const before = `${Math.floor(back.x / 16)},${Math.floor(back.y / 16)}`;
+      if (!seatDoorOnEdge(dest, back, want, src.along, others)) continue;
+      const after = `${Math.floor(back.x / 16)},${Math.floor(back.y / 16)}`;
+      if (before !== after) {
+        changes.push({ from: dest.zoneId, name: back.name, to: map.zoneId, kind: 'door', before, after });
+      }
+    }
+  }
+  for (const map of outdoorMaps) {
+    const doors = landDoorList(map, maps).filter((spawn) => doorEdge(map, spawn).inset <= 16);
+    for (const door of doors) {
+      const here = doorEdge(map, door);
+      const clash = doors.find((other) => {
+        if (other === door || other.toZone === door.toZone) return false;
+        const place = doorEdge(map, other);
+        return place.edge === here.edge && Math.abs(place.along - here.along) < 12;
+      });
+      if (!clash) continue;
+      const dest = maps.get(door.toZone ?? '');
+      const source = dest ? returnDoorOf(dest, map.zoneId) : undefined;
+      if (!dest || !source) continue;
+      const src = doorEdge(dest, source);
+      const others = map.spawns.filter((spawn) => spawn.kind === 'door');
+      const stayed = born.get(door) === `${here.edge}:${here.along}` && born.get(clash) !== `${doorEdge(map, clash).edge}:${doorEdge(map, clash).along}`;
+      if (stayed) continue;
+      let along = src.inset <= 16 ? src.along : here.along;
+      const limit = (here.edge === 'n' || here.edge === 's' ? map.width : map.height) - 9;
+      const taken = (spot: number) =>
+        doors.some((other) => {
+          if (other === door) return false;
+          const place = doorEdge(map, other);
+          return place.edge === here.edge && Math.abs(place.along - spot) < 12;
+        });
+      if (taken(along)) {
+        const prefer = [along + 24, along - 24, here.along + 24, here.along - 24];
+        along = prefer.find((spot) => spot >= 8 && spot <= limit && !taken(spot)) ?? along;
+      }
+      const before = `${Math.floor(door.x / 16)},${Math.floor(door.y / 16)}`;
+      if (!seatDoorOnEdge(map, door, here.edge, along, others)) continue;
+      const after = `${Math.floor(door.x / 16)},${Math.floor(door.y / 16)}`;
+      if (before !== after) changes.push({ from: map.zoneId, name: door.name, to: door.toZone ?? '', kind: 'door', before, after });
+    }
+  }
+}
+
 /** Slide outdoor doors onto the open road and park arrivals inside the new zone. Idempotent. */
 export function settleCrossings(zones: Map<string, MapData> | Record<string, MapData>): CrossingChange[] {
   const maps = mapsOf(zones);
@@ -343,16 +441,19 @@ export function settleCrossings(zones: Map<string, MapData> | Record<string, Map
       after,
     });
   }
+  alignRoundTrips(maps, changes);
   for (const door of doors) {
     const dest = maps.get(door.spawn.toZone ?? '');
     if (!dest) continue;
     const { tx, ty } = tileOfDoor(door.spawn, door.map);
     const src = nearestEdge(tx, ty, door.map.width, door.map.height);
-    const edge = opposite(src.edge);
-    const facing = src.edge;
+    const back = returnDoorOf(dest, door.map.zoneId, opposite(src.edge));
+    const backPlace = back ? doorEdge(dest, back) : null;
+    const edge = backPlace && backPlace.inset <= 24 ? backPlace.edge : opposite(src.edge);
+    const facing = opposite(edge);
     const fallback = alongOf(tx, ty, src.edge);
-    // An edge door already names its road. An interior mouth does not, so follow the door that leads back.
-    const cross = src.inset > 24 ? returnAlong(dest, edge, door.map.zoneId, fallback) : fallback;
+    // Land beside the road that leads home, including an interior mouth.
+    const cross = backPlace ? backPlace.along : src.inset > 24 ? returnAlong(dest, edge, door.map.zoneId, fallback) : fallback;
     const next = pickLanding(dest, edge, cross, facing);
     if (!next || door.spawn.toX === undefined || door.spawn.toY === undefined) continue;
     const oldX = door.spawn.toX;

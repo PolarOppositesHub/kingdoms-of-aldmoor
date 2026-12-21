@@ -7,6 +7,8 @@ import { defaultUi } from '../ui/theme';
 import { emptyDpsMeter } from './dps';
 import { freshGm } from './gm';
 import { collectGear, emptyGear } from './gear';
+import { emptyPhone } from './phoneLoop';
+import { bodyBlocked, nearestStand } from './map';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -438,6 +440,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     raidBarkAt: 0,
     worn: {},
     gear: emptyGear(),
+    phone: emptyPhone(),
   };
   configurePlayer(world, content, cls.id);
   refreshMobActivity(world, map);
@@ -483,8 +486,9 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
   const pet = state.actors.find((actor) => actor.pet);
   const spawned = actorsFromMap(content, map);
   state.actors = pet ? [player, pet, ...spawned] : [player, ...spawned];
-  player.x = x;
-  player.y = y;
+  const stand = bodyBlocked(map, x, y, 5, 3, false) ? nearestStand(map, x, y) : null;
+  player.x = stand?.x ?? x;
+  player.y = stand?.y ?? y;
   if (facing) player.facing = facing;
   player.path = [];
   player.pathTx = -999;

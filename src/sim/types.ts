@@ -15,7 +15,7 @@ export const TICK_MS = 1000 / 30;
 
 export type Dir = 's' | 'n' | 'e' | 'w';
 export type ConColor = 'gray' | 'green' | 'lightblue' | 'blue' | 'white' | 'yellow' | 'red';
-export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'controls' | 'voyage' | 'gm';
+export type Panel = 'none' | 'dialogue' | 'merchant' | 'pack' | 'help' | 'inspect' | 'journal' | 'book' | 'maps' | 'settings' | 'controls' | 'voyage' | 'gm' | 'camp' | 'welcome' | 'runend';
 
 export const BAG_HOLDERS = 8;
 export const LOADOUT_CAP = 5;
@@ -611,6 +611,8 @@ export interface GameState {
   worn: Partial<Record<EquipSlot, { rarity: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange'; affixes: NonNullable<ItemStack['affixes']>; unique?: string }>>;
   /** Recomputed from worn gear. Not written to the save. */
   gear: { crit: number; lifesteal: number; ac: number; uniques: string[]; bonus: ItemBonus };
+  /** Camp runs, daily bounties, offline jobs, and the auction. Old saves receive an empty board. */
+  phone: import('./phoneLoop').PhoneState;
 }
 
 export interface RaidProgress {
@@ -695,7 +697,17 @@ export type Intent =
   | { type: 'gmKill' }
   | { type: 'gmResetQuests' }
   | { type: 'gmSpawnItem'; itemId: string; rarity?: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange' }
-  | { type: 'askDirections' };
+  | { type: 'askDirections' }
+  | { type: 'openCamp'; now: number }
+  | { type: 'startRun'; id: string; now: number }
+  | { type: 'leaveRun' }
+  | { type: 'claimBounty'; id: string }
+  | { type: 'startJob'; kind: 'gather' | 'scout' | 'craft'; now: number }
+  | { type: 'cancelJob' }
+  | { type: 'listAuction'; bag: number; slot: number; price: number; now: number }
+  | { type: 'cancelListing'; id: string }
+  | { type: 'buyLot'; id: string }
+  | { type: 'dismissWelcome' };
 
 export interface Spawn {
   kind: string;

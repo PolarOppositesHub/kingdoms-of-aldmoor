@@ -16,6 +16,7 @@ import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from '
 import { defaultCharacterName, validateCharacterName } from './names';
 import { modsOfStack, rarityOf, rarityValue } from './gear';
 import { PROLOGUE_QUEST, chestInReach, directionLine, gateGuardSpeech, isGateGuard, nearestChest } from './prologue';
+import { buyLot, cancelJob, cancelListing, claimBounty, dismissWelcome, ensurePhone, leaveRun, listAuction, refreshGatherBounties, startJob, startRun } from './phoneLoop';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -294,6 +295,44 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         emit({ type: 'log', text: 'Nothing here to look at.' });
         return;
       }
+      case 'openCamp':
+        if (state.dead) return;
+        ensurePhone(state, content, intent.now);
+        refreshGatherBounties(state);
+        state.ui = { panel: 'camp', npcId: null, nodeId: null, title: null, body: null };
+        state.input.x = 0;
+        state.input.y = 0;
+        state.input.dest = null;
+        return;
+      case 'startRun':
+        startRun(state, content, intent.id, intent.now, emit);
+        return;
+      case 'leaveRun':
+        leaveRun(state, emit);
+        return;
+      case 'claimBounty':
+        claimBounty(state, content, intent.id, emit);
+        return;
+      case 'startJob':
+        ensurePhone(state, content, intent.now);
+        startJob(state, intent.kind, intent.now, emit);
+        return;
+      case 'cancelJob':
+        cancelJob(state, emit);
+        return;
+      case 'listAuction':
+        ensurePhone(state, content, intent.now);
+        listAuction(state, content, intent.bag, intent.slot, intent.price, intent.now, emit);
+        return;
+      case 'cancelListing':
+        cancelListing(state, content, intent.id, emit);
+        return;
+      case 'buyLot':
+        buyLot(state, content, intent.id, emit);
+        return;
+      case 'dismissWelcome':
+        dismissWelcome(state);
+        return;
       case 'askDirections': {
         const npc = findActor(state, state.ui.npcId);
         const line = directionLine(state);

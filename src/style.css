@@ -1034,6 +1034,13 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   flex-direction: column;
   gap: 10px;
 }
+.sheet h3 { margin: 8px 0 0; font-size: 15px; }
+.sheet .choice-list button,
+.sheet .trade button,
+.sheet-body > button {
+  min-height: 44px;
+  min-width: 44px;
+}
 .sheet > .drag-handle { left: 6px; right: auto; top: 8px; }
 .sheet.parchment .sheet-bar { background: #e7d3a4; }
 .sheet.parchment .sheet-x { background: #c4a574; color: #2a1c14; border-color: #6b4428; }

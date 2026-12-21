@@ -1,4 +1,5 @@
 import { applySave, captureSave, type CharacterSave } from '../sim/save';
+import { ensurePhone, resolveOffline } from '../sim/phoneLoop';
 import type { ContentDb, GameState, MapData } from '../sim/types';
 import { buildRoster, MAX_SLOTS, newSlotId, renameInRoster, type RosterFile, type RosterSlot } from './roster';
 import type { NameVerdict } from '../sim/names';
@@ -113,7 +114,14 @@ export function clearSave(): void {
 }
 
 export function restoreSave(state: GameState, content: ContentDb, map: MapData, save: CharacterSave): string | null {
-  return applySave(state, content, map, save);
+  const note = applySave(state, content, map, save);
+  if (note === null) return null;
+  ensurePhone(state, content, Date.now());
+  const welcome = resolveOffline(state, content, Date.now(), save.savedAt || state.phone.lastSeenAt);
+  if (welcome?.lines.length) {
+    state.ui = { panel: 'welcome', npcId: null, nodeId: null, title: 'Welcome back', body: welcome.lines.map((line) => line.text).join(' ') };
+  }
+  return note;
 }
 
 export function requestPersistentStorage(): void {
