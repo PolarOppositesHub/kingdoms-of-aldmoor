@@ -288,20 +288,29 @@ export function paintAutotiledGround(
     if (x < 0 || y < 0 || x >= mapW || y >= mapH) return 0;
     return ground[y * mapW + x] ?? 0;
   };
-  const rawGroup = (x: number, y: number): TerrainGroup => terrainGroup(idAt(x, y));
+  const rawGroups = new Array<TerrainGroup>(mapW * mapH);
+  for (let i = 0; i < rawGroups.length; i++) rawGroups[i] = terrainGroup(ground[i] ?? 0);
+  const rawGroup = (x: number, y: number): TerrainGroup => {
+    if (x < 0 || y < 0 || x >= mapW || y >= mapH) return 'other';
+    return rawGroups[y * mapW + x] ?? 'other';
+  };
   const waterId = (id: number) => id === 6 || id === 7 || id === 8 || id === 54;
   // One-tile shore specks sitting in open water read as framed boxes. Draw them as water.
-  const shoreSpeck = (x: number, y: number) => {
-    const group = rawGroup(x, y);
-    if (group !== 'shore' && group !== 'sand') return false;
-    let land = 0;
-    for (const [nx, ny] of [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]]) {
-      const other = rawGroup(nx, ny);
-      if (other !== 'water' && other !== 'other') land += 1;
+  const specks = new Uint8Array(mapW * mapH);
+  for (let y = 0; y < mapH; y++) {
+    for (let x = 0; x < mapW; x++) {
+      const group = rawGroup(x, y);
+      if (group !== 'shore' && group !== 'sand') continue;
+      let land = 0;
+      for (const [nx, ny] of [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]]) {
+        const other = rawGroup(nx, ny);
+        if (other !== 'water' && other !== 'other') land += 1;
+      }
+      // A shore fleck with at most one land neighbor is a tab, not a coast.
+      if (land <= 1) specks[y * mapW + x] = 1;
     }
-    // A shore fleck with at most one land neighbor is a tab, not a coast.
-    return land <= 1;
-  };
+  }
+  const shoreSpeck = (x: number, y: number) => x >= 0 && y >= 0 && x < mapW && y < mapH && specks[y * mapW + x] === 1;
   const groupAt = (x: number, y: number): TerrainGroup => (shoreSpeck(x, y) ? 'water' : rawGroup(x, y));
 
   const tileX0 = Math.max(0, Math.floor(originX / TILE) - 1);
@@ -409,7 +418,9 @@ export function paintAutotiledGround(
   }
 
   // Shore foam hugs the rounded water edge, two pixels wide, with no rectangular frames.
-  const maskFor = (x: number, y: number) => {
+  // The wet mask is built once. Rechecking neighbors for every foam pixel stalls the frame.
+  const maskCache = new Map<string, ReturnType<typeof buildMask>>();
+  function buildMask(x: number, y: number) {
     const id = idAt(x, y);
     if (!blendsTerrain(id)) return null;
     const group = terrainGroup(id);
@@ -432,6 +443,11 @@ export function paintAutotiledGround(
       innerSE: same(x, y + 1) && same(x + 1, y) && !same(x + 1, y + 1),
       innerSW: same(x, y + 1) && same(x - 1, y) && !same(x - 1, y + 1),
     };
+  }
+  const maskFor = (x: number, y: number) => {
+    const key = `${x},${y}`;
+    if (!maskCache.has(key)) maskCache.set(key, buildMask(x, y));
+    return maskCache.get(key) ?? null;
   };
   const pixelIsWater = (px: number, py: number) => {
     const tx = Math.floor(px / TILE);
@@ -455,6 +471,37 @@ export function paintAutotiledGround(
     const innerSW = !waterS && !waterW && groupAt(tx - 1, ty + 1) === 'water';
     return Boolean(roundedCut(lx, ly, waterN, waterE, waterS, waterW, innerNE, innerNW, innerSE, innerSW));
   };
+  const wet = new Uint8Array(width * height);
+  const wetAt = (px: number, py: number) => {
+    const x = px - originX;
+    const y = py - originY;
+    if (x < 0 || y < 0 || x >= width || y >= height) return pixelIsWater(px, py);
+    return wet[y * width + x] === 1;
+  };
+  const openWater = (x: number, y: number) => {
+    if (groupAt(x, y) !== 'water') return false;
+    for (let oy = -1; oy <= 1; oy++) {
+      for (let ox = -1; ox <= 1; ox++) {
+        if (groupAt(x + ox, y + oy) !== 'water') return false;
+      }
+    }
+    return true;
+  };
+  for (let y = tileY0; y <= tileY1; y++) {
+    for (let x = tileX0; x <= tileX1; x++) {
+      const filled = openWater(x, y);
+      for (let ly = 0; ly < TILE; ly++) {
+        for (let lx = 0; lx < TILE; lx++) {
+          const px = x * TILE + lx;
+          const py = y * TILE + ly;
+          const sx = px - originX;
+          const sy = py - originY;
+          if (sx < 0 || sy < 0 || sx >= width || sy >= height) continue;
+          if (filled || pixelIsWater(px, py)) wet[sy * width + sx] = 1;
+        }
+      }
+    }
+  }
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
       const nearWater = groupAt(x, y) === 'water' || groupAt(x, y - 1) === 'water' || groupAt(x + 1, y) === 'water' || groupAt(x, y + 1) === 'water' || groupAt(x - 1, y) === 'water'
@@ -464,18 +511,16 @@ export function paintAutotiledGround(
         for (let lx = 0; lx < TILE; lx++) {
           const px = x * TILE + lx;
           const py = y * TILE + ly;
-          const wet = pixelIsWater(px, py);
+          const isWet = wetAt(px, py);
           let landNear = false;
-          let waterNear = false;
-          for (let dy = -2; dy <= 2; dy++) {
+          for (let dy = -2; dy <= 2 && !landNear; dy++) {
             for (let dx = -2; dx <= 2; dx++) {
               if (dx === 0 && dy === 0) continue;
-              if (pixelIsWater(px + dx, py + dy)) waterNear = true;
-              else landNear = true;
+              if (!wetAt(px + dx, py + dy)) landNear = true;
             }
           }
-          if (wet && landNear) plot(px, py, [213, 230, 240]);
-          else if (!wet && (pixelIsWater(px - 1, py) || pixelIsWater(px + 1, py) || pixelIsWater(px, py - 1) || pixelIsWater(px, py + 1))) {
+          if (isWet && landNear) plot(px, py, [213, 230, 240]);
+          else if (!isWet && (wetAt(px - 1, py) || wetAt(px + 1, py) || wetAt(px, py - 1) || wetAt(px, py + 1))) {
             dim(px, py, 0.8);
           }
         }
@@ -550,8 +595,12 @@ export function paintAutotiledGround(
   }
 
   // Tall framed doorways on short timber houses. The door tile stays the authored id.
-  for (let y = 1; y < mapH; y++) {
-    for (let x = 0; x < mapW; x++) {
+  const doorY0 = Math.max(1, tileY0 - 2);
+  const doorY1 = Math.min(mapH - 1, tileY1 + 2);
+  const doorX0 = Math.max(0, tileX0);
+  const doorX1 = Math.min(mapW - 1, tileX1);
+  for (let y = doorY0; y <= doorY1; y++) {
+    for (let x = doorX0; x <= doorX1; x++) {
       if (idAt(x, y) !== 13) continue;
       const look = { wall: [92, 58, 36] as [number, number, number], dk: [42, 26, 16] as [number, number, number], hi: [196, 146, 90] as [number, number, number] };
       for (let row = 0; row < 3; row++) {
@@ -577,8 +626,8 @@ export function paintAutotiledGround(
   }
 
   // Gate arches sit on the road that runs between curtain walls.
-  for (let y = 0; y < mapH; y++) {
-    for (let x = 0; x < mapW; x++) {
+  for (let y = tileY0; y <= tileY1; y++) {
+    for (let x = tileX0; x <= tileX1; x++) {
       if (terrainGroup(idAt(x, y)) !== 'path') continue;
       const wallW = terrainGroup(idAt(x - 1, y)) === 'wall';
       const wallE = terrainGroup(idAt(x + 1, y)) === 'wall';

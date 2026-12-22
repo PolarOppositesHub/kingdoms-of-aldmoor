@@ -11,8 +11,7 @@ import tilesUrl from '../assets/tiles.png?url';
 import mapUrl from '../assets/hoffender.tmj?url';
 import mapRaw from '../assets/hoffender.tmj?raw';
 
-const zoneUrls = import.meta.glob('../assets/zones/*.tmj', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
-const zoneRaws = import.meta.glob('../assets/zones/*.tmj', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const zoneUrlLoaders = import.meta.glob('../assets/zones/*.tmj', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>;
 
 function zoneIdFromPath(path: string): string {
   return path.split('/').pop()?.replace(/\.tmj$/, '') ?? path;
@@ -170,6 +169,7 @@ export class WorldScene extends Phaser.Scene {
   private debugGraphics?: Phaser.GameObjects.Graphics;
   private zoneInk?: Phaser.GameObjects.Graphics;
   private zoneInkKey = '';
+  private zonesReady: Promise<void> = Promise.resolve();
 
   constructor() {
     super('world');
@@ -178,7 +178,6 @@ export class WorldScene extends Phaser.Scene {
   preload(): void {
     this.load.image('tiles', tilesUrl);
     this.load.tilemapTiledJSON('hoffender', mapUrl);
-    for (const [path, url] of Object.entries(zoneUrls)) this.load.tilemapTiledJSON(zoneIdFromPath(path), url);
     this.load.spritesheet('actors', actorsUrl, {
       frameWidth: atlas.actors.frameW,
       frameHeight: atlas.actors.frameH,
@@ -203,14 +202,43 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.content = loadContent();
-    this.zones = { hoffender: parseTiledMap(JSON.parse(mapRaw) as TiledJson) };
-    for (const [path, raw] of Object.entries(zoneRaws)) this.zones[zoneIdFromPath(path)] = parseTiledMap(JSON.parse(raw) as TiledJson);
+    void this.bootWorld();
+  }
+
+  private rememberTilemap(id: string, data: TiledJson): void {
+    if (this.cache.tilemap.exists(id)) return;
+    this.cache.tilemap.add(id, { format: Phaser.Tilemaps.Formats.TILED_JSON, data });
+  }
+
+  private async loadWorldZones(): Promise<void> {
+    const zoneEntries = await Promise.all(
+      Object.entries(zoneUrlLoaders).map(async ([path, load]) => {
+        const url = await load();
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`zone map failed to load: ${zoneIdFromPath(path)}`);
+        return [zoneIdFromPath(path), (await response.json()) as TiledJson] as const;
+      }),
+    );
+    for (const [id, json] of zoneEntries) {
+      this.zones[id] = parseTiledMap(json);
+      this.rememberTilemap(id, json);
+    }
     settleCrossings(this.zones);
     openBorderRoads(this.zones);
     for (const map of Object.values(this.zones)) applyTownFringe(map, this.content);
-    this.mapData = this.zones.hoffender;
     registerSeaZones(Object.values(this.zones));
+  }
+
+  private async bootWorld(): Promise<void> {
+    this.content = loadContent();
+    const home = JSON.parse(mapRaw) as TiledJson;
+    this.zones = { hoffender: parseTiledMap(home) };
+    this.rememberTilemap('hoffender', home);
+    this.mapData = this.zones.hoffender;
+    this.zonesReady = this.loadWorldZones().catch((error) => {
+      console.error(error);
+      throw error;
+    });
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
     this.state.tapToMove = readPlayToggle(TAP_MOVE_KEY);
@@ -228,6 +256,10 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.cam = this.cameras.main;
+    this.cam.roundPixels = true;
+    this.applyZoom();
+    const player = this.state.actors[0];
+    this.followHero(player.x, player.y);
     this.mountMap('hoffender');
 
     this.bracket = this.add.graphics().setDepth(4000);
@@ -240,11 +272,6 @@ export class WorldScene extends Phaser.Scene {
         v: 8 + Math.random() * 10,
       });
     }
-
-    this.cam.roundPixels = true;
-    this.applyZoom();
-    const player = this.state.actors[0];
-    this.followHero(player.x, player.y);
     this.scale.on('resize', () => {
       this.followHero(this.state.actors[0]?.x ?? 0, this.state.actors[0]?.y ?? 0);
     });
@@ -286,6 +313,7 @@ export class WorldScene extends Phaser.Scene {
       content: this.content,
       map: this.mapData,
       zones: this.zones,
+      whenZonesReady: () => this.zonesReady,
       push: (intent) => controls.queue.push(intent),
       setRunning: (running) => {
         this.running = running;
@@ -578,6 +606,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (!this.state || !this.mapData || !this.cam || !this.api) return;
     if (!this.swap && this.mapData.zoneId !== this.state.zoneId) {
       const map = this.zones[this.state.zoneId];
       if (map) {
@@ -995,14 +1024,14 @@ export class WorldScene extends Phaser.Scene {
   private bakeGround(waterFrame = this.waterFrame || 7): void {
     const tiles = this.textures.get('tiles').getSourceImage() as CanvasImageSource;
     const canvas = this.groundCanvas ?? document.createElement('canvas');
-    canvas.width = this.mapData.width * this.mapData.tileWidth;
-    canvas.height = this.mapData.height * this.mapData.tileWidth;
     const view = this.cam?.worldView;
-    const pad = 48;
+    const pad = 96;
+    const mapW = this.mapData.width * this.mapData.tileWidth;
+    const mapH = this.mapData.height * this.mapData.tileWidth;
     const vx = Math.max(0, Math.floor((view?.x ?? 0) - pad));
     const vy = Math.max(0, Math.floor((view?.y ?? 0) - pad));
-    const vw = Math.min(this.mapData.width * this.mapData.tileWidth - vx, Math.ceil((view?.width ?? 960) + pad * 2));
-    const vh = Math.min(this.mapData.height * this.mapData.tileWidth - vy, Math.ceil((view?.height ?? 640) + pad * 2));
+    const vw = Math.min(mapW - vx, Math.ceil((view?.width ?? 960) + pad * 2));
+    const vh = Math.min(mapH - vy, Math.ceil((view?.height ?? 640) + pad * 2));
     canvas.width = Math.max(2, vw);
     canvas.height = Math.max(2, vh);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -1014,18 +1043,23 @@ export class WorldScene extends Phaser.Scene {
     this.groundImage?.destroy();
     this.groundImage = this.add.image(vx, vy, this.groundTextureKey).setOrigin(0, 0).setDepth(0);
     this.groundView = `${vx},${vy},${canvas.width},${canvas.height},${waterFrame}`;
+    this.waterFrame = waterFrame;
     this.groundLayer?.setVisible(false);
+  }
+
+  private groundCoversView(): boolean {
+    if (!this.groundImage || !this.groundCanvas) return false;
+    const view = this.cam.worldView;
+    const x = this.groundImage.x;
+    const y = this.groundImage.y;
+    return view.x >= x - 1 && view.y >= y - 1 && view.right <= x + this.groundCanvas.width + 1 && view.bottom <= y + this.groundCanvas.height + 1;
   }
 
   private animateWater(_delta: number): void {
     const showA = Math.floor(this.time.now / 480) % 2 === 0;
     const next = showA ? 7 : 8;
-    const view = this.cam.worldView;
-    const key = `${Math.floor(view.x)},${Math.floor(view.y)},${Math.ceil(view.width)},${Math.ceil(view.height)},${next}`;
-    if (this.waterFrame === next && this.groundView === key) return;
-    this.waterFrame = next;
+    if (this.waterFrame === next && this.groundCoversView()) return;
     this.bakeGround(next);
-    this.groundView = key;
   }
 
   private animateSnow(delta: number): void {
