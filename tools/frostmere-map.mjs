@@ -271,6 +271,14 @@ export const T = {
   ZASAR_CAP: 288,
 };
 
+/** 3×3 tower pieces, nine tiles per culture, starting at 289. */
+const TOWER_KEYS = ['BARB', 'HUMAN', 'ELF', 'WOOD', 'DWARF', 'DARKBRUNE', 'MISTBRUNE', 'OGRE', 'HALFLING', 'DARKELF', 'TROLL', 'KHARN', 'ZASAR'];
+const TOWER_PARTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
+let towerId = 289;
+for (const key of TOWER_KEYS) {
+  for (const part of TOWER_PARTS) T[`${key}_DRUM_${part}`] = towerId++;
+}
+
 const W = 256;
 const H = 256;
 
@@ -847,7 +855,7 @@ function buildOutdoor() {
   ], scenery.grid);
 
   const charts = {
-    hoffender: { zone: 'hoffender', x: CITY_X - 4, y: CITY_Y - 4, w: CITY_S + 9, h: CITY_S + 9 },
+    hoffender: { zone: 'hoffender', x: 84, y: 114, w: 77, h: 77 },
     frostmere_road: { zone: 'hoffender', x: 70, y: 96, w: 120, h: 110 },
     frostmere_deep: { zone: 'hoffender', x: 90, y: 20, w: 120, h: 90 },
     whitepine: { zone: 'hoffender', x: 160, y: 80, w: 90, h: 110 },

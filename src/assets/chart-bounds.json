@@ -1,10 +1,10 @@
 {
   "hoffender": {
     "zone": "hoffender",
-    "x": 86,
+    "x": 77,
     "y": 116,
-    "w": 73,
-    "h": 73
+    "w": 94,
+    "h": 77
   },
   "frostmere_road": {
     "zone": "hoffender",
@@ -85,9 +85,9 @@
   },
   "graymoor": {
     "zone": "thornhaven",
-    "x": 84,
+    "x": 74,
     "y": 12,
-    "w": 105,
+    "w": 130,
     "h": 85
   },
   "thornhaven_fields": {
@@ -99,10 +99,10 @@
   },
   "blackpine": {
     "zone": "valdoria",
-    "x": 146,
-    "y": 74,
-    "w": 79,
-    "h": 99
+    "x": 132,
+    "y": 71,
+    "w": 98,
+    "h": 110
   },
   "valdoria_road": {
     "zone": "valdoria",
@@ -113,10 +113,10 @@
   },
   "eldenmoor": {
     "zone": "eldenmoor",
-    "x": 60,
-    "y": 150,
-    "w": 140,
-    "h": 100
+    "x": 50,
+    "y": 144,
+    "w": 155,
+    "h": 112
   },
   "eldenweald": {
     "zone": "eldenmoor",
@@ -148,10 +148,10 @@
   },
   "brightforge": {
     "zone": "brightforge",
-    "x": 72,
-    "y": 28,
-    "w": 112,
-    "h": 92
+    "x": 64,
+    "y": 21,
+    "w": 131,
+    "h": 105
   },
   "brightforge_slopes": {
     "zone": "brightforge",
@@ -162,10 +162,10 @@
   },
   "wyrmrest": {
     "zone": "wyrmrest",
-    "x": 60,
+    "x": 54,
     "y": 60,
-    "w": 140,
-    "h": 140
+    "w": 146,
+    "h": 148
   },
   "ashfall": {
     "zone": "ashfall",
@@ -177,9 +177,9 @@
   "emberwatch": {
     "zone": "ashfall",
     "x": 92,
-    "y": 180,
-    "w": 72,
-    "h": 64
+    "y": 179,
+    "w": 84,
+    "h": 73
   },
   "scalded": {
     "zone": "scalded",
@@ -190,24 +190,24 @@
   },
   "thanes_rest": {
     "zone": "scalded",
-    "x": 88,
-    "y": 168,
-    "w": 88,
-    "h": 68
+    "x": 87,
+    "y": 161,
+    "w": 99,
+    "h": 87
   },
   "spires": {
     "zone": "spires",
     "x": 16,
     "y": 16,
     "w": 224,
-    "h": 190
+    "h": 240
   },
   "ironhollow": {
     "zone": "ironhollow",
-    "x": 90,
-    "y": 50,
-    "w": 96,
-    "h": 100
+    "x": 84,
+    "y": 47,
+    "w": 109,
+    "h": 106
   },
   "ironhollow_hills": {
     "zone": "ironhollow",
@@ -218,10 +218,10 @@
   },
   "canipure": {
     "zone": "canipure",
-    "x": 140,
-    "y": 70,
-    "w": 84,
-    "h": 110
+    "x": 136,
+    "y": 61,
+    "w": 88,
+    "h": 123
   },
   "greenreach": {
     "zone": "canipure",
@@ -232,10 +232,10 @@
   },
   "grokthul": {
     "zone": "grokthul",
-    "x": 72,
-    "y": 28,
-    "w": 112,
-    "h": 92
+    "x": 64,
+    "y": 21,
+    "w": 131,
+    "h": 105
   },
   "grokthul_valley": {
     "zone": "grokthul",
@@ -253,10 +253,10 @@
   },
   "ashdeep": {
     "zone": "ashdeep",
-    "x": 76,
-    "y": 32,
-    "w": 105,
-    "h": 93
+    "x": 73,
+    "y": 18,
+    "w": 123,
+    "h": 114
   },
   "ashdeep_slopes": {
     "zone": "ashdeep",
@@ -267,10 +267,10 @@
   },
   "veilspire": {
     "zone": "veilspire",
-    "x": 84,
-    "y": 36,
-    "w": 89,
-    "h": 81
+    "x": 73,
+    "y": 25,
+    "w": 101,
+    "h": 99
   },
   "mist_peak": {
     "zone": "veilspire",
@@ -288,10 +288,10 @@
   },
   "bramblebrook": {
     "zone": "bramblebrook",
-    "x": 92,
-    "y": 52,
-    "w": 81,
-    "h": 77
+    "x": 88,
+    "y": 47,
+    "w": 87,
+    "h": 95
   },
   "brook_fields": {
     "zone": "bramblebrook",
@@ -302,10 +302,10 @@
   },
   "saltmere": {
     "zone": "saltmere",
-    "x": 76,
-    "y": 32,
-    "w": 105,
-    "h": 85
+    "x": 64,
+    "y": 21,
+    "w": 131,
+    "h": 105
   },
   "salt_coast": {
     "zone": "saltmere",
@@ -316,10 +316,10 @@
   },
   "zorvath_watch": {
     "zone": "badlands",
-    "x": 84,
-    "y": 24,
-    "w": 89,
-    "h": 77
+    "x": 76,
+    "y": 20,
+    "w": 100,
+    "h": 81
   },
   "badlands": {
     "zone": "badlands",
@@ -337,23 +337,23 @@
   },
   "waystation": {
     "zone": "elden_outskirts",
-    "x": 92,
-    "y": 184,
-    "w": 73,
-    "h": 57
+    "x": 90,
+    "y": 172,
+    "w": 80,
+    "h": 83
   },
   "mistwood": {
     "zone": "mistwood",
     "x": 16,
     "y": 16,
     "w": 224,
-    "h": 224
+    "h": 231
   },
   "ashen_fields": {
     "zone": "ashen_fields",
-    "x": 16,
+    "x": 5,
     "y": 16,
-    "w": 224,
+    "w": 235,
     "h": 224
   },
   "kharn_dolum": {
@@ -365,24 +365,24 @@
   },
   "broken_hold": {
     "zone": "kharn_dolum",
-    "x": 92,
-    "y": 172,
-    "w": 73,
-    "h": 69
+    "x": 80,
+    "y": 158,
+    "w": 98,
+    "h": 82
   },
   "dark_lands": {
     "zone": "dark_lands",
     "x": 16,
     "y": 16,
     "w": 224,
-    "h": 210
+    "h": 234
   },
   "illindral": {
     "zone": "illindral",
-    "x": 44,
-    "y": 152,
-    "w": 161,
-    "h": 93
+    "x": 42,
+    "y": 138,
+    "w": 171,
+    "h": 118
   },
   "night_gate": {
     "zone": "illindral",
@@ -400,17 +400,17 @@
   },
   "rotmaw": {
     "zone": "gloomreach",
-    "x": 24,
-    "y": 84,
-    "w": 89,
-    "h": 89
+    "x": 13,
+    "y": 74,
+    "w": 102,
+    "h": 102
   },
   "zasar": {
     "zone": "zasar",
-    "x": 68,
-    "y": 164,
-    "w": 121,
-    "h": 77
+    "x": 62,
+    "y": 156,
+    "w": 132,
+    "h": 94
   },
   "tribal_lands": {
     "zone": "zasar",
@@ -435,10 +435,10 @@
   },
   "sunder_fort": {
     "zone": "sunder_landing",
-    "x": 84,
-    "y": 108,
-    "w": 97,
-    "h": 73
+    "x": 82,
+    "y": 109,
+    "w": 99,
+    "h": 83
   },
   "dread_march": {
     "zone": "dread_march",
@@ -449,10 +449,10 @@
   },
   "cinder_rest": {
     "zone": "dread_march",
-    "x": 92,
-    "y": 36,
-    "w": 73,
-    "h": 57
+    "x": 90,
+    "y": 22,
+    "w": 74,
+    "h": 79
   },
   "morzul": {
     "zone": "morzul",
@@ -463,9 +463,9 @@
   },
   "morzul_camp": {
     "zone": "morzul",
-    "x": 68,
-    "y": 180,
-    "w": 121,
-    "h": 65
+    "x": 60,
+    "y": 169,
+    "w": 134,
+    "h": 87
   }
 }

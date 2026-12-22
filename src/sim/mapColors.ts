@@ -106,11 +106,11 @@ const FACADES: Array<[number, string, string]> = [
 const CURTAINS: Array<[number, string, string]> = [
   [250, '#8d5a38', '#d5e6f0'],
   [253, '#8a7d72', '#5c6a78'],
-  [256, '#f4f1ea', '#2a5080'],
+  [256, '#cfc6b4', '#2a5080'],
   [259, '#6a4a30', '#245c32'],
   [262, '#5a5048', '#3a342e'],
   [265, '#2a2428', '#1c1418'],
-  [268, '#d5dde6', '#8aa0b8'],
+  [268, '#b7c3d0', '#8aa0b8'],
   [271, '#6a6458', '#6a4030'],
   [274, '#c4a574', '#6a8f45'],
   [277, '#24182e', '#140c1c'],
@@ -134,6 +134,13 @@ function curtainColor(id: number): string | null {
     if (id < start || id > start + 2) continue;
     return id === start + 2 ? cap : wall;
   }
+  if (id >= 289 && id <= 405) {
+    const culture = Math.floor((id - 289) / 9);
+    const part = (id - 289) % 9;
+    const row = CURTAINS[culture];
+    if (!row) return null;
+    return row[1];
+  }
   return null;
 }
 
@@ -141,5 +148,5 @@ export function tileColor(id: number): string {
   if (id >= 33 && id <= 44) return '#6b4428';
   if (id >= 218 && id < 234) return '#d9c59a';
   if (id >= 234 && id < 250) return '#8b97a3';
-  return COLORS[id] ?? facadeColor(id) ?? curtainColor(id) ?? SNOW;
+  return COLORS[id] ?? facadeColor(id) ?? curtainColor(id) ?? GRASS;
 }
