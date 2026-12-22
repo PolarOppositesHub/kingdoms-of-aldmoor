@@ -3549,7 +3549,7 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   position: relative;
   flex: 1;
   min-height: 160px;
-  background: #c4b08a;
+  background: #3d5d70;
   overflow: hidden;
   touch-action: none;
 }
@@ -3568,10 +3568,13 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   pointer-events: auto;
   width: 44px;
   height: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
   color: #1c1418;
+  overflow: visible;
 }
 .maps-node-dot {
   position: absolute;
@@ -3594,12 +3597,20 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
 .maps-node-label {
   position: absolute;
   left: 50%;
-  top: 28px;
+  top: 30px;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 11px;
-  background: rgba(243, 238, 228, 0.88);
-  padding: 1px 4px;
+  overflow: visible;
+  width: max-content;
+  max-width: none;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #2a1c14;
+  background: #f3eee4;
+  border: 1px solid #c4a574;
+  border-radius: 999px;
+  padding: 2px 8px;
+  box-shadow: 0 1px 0 rgba(90, 60, 30, 0.28);
   pointer-events: none;
 }
 .maps-node.is-here::before,
@@ -3614,8 +3625,19 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   animation: maps-pulse 1.4s ease-in-out infinite;
 }
 .maps-node.is-easy {
-  background: rgba(90, 90, 90, 0.35);
+  background: transparent;
+}
+.maps-node.is-easy::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
+  background: #8d8880;
+  border: 1px solid #5c5852;
+  pointer-events: none;
 }
 .maps-node.is-debug {
   font-size: 8px;
@@ -3680,9 +3702,13 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   align-self: flex-start;
 }
 .maps-foot {
-  margin: 6px 8px;
+  margin: 0;
+  padding: 8px 10px;
   font-size: 12px;
   color: var(--muted);
+  flex: none;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
 }
 .maps-chooser {
   position: absolute;
@@ -3693,6 +3719,12 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   border: 2px solid var(--line);
   z-index: 3;
   padding: 6px;
+}
+@media (max-width: 699px) {
+  .maps-node-label {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
 }
 @media (min-width: 900px) {
   .maps-selector {

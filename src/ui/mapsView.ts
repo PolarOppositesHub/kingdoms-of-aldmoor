@@ -106,7 +106,7 @@ export function resetMapsSession(state: GameState, api: GameApi): void {
   session.chartId = placeIdAt(state.zoneId, tx, ty);
   session.view = 'zone';
   session.zoom = 4;
-  session.worldZoom = typeof window !== 'undefined' && window.innerWidth < 700 ? 2.2 : 1.4;
+  session.worldZoom = 1;
   const region = regionName(state.zoneId);
   session.folds[region] = true;
 }
@@ -219,8 +219,8 @@ export function mapsHtml(state: GameState, api: GameApi): string {
       <div class="maps-canvas-wrap">
         <canvas class="maps-canvas" data-maps-canvas width="320" height="240" aria-label="${escapeAttr(head.title)}"></canvas>
         <div class="maps-nodes" data-maps-nodes></div>
+        ${zoom}
       </div>
-      ${zoom}
       ${chooser}
       ${zero}
     </div>
@@ -378,12 +378,99 @@ function worldTransform(cssW: number, cssH: number): { fit: number; ox: number; 
   return { fit, ox, oy };
 }
 
-function drawPoly(ctx: CanvasRenderingContext2D, points: number[][], ox: number, oy: number, fit: number): void {
-  if (!points.length) return;
+function drawCoast(ctx: CanvasRenderingContext2D, points: number[][], ox: number, oy: number, fit: number): void {
+  if (points.length < 3) return;
+  const pt = (i: number) => {
+    const point = points[(i + points.length) % points.length];
+    return { x: ox + point[0] * fit, y: oy + point[1] * fit };
+  };
   ctx.beginPath();
-  ctx.moveTo(ox + points[0][0] * fit, oy + points[0][1] * fit);
-  for (let i = 1; i < points.length; i++) ctx.lineTo(ox + points[i][0] * fit, oy + points[i][1] * fit);
+  const start = pt(0);
+  ctx.moveTo(start.x, start.y);
+  for (let i = 0; i < points.length; i++) {
+    const prev = pt(i - 1);
+    const current = pt(i);
+    const next = pt(i + 1);
+    const after = pt(i + 2);
+    ctx.bezierCurveTo(
+      current.x + (next.x - prev.x) / 6,
+      current.y + (next.y - prev.y) / 6,
+      next.x - (after.x - current.x) / 6,
+      next.y - (after.y - current.y) / 6,
+      next.x,
+      next.y,
+    );
+  }
   ctx.closePath();
+}
+
+function drawOcean(ctx: CanvasRenderingContext2D, cssW: number, cssH: number): void {
+  ctx.fillStyle = '#3d5d70';
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.strokeStyle = 'rgba(214, 230, 236, 0.16)';
+  ctx.lineWidth = 1;
+  for (let y = 18; y < cssH; y += 28) {
+    ctx.beginPath();
+    for (let x = 0; x <= cssW; x += 16) {
+      const wave = Math.sin((x + y) * 0.045) * 3;
+      if (x === 0) ctx.moveTo(x, y + wave);
+      else ctx.lineTo(x, y + wave);
+    }
+    ctx.stroke();
+  }
+}
+
+function drawCompass(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = '#e6c15a';
+  ctx.fillStyle = '#f3eee4';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#8a4e28';
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(4, 0);
+  ctx.lineTo(0, 13);
+  ctx.lineTo(-4, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#2a1c14';
+  ctx.font = '10px Tinos, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -18);
+  ctx.restore();
+}
+
+function drawLegend(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  ctx.font = '11px Tinos, serif';
+  ctx.fillStyle = '#f3eee4';
+  ctx.fillRect(x, y, 118, 52);
+  ctx.strokeStyle = '#c4a574';
+  ctx.strokeRect(x, y, 118, 52);
+  ctx.strokeStyle = '#8a4e28';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y + 14);
+  ctx.lineTo(x + 36, y + 14);
+  ctx.stroke();
+  ctx.fillStyle = '#2a1c14';
+  ctx.textAlign = 'start';
+  ctx.fillText('Road', x + 42, y + 18);
+  ctx.strokeStyle = '#d4b15a';
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.moveTo(x + 8, y + 34);
+  ctx.lineTo(x + 36, y + 34);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#2a1c14';
+  ctx.fillText('Sea', x + 42, y + 38);
+  ctx.restore();
 }
 
 function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameState, _api: GameApi): void {
@@ -398,8 +485,7 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#8eafc0';
-  ctx.fillRect(0, 0, cssW, cssH);
+  drawOcean(ctx, cssW, cssH);
 
   let { fit, ox, oy } = worldTransform(cssW, cssH);
   const focus = currentZoneId(state);
@@ -415,26 +501,48 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
   const openZones = discoveredZones(discovered);
   if (current) openZones.add(current);
 
-  const showLand = easy || debug;
-  if (showLand) {
+  for (const continent of WORLD_CONTINENTS) {
+    drawCoast(ctx, continent.points, ox, oy, fit);
+    ctx.fillStyle = continent.fill;
+    ctx.fill();
+    ctx.strokeStyle = '#6b4e32';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  if (!easy && !debug) {
     for (const continent of WORLD_CONTINENTS) {
-      drawPoly(ctx, continent.points, ox, oy, fit);
-      ctx.fillStyle = easy && !debug ? '#b7b1a6' : continent.fill;
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(70, 58, 42, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.save();
+      drawCoast(ctx, continent.points, ox, oy, fit);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(226, 214, 188, 0.82)';
+      ctx.fillRect(0, 0, cssW, cssH);
+      ctx.fillStyle = 'rgba(243, 236, 220, 0.34)';
+      for (let i = 0; i < 10; i++) {
+        const cx = ((i * 97) % cssW) + 20;
+        const cy = ((i * 53) % cssH) + 16;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 70, 28, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
-  } else {
-    ctx.fillStyle = '#d8c7a4';
-    ctx.fillRect(0, 0, cssW, cssH);
     for (const zoneId of openZones) {
       const node = worldNode(zoneId);
       if (!node) continue;
-      ctx.fillStyle = '#d2c29a';
+      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(ox + node.x * fit, oy + node.y * fit, 78 * fit, 58 * fit, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.ellipse(ox + node.x * fit, oy + node.y * fit, 92 * fit, 70 * fit, 0, 0, Math.PI * 2);
+      ctx.clip();
+      drawOcean(ctx, cssW, cssH);
+      for (const continent of WORLD_CONTINENTS) {
+        drawCoast(ctx, continent.points, ox, oy, fit);
+        ctx.fillStyle = continent.fill;
+        ctx.fill();
+        ctx.strokeStyle = '#6b4e32';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 
@@ -448,20 +556,27 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
   ctx.fillStyle = 'rgba(70, 52, 36, 0.55)';
   ctx.textAlign = 'center';
   for (const region of WORLD_REGIONS) {
-    if (!debug && !revealedRegions.has(region.name) && !(easy && showLand)) continue;
     if (!debug && !revealedRegions.has(region.name)) continue;
+    if (cssW < 520) continue;
     ctx.fillText(region.name, ox + region.x * fit, oy + region.y * fit);
   }
   ctx.textAlign = 'start';
 
   ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(2, 2.4 * fit);
+  ctx.lineJoin = 'round';
   for (const [a, b] of debug ? landLinksForDebug() : visibleLandLinks(discovered)) {
     const na = worldNode(a);
     const nb = worldNode(b);
     if (!na || !nb) continue;
-    ctx.strokeStyle = '#8a4e28';
     ctx.setLineDash([]);
+    ctx.strokeStyle = '#3d2918';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ox + na.x * fit, oy + na.y * fit);
+    ctx.lineTo(ox + nb.x * fit, oy + nb.y * fit);
+    ctx.stroke();
+    ctx.strokeStyle = '#c4843a';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(ox + na.x * fit, oy + na.y * fit);
     ctx.lineTo(ox + nb.x * fit, oy + nb.y * fit);
@@ -471,14 +586,33 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
     const na = worldNode(link.a);
     const nb = worldNode(link.b);
     if (!na || !nb) continue;
-    ctx.strokeStyle = link.kind === 'ferry' ? '#1d4f6e' : '#2f5d45';
-    ctx.setLineDash(link.kind === 'ferry' ? [8, 5] : [2, 6]);
+    const x1 = ox + na.x * fit;
+    const y1 = oy + na.y * fit;
+    const x2 = ox + nb.x * fit;
+    const y2 = oy + nb.y * fit;
+    ctx.strokeStyle = link.kind === 'ferry' ? '#f0d78a' : '#8ec4d8';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash(link.kind === 'ferry' ? [9, 5] : [3, 6]);
     ctx.beginPath();
-    ctx.moveTo(ox + na.x * fit, oy + na.y * fit);
-    ctx.lineTo(ox + nb.x * fit, oy + nb.y * fit);
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
     ctx.stroke();
+    ctx.setLineDash([]);
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    ctx.fillStyle = link.kind === 'ferry' ? '#f0d78a' : '#8ec4d8';
+    ctx.beginPath();
+    ctx.moveTo(mx - 6, my + 1);
+    ctx.lineTo(mx + 6, my + 1);
+    ctx.lineTo(mx + 3, my + 5);
+    ctx.lineTo(mx - 3, my + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(mx - 0.5, my - 6, 1, 7);
   }
   ctx.setLineDash([]);
+  drawCompass(ctx, cssW - 36, 36);
+  drawLegend(ctx, 10, cssH - 64);
 
   const host = panel.querySelector<HTMLElement>('[data-maps-nodes]');
   if (host) {
@@ -504,6 +638,60 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
     host.innerHTML = bits.join('');
     host.style.width = `${cssW}px`;
     host.style.height = `${cssH}px`;
+    placeWorldLabels(host);
+  }
+}
+
+function placeWorldLabels(host: HTMLElement): void {
+  const wrap = host.getBoundingClientRect();
+  const labels = [...host.querySelectorAll<HTMLElement>('.maps-node-label')];
+  const placed: DOMRect[] = [...host.querySelectorAll<HTMLElement>('.maps-node-dot, .maps-node.is-easy')].map((el) => el.getBoundingClientRect());
+  const slots = [
+    { top: '30px', left: '50%', right: 'auto', transform: 'translateX(-50%)' },
+    { top: '-18px', left: '50%', right: 'auto', transform: 'translateX(-50%)' },
+    { top: '12px', left: '46px', right: 'auto', transform: 'none' },
+    { top: '12px', left: 'auto', right: '46px', transform: 'none' },
+    { top: '46px', left: '50%', right: 'auto', transform: 'translateX(-50%)' },
+    { top: '-34px', left: '50%', right: 'auto', transform: 'translateX(-50%)' },
+    { top: '30px', left: '46px', right: 'auto', transform: 'none' },
+    { top: '30px', left: 'auto', right: '46px', transform: 'none' },
+    { top: '-18px', left: '46px', right: 'auto', transform: 'none' },
+    { top: '-18px', left: 'auto', right: '46px', transform: 'none' },
+  ];
+  const overlapArea = (a: DOMRect, b: DOMRect) => {
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    return w > 0 && h > 0 ? w * h : 0;
+  };
+  for (const label of labels) {
+    let best = slots[0];
+    let bestScore = Number.POSITIVE_INFINITY;
+    for (const slot of slots) {
+      label.style.top = slot.top;
+      label.style.left = slot.left;
+      label.style.right = slot.right;
+      label.style.transform = slot.transform;
+      const box = label.getBoundingClientRect();
+      const overflow = Math.max(0, wrap.left + 2 - box.left) + Math.max(0, box.right - (wrap.right - 2))
+        + Math.max(0, wrap.top + 2 - box.top) + Math.max(0, box.bottom - (wrap.bottom - 2));
+      const hit = placed.reduce((sum, other) => sum + overlapArea(box, other), 0);
+      const score = hit * 8 + overflow * 20;
+      if (score < bestScore) {
+        bestScore = score;
+        best = slot;
+      }
+      if (score === 0) break;
+    }
+    label.style.top = best.top;
+    label.style.left = best.left;
+    label.style.right = best.right;
+    label.style.transform = best.transform;
+    const box = label.getBoundingClientRect();
+    let dx = 0;
+    if (box.left < wrap.left + 2) dx = wrap.left + 2 - box.left;
+    if (box.right + dx > wrap.right - 2) dx -= box.right + dx - (wrap.right - 2);
+    if (dx) label.style.transform = `${best.transform === 'none' ? '' : best.transform} translateX(${dx}px)`.trim();
+    placed.push(label.getBoundingClientRect());
   }
 }
 
