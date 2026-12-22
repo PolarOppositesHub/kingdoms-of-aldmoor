@@ -3549,7 +3549,7 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   position: relative;
   flex: 1;
   min-height: 160px;
-  background: #3d5d70;
+  background: #3a5560;
   overflow: hidden;
   touch-action: none;
 }

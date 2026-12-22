@@ -32,14 +32,13 @@ import {
   selectorCharts,
   visibleLandLinks,
   visibleSeaLinks,
-  WORLD_CONTINENTS,
   WORLD_MAP_GROUPS,
   WORLD_MAP_SIZE,
-  WORLD_REGIONS,
   worldNode,
   worldNodes,
 } from '../sim/worldMap';
 import type { GameState, MapData } from '../sim/types';
+import { drawAtlasCompass, drawAtlasFog, drawWorldAtlas } from './worldAtlas';
 
 export interface MapsSession {
   view: 'zone' | 'world';
@@ -378,73 +377,6 @@ function worldTransform(cssW: number, cssH: number): { fit: number; ox: number; 
   return { fit, ox, oy };
 }
 
-function drawCoast(ctx: CanvasRenderingContext2D, points: number[][], ox: number, oy: number, fit: number): void {
-  if (points.length < 3) return;
-  const pt = (i: number) => {
-    const point = points[(i + points.length) % points.length];
-    return { x: ox + point[0] * fit, y: oy + point[1] * fit };
-  };
-  ctx.beginPath();
-  const start = pt(0);
-  ctx.moveTo(start.x, start.y);
-  for (let i = 0; i < points.length; i++) {
-    const prev = pt(i - 1);
-    const current = pt(i);
-    const next = pt(i + 1);
-    const after = pt(i + 2);
-    ctx.bezierCurveTo(
-      current.x + (next.x - prev.x) / 6,
-      current.y + (next.y - prev.y) / 6,
-      next.x - (after.x - current.x) / 6,
-      next.y - (after.y - current.y) / 6,
-      next.x,
-      next.y,
-    );
-  }
-  ctx.closePath();
-}
-
-function drawOcean(ctx: CanvasRenderingContext2D, cssW: number, cssH: number): void {
-  ctx.fillStyle = '#3d5d70';
-  ctx.fillRect(0, 0, cssW, cssH);
-  ctx.strokeStyle = 'rgba(214, 230, 236, 0.16)';
-  ctx.lineWidth = 1;
-  for (let y = 18; y < cssH; y += 28) {
-    ctx.beginPath();
-    for (let x = 0; x <= cssW; x += 16) {
-      const wave = Math.sin((x + y) * 0.045) * 3;
-      if (x === 0) ctx.moveTo(x, y + wave);
-      else ctx.lineTo(x, y + wave);
-    }
-    ctx.stroke();
-  }
-}
-
-function drawCompass(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = '#e6c15a';
-  ctx.fillStyle = '#f3eee4';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, 16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#8a4e28';
-  ctx.beginPath();
-  ctx.moveTo(0, -13);
-  ctx.lineTo(4, 0);
-  ctx.lineTo(0, 13);
-  ctx.lineTo(-4, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#2a1c14';
-  ctx.font = '10px Tinos, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('N', 0, -18);
-  ctx.restore();
-}
-
 function drawLegend(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.save();
   ctx.font = '11px Tinos, serif';
@@ -485,7 +417,6 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawOcean(ctx, cssW, cssH);
 
   let { fit, ox, oy } = worldTransform(cssW, cssH);
   const focus = currentZoneId(state);
@@ -501,66 +432,8 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
   const openZones = discoveredZones(discovered);
   if (current) openZones.add(current);
 
-  for (const continent of WORLD_CONTINENTS) {
-    drawCoast(ctx, continent.points, ox, oy, fit);
-    ctx.fillStyle = continent.fill;
-    ctx.fill();
-    ctx.strokeStyle = '#6b4e32';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-  if (!easy && !debug) {
-    for (const continent of WORLD_CONTINENTS) {
-      ctx.save();
-      drawCoast(ctx, continent.points, ox, oy, fit);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(226, 214, 188, 0.82)';
-      ctx.fillRect(0, 0, cssW, cssH);
-      ctx.fillStyle = 'rgba(243, 236, 220, 0.34)';
-      for (let i = 0; i < 10; i++) {
-        const cx = ((i * 97) % cssW) + 20;
-        const cy = ((i * 53) % cssH) + 16;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, 70, 28, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-    for (const zoneId of openZones) {
-      const node = worldNode(zoneId);
-      if (!node) continue;
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(ox + node.x * fit, oy + node.y * fit, 92 * fit, 70 * fit, 0, 0, Math.PI * 2);
-      ctx.clip();
-      drawOcean(ctx, cssW, cssH);
-      for (const continent of WORLD_CONTINENTS) {
-        drawCoast(ctx, continent.points, ox, oy, fit);
-        ctx.fillStyle = continent.fill;
-        ctx.fill();
-        ctx.strokeStyle = '#6b4e32';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
-  const revealedRegions = new Set<string>();
-  for (const node of worldNodes()) {
-    if (debug || openZones.has(node.id) || (easy && nodeLook(node.id, discovered, current, easy) !== 'regular-hidden')) {
-      if (debug || openZones.has(node.id)) revealedRegions.add(node.region);
-    }
-  }
-  ctx.font = `${Math.max(11, Math.round(13 * Math.min(1.2, fit * 1.4)))}px Tinos, serif`;
-  ctx.fillStyle = 'rgba(70, 52, 36, 0.55)';
-  ctx.textAlign = 'center';
-  for (const region of WORLD_REGIONS) {
-    if (!debug && !revealedRegions.has(region.name)) continue;
-    if (cssW < 520) continue;
-    ctx.fillText(region.name, ox + region.x * fit, oy + region.y * fit);
-  }
-  ctx.textAlign = 'start';
+  drawWorldAtlas(ctx, cssW, cssH, ox, oy, fit);
+  if (!easy && !debug) drawAtlasFog(ctx, cssW, cssH, ox, oy, fit, openZones);
 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -611,7 +484,7 @@ function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameSt
     ctx.fillRect(mx - 0.5, my - 6, 1, 7);
   }
   ctx.setLineDash([]);
-  drawCompass(ctx, cssW - 36, 36);
+  drawAtlasCompass(ctx, cssW - 42, 46);
   drawLegend(ctx, 10, cssH - 64);
 
   const host = panel.querySelector<HTMLElement>('[data-maps-nodes]');
