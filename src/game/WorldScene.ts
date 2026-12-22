@@ -36,6 +36,7 @@ import { step } from '../sim/step';
 import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEvent } from '../sim/types';
 import { playerVisuals } from '../sim/appearance';
 import { registerSeaZones } from '../sim/sea';
+import { paintAutotiledGround } from './autotile';
 
 interface Atlas {
   actors: {
@@ -122,6 +123,10 @@ export class WorldScene extends Phaser.Scene {
   private api!: GameApi;
   private tiled?: Phaser.Tilemaps.Tilemap;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
+  private groundCanvas?: HTMLCanvasElement;
+  private groundImage?: Phaser.GameObjects.Image;
+  private groundTextureKey = 'autotile-ground';
+  private groundView = '';
   private swap: { zoneId: string; x: number; y: number; facing?: Dir; at: number; committed: boolean } | null = null;
   private crossing: { until: number; skip: boolean } | null = null;
   private voyageEl: HTMLElement | null = null;
@@ -399,6 +404,8 @@ export class WorldScene extends Phaser.Scene {
 
   private mountMap(key: string): void {
     this.groundLayer?.destroy();
+    this.groundImage?.destroy();
+    this.groundImage = undefined;
     this.tiled?.destroy();
     for (const sprite of this.propSprites) sprite.destroy();
     this.propSprites = [];
@@ -413,6 +420,7 @@ export class WorldScene extends Phaser.Scene {
     if (!ground) throw new Error('ground layer failed to load');
     ground.setCullPadding(2, 2);
     this.groundLayer = ground;
+    this.bakeGround();
     this.cam.useBounds = false;
     for (const spawn of this.mapData.spawns) {
       if (spawn.kind !== 'prop' && spawn.kind !== 'sign' && spawn.kind !== 'node') continue;
@@ -984,27 +992,40 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private bakeGround(waterFrame = this.waterFrame || 7): void {
+    const tiles = this.textures.get('tiles').getSourceImage() as CanvasImageSource;
+    const canvas = this.groundCanvas ?? document.createElement('canvas');
+    canvas.width = this.mapData.width * this.mapData.tileWidth;
+    canvas.height = this.mapData.height * this.mapData.tileWidth;
+    const view = this.cam?.worldView;
+    const pad = 48;
+    const vx = Math.max(0, Math.floor((view?.x ?? 0) - pad));
+    const vy = Math.max(0, Math.floor((view?.y ?? 0) - pad));
+    const vw = Math.min(this.mapData.width * this.mapData.tileWidth - vx, Math.ceil((view?.width ?? 960) + pad * 2));
+    const vh = Math.min(this.mapData.height * this.mapData.tileWidth - vy, Math.ceil((view?.height ?? 640) + pad * 2));
+    canvas.width = Math.max(2, vw);
+    canvas.height = Math.max(2, vh);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    paintAutotiledGround(ctx, this.mapData.ground, this.mapData.width, this.mapData.height, tiles, waterFrame, { x: vx, y: vy, w: canvas.width, h: canvas.height });
+    this.groundCanvas = canvas;
+    if (this.textures.exists(this.groundTextureKey)) this.textures.remove(this.groundTextureKey);
+    this.textures.addCanvas(this.groundTextureKey, canvas);
+    this.groundImage?.destroy();
+    this.groundImage = this.add.image(vx, vy, this.groundTextureKey).setOrigin(0, 0).setDepth(0);
+    this.groundView = `${vx},${vy},${canvas.width},${canvas.height},${waterFrame}`;
+    this.groundLayer?.setVisible(false);
+  }
+
   private animateWater(_delta: number): void {
     const showA = Math.floor(this.time.now / 480) % 2 === 0;
     const next = showA ? 7 : 8;
-    if (this.waterFrame === next || !this.groundLayer) return;
-    this.waterFrame = next;
     const view = this.cam.worldView;
-    const tw = 16;
-    const x0 = Math.max(0, Math.floor(view.x / tw) - 1);
-    const y0 = Math.max(0, Math.floor(view.y / tw) - 1);
-    const width = Math.ceil(view.width / tw) + 2;
-    const height = Math.ceil(view.height / tw) + 2;
-    this.groundLayer.forEachTile(
-      (tile) => {
-        if (tile.index === 7 || tile.index === 8) tile.index = next;
-      },
-      this,
-      x0,
-      y0,
-      width,
-      height,
-    );
+    const key = `${Math.floor(view.x)},${Math.floor(view.y)},${Math.ceil(view.width)},${Math.ceil(view.height)},${next}`;
+    if (this.waterFrame === next && this.groundView === key) return;
+    this.waterFrame = next;
+    this.bakeGround(next);
+    this.groundView = key;
   }
 
   private animateSnow(delta: number): void {

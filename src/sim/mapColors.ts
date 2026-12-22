@@ -104,8 +104,8 @@ const FACADES: Array<[number, string, string]> = [
 
 /** Curtain, round tower, and tower cap, three ids per culture, starting at 250. */
 const CURTAINS: Array<[number, string, string]> = [
-  [250, '#8d5a38', '#d5e6f0'],
-  [253, '#8a7d72', '#5c6a78'],
+  [250, '#6b4428', '#d5e6f0'],
+  [253, '#6a625c', '#5c6a78'],
   [256, '#cfc6b4', '#2a5080'],
   [259, '#6a4a30', '#245c32'],
   [262, '#5a5048', '#3a342e'],

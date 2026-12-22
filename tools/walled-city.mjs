@@ -184,52 +184,38 @@ function limitSteps(values) {
 function sideProfile(len, seed) {
   const target = new Array(len + 1).fill(0);
   if (len < 10) return target;
-  // Chamfer the ends so the silhouette does not close as a square corner.
-  const chamfer = Math.min(8, Math.max(4, Math.floor(len / 14)));
-  const maxOut = Math.min(26, Math.max(12, Math.round(len / 3.4)));
-  const maxIn = Math.min(16, Math.max(7, Math.round(len / 6)));
-  // Wander the whole side. Occasional bumps on a rectangle still read as a box.
-  let depth = 0;
-  let along = chamfer + 2;
-  let step = 0;
-  while (along <= len - chamfer - 2) {
-    const span = 4 + Math.floor(hash(seed, step, 4) * 4);
-    const roll = hash(seed, step, 5);
-    let next;
-    if (roll < 0.38) next = -(5 + Math.floor(hash(seed, step, 6) * Math.max(1, maxIn - 4)));
-    else if (roll < 0.52) next = 4 + Math.floor(hash(seed, step, 8) * 3);
-    else next = 9 + Math.floor(hash(seed, step, 7) * Math.max(1, maxOut - 8));
-    if (next === depth) next = next >= 2 ? next + 5 : next - 4;
-    const end = Math.min(len - chamfer - 2, along + span);
-    for (let i = along; i <= end; i++) target[i] = next;
-    depth = next;
-    along = end + 1;
-    step += 1;
-  }
+  // Clean fortification: 45-degree chamfered corners and one planned bastion face.
+  // Straight curtain runs stay straight. No tile-by-tile wobble.
+  const chamfer = 4;
   for (let i = 0; i <= chamfer; i++) {
-    const inset = chamfer - i;
-    target[i] = Math.min(target[i] ?? 0, -inset);
-    target[len - i] = Math.min(target[len - i] ?? 0, -inset);
+    target[i] = -(chamfer - i);
+    target[len - i] = -(chamfer - i);
   }
-  // Break any leftover straight run so a gate flattening cannot restore a box side.
-  let run = 0;
-  for (let i = chamfer + 2; i <= len - chamfer - 2; i++) {
-    if (target[i] === target[i - 1]) run += 1;
-    else run = 0;
-    if (run < 3) continue;
-    const jog = hash(seed, i, 15) > 0.5 ? 10 + Math.floor(hash(seed, i, 16) * 7) : -8;
-    const end = Math.min(len - chamfer - 2, i + 5);
-    for (let k = i; k <= end; k++) target[k] = jog;
-    run = 0;
+  const depth = (hash(seed, 2, 5) > 0.42 ? 1 : -1) * (6 + Math.floor(hash(seed, 1, 4) * 3));
+  const start = chamfer + 6 + Math.floor(hash(seed, 4, 7) * Math.max(1, Math.floor(len / 6)));
+  const end = Math.min(len - chamfer - 6, start + 12 + Math.floor(hash(seed, 3, 6) * 4));
+  const rise = Math.abs(depth);
+  for (let i = 0; i < rise; i++) {
+    const at = start + i;
+    if (at <= end) target[at] = Math.sign(depth) * (i + 1);
   }
-  // Stair-step every change so the curtain never jumps more than one tile.
-  const off = [target[0]];
-  for (let i = 1; i <= len; i++) {
-    const prev = off[i - 1];
-    const want = target[i];
-    off[i] = want > prev ? prev + 1 : want < prev ? prev - 1 : prev;
+  for (let i = start + rise; i <= end - rise; i++) target[i] = depth;
+  for (let i = 0; i < rise; i++) {
+    const at = end - rise + 1 + i;
+    if (at >= 0 && at <= len) target[at] = Math.sign(depth) * (rise - 1 - i);
   }
-  return limitSteps(off);
+  if (len > 52) {
+    const depth2 = depth > 0 ? -5 : 7;
+    const start2 = Math.min(len - chamfer - 16, end + 6);
+    const end2 = Math.min(len - chamfer - 5, start2 + 12);
+    const rise2 = Math.abs(depth2);
+    if (start2 > end + 3) {
+      for (let i = 0; i < rise2; i++) target[start2 + i] = Math.sign(depth2) * (i + 1);
+      for (let i = start2 + rise2; i <= end2 - rise2; i++) target[i] = depth2;
+      for (let i = 0; i < rise2; i++) target[end2 - rise2 + 1 + i] = Math.sign(depth2) * (rise2 - 1 - i);
+    }
+  }
+  return limitSteps(target);
 }
 
 function sideJog(along, len, seed, nearGate) {
@@ -403,25 +389,6 @@ function flattenGates(profile, origin, gates, horizontal, fixed) {
     const x = horizontal ? along : fixed;
     const y = horizontal ? fixed : along;
     if (nearAnyGate(gates, x, y, 2)) profile[i] = 0;
-  }
-  // Gate flattening can restore a long straight run. Jog those runs away from the mouth.
-  let run = 0;
-  for (let i = 1; i < profile.length; i++) {
-    if (profile[i] === profile[i - 1]) run += 1;
-    else run = 0;
-    if (run < 4) continue;
-    const along = origin + i;
-    const x = horizontal ? along : fixed;
-    const y = horizontal ? fixed : along;
-    if (nearAnyGate(gates, x, y, 4)) continue;
-    const jog = hash(origin, i, 19) > 0.5 ? 8 : -7;
-    for (let k = Math.max(0, i - 4); k <= Math.min(profile.length - 1, i + 2); k++) {
-      const ax = horizontal ? origin + k : fixed;
-      const ay = horizontal ? fixed : origin + k;
-      if (nearAnyGate(gates, ax, ay, 3)) continue;
-      profile[k] = jog;
-    }
-    run = 0;
   }
   return limitSteps(profile);
 }
@@ -800,19 +767,30 @@ function dropOrphanWalls(map, boxes, floor, reserved, cityWalls) {
 }
 
 function stampTimber(map, x, y, w, h) {
-  for (let yy = 0; yy < h; yy++) {
+  const height = h;
+  const doorX = x + Math.max(1, Math.floor((w - 2) / 2));
+  const doorY = y + height - 1;
+  for (let yy = 0; yy < height; yy++) {
     for (let xx = 0; xx < w; xx++) {
       const X = x + xx;
       const Y = y + yy;
+      if (!map.ground[Y] || map.ground[Y][X] === undefined) continue;
       map.solid[Y][X] = 1;
       if (map.scenery?.[Y]) map.scenery[Y][X] = 0;
       if (yy < 3) map.ground[Y][X] = yy === 0 ? T.ROOF_N : yy === 2 ? T.ROOF_EAVES : T.ROOF;
-      else if (yy === h - 1 && xx === Math.floor(w / 2)) map.ground[Y][X] = T.DOOR;
-      else if (yy === h - 2 && (xx === 1 || xx === w - 2)) map.ground[Y][X] = T.WINDOW;
-      else map.ground[Y][X] = yy === h - 1 ? T.WALL_FRONT : T.WALL;
+      else if (yy === height - 2 && (xx === 1 || xx === w - 2) && X !== doorX && X !== doorX + 1) map.ground[Y][X] = T.WINDOW;
+      else map.ground[Y][X] = yy === height - 1 ? T.WALL_FRONT : T.WALL;
     }
   }
-  if (h > 3) map.ground[y + 1][x + 2] = T.CHIMNEY;
+  // Decorative houses keep the plain door tile. Real town doors stay on their authored spawns.
+  if (map.ground[doorY]) {
+    map.ground[doorY][doorX] = T.DOOR;
+    map.solid[doorY][doorX] = 1;
+    if (doorX + 1 < x + w - 1 && map.ground[doorY][doorX + 1] !== undefined) {
+      map.ground[doorY][doorX + 1] = T.WALL_FRONT;
+    }
+  }
+  if (height > 3 && map.ground[y + 1]) map.ground[y + 1][x + 2] = T.CHIMNEY;
 }
 
 function roomClear(map, x, y, w, h, reserved) {
@@ -1044,9 +1022,9 @@ function enlivenBox(map, box, spec, reserved, density = 1) {
       placed += 1;
     }
   };
-  if (!small) tryPlace(7, 6);
-  tryPlace(6, 6);
-  if (spec.style === 'barb') tryPlace(5, 5);
+  if (!small) tryPlace(7, 7);
+  tryPlace(6, 7);
+  if (spec.style === 'barb') tryPlace(6, 7);
   if (process.env.WALLED_CITY_DEBUG) console.log(map.id, 'houses', placed, 'of', want);
 
   dressBiome(map, box, spec, reserved);
@@ -1794,6 +1772,82 @@ function houseRoofTile(tile) {
   return starts.some((start) => tile >= start + 3 && tile <= start + 5);
 }
 
+function fillWallBandHoles(map, rings, cityWalls) {
+  const mouths = new Set();
+  for (const entry of rings) {
+    for (const key of entry.mouths ?? []) mouths.add(key);
+    for (const key of entry.gates) mouths.add(key);
+  }
+  for (const entry of rings) {
+    const curtain = cityTiles(entry.culture).curtain;
+    const [x0, y0, x1, y1] = entry.box;
+    for (let y = y0 - 30; y <= y1 + 30; y++) {
+      for (let x = x0 - 30; x <= x1 + 30; x++) {
+        if (!inMap(map, x, y) || mouths.has(`${x},${y}`)) continue;
+        const tile = map.ground[y][x];
+        if (isWallTile(tile) || isDrumTile(tile) || isHouseTile(tile) || DOOR_FACE.has(tile)) continue;
+        if (PATHS.has(tile) || tile === T.COBBLE || tile === T.STEP || tile === T.WHITE) continue;
+        if (WET.has(tile)) continue;
+        let walls = 0;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1], [x + 1, y + 1], [x + 1, y - 1], [x - 1, y + 1], [x - 1, y - 1]]) {
+          if (!inMap(map, nx, ny)) continue;
+          if (isWallTile(map.ground[ny][nx]) || isDrumTile(map.ground[ny][nx])) walls += 1;
+        }
+        const wall = (nx, ny) => inMap(map, nx, ny) && (isWallTile(map.ground[ny][nx]) || isDrumTile(map.ground[ny][nx]));
+        const pinched = (wall(x - 1, y) && wall(x + 1, y)) || (wall(x, y - 1) && wall(x, y + 1));
+        if (walls < 4 && !pinched) continue;
+        paintCurtainTile(map, x, y, curtain, cityWalls);
+      }
+    }
+  }
+}
+
+function raiseShortHouses(map, spec) {
+  const seen = new Set();
+  for (let y = 1; y < map.ground.length - 2; y++) {
+    for (let x = 1; x < map.ground[0].length - 2; x++) {
+      if (seen.has(`${x},${y}`) || !isHouseTile(map.ground[y][x])) continue;
+      const stack = [[x, y]];
+      const cells = [];
+      seen.add(`${x},${y}`);
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        cells.push([cx, cy]);
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          const key = `${nx},${ny}`;
+          if (seen.has(key) || !inMap(map, nx, ny) || !isHouseTile(map.ground[ny][nx])) continue;
+          seen.add(key);
+          stack.push([nx, ny]);
+        }
+      }
+      const xs = cells.map(([cx]) => cx);
+      const ys = cells.map(([, cy]) => cy);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const width = Math.max(...xs) - minX + 1;
+      const height = Math.max(...ys) - minY + 1;
+      const shortDoor = cells.some(([cx, cy]) => map.ground[cy][cx] === T.DOOR);
+      const timber = cells.every(([cx, cy]) => {
+        const tile = map.ground[cy][cx];
+        return tile === T.WALL || tile === T.WALL_FRONT || tile === T.WINDOW || tile === T.DOOR || tile === T.CHIMNEY || (tile >= T.ROOF && tile <= T.ROOF_EAVES);
+      });
+      if (width < 5 || height >= 7 || !shortDoor || !timber) continue;
+      const door = cells.find(([cx, cy]) => map.ground[cy][cx] === T.DOOR);
+      if (!door) continue;
+      const extra = 7 - height;
+      let clear = true;
+      for (let yy = minY + height; yy < minY + height + extra + 1 && clear; yy++) {
+        for (let xx = minX - 1; xx <= minX + width; xx++) {
+          if (!inMap(map, xx, yy) || map.solid[yy][xx] || isWallTile(map.ground[yy][xx]) || isHouseTile(map.ground[yy][xx])) clear = false;
+        }
+      }
+      if (!clear) continue;
+      stampTimber(map, minX, minY, width, 7);
+      void spec;
+    }
+  }
+}
+
 function scrubBrokenHouses(map, before, spec) {
   const yard = yardTile(spec);
   const protectedTiles = new Set();
@@ -2041,8 +2095,8 @@ function packSparseHold(map, box, spec, reserved) {
       placed += 1;
     }
   };
-  tryPack(6, 6);
-  if (spec.style === 'barb') tryPack(5, 5);
+  tryPack(6, 7);
+  if (spec.style === 'barb') tryPack(6, 7);
   if (process.env.WALLED_CITY_DEBUG) console.log(map.id, 'packed', placed, 'doors', doors, 'safe', safeCount, 'want', wantDoors, 'empty', emptyYards);
 }
 
@@ -3525,7 +3579,7 @@ function repairCurtainHoles(map, rings, spec, cityWalls) {
 
 function dropLooseWalls(map, boxes, spec, cityWalls) {
   const yard = yardTile(spec);
-  const wallAt = (x, y) => inMap(map, x, y) && (isWallTile(map.ground[y][x]) || isDrumTile(map.ground[y][x]));
+  const wallAt = (x, y) => inMap(map, x, y) && !isHouseTile(map.ground[y][x]) && (isWallTile(map.ground[y][x]) || isDrumTile(map.ground[y][x]));
   const seen = new Set();
   const clusters = [];
   for (let y = 1; y < map.ground.length - 1; y++) {
@@ -3712,6 +3766,7 @@ export function enlivenWalledCities(maps) {
       if (!cityReached(map, entry.box)) carveRebuiltGate(map, entry, cityWalls);
     }
     sealFalseCurtainGaps(map, rings, cityWalls);
+    fillWallBandHoles(map, rings, cityWalls);
     dropLooseWalls(map, spec.boxes, spec, cityWalls);
     for (const box of spec.boxes) scrapOutsideHouses(map, box, spec);
     clearWallClutter(map);
@@ -3743,7 +3798,10 @@ export function enlivenWalledCities(maps) {
     restoreHouseMass(map, before);
     restoreDoorsAndHomes(map, before);
     restoreNamedHallMass(map, before);
+    raiseShortHouses(map, spec);
     scrubBrokenHouses(map, before, spec);
+    repairBrokenDrums(map, rings, cityWalls);
+    dismantleBrokenDrums(map, rings, cityWalls);
     restoreMobs(map, before);
     pruneGeneratedProps(map, before);
     for (const box of spec.boxes) dressHoldProps(map, box, spec, reserved);

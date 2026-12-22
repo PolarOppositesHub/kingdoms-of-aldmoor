@@ -32,27 +32,43 @@ const PAL = {
 
 function masonryColor(pal, x, y) {
   if (pal.timber) {
-    const course = y % 4;
-    if (course === 0) return pal.wallDk;
-    if (course === 1) return pal.wallHi;
-    if (((x + course * 3) % 8) === 0) return pal.wallDk;
+    // Upright palisade logs, never horizontal floorboards.
+    const log = x % 4;
+    if (y === 0) return pal.wallHi;
+    if (log === 0) return pal.wallDk;
+    if (log === 1) return pal.wallHi;
+    if (y > 12) return pal.wallDk;
     return pal.wall;
   }
   const course = Math.floor(y / 4);
   const row = y % 4;
   const shift = (course % 2) * 4;
+  if (y === 0) return pal.wallHi;
   if (row === 0) return pal.wallDk;
   if (((x + shift) % 8) === 0) return pal.wallDk;
   if (row === 1 && ((x + shift) % 8) === 3) return pal.wallHi;
+  if (y > 13) return pal.wallDk;
   return pal.wall;
 }
 
 function paintCurtain(pal) {
   const img = tile();
-  // Seamless top-down masonry. A thick curtain must read as one mass, so the
-  // courses continue across tile edges instead of framing each tile as a crate.
+  // 3/4 curtain: lit parapet on the crown, vertical face below, darker footing.
   for (let y = 0; y < 16; y++) {
     for (let x = 0; x < 16; x++) img.set(x, y, hex(masonryColor(pal, x, y)));
+  }
+  if (pal.timber) {
+    for (let x = 1; x < 16; x += 4) {
+      img.set(x, 0, hex(pal.wallHi));
+      img.set(x + 1, 0, hex(pal.wall));
+      img.set(x, 1, hex(pal.wallDk));
+    }
+  } else {
+    for (let x = 1; x < 15; x += 4) {
+      img.set(x, 0, hex(pal.wallHi));
+      img.set(x + 1, 0, hex(pal.wallHi));
+      img.set(x + 2, 1, hex(pal.wallDk));
+    }
   }
   if (pal.hide) {
     img.set(5, 6, hex('#e6dcc4'));
@@ -158,7 +174,7 @@ function paintDrum(pal) {
     }
   }
 
-  // Square merlons along the crown, same highlight as the curtain courses.
+  // Crenellated crown, then a tall cylindrical face that darkens toward the footing.
   for (let x = 5; x <= 39; x += 6) {
     for (let ox = 0; ox < 4; ox++) {
       sheet.set(x + ox, 1, hex(pal.wallHi));
@@ -172,6 +188,14 @@ function paintDrum(pal) {
     sheet.set(x + 4, 4, hex(pal.wallDk));
     sheet.set(x + 5, 4, hex(pal.wallDk));
   }
+  for (let y = 28; y < 46; y++) {
+    for (let x = 4; x < 44; x++) {
+      if (!inRoundedRect(x, y, 1, 2, 46, 46, 6)) continue;
+      const shade = y > 40 ? pal.wallDk : y > 36 ? pal.wall : masonryColor(pal, x, y);
+      sheet.set(x, y, hex(shade));
+    }
+  }
+  for (let x = 6; x < 42; x++) sheet.set(x, 45, hex(pal.wallDk));
 
   // Narrow arrow slits, not a turret doorway.
   for (const x of [16, 30]) {
