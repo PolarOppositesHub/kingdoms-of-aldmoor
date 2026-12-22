@@ -33,6 +33,7 @@ import { syncBuildChip } from './buildChip';
 import { firstListable, itemSellPrice, runsForLevel } from '../sim/phoneLoop';
 import { mapsHtml, mapsSessionStamp, noteMapsClosed, paintMaps, resetMapsSession } from './mapsView';
 import { recordVisit } from '../sim/discovery';
+import { recordWalk } from '../sim/fog';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -1236,6 +1237,7 @@ export function mountHud(api: GameApi): void {
       showToast(hints[state.raceId] ?? 'The pad walks. Tap to move is in Settings.');
     }
     recordVisit(state, api.zones[state.zoneId] ?? api.map, api.zones);
+    recordWalk(state, api.zones[state.zoneId] ?? api.map);
     paintVitals(root, state, api);
     paintDps(root, state);
     if (state.ui.npcId !== merchantNpc) {

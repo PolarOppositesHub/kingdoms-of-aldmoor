@@ -3573,6 +3573,24 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   background: transparent;
   color: #1c1418;
 }
+.maps-node-dot {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f4efe4;
+  border: 2px solid #6b4428;
+  pointer-events: none;
+}
+.maps-port {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 11px;
+  pointer-events: none;
+}
 .maps-node-label {
   position: absolute;
   left: 50%;

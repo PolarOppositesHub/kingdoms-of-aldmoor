@@ -12,6 +12,7 @@ import type { GmSnapshot } from './gm';
 import { readMods } from './gear';
 import { emptyPhone, readPhone, type PhoneState } from './phoneLoop';
 import { hydrateVisited, knownVisited, recordVisit } from './discovery';
+import { hydrateWalked, readWalked, recordWalk } from './fog';
 
 export const SAVE_VERSION = 3;
 
@@ -50,6 +51,11 @@ export interface CharacterSave {
    * Those heroes hydrate from the current place, bind, owned charts, and interior parents.
    */
   visited?: string[];
+  /**
+   * Walked zone-map chunks. Absent on older saves, which reveal the current tile,
+   * the bind point, and every owned chart.
+   */
+  walked?: Record<string, string>;
   petOrder: PetOrder;
   /**
    * Resting stance. Absent on older saves: follow, unless petOrder was stay (now guard).
@@ -176,6 +182,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     loadout: snap?.loadout ? [...snap.loadout] : [...state.loadout],
     charts: [...state.charts],
     visited: [...(state.visited ?? [])],
+    walked: { ...(state.walked ?? {}) },
     petOrder: state.petStance,
     petStance: state.petStance,
     petAway: state.petAway,
@@ -298,6 +305,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     loadout: Array.isArray(row.loadout) ? row.loadout.filter((id): id is string => typeof id === 'string').slice(0, LOADOUT_CAP) : undefined,
     charts: [...(row.charts ?? [])],
     visited: Array.isArray(row.visited) ? knownVisited(row.visited) : undefined,
+    walked: row.walked ? readWalked(row.walked) : undefined,
     petOrder: petStance,
     petStance,
     petAway: row.petAway === true,
@@ -422,6 +430,15 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
     bindY: save.bindY,
     visited: save.visited,
   }, map);
+  state.walked = hydrateWalked({
+    zoneId: save.zoneId,
+    x: save.x,
+    y: save.y,
+    bindZone: save.bindZone,
+    bindX: save.bindX,
+    bindY: save.bindY,
+    walked: save.walked,
+  }, map);
   state.petStance = save.petStance ?? 'follow';
   state.petOrder = state.petStance;
   state.petYield = false;
@@ -476,6 +493,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   syncCompanion(state, content);
   state.sitting = false;
   recordVisit(state, map);
+  recordWalk(state, map);
   if (save.note) state.log.push(save.note);
   return save.note ?? '';
 }

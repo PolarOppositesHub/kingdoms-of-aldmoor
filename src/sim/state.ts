@@ -10,6 +10,7 @@ import { collectGear, emptyGear } from './gear';
 import { emptyPhone } from './phoneLoop';
 import { bodyBlocked, nearestStand } from './map';
 import { recordVisit } from './discovery';
+import { recordWalk } from './fog';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -118,6 +119,7 @@ export function configurePlayer(state: GameState, content: ContentDb, classId: s
   while (state.loadout.length < LOADOUT_CAP) state.loadout.push('');
   state.charts = [];
   state.visited = [];
+  state.walked = {};
   state.petOrder = 'follow';
   state.petStance = 'follow';
   state.petYield = false;
@@ -399,6 +401,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     loadout: [],
     charts: [],
     visited: [],
+    walked: {},
     petOrder: 'follow',
     petStance: 'follow',
     petYield: false,
@@ -447,6 +450,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
   };
   configurePlayer(world, content, cls.id);
   recordVisit(world, map);
+  recordWalk(world, map);
   refreshMobActivity(world, map);
   return world;
 }
@@ -520,6 +524,7 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
   state.input.pendingSign = null;
   state.portalLockMs = 800;
   recordVisit(state, map);
+  recordWalk(state, map);
   refreshMobActivity(state, map);
 }
 

@@ -15,6 +15,7 @@ import {
   worldMarkerPlace,
 } from './discovery';
 import { nodeLook, selectorCharts, visibleLandLinks, visibleSeaLinks, worldNodes } from './worldMap';
+import { chunkWalked, recordWalk, tileClear } from './fog';
 
 const preRedesign = {
   version: 3,
@@ -110,22 +111,23 @@ describe('map discovery and save compatibility', () => {
     expect(discoveredIds(again).has('bay')).toBe(true);
   });
 
-  it('uses Easy and Regular looks for undiscovered nodes', () => {
+  it('uses Easy and Regular looks for undiscovered zones', () => {
     const discovered = new Set(['hoffender']);
-    expect(nodeLook('thornhaven_fields', discovered, 'hoffender', true)).toBe('easy-undiscovered');
-    expect(nodeLook('thornhaven_fields', discovered, 'hoffender', false)).toBe('regular-hidden');
+    expect(nodeLook('thornhaven', discovered, 'hoffender', true)).toBe('easy-undiscovered');
+    expect(nodeLook('thornhaven', discovered, 'hoffender', false)).toBe('regular-hidden');
     expect(nodeLook('hoffender', discovered, 'hoffender', false)).toBe('current');
-    expect(nodeLook('bay', new Set(['bay']), 'hoffender', false)).toBe('discovered');
+    expect(nodeLook('hoffender', new Set(['bay']), 'wyrmrest', false)).toBe('discovered');
   });
 
-  it('draws land and sea routes only when both endpoints are discovered', () => {
+  it('draws land and sea routes only when both endpoint zones are discovered', () => {
     const one = new Set(['hoffender']);
     expect(visibleLandLinks(one)).toEqual([]);
     expect(visibleSeaLinks(one)).toEqual([]);
     const both = new Set(['hoffender', 'wyrmrest', 'bay', 'thornhaven_fields']);
     expect(visibleLandLinks(both).some(([a, b]) => (a === 'hoffender' && b === 'wyrmrest') || (a === 'wyrmrest' && b === 'hoffender'))).toBe(true);
-    expect(visibleSeaLinks(both).some((link) => (link.a === 'bay' && link.b === 'thornhaven_fields') || (link.a === 'thornhaven_fields' && link.b === 'bay'))).toBe(true);
+    expect(visibleSeaLinks(both).some((link) => (link.a === 'hoffender' && link.b === 'thornhaven') || (link.a === 'thornhaven' && link.b === 'hoffender'))).toBe(true);
     expect(visibleSeaLinks(new Set(['bay'])).length).toBe(0);
+    expect(visibleSeaLinks(new Set(['cairns'])).length).toBe(0);
   });
 
   it('keeps interior maps on the parent breadcrumb and world marker', () => {
@@ -138,9 +140,43 @@ describe('map discovery and save compatibility', () => {
     expect(selectorCharts(new Set(['hoffender', 'inn'])).includes('inn')).toBe(false);
   });
 
-  it('places all 67 chart nodes on the world map', () => {
-    expect(worldNodes()).toHaveLength(67);
-    expect(new Set(worldNodes().map((node) => node.id)).size).toBe(67);
+  it('places one world-map node on each charted zone', () => {
+    expect(worldNodes()).toHaveLength(36);
+    expect(new Set(worldNodes().map((node) => node.id)).size).toBe(36);
+  });
+
+  it('clears fog only for the walked chunk, and a bought chart clears its bounds', () => {
+    const content = loadContent();
+    const map = hoffenderMap();
+    const state = createWorld(content, map, 11);
+    const player = getPlayer(state);
+    player.x = 100 * 16;
+    player.y = 140 * 16;
+    state.walked = {};
+    recordWalk(state, map);
+    expect(chunkWalked(state, 'hoffender', 100, 140, map.width, map.height)).toBe(true);
+    expect(chunkWalked(state, 'hoffender', 20, 20, map.width, map.height)).toBe(false);
+    expect(tileClear(state, map, 100, 140)).toBe(true);
+    expect(tileClear(state, map, 20, 20)).toBe(false);
+    state.charts = ['hoffender'];
+    expect(tileClear(state, map, 100, 140)).toBe(true);
+    expect(tileClear(state, map, 20, 20)).toBe(false);
+    state.charts = ['frostmere_road'];
+    expect(tileClear(state, map, 100, 140)).toBe(true);
+  });
+
+  it('loads an old v3 save and reveals the current chunk without a walked field', () => {
+    const save = migrateSave(preRedesign);
+    expect(save?.walked).toBeUndefined();
+    const content = loadContent();
+    const map = hoffenderMap();
+    const state = createWorld(content, map, 3);
+    applySave(state, content, map, save!);
+    const player = getPlayer(state);
+    const tx = Math.floor(player.x / map.tileWidth);
+    const ty = Math.floor(player.y / map.tileWidth);
+    expect(chunkWalked(state, 'hoffender', tx, ty, map.width, map.height)).toBe(true);
+    expect(tileClear(state, map, 20, 200)).toBe(true);
   });
 
   it('ignores unknown visited ids', () => {
