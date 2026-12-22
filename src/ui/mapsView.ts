@@ -1,0 +1,708 @@
+/**
+ * Maps sheet: Zone View, World Map, and the discovered-place switcher.
+ * View, zoom, and folds stay in this session and are not saved.
+ */
+
+import type { GameApi } from '../game/api';
+import { EASY_MODE_KEY, readPlayToggle, reduceMotion } from '../game/playSettings';
+import { tileColor } from '../sim/mapColors';
+import { tileOf } from '../sim/map';
+import { guideMarks } from '../sim/prologue';
+import { isSeaDoor } from '../sim/sea';
+import {
+  chartBox,
+  chartedOnly,
+  discoveredIds,
+  isInteriorZone,
+  liveHeader,
+  parentBreadcrumb,
+  parentChartId,
+  placeIdAt,
+  placeZoneLabel,
+  recordVisit,
+  worldMarkerPlace,
+} from '../sim/discovery';
+import { chartPlaceName, formatPlace, regionName } from '../sim/places';
+import {
+  debugWorldMap,
+  nodeLook,
+  selectorCharts,
+  visibleLandLinks,
+  visibleSeaLinks,
+  WORLD_MAP_GROUPS,
+  worldNode,
+  worldNodes,
+} from '../sim/worldMap';
+import type { GameState, MapData } from '../sim/types';
+import worldMapUrl from '../assets/world-map-v28.webp?url';
+
+export interface MapsSession {
+  view: 'zone' | 'world';
+  zoneId: string;
+  chartId: string | null;
+  fromWorld: boolean;
+  zoom: number;
+  panX: number;
+  panY: number;
+  selectorOpen: boolean;
+  search: string;
+  folds: Record<string, boolean>;
+  chooser: string[] | null;
+  opened: boolean;
+}
+
+const HIT = 44;
+
+let session: MapsSession = freshSession();
+let worldImage: HTMLImageElement | null = null;
+let boundHost: HTMLElement | null = null;
+let drag: { x: number; y: number; panX: number; panY: number; moved: boolean } | null = null;
+let pinch: { dist: number; zoom: number } | null = null;
+let lastTap = 0;
+
+function freshSession(): MapsSession {
+  return {
+    view: 'zone',
+    zoneId: '',
+    chartId: null,
+    fromWorld: false,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    selectorOpen: false,
+    search: '',
+    folds: {},
+    chooser: null,
+    opened: false,
+  };
+}
+
+export function mapsSession(): MapsSession {
+  return session;
+}
+
+export function mapsSessionStamp(): string {
+  return `${session.view}|${session.zoneId}|${session.chartId ?? ''}|${session.fromWorld ? 1 : 0}|${session.zoom.toFixed(2)}|${Math.round(session.panX)}|${Math.round(session.panY)}|${session.selectorOpen ? 1 : 0}|${session.search}|${session.chooser?.join(',') ?? ''}|${readPlayToggle(EASY_MODE_KEY) ? 1 : 0}`;
+}
+
+export function resetMapsSession(state: GameState, api: GameApi): void {
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  const map = api.zones[state.zoneId] ?? api.map;
+  const tx = player ? Math.floor(player.x / map.tileWidth) : 0;
+  const ty = player ? Math.floor(player.y / map.tileWidth) : 0;
+  session = freshSession();
+  session.opened = true;
+  session.zoneId = state.zoneId;
+  session.chartId = placeIdAt(state.zoneId, tx, ty);
+  session.view = 'zone';
+  const region = regionName(state.zoneId);
+  session.folds[region] = true;
+}
+
+export function noteMapsClosed(): void {
+  session.opened = false;
+}
+
+function currentMap(state: GameState, api: GameApi): MapData {
+  return api.zones[session.zoneId] ?? api.zones[state.zoneId] ?? api.map;
+}
+
+function headerFor(state: GameState, api: GameApi): { title: string; sub: string } {
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  const live = api.zones[state.zoneId] ?? api.map;
+  if (session.view === 'world') return { title: 'World Map', sub: 'Aldmoor' };
+  if (session.zoneId === state.zoneId && player) {
+    return liveHeader(state.zoneId, Math.floor(player.x / live.tileWidth), Math.floor(player.y / live.tileWidth), live.width, live.height);
+  }
+  if (session.chartId) {
+    const box = chartBox(session.chartId);
+    return { title: placeZoneLabel(session.chartId), sub: box ? regionName(box.zone) : 'Aldmoor' };
+  }
+  const map = currentMap(state, api);
+  return { title: formatPlace(map.townName, regionName(map.zoneId)), sub: regionName(map.zoneId) };
+}
+
+function pinBar(): string {
+  const zoneOn = session.view === 'zone';
+  const worldOn = session.view === 'world';
+  const back = session.view === 'zone' && session.fromWorld
+    ? '<button type="button" class="maps-chip" data-maps="world">‹ World</button>'
+    : '';
+  return `<div class="maps-pin">
+    <button type="button" class="maps-chip" data-maps="here">Here</button>
+    ${back}
+    <div class="maps-toggle" role="tablist" aria-label="Map view">
+      <button type="button" class="maps-seg${zoneOn ? ' is-on' : ''}" data-maps="zone" aria-pressed="${zoneOn ? 'true' : 'false'}">Zone</button>
+      <button type="button" class="maps-seg${worldOn ? ' is-on' : ''}" data-maps="world" aria-pressed="${worldOn ? 'true' : 'false'}">World</button>
+    </div>
+    <button type="button" class="maps-chip maps-list-btn" data-maps="list" aria-expanded="${session.selectorOpen ? 'true' : 'false'}">Maps</button>
+  </div>`;
+}
+
+function selectorHtml(state: GameState): string {
+  const discovered = discoveredIds(state);
+  const current = currentPlaceId(state);
+  const query = session.search.trim().toLowerCase();
+  const wide = typeof window !== 'undefined' && window.innerWidth >= 900;
+  const search = `<label class="maps-search${wide ? '' : ' is-phone'}"><span>Find a place</span><input type="search" data-maps-search value="${escapeAttr(session.search)}" placeholder="Place or zone" /></label>`;
+  const folds = WORLD_MAP_GROUPS.map((continent) => {
+    const regions = continent.regions.map((region) => {
+      const rows = region.charts.filter((id) => discovered.has(id)).filter((id) => !query || placeZoneLabel(id).toLowerCase().includes(query));
+      if (!rows.length) return '';
+      const open = session.folds[region.region] ?? region.region === regionName(state.zoneId);
+      const body = rows.map((id) => {
+        const you = id === current ? '<span class="maps-you">You</span>' : '';
+        const scroll = chartedOnly(state, id) ? '<span class="maps-scroll" title="Charted">▣</span>' : '';
+        return `<button type="button" class="maps-row" data-maps-place="${id}">${escapeHtml(placeZoneLabel(id))}${you}${scroll}</button>`;
+      }).join('');
+      return `<section class="maps-fold">
+        <button type="button" class="maps-fold-toggle" data-maps-fold="${escapeAttr(region.region)}" aria-expanded="${open ? 'true' : 'false'}">${escapeHtml(region.region)}</button>
+        <div class="maps-fold-body"${open ? '' : ' hidden'}>${body}</div>
+      </section>`;
+    }).join('');
+    if (!regions.trim()) return '';
+    return `<section class="maps-continent"><h3>${escapeHtml(continent.continent)}</h3>${regions}</section>`;
+  }).join('');
+  const close = '<button type="button" class="maps-chip maps-selector-close" data-maps="list-close">Close</button>';
+  return `<aside class="maps-selector${session.selectorOpen ? ' is-open' : ''}" data-maps-selector>
+    <div class="maps-selector-bar">${close}<strong>Discovered places</strong></div>
+    ${search}
+    <div class="maps-selector-list">${folds || '<p class="empty">No discovered places match.</p>'}</div>
+  </aside>`;
+}
+
+function currentPlaceId(state: GameState): string | null {
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  if (!player) return worldMarkerPlace(state.zoneId, 0, 0);
+  return worldMarkerPlace(state.zoneId, Math.floor(player.x / 16), Math.floor(player.y / 16));
+}
+
+export function mapsHtml(state: GameState, api: GameApi): string {
+  if (!session.opened || !session.zoneId) resetMapsSession(state, api);
+  recordVisit(state, api.zones[state.zoneId] ?? api.map, api.zones);
+  const head = headerFor(state, api);
+  const crumb = session.view === 'zone' ? parentBreadcrumb(session.zoneId, api.zones) : null;
+  const crumbBtn = crumb
+    ? `<button type="button" class="maps-crumb" data-maps="parent">${escapeHtml(crumb)}</button>`
+    : '';
+  const zoom = session.view === 'zone'
+    ? `<div class="maps-zoom">
+        <button type="button" class="maps-chip" data-maps="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" class="maps-chip" data-maps="zoom-in" aria-label="Zoom in">+</button>
+      </div>`
+    : '';
+  const zero = !state.charts.length && !(state.gm?.on && state.gm.reveal)
+    ? '<p class="maps-foot">Sefa Chart, Nils Reed, and Kara Holm sell charts. None of them sells every map.</p>'
+    : '';
+  const chooser = session.chooser?.length
+    ? `<div class="maps-chooser">${session.chooser.map((id) => `<button type="button" class="maps-row" data-maps-place="${id}">${escapeHtml(placeZoneLabel(id))}</button>`).join('')}<button type="button" class="maps-chip" data-maps="chooser-close">Close</button></div>`
+    : '';
+  const body = `<div class="maps-shell">
+    ${selectorHtml(state)}
+    <div class="maps-stage">
+      ${crumbBtn}
+      <div class="maps-canvas-wrap">
+        <canvas class="maps-canvas" data-maps-canvas width="320" height="240" aria-label="${escapeAttr(head.title)}"></canvas>
+        <div class="maps-nodes" data-maps-nodes></div>
+      </div>
+      ${zoom}
+      ${chooser}
+      ${zero}
+    </div>
+  </div>`;
+  return windowShell(head.title, head.sub, pinBar(), body);
+}
+
+function windowShell(title: string, sub: string, pin: string, body: string): string {
+  return `<div class="sheet has-pin maps-sheet" data-sheet="maps">
+    <header class="sheet-bar">
+      <div class="sheet-titles"><h2>${escapeHtml(title)}</h2>${sub ? `<p>${escapeHtml(sub)}</p>` : ''}</div>
+      <button type="button" class="sheet-x" data-action="close" aria-label="Close"><span aria-hidden="true">×</span></button>
+    </header>
+    <div class="sheet-pin">${pin}</div>
+    <div class="sheet-body">${body}</div>
+  </div>`;
+}
+
+export function paintMaps(panel: HTMLElement, state: GameState, api: GameApi): void {
+  const canvas = panel.querySelector<HTMLCanvasElement>('[data-maps-canvas]');
+  if (!canvas) return;
+  if (session.view === 'world') paintWorld(canvas, panel, state, api);
+  else paintZone(canvas, state, api);
+  bindMaps(panel, state, api);
+  requestAnimationFrame(() => {
+    const live = panel.querySelector<HTMLCanvasElement>('[data-maps-canvas]');
+    if (!live) return;
+    if (session.view === 'world') paintWorld(live, panel, state, api);
+    else paintZone(live, state, api);
+  });
+}
+
+function paintZone(canvas: HTMLCanvasElement, state: GameState, api: GameApi): void {
+  const map = currentMap(state, api);
+  const wrap = canvas.parentElement;
+  const cssW = Math.max(160, wrap?.clientWidth || 320);
+  const cssH = Math.max(140, wrap?.clientHeight || 240);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#d7c49a';
+  ctx.fillRect(0, 0, cssW, cssH);
+  const fit = Math.min(cssW / Math.max(1, map.width), cssH / Math.max(1, map.height)) * 0.98;
+  const scale = fit * session.zoom;
+  const mapW = map.width * scale;
+  const mapH = map.height * scale;
+  let ox = (cssW - mapW) / 2 + session.panX;
+  let oy = (cssH - mapH) / 2 + session.panY;
+  if (session.chartId && session.fromWorld) {
+    const box = chartBox(session.chartId);
+    if (box && box.zone === map.zoneId && session.zoom === 1 && session.panX === 0 && session.panY === 0) {
+      const cx = (box.x + box.w / 2) * scale;
+      const cy = (box.y + box.h / 2) * scale;
+      ox = cssW / 2 - cx;
+      oy = cssH / 2 - cy;
+    }
+  }
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      ctx.fillStyle = tileColor(map.ground[ty * map.width + tx] ?? 0);
+      ctx.fillRect(ox + tx * scale, oy + ty * scale, Math.ceil(scale), Math.ceil(scale));
+    }
+  }
+  const revealed = state.gm?.on === true && state.gm.reveal;
+  for (const id of revealed ? Object.keys(api.content.maps) : state.charts) {
+    const box = chartBox(id);
+    if (!box || box.zone !== map.zoneId) continue;
+    ctx.strokeStyle = 'rgba(92, 58, 32, 0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ox + box.x * scale, oy + box.y * scale, box.w * scale, box.h * scale);
+  }
+  const discovered = discoveredIds(state);
+  for (const spawn of map.spawns) {
+    const tx = spawn.x / map.tileWidth;
+    const ty = spawn.y / map.tileWidth;
+    const x = ox + tx * scale;
+    const y = oy + ty * scale;
+    if (spawn.kind === 'door' && spawn.toZone) {
+      const destMap = api.zones[spawn.toZone];
+      const interior = destMap ? destMap.width < 48 || isInteriorZone(spawn.toZone) : isInteriorZone(spawn.toZone);
+      if (interior && !isSeaDoor(map.zoneId, spawn)) {
+        ctx.fillStyle = '#5c3a26';
+        ctx.fillRect(x - 3, y - 5, 6, 8);
+        continue;
+      }
+      ctx.fillStyle = '#1c1418';
+      ctx.beginPath();
+      ctx.moveTo(x, y - 7);
+      ctx.lineTo(x + 6, y + 4);
+      ctx.lineTo(x - 6, y + 4);
+      ctx.closePath();
+      ctx.fill();
+      const destChart = destMap && spawn.toX != null && spawn.toY != null
+        ? placeIdAt(spawn.toZone, Math.floor(spawn.toX / destMap.tileWidth), Math.floor(spawn.toY / destMap.tileWidth))
+        : placeIdAt(spawn.toZone, 0, 0);
+      const known = destChart ? discovered.has(destChart) : false;
+      const label = known && destChart ? placeZoneLabel(destChart) : 'Unexplored';
+      ctx.font = '11px Tinos, serif';
+      ctx.fillStyle = '#1c1418';
+      ctx.fillText(label, x + 8, y + 4);
+    } else if (spawn.kind === 'bind') {
+      ctx.fillStyle = '#6b4e3a';
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (spawn.kind === 'sign' && /dock|ferry|gate|bay|harbor|pier|quay/i.test(spawn.name)) {
+      ctx.fillStyle = '#1a4d66';
+      ctx.fillRect(x - 3, y - 3, 6, 6);
+    }
+  }
+  if (readPlayToggle(EASY_MODE_KEY)) {
+    for (const goal of guideMarks(state, api.map, api.zones, api.content)) {
+      if (goal.zoneId !== map.zoneId) continue;
+      const mark = tileOf(map, goal.x, goal.y);
+      ctx.fillStyle = '#f0c56a';
+      ctx.beginPath();
+      ctx.arc(ox + mark.tx * scale + scale / 2, oy + mark.ty * scale + scale / 2, Math.max(3, scale), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const player = state.actors.find((actor) => actor.id === state.playerId);
+  if (player && state.zoneId === map.zoneId) {
+    const here = tileOf(map, player.x, player.y);
+    const px = ox + here.tx * scale + scale / 2;
+    const py = oy + here.ty * scale + scale / 2;
+    const arm = Math.max(4, scale + 1);
+    ctx.fillStyle = '#1c1418';
+    ctx.fillRect(px - 1, py - arm - 1, 3, arm * 2 + 3);
+    ctx.fillRect(px - arm - 1, py - 1, arm * 2 + 3, 3);
+    ctx.fillStyle = '#ff3355';
+    ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
+    ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
+  }
+  canvas.dataset.ox = String(ox);
+  canvas.dataset.oy = String(oy);
+  canvas.dataset.scale = String(scale);
+}
+
+function ensureWorldImage(): HTMLImageElement {
+  if (!worldImage) {
+    worldImage = new Image();
+    worldImage.src = worldMapUrl;
+  }
+  return worldImage;
+}
+
+function paintWorld(canvas: HTMLCanvasElement, panel: HTMLElement, state: GameState, api: GameApi): void {
+  const wrap = canvas.parentElement;
+  const cssW = Math.max(160, wrap?.clientWidth || 320);
+  const cssH = Math.max(140, wrap?.clientHeight || 240);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  canvas.style.width = `${cssW}px`;
+  canvas.style.height = `${cssH}px`;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#c4b08a';
+  ctx.fillRect(0, 0, cssW, cssH);
+  const img = ensureWorldImage();
+  const fit = Math.min(cssW / 1280, cssH / 720);
+  const dw = 1280 * fit;
+  const dh = 720 * fit;
+  const ox = (cssW - dw) / 2;
+  const oy = (cssH - dh) / 2;
+  if (img.complete && img.naturalWidth) ctx.drawImage(img, ox, oy, dw, dh);
+  else img.onload = () => paintWorld(canvas, panel, state, api);
+
+  const discovered = discoveredIds(state);
+  const easy = readPlayToggle(EASY_MODE_KEY);
+  const current = currentPlaceId(state);
+  const debug = debugWorldMap();
+  const patch = Math.max(36, 54 * fit * 2.2);
+
+  if (!debug && img.complete && img.naturalWidth) {
+    if (!easy) {
+      ctx.fillStyle = '#d6c49a';
+      ctx.fillRect(ox, oy, dw, dh);
+      for (const node of worldNodes()) {
+        const look = nodeLook(node.id, discovered, current, easy);
+        if (look !== 'current' && look !== 'discovered') continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(ox + node.x * dw, oy + node.y * dh, patch * 1.35, patch, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(img, ox, oy, dw, dh);
+        ctx.restore();
+      }
+    } else {
+      for (const node of worldNodes()) {
+        const look = nodeLook(node.id, discovered, current, easy);
+        if (look !== 'easy-undiscovered') continue;
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(ox + node.x * dw, oy + node.y * dh, patch * 1.2, patch * 0.9, 0, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.filter = 'grayscale(1)';
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(img, ox, oy, dw, dh);
+        ctx.restore();
+      }
+    }
+  }
+
+  ctx.lineWidth = 1.5;
+  for (const [a, b] of visibleLandLinks(discovered)) {
+    const na = worldNode(a);
+    const nb = worldNode(b);
+    if (!na || !nb) continue;
+    ctx.strokeStyle = '#6b4428';
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(ox + na.x * dw, oy + na.y * dh);
+    ctx.lineTo(ox + nb.x * dw, oy + nb.y * dh);
+    ctx.stroke();
+  }
+  for (const link of visibleSeaLinks(discovered)) {
+    const na = worldNode(link.a);
+    const nb = worldNode(link.b);
+    if (!na || !nb) continue;
+    ctx.strokeStyle = link.kind === 'ferry' ? '#1a4d66' : '#3a5a40';
+    ctx.setLineDash(link.kind === 'ferry' ? [6, 4] : [2, 5]);
+    ctx.beginPath();
+    ctx.moveTo(ox + na.x * dw, oy + na.y * dh);
+    ctx.lineTo(ox + nb.x * dw, oy + nb.y * dh);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  const host = panel.querySelector<HTMLElement>('[data-maps-nodes]');
+  if (host) {
+    const bits: string[] = [];
+    for (const node of worldNodes()) {
+      const look = nodeLook(node.id, discovered, current, easy);
+      const x = ox + node.x * dw;
+      const y = oy + node.y * dh;
+      if (debug) {
+        bits.push(`<button type="button" class="maps-node is-debug" data-maps-node="${node.id}" style="left:${x - 22}px;top:${y - 22}px" title="${escapeAttr(node.id)}">${escapeHtml(node.id)}</button>`);
+        continue;
+      }
+      if (look === 'regular-hidden') continue;
+      if (look === 'easy-undiscovered') {
+        bits.push(`<button type="button" class="maps-node is-easy" data-maps-node="${node.id}" data-unexplored="1" style="left:${x - 22}px;top:${y - 22}px" aria-label="Unexplored"></button>`);
+        continue;
+      }
+      const you = look === 'current' ? '<span class="maps-you-pin">You</span>' : '';
+      const scroll = chartedOnly(state, node.id) ? '<span class="maps-scroll">▣</span>' : '';
+      const pulse = look === 'current' && !reduceMotion() ? ' is-here' : look === 'current' ? ' is-here-still' : '';
+      bits.push(`<button type="button" class="maps-node${pulse}" data-maps-node="${node.id}" style="left:${x - 22}px;top:${y - 22}px" aria-label="${escapeAttr(placeZoneLabel(node.id))}"><span class="maps-node-label">${escapeHtml(chartPlaceName(node.id))}</span>${you}${scroll}</button>`);
+    }
+    host.innerHTML = bits.join('');
+    host.style.width = `${cssW}px`;
+    host.style.height = `${cssH}px`;
+  }
+}
+
+function bindMaps(panel: HTMLElement, state: GameState, api: GameApi): void {
+  if (boundHost === panel) return;
+  boundHost = panel;
+  panel.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest('[data-sheet="maps"]')) return;
+    const action = target.closest<HTMLElement>('[data-maps]')?.dataset.maps;
+    if (action === 'here') {
+      resetMapsSession(state, api);
+      bump(panel);
+      return;
+    }
+    if (action === 'zone') {
+      session.view = 'zone';
+      session.zoneId = state.zoneId;
+      session.fromWorld = false;
+      session.zoom = 1;
+      session.panX = 0;
+      session.panY = 0;
+      bump(panel);
+      return;
+    }
+    if (action === 'world') {
+      session.view = 'world';
+      session.selectorOpen = false;
+      bump(panel);
+      return;
+    }
+    if (action === 'list' || action === 'list-close') {
+      session.selectorOpen = action === 'list' ? !session.selectorOpen : false;
+      bump(panel);
+      return;
+    }
+    if (action === 'zoom-in') {
+      session.zoom = Math.min(4, session.zoom + 0.5);
+      paintMaps(panel, state, api);
+      return;
+    }
+    if (action === 'zoom-out') {
+      if (session.zoom <= 1) {
+        session.view = 'world';
+        bump(panel);
+        return;
+      }
+      session.zoom = Math.max(1, session.zoom - 0.5);
+      paintMaps(panel, state, api);
+      return;
+    }
+    if (action === 'parent') {
+      const parent = parentChartId(session.zoneId);
+      const box = parent ? chartBox(parent) : null;
+      if (box) openZone(box.zone, parent, false);
+      bump(panel);
+      return;
+    }
+    if (action === 'chooser-close') {
+      session.chooser = null;
+      bump(panel);
+      return;
+    }
+    const fold = target.closest<HTMLElement>('[data-maps-fold]')?.dataset.mapsFold;
+    if (fold) {
+      session.folds[fold] = !(session.folds[fold] ?? true);
+      bump(panel);
+      return;
+    }
+    const place = target.closest<HTMLElement>('[data-maps-place]')?.dataset.mapsPlace;
+    if (place) {
+      openPlace(place);
+      bump(panel);
+      return;
+    }
+    const nodeBtn = target.closest<HTMLElement>('[data-maps-node]');
+    if (nodeBtn) {
+      if (nodeBtn.dataset.unexplored === '1') {
+        showToast('Unexplored');
+        return;
+      }
+      const id = nodeBtn.dataset.mapsNode ?? '';
+      if (debugWorldMap()) {
+        openPlace(id);
+        bump(panel);
+        return;
+      }
+      const discovered = discoveredIds(state);
+      if (!discovered.has(id) && currentPlaceId(state) !== id) return;
+      const hits = overlapping(id, discovered, state);
+      if (hits.length > 1) {
+        session.chooser = hits;
+        bump(panel);
+        return;
+      }
+      openPlace(id);
+      bump(panel);
+    }
+  });
+  panel.addEventListener('input', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.dataset.mapsSearch == null) return;
+    session.search = input.value;
+    const list = panel.querySelector('[data-maps-selector] .maps-selector-list');
+    if (list) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = selectorHtml(state);
+      const next = tmp.querySelector('.maps-selector-list');
+      if (next) list.replaceWith(next);
+    }
+  });
+  const canvas = () => panel.querySelector<HTMLCanvasElement>('[data-maps-canvas]');
+  panel.addEventListener('wheel', (event) => {
+    if (!(event.target as HTMLElement).closest('[data-maps-canvas], [data-maps-nodes]')) return;
+    event.preventDefault();
+    if (session.view === 'zone') {
+      session.zoom = Math.min(4, Math.max(1, session.zoom + (event.deltaY < 0 ? 0.25 : -0.25)));
+      if (session.zoom <= 1 && event.deltaY > 0) session.view = 'world';
+      bump(panel);
+    } else if (event.deltaY < 0) {
+      session.view = 'zone';
+      session.zoneId = state.zoneId;
+      bump(panel);
+    }
+  }, { passive: false });
+  panel.addEventListener('pointerdown', (event) => {
+    const wrap = (event.target as HTMLElement).closest('[data-maps-canvas], .maps-canvas-wrap');
+    if (!wrap || session.view !== 'zone') return;
+    drag = { x: event.clientX, y: event.clientY, panX: session.panX, panY: session.panY, moved: false };
+  });
+  panel.addEventListener('pointermove', (event) => {
+    if (!drag || session.view !== 'zone') return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    session.panX = drag.panX + dx;
+    session.panY = drag.panY + dy;
+    const live = canvas();
+    if (live) paintZone(live, state, api);
+  });
+  panel.addEventListener('pointerup', () => {
+    drag = null;
+  });
+  panel.addEventListener('dblclick', (event) => {
+    const nodeBtn = (event.target as HTMLElement).closest<HTMLElement>('[data-maps-node]');
+    if (!nodeBtn || nodeBtn.dataset.unexplored === '1') return;
+    openPlace(nodeBtn.dataset.mapsNode ?? '');
+    bump(panel);
+  });
+  panel.addEventListener('touchstart', (event) => {
+    if (event.touches.length === 2) {
+      pinch = { dist: touchDist(event), zoom: session.zoom };
+    }
+  }, { passive: true });
+  panel.addEventListener('touchmove', (event) => {
+    if (!pinch || event.touches.length !== 2) return;
+    const next = pinch.zoom * (touchDist(event) / Math.max(12, pinch.dist));
+    if (session.view === 'zone') {
+      if (next < 0.92) {
+        session.view = 'world';
+        pinch = null;
+        bump(panel);
+        return;
+      }
+      session.zoom = Math.min(4, Math.max(1, next));
+      const live = canvas();
+      if (live) paintZone(live, state, api);
+    } else if (next > 1.15) {
+      session.view = 'zone';
+      pinch = null;
+      bump(panel);
+    }
+  }, { passive: true });
+  panel.addEventListener('touchend', () => {
+    pinch = null;
+    const now = Date.now();
+    if (now - lastTap < 280 && session.view === 'world') {
+      /* double-tap handled by click/dblclick on nodes */
+    }
+    lastTap = now;
+  });
+}
+
+function overlapping(id: string, discovered: Set<string>, state: GameState): string[] {
+  const node = worldNode(id);
+  if (!node) return [id];
+  const current = currentPlaceId(state);
+  return worldNodes()
+    .filter((other) => (discovered.has(other.id) || other.id === current) && Math.hypot(other.x - node.x, other.y - node.y) < 0.035)
+    .map((other) => other.id);
+}
+
+function openPlace(id: string): void {
+  const box = chartBox(id);
+  if (!box) return;
+  openZone(box.zone, id, true);
+}
+
+function openZone(zoneId: string, chartId: string | null, fromWorld: boolean): void {
+  session.view = 'zone';
+  session.zoneId = zoneId;
+  session.chartId = chartId;
+  session.fromWorld = fromWorld;
+  session.zoom = 1;
+  session.panX = 0;
+  session.panY = 0;
+  session.selectorOpen = false;
+  session.chooser = null;
+}
+
+function bump(panel: HTMLElement): void {
+  panel.dispatchEvent(new CustomEvent('aldmoor-maps-refresh', { bubbles: true }));
+}
+
+function showToast(text: string): void {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.hidden = false;
+  window.setTimeout(() => {
+    if (toast.textContent === text) toast.hidden = true;
+  }, 2400);
+}
+
+function touchDist(event: TouchEvent): number {
+  const a = event.touches[0];
+  const b = event.touches[1];
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+}
+
+function escapeHtml(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function escapeAttr(value: string): string {
+  return escapeHtml(value);
+}
+
+export function openMapsFromWorldNode(id: string): void {
+  openPlace(id);
+}

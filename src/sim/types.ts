@@ -514,6 +514,11 @@ export interface GameState {
   learned: string[];
   loadout: string[];
   charts: string[];
+  /**
+   * Chart ids the hero has stood in. Optional on older saves; those heroes
+   * hydrate from the current place, bind, owned charts, and interior parents.
+   */
+  visited: string[];
   petOrder: PetOrder;
   /** Where the pet returns after Attack, Back Off, or a defensive fight. */
   petStance: PetStance;

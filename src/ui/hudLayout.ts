@@ -336,7 +336,7 @@ export function sheetLimits(kind: SheetId): HudLimits {
   if (kind === 'gear') return { minW: 240, minH: 180, maxW: 520, maxH: 1280 };
   if (kind === 'merchant') return { minW: 280, minH: 280, maxW: 980, maxH: 1280 };
   if (kind === 'pack') return { minW: 260, minH: 240, maxW: 520, maxH: 900 };
-  if (kind === 'maps') return { minW: 240, minH: 200, maxW: 640, maxH: 900 };
+  if (kind === 'maps') return { minW: 240, minH: 200, maxW: 1600, maxH: 1400 };
   return { minW: 240, minH: 180, maxW: 560, maxH: 860 };
 }
 
@@ -1092,17 +1092,18 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
     ? Math.min(680, Math.max(280, frame.width - margin * 2))
     : kind === 'book'
       ? compact ? 360 : 560
-      : kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? (compact ? 300 : 560) : compact ? 320 : 500;
+      : kind === 'pack' ? (compact ? 336 : 460) : kind === 'maps' ? Math.max(280, frame.width - margin * 2) : compact ? 320 : 500;
   const short = frame.height <= 480;
   const gearSheet = kind === 'pack';
   const heightRatio = gearSheet
     ? short ? 0.92 : compact ? 0.68 : 0.76
+    : kind === 'maps' ? 0.96
     : kind === 'voyage' || kind === 'book' ? (compact ? 0.86 : 0.8)
     : kind === 'settings' || kind === 'controls' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
   const preferH = Math.round(frame.height * heightRatio);
   const roomW = Math.max(32, frame.width - margin * 2);
   const roomH = Math.max(32, frame.height - margin * 2);
-  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls'
+  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps'
     ? Math.round(frame.height * 0.96)
     : compact ? 440 : 700;
   const w = Math.min(preferW, limits.maxW, roomW);
