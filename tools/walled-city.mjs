@@ -184,36 +184,11 @@ function limitSteps(values) {
 function sideProfile(len, seed) {
   const target = new Array(len + 1).fill(0);
   if (len < 10) return target;
-  // Clean fortification: 45-degree chamfered corners and one planned bastion face.
-  // Straight curtain runs stay straight. No tile-by-tile wobble.
-  const chamfer = 4;
+  // Straight curtain runs. Only the four outer corners chamfer, at 45 degrees.
+  const chamfer = Math.min(8, Math.max(5, Math.floor(len / 10)));
   for (let i = 0; i <= chamfer; i++) {
     target[i] = -(chamfer - i);
     target[len - i] = -(chamfer - i);
-  }
-  const depth = (hash(seed, 2, 5) > 0.42 ? 1 : -1) * (6 + Math.floor(hash(seed, 1, 4) * 3));
-  const start = chamfer + 6 + Math.floor(hash(seed, 4, 7) * Math.max(1, Math.floor(len / 6)));
-  const end = Math.min(len - chamfer - 6, start + 12 + Math.floor(hash(seed, 3, 6) * 4));
-  const rise = Math.abs(depth);
-  for (let i = 0; i < rise; i++) {
-    const at = start + i;
-    if (at <= end) target[at] = Math.sign(depth) * (i + 1);
-  }
-  for (let i = start + rise; i <= end - rise; i++) target[i] = depth;
-  for (let i = 0; i < rise; i++) {
-    const at = end - rise + 1 + i;
-    if (at >= 0 && at <= len) target[at] = Math.sign(depth) * (rise - 1 - i);
-  }
-  if (len > 52) {
-    const depth2 = depth > 0 ? -5 : 7;
-    const start2 = Math.min(len - chamfer - 16, end + 6);
-    const end2 = Math.min(len - chamfer - 5, start2 + 12);
-    const rise2 = Math.abs(depth2);
-    if (start2 > end + 3) {
-      for (let i = 0; i < rise2; i++) target[start2 + i] = Math.sign(depth2) * (i + 1);
-      for (let i = start2 + rise2; i <= end2 - rise2; i++) target[i] = depth2;
-      for (let i = 0; i < rise2; i++) target[end2 - rise2 + 1 + i] = Math.sign(depth2) * (rise2 - 1 - i);
-    }
   }
   return limitSteps(target);
 }
@@ -240,15 +215,17 @@ function nearGate(gates, x, y, reach = 2) {
   return false;
 }
 
-function drumFits(map, cx, cy, reserved, gates, placed) {
+function drumFits(map, cx, cy, reserved, gates, placed, allowGateFlank = false) {
   if (placed.some(([px, py]) => Math.abs(px - cx) < 7 && Math.abs(py - cy) < 7)) return false;
   let onCurtain = false;
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 3; col++) {
       const x = cx + col - 1;
       const y = cy + row - 1;
-      if (!inMap(map, x, y) || reserved.has(`${x},${y}`)) return false;
-      if (gates.has(`${x},${y}`) || nearGate(gates, x, y, 1)) return false;
+      if (!inMap(map, x, y)) return false;
+      if (!allowGateFlank && reserved.has(`${x},${y}`)) return false;
+      if (gates.has(`${x},${y}`)) return false;
+      if (!allowGateFlank && nearGate(gates, x, y, 1)) return false;
       if (WET.has(map.ground[y][x])) return false;
       if (isDrumTile(map.ground[y][x])) return false;
       const tile = map.ground[y][x];
@@ -259,7 +236,7 @@ function drumFits(map, cx, cy, reserved, gates, placed) {
   return onCurtain;
 }
 
-function stampTower(map, cx, cy, tiles, reserved, gates, placed) {
+function stampTower(map, cx, cy, tiles, reserved, gates, placed, allowGateFlank = false) {
   const drum = tiles.drum;
   if (!drum) return false;
   const tries = [
@@ -268,7 +245,7 @@ function stampTower(map, cx, cy, tiles, reserved, gates, placed) {
   ];
   let chosen = null;
   for (const [tx, ty] of tries) {
-    if (drumFits(map, tx, ty, reserved, gates, placed)) {
+    if (drumFits(map, tx, ty, reserved, gates, placed, allowGateFlank)) {
       chosen = [tx, ty];
       break;
     }
@@ -552,7 +529,7 @@ function reshapeBox(map, box, culture, floor, reserved, cityWalls, hardReserved,
     paintCurtainTile(map, x, y, tiles.curtain, nextWalls);
   }
 
-  // Round bastions on the four corners, then at most one mid-wall drum on a long run.
+  // Corner bastions only. Gate towers are stamped later, once the curtain and road are final.
   const placed = [];
   const corners = [
     [wallX.w[0] ?? x0, wallY.n[0] ?? y0],
@@ -561,45 +538,10 @@ function reshapeBox(map, box, culture, floor, reserved, cityWalls, hardReserved,
     [wallX.e[y1 - y0] ?? x1, wallY.s[x1 - x0] ?? y1],
   ];
   for (const [cx, cy] of corners) stampTower(map, cx, cy, tiles, reserved, gates, placed);
-  const midBastion = (x, y) => {
-    if (nearAnyGate(gates, x, y)) return;
-    stampTower(map, x, y, tiles, reserved, gates, placed);
-  };
-  const spanX = x1 - x0;
-  const spanY = y1 - y0;
-  if (spanX >= 48) {
-    const along = Math.round(spanX * 0.38);
-    midBastion(x0 + along, wallY.n[along] ?? y0);
-    midBastion(x0 + Math.round(spanX * 0.62), wallY.s[Math.round(spanX * 0.62)] ?? y1);
-  }
-  if (spanY >= 48) {
-    const along = Math.round(spanY * 0.36);
-    midBastion(wallX.w[along] ?? x0, y0 + along);
-    midBastion(wallX.e[Math.round(spanY * 0.64)] ?? x1, y0 + Math.round(spanY * 0.64));
-  }
 
-  // Gatehouse towers sit beside the opening, never in the mouth or the road through it.
   const gateList = [...gates].map((key) => key.split(',').map(Number));
-  const gateEdge = (gx, gy) => {
-    const mates = gateList.filter(([x, y]) => (gy === y0 || gy === y1 ? y === gy : x === gx));
-    const along = mates.map(([x, y]) => (gy === y0 || gy === y1 ? x : y));
-    return { min: Math.min(...along), max: Math.max(...along) };
-  };
-  const seenMouth = new Set();
   for (const [gx, gy] of gateList) {
     const horiz = gy === y0 || gy === y1;
-    const mouth = horiz ? `h${gy}` : `v${gx}`;
-    if (!seenMouth.has(mouth)) {
-      seenMouth.add(mouth);
-      const edge = gateEdge(gx, gy);
-      if (horiz) {
-        stampTower(map, edge.min - 4, gy, tiles, reserved, gates, placed);
-        stampTower(map, edge.max + 4, gy, tiles, reserved, gates, placed);
-      } else {
-        stampTower(map, gx, edge.min - 4, tiles, reserved, gates, placed);
-        stampTower(map, gx, edge.max + 4, tiles, reserved, gates, placed);
-      }
-    }
     for (let d = -1; d <= 1; d++) {
       const x = horiz ? gx : gx + d;
       const y = horiz ? gy + d : gy;
@@ -3279,6 +3221,167 @@ function curtainMass(tile) {
   return tile >= 250 && tile <= 405;
 }
 
+function drumCenters(map, box) {
+  const [x0, y0, x1, y1] = box;
+  const centers = [];
+  const seen = new Set();
+  for (let y = y0 - 36; y <= y1 + 36; y++) {
+    for (let x = x0 - 36; x <= x1 + 36; x++) {
+      if (!inMap(map, x, y) || !isDrumTile(map.ground[y][x]) || seen.has(`${x},${y}`)) continue;
+      const drum = [];
+      // A finished bastion is a 3×3. Record its center so new towers keep their spacing.
+      let ox = x;
+      let oy = y;
+      while (ox > 0 && isDrumTile(map.ground[y][ox - 1])) ox--;
+      while (oy > 0 && isDrumTile(map.ground[oy - 1][x])) oy--;
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          if (inMap(map, ox + col, oy + row) && isDrumTile(map.ground[oy + row][ox + col])) {
+            seen.add(`${ox + col},${oy + row}`);
+            drum.push(1);
+          }
+        }
+      }
+      if (drum.length === 9) centers.push([ox + 1, oy + 1]);
+    }
+  }
+  return centers;
+}
+
+function clampCurtainWidth(map, rings, spec, cityWalls) {
+  const floor = spec.floor;
+  for (const entry of rings) {
+    const [x0, y0, x1, y1] = entry.box;
+    const walls = [];
+    for (let y = y0 - 36; y <= y1 + 36; y++) {
+      for (let x = x0 - 36; x <= x1 + 36; x++) {
+        if (!inMap(map, x, y)) continue;
+        const tile = map.ground[y][x];
+        if (!isWallTile(tile) && !isDrumTile(tile)) continue;
+        walls.push([x, y]);
+      }
+    }
+    const wallAt = (x, y) => inMap(map, x, y) && (isWallTile(map.ground[y][x]) || isDrumTile(map.ground[y][x]));
+    const outer = new Set();
+    for (const [x, y] of walls) {
+      if (isDrumTile(map.ground[y][x])) {
+        outer.add(`${x},${y}`);
+        continue;
+      }
+      if (!wallAt(x, y - 1) || !wallAt(x + 1, y) || !wallAt(x, y + 1) || !wallAt(x - 1, y)) outer.add(`${x},${y}`);
+    }
+    const keep = new Set(outer);
+    for (const [x, y] of entry.ring) keep.add(`${x},${y}`);
+    for (const [x, y] of walls) {
+      if (keep.has(`${x},${y}`)) continue;
+      if (outer.has(`${x},${y - 1}`) || outer.has(`${x + 1},${y}`) || outer.has(`${x},${y + 1}`) || outer.has(`${x - 1},${y}`)) {
+        keep.add(`${x},${y}`);
+      }
+    }
+    for (const [x, y] of walls) {
+      if (keep.has(`${x},${y}`) || isDrumTile(map.ground[y][x])) continue;
+      if (entry.mouths?.has(`${x},${y}`) || entry.gates?.has(`${x},${y}`)) continue;
+      map.ground[y][x] = floor;
+      map.solid[y][x] = 0;
+      cityWalls.delete(`${x},${y}`);
+      if (map.safe?.[y]) map.safe[y][x] = 1;
+    }
+  }
+}
+
+function stampRunBastions(map, rings, cityWalls) {
+  for (const entry of rings) {
+    const tiles = cityTiles(entry.culture);
+    const placed = drumCenters(map, entry.box);
+    const gates = entry.gates ?? new Set();
+    const [x0, y0, x1, y1] = entry.box;
+    const spots = [];
+    for (const [x, y] of entry.ring) {
+      if (nearAnyGate(gates, x, y, 6)) continue;
+      spots.push([x, y]);
+    }
+    let since = 0;
+    for (const [x, y] of spots) {
+      since += 1;
+      if (since < 16) continue;
+      if (stampTower(map, x, y, tiles, new Set(), gates, placed, true)) since = 0;
+    }
+    for (const [cx, cy] of placed) {
+      for (let row = -1; row <= 1; row++) {
+        for (let col = -1; col <= 1; col++) cityWalls.add(`${cx + col},${cy + row}`);
+      }
+    }
+  }
+}
+
+function stampGateBastions(map, rings, cityWalls) {
+  for (const entry of rings) {
+    const tiles = cityTiles(entry.culture);
+    const placed = drumCenters(map, entry.box);
+    const gates = entry.gates ?? new Set();
+    const mouths = [];
+    const [x0, y0, x1, y1] = entry.box;
+    for (let y = y0 - 16; y <= y1 + 16; y++) {
+      for (let x = x0 - 16; x <= x1 + 16; x++) {
+        if (!inMap(map, x, y) || map.solid[y][x]) continue;
+        if (!PATHS.has(map.ground[y][x]) && map.ground[y][x] !== T.STEP) continue;
+        const wallW = curtainMass(map.ground[y][x - 1] ?? 0);
+        const wallE = curtainMass(map.ground[y][x + 1] ?? 0);
+        const wallN = curtainMass(map.ground[y - 1]?.[x] ?? 0);
+        const wallS = curtainMass(map.ground[y + 1]?.[x] ?? 0);
+        const pathN = PATHS.has(map.ground[y - 1]?.[x]) || map.ground[y - 1]?.[x] === T.STEP;
+        const pathS = PATHS.has(map.ground[y + 1]?.[x]) || map.ground[y + 1]?.[x] === T.STEP;
+        const pathW = PATHS.has(map.ground[y][x - 1]) || map.ground[y][x - 1] === T.STEP;
+        const pathE = PATHS.has(map.ground[y][x + 1]) || map.ground[y][x + 1] === T.STEP;
+        if ((wallW || wallE) && pathN && pathS) mouths.push({ x, y, horiz: true });
+        else if ((wallN || wallS) && pathW && pathE) mouths.push({ x, y, horiz: false });
+      }
+    }
+    const used = new Set();
+    for (const mouth of mouths) {
+      const key = mouth.horiz ? `h${mouth.y < (y0 + y1) / 2 ? "n" : "s"}` : `v${mouth.x < (x0 + x1) / 2 ? "w" : "e"}`;
+      if (used.has(key)) continue;
+      used.add(key);
+      const mates = mouths.filter((other) => other.horiz === mouth.horiz && (mouth.horiz ? other.y === mouth.y : other.x === mouth.x));
+      const along = mates.map((other) => (mouth.horiz ? other.x : other.y));
+      const lo = Math.min(...along);
+      const hi = Math.max(...along);
+      const wallY = (x, y) => {
+        for (let dy = -2; dy <= 2; dy++) {
+          if (inMap(map, x, y + dy) && curtainMass(map.ground[y + dy][x])) return y + dy;
+        }
+        return y;
+      };
+      const wallX = (x, y) => {
+        for (let dx = -2; dx <= 2; dx++) {
+          if (inMap(map, x + dx, y) && curtainMass(map.ground[y][x + dx])) return x + dx;
+        }
+        return x;
+      };
+      if (mouth.horiz) {
+        let left = lo - 1;
+        while (left > lo - 6 && inMap(map, left, mouth.y) && !curtainMass(map.ground[mouth.y][left]) && !curtainMass(map.ground[wallY(left, mouth.y)][left])) left -= 1;
+        let right = hi + 1;
+        while (right < hi + 6 && inMap(map, right, mouth.y) && !curtainMass(map.ground[mouth.y][right]) && !curtainMass(map.ground[wallY(right, mouth.y)][right])) right += 1;
+        stampTower(map, left - 1, wallY(left, mouth.y), tiles, new Set(), gates, placed, true);
+        stampTower(map, right + 1, wallY(right, mouth.y), tiles, new Set(), gates, placed, true);
+      } else {
+        let top = lo - 1;
+        while (top > lo - 6 && inMap(map, mouth.x, top) && !curtainMass(map.ground[top][mouth.x])) top -= 1;
+        let bot = hi + 1;
+        while (bot < hi + 6 && inMap(map, mouth.x, bot) && !curtainMass(map.ground[bot][mouth.x])) bot += 1;
+        stampTower(map, wallX(mouth.x, top), top - 1, tiles, new Set(), gates, placed, true);
+        stampTower(map, wallX(mouth.x, bot), bot + 1, tiles, new Set(), gates, placed, true);
+      }
+    }
+    for (const [cx, cy] of placed) {
+      for (let row = -1; row <= 1; row++) {
+        for (let col = -1; col <= 1; col++) cityWalls.add(`${cx + col},${cy + row}`);
+      }
+    }
+  }
+}
+
 function carveRebuiltGate(map, entry, cityWalls) {
   const mouths = entry.mouths ?? (entry.mouths = new Set());
   mouths.clear();
@@ -3455,6 +3558,38 @@ function sealFalseCurtainGaps(map, rings, cityWalls) {
     if (!painted) break;
   }
   if (process.env.WALLED_CITY_DEBUG && sealed) console.log(map.id, 'sealed curtain breaches', sealed);
+}
+
+function sweepBrokenDrums(map) {
+  const curtainFor = (tile) => {
+    if (tile < 289 || tile > 405) return 250;
+    const culture = Math.floor((tile - 289) / 9);
+    return 250 + culture * 3;
+  };
+  const seen = new Set();
+  for (let y = 0; y < map.ground.length; y++) {
+    for (let x = 0; x < map.ground[y].length; x++) {
+      if (!isDrumTile(map.ground[y][x]) || seen.has(`${x},${y}`)) continue;
+      const stack = [[x, y]];
+      const cells = [];
+      seen.add(`${x},${y}`);
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        cells.push([cx, cy]);
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          const key = `${nx},${ny}`;
+          if (seen.has(key) || !inMap(map, nx, ny) || !isDrumTile(map.ground[ny][nx])) continue;
+          seen.add(key);
+          stack.push([nx, ny]);
+        }
+      }
+      if (cells.length === 9) continue;
+      for (const [cx, cy] of cells) {
+        map.ground[cy][cx] = curtainFor(map.ground[cy][cx]);
+        map.solid[cy][cx] = 1;
+      }
+    }
+  }
 }
 
 function dismantleBrokenDrums(map, rings, cityWalls) {
@@ -3809,6 +3944,22 @@ export function enlivenWalledCities(maps) {
     restoreSafeYards(map, before);
     sealUnreachable(map);
     keepOpen(map);
+    clampCurtainWidth(map, rings, spec, cityWalls);
+    stampGateBastions(map, rings, cityWalls);
+    stampRunBastions(map, rings, cityWalls);
+    for (const entry of rings) carveRebuiltGate(map, entry, cityWalls);
+    alignGateRoads(map, rings, spec);
+    clampCurtainWidth(map, rings, spec, cityWalls);
+    repairBrokenDrums(map, rings, cityWalls);
+    dismantleBrokenDrums(map, rings, cityWalls);
+    for (let y = 0; y < map.ground.length; y++) {
+      for (let x = 0; x < map.ground[y].length; x++) {
+        const kind = map.scenery?.[y]?.[x] ?? 0;
+        if (kind > 0 && kind <= 9) map.solid[y][x] = 1;
+      }
+    }
+    sealUnreachable(map);
+    keepOpen(map);
     markHoldSafe(map, spec);
     shaped += spec.boxes.length;
   }
@@ -3819,6 +3970,7 @@ export function enlivenWalledCities(maps) {
     markHoldSafe(map, spec);
     sealLoosePocketsAfter(map);
     keepOpen(map);
+    sweepBrokenDrums(map);
     markHoldSafe(map, spec);
   }
   console.log(`walled cities reshaped ${shaped}`);

@@ -25,10 +25,10 @@ export type TerrainGroup =
 const WATER = new Set([6, 7, 8, 54]);
 const PATH = new Set([4, 5, 127, 143, 142]);
 const SNOW = new Set([1, 2, 3, 49, 55, 63]);
-const GRASS = new Set([46, 47, 56, 57, 58, 60]);
+const GRASS = new Set([46, 47, 56]);
 const DIRT = new Set([48, 50]);
 const SAND = new Set([52]);
-const STONE = new Set([51, 53, 59, 62]);
+const STONE = new Set([51, 53]);
 const BUILDING = new Set<number>();
 for (let id = 10; id <= 44; id++) BUILDING.add(id);
 for (let id = 66; id <= 217; id++) BUILDING.add(id);
@@ -54,10 +54,13 @@ export function terrainGroup(id: number): TerrainGroup {
 
 export function blendsTerrain(id: number): boolean {
   const group = terrainGroup(id);
-  return group !== 'building' && group !== 'other';
+  return group !== 'building' && group !== 'other' && group !== 'wall';
 }
 
-/** True when this local pixel should show a neighbor instead of the tile itself. */
+/**
+ * Corner-only mask. Straight edges stay flush so tiles never grow a rectangular frame
+ * or a protruding corner tab. Outer corners round off; inner corners take a concave fillet.
+ */
 export function roundedCut(
   lx: number,
   ly: number,
@@ -71,20 +74,8 @@ export function roundedCut(
   innerSW: boolean,
 ): 'n' | 'e' | 's' | 'w' | 'ne' | 'nw' | 'se' | 'sw' | null {
   const r = RADIUS;
-  if (innerNW && lx < r && ly < r && lx * lx + ly * ly < r * r) return 'nw';
-  if (innerNE && lx >= TILE - r && ly < r) {
-    const dx = lx - (TILE - 1 - r);
-    if (dx * dx + ly * ly < r * r) return 'ne';
-  }
-  if (innerSW && lx < r && ly >= TILE - r) {
-    const dy = ly - (TILE - 1 - r);
-    if (lx * lx + dy * dy < r * r) return 'sw';
-  }
-  if (innerSE && lx >= TILE - r && ly >= TILE - r) {
-    const dx = lx - (TILE - 1 - r);
-    const dy = ly - (TILE - 1 - r);
-    if (dx * dx + dy * dy < r * r) return 'se';
-  }
+  // Concave joins come from the neighboring tile's rounded outer corner.
+  // Painting a separate quarter-circle on the diagonal left square sand tabs in the water.
 
   if (openN && openW && lx < r && ly < r) {
     const dx = r - lx;
@@ -92,29 +83,20 @@ export function roundedCut(
     if (dx * dx + dy * dy > r * r) return ly <= lx ? 'n' : 'w';
   }
   if (openN && openE && lx >= TILE - r && ly < r) {
-    const dx = lx - (TILE - r);
+    const dx = lx - (TILE - 1 - r);
     const dy = r - ly;
     if (dx * dx + dy * dy > r * r) return ly <= TILE - 1 - lx ? 'n' : 'e';
   }
   if (openS && openW && lx < r && ly >= TILE - r) {
     const dx = r - lx;
-    const dy = ly - (TILE - r);
+    const dy = ly - (TILE - 1 - r);
     if (dx * dx + dy * dy > r * r) return TILE - 1 - ly <= lx ? 's' : 'w';
   }
   if (openS && openE && lx >= TILE - r && ly >= TILE - r) {
-    const dx = lx - (TILE - r);
-    const dy = ly - (TILE - r);
+    const dx = lx - (TILE - 1 - r);
+    const dy = ly - (TILE - 1 - r);
     if (dx * dx + dy * dy > r * r) return TILE - 1 - ly <= TILE - 1 - lx ? 's' : 'e';
   }
-
-  if (openN && ly <= 1) return 'n';
-  if (openN && ly === 2 && (lx & 1) === 0) return 'n';
-  if (openS && ly >= TILE - 2) return 's';
-  if (openS && ly === TILE - 3 && (lx & 1) === 1) return 's';
-  if (openW && lx <= 1) return 'w';
-  if (openW && lx === 2 && (ly & 1) === 0) return 'w';
-  if (openE && lx >= TILE - 2) return 'e';
-  if (openE && lx === TILE - 3 && (ly & 1) === 1) return 'e';
   return null;
 }
 
@@ -128,6 +110,8 @@ function tileOrigin(id: number): { sx: number; sy: number } {
 
 function displayId(id: number, waterFrame: number): number {
   if (id === 7 || id === 8) return waterFrame;
+  // Authored shore tiles carry rectangular sand frames. Draw plain sand and round the coast in code.
+  if (id >= 218 && id <= 249) return 52;
   return id;
 }
 
@@ -184,6 +168,18 @@ function shade(data: Uint8ClampedArray, width: number, x: number, y: number, amo
   data[i] = Math.max(0, Math.round(data[i] * amount));
   data[i + 1] = Math.max(0, Math.round(data[i + 1] * amount));
   data[i + 2] = Math.max(0, Math.round(data[i + 2] * amount));
+}
+
+function deckColor(look: WallLook, lx: number, ly: number, vertical: boolean): [number, number, number] {
+  if (look.timber) {
+    const plank = vertical ? ((lx % 4) + 4) % 4 : ((ly % 4) + 4) % 4;
+    if (plank === 0) return look.dk;
+    if (plank === 1) return look.hi;
+    return look.wall;
+  }
+  if ((lx + ly * 3) % 8 === 0) return look.hi;
+  if ((lx * 2 + ly) % 9 === 0) return look.dk;
+  return look.wall;
 }
 
 function faceColor(look: WallLook, lx: number, ly: number, faceH: number): [number, number, number] {
@@ -292,7 +288,21 @@ export function paintAutotiledGround(
     if (x < 0 || y < 0 || x >= mapW || y >= mapH) return 0;
     return ground[y * mapW + x] ?? 0;
   };
-  const groupAt = (x: number, y: number): TerrainGroup => terrainGroup(idAt(x, y));
+  const rawGroup = (x: number, y: number): TerrainGroup => terrainGroup(idAt(x, y));
+  const waterId = (id: number) => id === 6 || id === 7 || id === 8 || id === 54;
+  // One-tile shore specks sitting in open water read as framed boxes. Draw them as water.
+  const shoreSpeck = (x: number, y: number) => {
+    const group = rawGroup(x, y);
+    if (group !== 'shore' && group !== 'sand') return false;
+    let land = 0;
+    for (const [nx, ny] of [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y]]) {
+      const other = rawGroup(nx, ny);
+      if (other !== 'water' && other !== 'other') land += 1;
+    }
+    // A shore fleck with at most one land neighbor is a tab, not a coast.
+    return land <= 1;
+  };
+  const groupAt = (x: number, y: number): TerrainGroup => (shoreSpeck(x, y) ? 'water' : rawGroup(x, y));
 
   const tileX0 = Math.max(0, Math.floor(originX / TILE) - 1);
   const tileY0 = Math.max(0, Math.floor(originY / TILE) - 1);
@@ -301,7 +311,7 @@ export function paintAutotiledGround(
 
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
-      const id = displayId(idAt(x, y), waterFrame);
+      const id = displayId(shoreSpeck(x, y) ? 7 : idAt(x, y), waterFrame);
       if (!id) continue;
       const { sx, sy } = tileOrigin(id);
       ctx.drawImage(tiles, sx, sy, TILE, TILE, x * TILE - originX, y * TILE - originY, TILE, TILE);
@@ -331,11 +341,14 @@ export function paintAutotiledGround(
       const group = terrainGroup(id);
       const same = (nx: number, ny: number) => {
         const other = groupAt(nx, ny);
-        if (group === 'wall') return other === 'wall';
-        if (group === 'water' || group === 'shore') return other === 'water' || other === 'shore';
+        if (group === 'water') return other === 'water';
+        if (group === 'shore' || group === 'sand') return other === 'shore' || other === 'sand' || other === 'water';
         if (group === 'path') return other === 'path';
         return other === group;
       };
+      const linked = Number(same(x, y - 1)) + Number(same(x + 1, y)) + Number(same(x, y + 1)) + Number(same(x - 1, y));
+      // A lone 1×1 speck keeps its own tile. Framing it reads as a picture box.
+      if (linked === 0) continue;
       const openN = !same(x, y - 1);
       const openE = !same(x + 1, y);
       const openS = !same(x, y + 1);
@@ -352,91 +365,179 @@ export function paintAutotiledGround(
           if (!cut) continue;
           const nx = cut.includes('e') ? x + 1 : cut.includes('w') ? x - 1 : x;
           const ny = cut.includes('s') ? y + 1 : cut.includes('n') ? y - 1 : y;
-          const pixel = sample(nx, ny, lx, ly);
+          // Sample the neighbor's interior so a tile border cannot stamp a square tab into the curve.
+          const pixel = sample(nx, ny, cut.length === 2 ? 8 : lx, cut.length === 2 ? 8 : ly);
           if (!pixel) continue;
-          // Walls stay a solid mass. Corner rounding is painted later as a continuous face.
-          if (group === 'wall') continue;
           plot(x * TILE + lx, y * TILE + ly, pixel);
         }
       }
+    }
+  }
 
-      if (group === 'water' || group === 'shore') {
-        for (let ly = 0; ly < TILE; ly++) {
-          for (let lx = 0; lx < TILE; lx++) {
-            const cut = roundedCut(lx, ly, openN, openE, openS, openW, innerNE, innerNW, innerSE, innerSW);
-            if (!cut) continue;
-            const fx = x * TILE + lx + (cut.includes('w') ? 1 : cut.includes('e') ? -1 : 0);
-            const fy = y * TILE + ly + (cut.includes('n') ? 1 : cut.includes('s') ? -1 : 0);
-            plot(fx, fy, [213, 230, 240]);
-            const bx = x * TILE + lx + (cut.includes('w') ? -1 : cut.includes('e') ? 1 : 0);
-            const by = y * TILE + ly + (cut.includes('n') ? -1 : cut.includes('s') ? 1 : 0);
-            plot(bx, by, [196, 168, 122]);
+  // Land corners that stick into the water get the same quarter-circle, so the coast
+  // does not keep square sand tabs beside a rounded bay.
+  for (let y = tileY0; y <= tileY1; y++) {
+    for (let x = tileX0; x <= tileX1; x++) {
+      const group = groupAt(x, y);
+      if (group === 'water' || group === 'wall' || group === 'building' || group === 'other') continue;
+      const waterN = groupAt(x, y - 1) === 'water';
+      const waterE = groupAt(x + 1, y) === 'water';
+      const waterS = groupAt(x, y + 1) === 'water';
+      const waterW = groupAt(x - 1, y) === 'water';
+      // Only round land corners that stick into the water. Concave shore fillets are painted on the water tile.
+      const innerNE = false;
+      const innerNW = false;
+      const innerSE = false;
+      const innerSW = false;
+      if (!waterN && !waterE && !waterS && !waterW) continue;
+      for (let ly = 0; ly < TILE; ly++) {
+        for (let lx = 0; lx < TILE; lx++) {
+          const cut = roundedCut(lx, ly, waterN, waterE, waterS, waterW, innerNE, innerNW, innerSE, innerSW);
+          if (!cut) continue;
+          const nx = cut.includes('e') ? x + 1 : cut.includes('w') ? x - 1 : x;
+          const ny = cut.includes('s') ? y + 1 : cut.includes('n') ? y - 1 : y;
+          const pixel = sample(groupAt(nx, ny) === 'water' ? nx : x, groupAt(nx, ny) === 'water' ? ny : y, 8, 8)
+            ?? sample(x, y - 1, 8, 8);
+          if (pixel && groupAt(nx, ny) === 'water') plot(x * TILE + lx, y * TILE + ly, pixel);
+          else {
+            const waterPixel = sample(x + (waterE ? 1 : waterW ? -1 : 0), y + (waterS ? 1 : waterN ? -1 : 0), lx, ly);
+            if (waterPixel) plot(x * TILE + lx, y * TILE + ly, waterPixel);
           }
         }
       }
     }
   }
 
-  // Land banks beside water, one crisp pixel of wet earth.
+  // Shore foam hugs the rounded water edge, two pixels wide, with no rectangular frames.
+  const maskFor = (x: number, y: number) => {
+    const id = idAt(x, y);
+    if (!blendsTerrain(id)) return null;
+    const group = terrainGroup(id);
+    const same = (nx: number, ny: number) => {
+      const other = groupAt(nx, ny);
+      if (group === 'water') return other === 'water';
+      if (group === 'shore' || group === 'sand') return other === 'shore' || other === 'sand' || other === 'water';
+      if (group === 'path') return other === 'path';
+      return other === group;
+    };
+    const linked = Number(same(x, y - 1)) + Number(same(x + 1, y)) + Number(same(x, y + 1)) + Number(same(x - 1, y));
+    if (linked === 0) return null;
+    return {
+      openN: !same(x, y - 1),
+      openE: !same(x + 1, y),
+      openS: !same(x, y + 1),
+      openW: !same(x - 1, y),
+      innerNE: same(x, y - 1) && same(x + 1, y) && !same(x + 1, y - 1),
+      innerNW: same(x, y - 1) && same(x - 1, y) && !same(x - 1, y - 1),
+      innerSE: same(x, y + 1) && same(x + 1, y) && !same(x + 1, y + 1),
+      innerSW: same(x, y + 1) && same(x - 1, y) && !same(x - 1, y + 1),
+    };
+  };
+  const pixelIsWater = (px: number, py: number) => {
+    const tx = Math.floor(px / TILE);
+    const ty = Math.floor(py / TILE);
+    const lx = ((px % TILE) + TILE) % TILE;
+    const ly = ((py % TILE) + TILE) % TILE;
+    if (groupAt(tx, ty) === 'water') {
+      const mask = maskFor(tx, ty);
+      if (!mask) return true;
+      return !roundedCut(lx, ly, mask.openN, mask.openE, mask.openS, mask.openW, mask.innerNE, mask.innerNW, mask.innerSE, mask.innerSW);
+    }
+    const group = groupAt(tx, ty);
+    if (group === 'wall' || group === 'building' || group === 'other') return false;
+    const waterN = groupAt(tx, ty - 1) === 'water';
+    const waterE = groupAt(tx + 1, ty) === 'water';
+    const waterS = groupAt(tx, ty + 1) === 'water';
+    const waterW = groupAt(tx - 1, ty) === 'water';
+    const innerNE = !waterN && !waterE && groupAt(tx + 1, ty - 1) === 'water';
+    const innerNW = !waterN && !waterW && groupAt(tx - 1, ty - 1) === 'water';
+    const innerSE = !waterS && !waterE && groupAt(tx + 1, ty + 1) === 'water';
+    const innerSW = !waterS && !waterW && groupAt(tx - 1, ty + 1) === 'water';
+    return Boolean(roundedCut(lx, ly, waterN, waterE, waterS, waterW, innerNE, innerNW, innerSE, innerSW));
+  };
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
-      const group = groupAt(x, y);
-      if (group === 'water' || group === 'shore' || group === 'wall' || group === 'building') continue;
-      const waterN = groupAt(x, y - 1) === 'water' || groupAt(x, y - 1) === 'shore';
-      const waterS = groupAt(x, y + 1) === 'water' || groupAt(x, y + 1) === 'shore';
-      const waterW = groupAt(x - 1, y) === 'water' || groupAt(x - 1, y) === 'shore';
-      const waterE = groupAt(x + 1, y) === 'water' || groupAt(x + 1, y) === 'shore';
-      if (!waterN && !waterS && !waterW && !waterE) continue;
-      const waterAt = (nx: number, ny: number) => groupAt(nx, ny) === 'water' || groupAt(nx, ny) === 'shore';
+      const nearWater = groupAt(x, y) === 'water' || groupAt(x, y - 1) === 'water' || groupAt(x + 1, y) === 'water' || groupAt(x, y + 1) === 'water' || groupAt(x - 1, y) === 'water'
+        || groupAt(x - 1, y - 1) === 'water' || groupAt(x + 1, y - 1) === 'water' || groupAt(x - 1, y + 1) === 'water' || groupAt(x + 1, y + 1) === 'water';
+      if (!nearWater) continue;
       for (let ly = 0; ly < TILE; ly++) {
         for (let lx = 0; lx < TILE; lx++) {
-          const cut = roundedCut(lx, ly, waterN, waterE, waterS, waterW, waterAt(x + 1, y - 1) && !waterN && !waterE, waterAt(x - 1, y - 1) && !waterN && !waterW, waterAt(x + 1, y + 1) && !waterS && !waterE, waterAt(x - 1, y + 1) && !waterS && !waterW);
-          if (!cut || cut.length === 1) continue;
-          const nx = cut.includes('e') ? x + 1 : x - 1;
-          const ny = cut.includes('s') ? y + 1 : y - 1;
-          const pixel = sample(nx, ny, lx, ly);
-          if (pixel) plot(x * TILE + lx, y * TILE + ly, pixel);
+          const px = x * TILE + lx;
+          const py = y * TILE + ly;
+          const wet = pixelIsWater(px, py);
+          let landNear = false;
+          let waterNear = false;
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              if (dx === 0 && dy === 0) continue;
+              if (pixelIsWater(px + dx, py + dy)) waterNear = true;
+              else landNear = true;
+            }
+          }
+          if (wet && landNear) plot(px, py, [213, 230, 240]);
+          else if (!wet && (pixelIsWater(px - 1, py) || pixelIsWater(px + 1, py) || pixelIsWater(px, py - 1) || pixelIsWater(px, py + 1))) {
+            dim(px, py, 0.8);
+          }
         }
-      }
-      for (let i = 0; i < TILE; i++) {
-        if (waterN) dim(x * TILE + i, y * TILE, 0.72);
-        if (waterS) dim(x * TILE + i, y * TILE + TILE - 1, 0.72);
-        if (waterW) dim(x * TILE, y * TILE + i, 0.72);
-        if (waterE) dim(x * TILE + TILE - 1, y * TILE + i, 0.72);
       }
     }
   }
 
-  // 3/4 walls: one continuous mass, parapet on the north lip, tall face on the south lip.
+  // Orientation-aware 3/4 walls. East-west runs keep a north parapet and a south face.
+  // North-south runs are a continuous wall-walk; the tall south face appears only at the south end.
+  const isWall = (x: number, y: number) => terrainGroup(idAt(x, y)) === 'wall';
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
       const id = idAt(x, y);
       const look = wallLook(id);
       if (!look || terrainGroup(id) !== 'wall') continue;
-      const wallN = terrainGroup(idAt(x, y - 1)) === 'wall';
-      const wallS = terrainGroup(idAt(x, y + 1)) === 'wall';
+      const wallN = isWall(x, y - 1);
+      const wallS = isWall(x, y + 1);
+      const wallE = isWall(x + 1, y);
+      const wallW = isWall(x - 1, y);
       const ox = x * TILE;
       const oy = y * TILE;
+      const southFace = !wallS;
+      const northSouth = (wallN || wallS) && !(wallE && wallW);
       for (let ly = 0; ly < TILE; ly++) {
         for (let lx = 0; lx < TILE; lx++) {
-          const worldX = ox + lx;
-          if (!wallS) plot(ox + lx, oy + ly, faceColor(look, worldX, ly + (wallN ? 0 : 4), TILE + 4));
-          else plot(ox + lx, oy + ly, faceColor(look, worldX, ly, TILE));
+          if (southFace) plot(ox + lx, oy + ly, faceColor(look, ox + lx, ly + (wallN ? 0 : 4), TILE + 4));
+          else plot(ox + lx, oy + ly, deckColor(look, lx, ly, northSouth || (wallN && wallS && !wallE && !wallW)));
         }
       }
-      if (!wallN) {
+      if (!southFace) {
+        if (!wallW) {
+          for (let ly = 0; ly < TILE; ly++) {
+            plot(ox, oy + ly, look.dk);
+            plot(ox + 1, oy + ly, look.wall);
+          }
+        }
+        if (!wallE) {
+          for (let ly = 0; ly < TILE; ly++) {
+            plot(ox + TILE - 1, oy + ly, look.dk);
+            plot(ox + TILE - 2, oy + ly, look.hi);
+          }
+        }
+        // North parapet belongs on an east-west lip, not on every north-south tile.
+        if (!wallN && (wallE || wallW)) {
+          for (let lx = 0; lx < TILE; lx++) {
+            const merlon = look.timber ? (ox + lx) % 4 !== 3 : (ox + lx) % 5 < 3;
+            plot(ox + lx, oy, merlon ? look.hi : look.dk);
+            plot(ox + lx, oy + 1, look.wall);
+          }
+        } else if (!wallN) {
+          for (let lx = 2; lx < TILE - 2; lx++) plot(ox + lx, oy, look.hi);
+        }
+      } else if (!wallN && (wallE || wallW)) {
         for (let lx = 0; lx < TILE; lx++) {
-          plot(ox + lx, oy, look.hi);
-          plot(ox + lx, oy + 1, look.wall);
           const merlon = look.timber ? (ox + lx) % 4 !== 3 : (ox + lx) % 5 < 3;
-          if (merlon) plot(ox + lx, oy, look.hi);
-          else plot(ox + lx, oy, look.dk);
+          plot(ox + lx, oy, merlon ? look.hi : look.dk);
         }
       }
-      if (!wallS) {
+      if (southFace) {
         for (let lx = 0; lx < TILE; lx++) {
           plot(ox + lx, oy + TILE - 1, look.dk);
-          // Tall front face drops below the wall tile so the curtain reads in 3/4.
+          if (isWall(x, y + 1)) continue;
           for (let drop = 0; drop < 8; drop++) {
             plot(ox + lx, oy + TILE + drop, faceColor(look, ox + lx, 8 + drop, 16));
           }
