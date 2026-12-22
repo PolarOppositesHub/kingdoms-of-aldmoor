@@ -1,0 +1,165 @@
+{
+  "width": 1600,
+  "height": 1040,
+  "ports": {
+    "hoffender": "hoffender",
+    "thornhaven": "thornhaven",
+    "valdoria": "valdoria",
+    "canipure": "canipure",
+    "saltmere": "saltmere",
+    "eldenmoor": "eldenmoor",
+    "sunder_landing": "sunder_landing"
+  },
+  "groups": [
+    {
+      "continent": "Maerthun",
+      "regions": [
+        { "region": "Frostmere Wilds", "charts": ["hoffender", "bay", "frostmere_road", "frostmere_deep", "whitepine", "cairns", "rimeheart", "barrow", "rime_mouth", "shatter_gallery", "black_vault"] },
+        { "region": "Frostfang Reach", "charts": ["hearthpass", "broken_fangs", "tarn_shards", "the_fang"] },
+        { "region": "Kingdom of Valdoria", "charts": ["thornhaven_fields", "graymoor", "valdoria_road", "blackpine"] },
+        { "region": "Wyrmrest Marches", "charts": ["wyrmrest", "ashfall", "emberwatch", "scalded", "thanes_rest", "spires"] },
+        { "region": "Ogre Highlands", "charts": ["grokthul", "grokthul_valley", "grokthul_peaks"] },
+        { "region": "Dwarven Mountains", "charts": ["brightforge", "brightforge_slopes", "ashdeep", "ashdeep_slopes", "veilspire", "mist_peak", "deeproad"] },
+        { "region": "Ironhollow", "charts": ["ironhollow", "ironhollow_hills"] },
+        { "region": "Great Forest", "charts": ["canipure", "greenreach"] },
+        { "region": "Halfling Shire", "charts": ["bramblebrook", "brook_fields"] },
+        { "region": "Saltmere Coast", "charts": ["saltmere", "salt_coast"] },
+        { "region": "Ogre Badlands", "charts": ["badlands", "zorvath_watch"] }
+      ]
+    },
+    {
+      "continent": "Vaelmoor",
+      "regions": [
+        { "region": "Vaelmoor", "charts": ["eldenmoor", "eldenweald", "elden_outskirts", "waystation", "mistwood"] },
+        { "region": "Dwarven Ruins", "charts": ["ashen_fields", "kharn_dolum", "broken_hold"] },
+        { "region": "Dark Elf Lands", "charts": ["dark_lands", "illindral", "night_gate"] },
+        { "region": "Troll Fens", "charts": ["gloomreach", "rotmaw"] }
+      ]
+    },
+    {
+      "continent": "Vescara",
+      "regions": [
+        { "region": "Vescara", "charts": ["sunder_landing", "sunder_fort", "dread_march", "cinder_rest", "morzul", "morzul_camp"] },
+        { "region": "Tribal Lands", "charts": ["zasar", "tribal_lands", "scalebreak"] }
+      ]
+    }
+  ],
+  "continents": [
+    {
+      "id": "Maerthun",
+      "fill": "#e0cfa8",
+      "points": [[52, 70], [118, 38], [196, 30], [248, 52], [330, 28], [410, 46], [492, 24], [574, 48], [656, 32], [734, 70], [792, 128], [808, 196], [786, 248], [814, 312], [800, 328], [748, 322], [660, 318], [548, 336], [512, 362], [548, 392], [660, 412], [748, 424], [804, 456], [786, 486], [812, 548], [778, 612], [796, 680], [754, 748], [778, 812], [730, 872], [668, 910], [604, 928], [560, 926], [512, 948], [470, 978], [392, 996], [318, 1006], [236, 972], [168, 930], [108, 868], [62, 792], [78, 724], [42, 656], [78, 588], [128, 548], [156, 512], [132, 478], [86, 448], [128, 408], [142, 372], [48, 338], [28, 292], [36, 236], [24, 176], [42, 118]]
+    },
+    {
+      "id": "Vaelmoor",
+      "fill": "#dccba6",
+      "points": [[892, 126], [948, 78], [1024, 62], [1096, 84], [1172, 54], [1250, 76], [1332, 58], [1410, 88], [1484, 126], [1536, 178], [1548, 236], [1522, 286], [1550, 338], [1516, 388], [1448, 428], [1364, 452], [1288, 436], [1210, 458], [1132, 430], [1056, 448], [986, 412], [928, 368], [886, 318], [868, 262], [902, 214], [876, 168]]
+    },
+    {
+      "id": "Vescara",
+      "fill": "#e2d0aa",
+      "points": [[878, 556], [934, 518], [1012, 534], [1088, 512], [1164, 536], [1242, 516], [1320, 540], [1396, 528], [1468, 568], [1524, 622], [1542, 684], [1516, 742], [1540, 804], [1496, 862], [1424, 918], [1340, 958], [1256, 972], [1174, 948], [1092, 978], [1010, 946], [936, 900], [878, 838], [846, 768], [878, 708], [908, 668], [892, 632], [862, 598]]
+    }
+  ],
+  "regions": [
+    { "name": "Frostmere Wilds", "x": 150, "y": 300 },
+    { "name": "Frostfang Reach", "x": 250, "y": 175 },
+    { "name": "Ogre Highlands", "x": 300, "y": 55 },
+    { "name": "Wyrmrest Marches", "x": 560, "y": 145 },
+    { "name": "Kingdom of Valdoria", "x": 360, "y": 390 },
+    { "name": "Dwarven Mountains", "x": 390, "y": 640 },
+    { "name": "Halfling Shire", "x": 560, "y": 545 },
+    { "name": "Ironhollow", "x": 640, "y": 400 },
+    { "name": "Great Forest", "x": 720, "y": 360 },
+    { "name": "Saltmere Coast", "x": 560, "y": 860 },
+    { "name": "Ogre Badlands", "x": 150, "y": 700 },
+    { "name": "Vaelmoor", "x": 980, "y": 145 },
+    { "name": "Dwarven Ruins", "x": 1220, "y": 145 },
+    { "name": "Dark Elf Lands", "x": 1360, "y": 250 },
+    { "name": "Troll Fens", "x": 1360, "y": 390 },
+    { "name": "Vescara", "x": 1040, "y": 545 },
+    { "name": "Tribal Lands", "x": 1320, "y": 620 }
+  ],
+  "zones": {
+    "blackice3": { "x": 70, "y": 55, "name": "The Black Vault", "region": "Frostmere Wilds" },
+    "blackice2": { "x": 70, "y": 145, "name": "The Shatter Gallery", "region": "Frostmere Wilds" },
+    "blackice1": { "x": 130, "y": 230, "name": "The Rime Mouth", "region": "Frostmere Wilds" },
+    "barrow": { "x": 70, "y": 310, "name": "The Barrow", "region": "Frostmere Wilds" },
+    "frostfang": { "x": 230, "y": 230, "name": "Frostfang Reach", "region": "Frostfang Reach" },
+    "hoffender": { "x": 170, "y": 370, "name": "Hoffender", "region": "Frostmere Wilds", "port": true },
+    "grokthul_peaks": { "x": 340, "y": 70, "name": "Grokthul Peaks", "region": "Ogre Highlands" },
+    "grokthul": { "x": 340, "y": 160, "name": "Grokthul Hold", "region": "Ogre Highlands" },
+    "spires": { "x": 640, "y": 70, "name": "Wyrmrest Spires", "region": "Wyrmrest Marches" },
+    "scalded": { "x": 560, "y": 130, "name": "The Scalded Vale", "region": "Wyrmrest Marches" },
+    "ashfall": { "x": 470, "y": 190, "name": "Ashfall Moors", "region": "Wyrmrest Marches" },
+    "wyrmrest": { "x": 380, "y": 260, "name": "Wyrmrest", "region": "Wyrmrest Marches" },
+    "valdoria": { "x": 470, "y": 360, "name": "Valdoria", "region": "Kingdom of Valdoria", "port": true },
+    "thornhaven": { "x": 200, "y": 500, "name": "Thornhaven", "region": "Kingdom of Valdoria", "port": true },
+    "brightforge": { "x": 300, "y": 600, "name": "Brightforge", "region": "Dwarven Mountains" },
+    "deeproad": { "x": 250, "y": 700, "name": "The Deeproad", "region": "Dwarven Mountains" },
+    "ashdeep": { "x": 400, "y": 690, "name": "Ashdeep", "region": "Dwarven Mountains" },
+    "veilspire": { "x": 500, "y": 770, "name": "Veilspire", "region": "Dwarven Mountains" },
+    "bramblebrook": { "x": 560, "y": 600, "name": "Bramblebrook", "region": "Halfling Shire" },
+    "ironhollow": { "x": 640, "y": 470, "name": "Ironhollow Keep", "region": "Ironhollow" },
+    "canipure": { "x": 730, "y": 420, "name": "Canipure", "region": "Great Forest", "port": true },
+    "badlands": { "x": 140, "y": 760, "name": "The Ogre Badlands", "region": "Ogre Badlands" },
+    "saltmere": { "x": 560, "y": 900, "name": "Saltmere", "region": "Saltmere Coast", "port": true },
+    "mistwood": { "x": 1040, "y": 120, "name": "Mistwood Road", "region": "Vaelmoor" },
+    "elden_outskirts": { "x": 960, "y": 200, "name": "Eldenmoor Outskirts", "region": "Vaelmoor" },
+    "eldenmoor": { "x": 900, "y": 300, "name": "Eldenmoor", "region": "Vaelmoor", "port": true },
+    "kharn_dolum": { "x": 1220, "y": 110, "name": "Kharn Dolum", "region": "Dwarven Ruins" },
+    "ashen_fields": { "x": 1160, "y": 210, "name": "The Ashen Fields", "region": "Dwarven Ruins" },
+    "dark_lands": { "x": 1360, "y": 200, "name": "The Dark Elf Lands", "region": "Dark Elf Lands" },
+    "illindral": { "x": 1240, "y": 320, "name": "Illindral", "region": "Dark Elf Lands" },
+    "gloomreach": { "x": 1400, "y": 360, "name": "Gloomreach Fens", "region": "Troll Fens" },
+    "sunder_landing": { "x": 940, "y": 640, "name": "Sunder Landing", "region": "Vescara", "port": true },
+    "dread_march": { "x": 1060, "y": 580, "name": "The Dread March", "region": "Vescara" },
+    "morzul": { "x": 1080, "y": 760, "name": "Morzul", "region": "Vescara" },
+    "scalebreak": { "x": 1240, "y": 600, "name": "The Scalebreak", "region": "Tribal Lands" },
+    "zasar": { "x": 1360, "y": 700, "name": "Zasar", "region": "Tribal Lands" }
+  },
+  "landLinks": [
+    ["ashdeep", "bramblebrook"],
+    ["ashdeep", "brightforge"],
+    ["ashdeep", "deeproad"],
+    ["ashdeep", "veilspire"],
+    ["ashen_fields", "dark_lands"],
+    ["ashen_fields", "kharn_dolum"],
+    ["ashen_fields", "mistwood"],
+    ["ashfall", "scalded"],
+    ["ashfall", "veilspire"],
+    ["ashfall", "wyrmrest"],
+    ["badlands", "grokthul"],
+    ["badlands", "grokthul_peaks"],
+    ["barrow", "hoffender"],
+    ["blackice1", "blackice2"],
+    ["blackice1", "frostfang"],
+    ["blackice2", "blackice3"],
+    ["bramblebrook", "canipure"],
+    ["bramblebrook", "ironhollow"],
+    ["bramblebrook", "saltmere"],
+    ["brightforge", "deeproad"],
+    ["brightforge", "thornhaven"],
+    ["canipure", "ironhollow"],
+    ["dark_lands", "gloomreach"],
+    ["dark_lands", "illindral"],
+    ["deeproad", "veilspire"],
+    ["dread_march", "morzul"],
+    ["dread_march", "sunder_landing"],
+    ["elden_outskirts", "eldenmoor"],
+    ["elden_outskirts", "mistwood"],
+    ["frostfang", "hoffender"],
+    ["gloomreach", "illindral"],
+    ["grokthul", "grokthul_peaks"],
+    ["grokthul_peaks", "wyrmrest"],
+    ["hoffender", "thornhaven"],
+    ["hoffender", "wyrmrest"],
+    ["ironhollow", "valdoria"],
+    ["saltmere", "valdoria"],
+    ["saltmere", "veilspire"],
+    ["scalded", "spires"],
+    ["scalebreak", "sunder_landing"],
+    ["scalebreak", "zasar"],
+    ["thornhaven", "valdoria"]
+  ]
+}

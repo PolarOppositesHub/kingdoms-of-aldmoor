@@ -514,6 +514,16 @@ export interface GameState {
   learned: string[];
   loadout: string[];
   charts: string[];
+  /**
+   * Chart ids the hero has stood in. Optional on older saves; those heroes
+   * hydrate from the current place, bind, owned charts, and interior parents.
+   */
+  visited: string[];
+  /**
+   * Walked fog chunks, keyed by zone. Optional on older saves.
+   * Owning a chart still clears that chart's bounds even when a chunk was never walked.
+   */
+  walked: Record<string, string>;
   petOrder: PetOrder;
   /** Where the pet returns after Attack, Back Off, or a defensive fight. */
   petStance: PetStance;

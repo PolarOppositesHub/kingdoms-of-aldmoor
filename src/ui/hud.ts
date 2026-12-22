@@ -1,8 +1,7 @@
 import type { GameApi } from '../game/api';
 import { controls, pushIntent } from '../game/controls';
 import { conColor, conLabel, formatCoin, xpProgress } from '../sim/formulas';
-import { isSafe, isSwimming, placeName, tileOf } from '../sim/map';
-import { tileColor } from '../sim/mapColors';
+import { isSafe, isSwimming, placeName } from '../sim/map';
 import { EQUIP_SLOTS, LOADOUT_CAP, type EquipSlot, type GameState, type PetCommand, type QuestDef } from '../sim/types';
 import { bindHudLayout, clearBoxOfExclusion, layoutBucket, placedGearLayout, playSize, resolveHotbarStyle, topRightExclusionZone, type HudLayoutCtl, type SheetId } from './hudLayout';
 import { bagPageForHolder, bagsHtml, characterHtml, detailHtml, popoverHtml, type ItemFocus, type PanelFocus } from './inventoryView';
@@ -19,7 +18,7 @@ import { dockById, fareOf, levelWarning, PORTS, portById, routesForBoard } from 
 import { gmPasswordMatches, readGmAuth, readGmOn, tileUnder, useGmPasswordHashForTests, writeGmAuth, writeGmOn, writeGmPowers, type GmPowers } from '../sim/gm';
 import { countItem, firstConsumable } from '../sim/bags';
 import { affixLabels, modsOfStack, rarityOf, setLines, wornMods } from '../sim/gear';
-import { compassDegrees, directionLine, gateGuardSpeech, goalPoint, guideMarks, isGuide, prologueQuestCopy, trackerGoals } from '../sim/prologue';
+import { compassDegrees, directionLine, gateGuardSpeech, goalPoint, isGuide, prologueQuestCopy, trackerGoals } from '../sim/prologue';
 import { freshTrackerDrop, stepTrackerDrop } from './trackerDrop';
 import { readDps } from '../sim/dps';
 import iconsUrl from '../assets/icons.png?url';
@@ -32,6 +31,9 @@ import { BUILD_LABEL } from '../game/buildId';
 import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
 import { syncBuildChip } from './buildChip';
 import { firstListable, itemSellPrice, runsForLevel } from '../sim/phoneLoop';
+import { mapsHtml, mapsSessionStamp, noteMapsClosed, paintMaps, resetMapsSession } from './mapsView';
+import { recordVisit } from '../sim/discovery';
+import { recordWalk } from '../sim/fog';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -745,6 +747,9 @@ export function mountHud(api: GameApi): void {
     writeLoadout(slots);
   };
 
+  panel.addEventListener('aldmoor-maps-refresh', () => {
+    panelKey = '';
+  });
   panel.addEventListener('click', (event) => {
     if (dragged || performance.now() < suppressUntil) {
       dragged = false;
@@ -921,6 +926,7 @@ export function mountHud(api: GameApi): void {
       pushIntent({ type: 'setAutoMove', on });
     } else if (action === 'toggle-easy') {
       writePlayToggle(EASY_MODE_KEY, !readPlayToggle(EASY_MODE_KEY));
+      panelKey = '';
     } else if (action === 'toggle-show-build') {
       const on = !readPlayToggle(SHOW_BUILD_KEY);
       writePlayToggle(SHOW_BUILD_KEY, on);
@@ -1230,6 +1236,8 @@ export function mountHud(api: GameApi): void {
       };
       showToast(hints[state.raceId] ?? 'The pad walks. Tap to move is in Settings.');
     }
+    recordVisit(state, api.zones[state.zoneId] ?? api.map, api.zones);
+    recordWalk(state, api.zones[state.zoneId] ?? api.map);
     paintVitals(root, state, api);
     paintDps(root, state);
     if (state.ui.npcId !== merchantNpc) {
@@ -1835,7 +1843,7 @@ function panelSignature(state: GameState): string {
     .map(([id, progress]) => `${id}:${progress.stage}:${progress.progress}`)
     .join(',');
   const player = state.actors.find((actor) => actor.id === state.playerId);
-  const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}` : '';
+  const spot = state.ui.panel === 'maps' && player ? `${state.zoneId}:${Math.floor(player.x / 16)}:${Math.floor(player.y / 16)}:${(state.visited ?? []).join(',')}:${mapsSessionStamp()}` : '';
   const gm = state.gm;
   const gmKey = gm ? `${gm.on ? 1 : 0}:${gm.invulnerable ? 1 : 0}:${gm.speed}:${gm.noclip ? 1 : 0}:${gm.reveal ? 1 : 0}:${gm.overlay ? 1 : 0}` : '';
   const bug = bugStatus();
@@ -1928,7 +1936,11 @@ function paintPanel(
       parts.push(detailHtml(state, api, focus, window.innerHeight < 520));
     } else if (id === 'dialogue') parts.push(dialogueHtml(state, api));
     else if (id === 'voyage') parts.push(voyageHtml(state, api));
-    else if (id === 'maps') parts.push(mapsHtml(state, api));
+    else if (id === 'maps') {
+      if (!mapsWasOpen) resetMapsSession(state, api);
+      mapsWasOpen = true;
+      parts.push(mapsHtml(state, api));
+    }
     else if (id === 'journal') parts.push(journalHtml(state, api, abandonId, journalFolds));
     else if (id === 'book') parts.push(bookHtml(state, api, bookPick));
     else if (id === 'inspect') parts.push(inspectHtml(state));
@@ -1945,7 +1957,11 @@ function paintPanel(
   panel.dataset.panel = ids.join(',');
   delete panel.dataset.kind;
   host.innerHTML = parts.join('');
-  if (ids.includes('maps')) paintCharts(host, state, api);
+  if (ids.includes('maps')) paintMaps(host, state, api);
+  else if (mapsWasOpen) {
+    mapsWasOpen = false;
+    noteMapsClosed();
+  }
   for (const sheet of host.querySelectorAll<HTMLElement>('.sheet')) {
     const kind = sheet.dataset.sheet;
     if (!kind) continue;
@@ -2302,113 +2318,7 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
   return windowHtml('journal', 'Quest Journal', 'What you have sworn to do, and what you have already finished.', body);
 }
 
-function paintCharts(panel: HTMLElement, state: GameState, api: GameApi): void {
-  const player = state.actors.find((actor) => actor.id === state.playerId);
-  for (const canvas of panel.querySelectorAll<HTMLCanvasElement>('canvas[data-zone="live"]')) {
-    const ctx = canvas.getContext('2d');
-    const zone = api.map;
-    if (!ctx || !zone.width || !zone.height) continue;
-    const scale = Math.max(1, Math.min(4, Math.floor(280 / Math.max(zone.width, zone.height, 1))));
-    canvas.width = zone.width * scale;
-    canvas.height = zone.height * scale;
-    for (let ty = 0; ty < zone.height; ty++) {
-      for (let tx = 0; tx < zone.width; tx++) {
-        ctx.fillStyle = tileColor(zone.ground[ty * zone.width + tx] ?? 0);
-        ctx.fillRect(tx * scale, ty * scale, scale, scale);
-      }
-    }
-    if (readPlayToggle(EASY_MODE_KEY)) {
-      for (const goal of guideMarks(state, api.map, api.zones, api.content)) {
-        if (goal.zoneId !== zone.zoneId) continue;
-        const mark = tileOf(zone, goal.x, goal.y);
-        const gx = mark.tx * scale + scale / 2;
-        const gy = mark.ty * scale + scale / 2;
-        ctx.fillStyle = '#f0c56a';
-        ctx.beginPath();
-        ctx.arc(gx, gy, Math.max(3, scale), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-  for (const canvas of panel.querySelectorAll<HTMLCanvasElement>('canvas[data-chart]')) {
-    const chart = api.content.maps[canvas.dataset.chart ?? ''];
-    const zone = chart ? api.zones[chart.zone] : undefined;
-    if (!chart || !zone) continue;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) continue;
-    const scale = Math.max(1, Math.min(4, Math.floor(280 / Math.max(chart.w, 1))));
-    canvas.width = chart.w * scale;
-    canvas.height = chart.h * scale;
-    for (let ty = 0; ty < chart.h; ty++) {
-      for (let tx = 0; tx < chart.w; tx++) {
-        const gx = chart.x + tx;
-        const gy = chart.y + ty;
-        const id = gx >= 0 && gy >= 0 && gx < zone.width && gy < zone.height ? zone.ground[gy * zone.width + gx] : 0;
-        ctx.fillStyle = tileColor(id);
-        ctx.fillRect(tx * scale, ty * scale, scale, scale);
-      }
-    }
-    if (readPlayToggle(EASY_MODE_KEY) && zone) {
-      const marks = guideMarks(state, api.map, api.zones, api.content);
-      for (const goal of marks) {
-        if (goal.zoneId !== chart.zone) continue;
-        const mark = tileOf(zone, goal.x, goal.y);
-        if (mark.tx >= chart.x && mark.ty >= chart.y && mark.tx < chart.x + chart.w && mark.ty < chart.y + chart.h) {
-          const gx = (mark.tx - chart.x) * scale + scale / 2;
-          const gy = (mark.ty - chart.y) * scale + scale / 2;
-          ctx.fillStyle = '#f0c56a';
-          ctx.beginPath();
-          ctx.arc(gx, gy, Math.max(3, scale), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#1c1418';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
-      }
-    }
-    if (!player || state.zoneId !== chart.zone) continue;
-    const here = tileOf(zone, player.x, player.y);
-    if (here.tx < chart.x || here.ty < chart.y || here.tx >= chart.x + chart.w || here.ty >= chart.y + chart.h) continue;
-    const px = (here.tx - chart.x) * scale + scale / 2;
-    const py = (here.ty - chart.y) * scale + scale / 2;
-    const arm = Math.max(3, scale + 1);
-    ctx.fillStyle = '#1c1418';
-    ctx.fillRect(px - 1, py - arm - 1, 3, arm * 2 + 3);
-    ctx.fillRect(px - arm - 1, py - 1, arm * 2 + 3, 3);
-    ctx.fillStyle = '#ff3355';
-    ctx.fillRect(px, py - arm, 1, arm * 2 + 1);
-    ctx.fillRect(px - arm, py, arm * 2 + 1, 1);
-  }
-}
-
-function mapsHtml(state: GameState, api: GameApi): string {
-  const revealed = state.gm?.on === true && state.gm.reveal;
-  if (!state.charts.length && !revealed) {
-    return windowHtml(
-      'maps',
-      'Maps',
-      '',
-      '<p class="speech">You have no charts. Sefa Chart, in the Frosthearth Inn, sells Hoffender, the near roads, and the bay. Nils Reed, north of the gate, sells the deep wilds. Kara Holm, at Hearth Pass in Frostfang Reach, sells the highlands. None of them sells every map.</p>',
-    );
-  }
-  const owned = revealed ? Object.keys(api.content.maps) : state.charts;
-  const live = revealed
-    ? `<article class="quest-card map-card"><header><h3>${escapeHtml(api.map.townName)}</h3></header><canvas class="map-canvas" data-zone="live" width="160" height="120" aria-label="This zone"></canvas><p>The ground under you, shore to shore.</p></article>`
-    : '';
-  const cards = owned
-    .map((id) => {
-      const chart = api.content.maps[id];
-      if (!chart) return '';
-      return `<article class="quest-card map-card" data-map="${chart.id}">
-        <header><h3>${escapeHtml(chart.name)}</h3></header>
-        <canvas class="map-canvas" data-chart="${chart.id}" width="160" height="120" aria-label="${escapeHtml(chart.name)}"></canvas>
-        <p>${escapeHtml(chart.blurb)}</p>
-      </article>`;
-    })
-    .join('');
-  const count = owned.length + (revealed ? 1 : 0);
-  return windowHtml('maps', 'Maps', `${count} chart${count === 1 ? '' : 's'}`, `${live}${cards}`);
-}
+let mapsWasOpen = false;
 
 function bindGearHold(panel: HTMLElement, onHold: (host: HTMLElement) => void): void {
   let timer = 0;
