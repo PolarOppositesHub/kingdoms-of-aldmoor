@@ -409,15 +409,15 @@ export function buildPhase5() {
   return {
     maps,
     charts: {
-      zasar: { zone: 'zasar', x: 72, y: 168, w: 112, h: 68 },
+      zasar: { zone: 'zasar', x: 68, y: 164, w: 121, h: 77 },
       tribal_lands: { zone: 'zasar', x: 16, y: 16, w: 224, h: 150 },
       scalebreak: { zone: 'scalebreak', x: 16, y: 16, w: 224, h: 224 },
       sunder_landing: { zone: 'sunder_landing', x: 16, y: 16, w: 224, h: 224 },
-      sunder_fort: { zone: 'sunder_landing', x: 88, y: 112, w: 88, h: 64 },
+      sunder_fort: { zone: 'sunder_landing', x: 84, y: 108, w: 97, h: 73 },
       dread_march: { zone: 'dread_march', x: 16, y: 16, w: 224, h: 224 },
-      cinder_rest: { zone: 'dread_march', x: 96, y: 40, w: 64, h: 48 },
+      cinder_rest: { zone: 'dread_march', x: 92, y: 36, w: 73, h: 57 },
       morzul: { zone: 'morzul', x: 16, y: 16, w: 224, h: 170 },
-      morzul_camp: { zone: 'morzul', x: 72, y: 184, w: 112, h: 56 },
+      morzul_camp: { zone: 'morzul', x: 68, y: 180, w: 121, h: 65 },
     },
   };
 }

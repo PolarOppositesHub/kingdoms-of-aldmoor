@@ -553,6 +553,38 @@
       "h": 28,
       "anchorX": 16,
       "anchorY": 27
+    },
+    "bench": {
+      "x": 0,
+      "y": 370,
+      "w": 16,
+      "h": 12,
+      "anchorX": 8,
+      "anchorY": 11
+    },
+    "planter": {
+      "x": 16,
+      "y": 370,
+      "w": 14,
+      "h": 12,
+      "anchorX": 7,
+      "anchorY": 11
+    },
+    "brazier": {
+      "x": 30,
+      "y": 370,
+      "w": 12,
+      "h": 16,
+      "anchorX": 6,
+      "anchorY": 15
+    },
+    "signpost": {
+      "x": 42,
+      "y": 370,
+      "w": 14,
+      "h": 20,
+      "anchorX": 7,
+      "anchorY": 19
     }
   },
   "hero": {

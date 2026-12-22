@@ -1213,9 +1213,9 @@ export function buildSouthlands() {
   const maps = [thornhaven.map, valdoria.map, elden.map, ...elden.interiors, ...ice];
   clearArrivals(maps);
   const charts = {
-    graymoor: { zone: 'thornhaven', x: 100, y: 20, w: 60, h: 56 },
+    graymoor: { zone: 'thornhaven', x: 84, y: 12, w: 105, h: 85 },
     thornhaven_fields: { zone: 'thornhaven', x: 16, y: 80, w: 224, h: 160 },
-    blackpine: { zone: 'valdoria', x: 150, y: 90, w: 80, h: 70 },
+    blackpine: { zone: 'valdoria', x: 146, y: 74, w: 79, h: 99 },
     valdoria_road: { zone: 'valdoria', x: 16, y: 16, w: 224, h: 220 },
     eldenmoor: { zone: 'eldenmoor', x: 60, y: 150, w: 140, h: 100 },
     eldenweald: { zone: 'eldenmoor', x: 16, y: 8, w: 224, h: 140 },

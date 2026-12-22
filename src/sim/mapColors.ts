@@ -65,9 +65,81 @@ const COLORS: Record<number, string> = {
   63: ICE,
   64: '#3a342e',
   65: '#7ec8e8',
+  126: '#6a5a48',
+  127: '#c4b49a',
+  128: '#d5dee8',
+  129: '#8d5a38',
+  130: '#3a2818',
+  131: '#e6c15a',
+  132: '#4a4038',
+  133: '#4a4038',
+  134: '#f0c56a',
+  135: '#4a4038',
+  136: '#4a4038',
+  137: '#9a3034',
+  138: '#6b4030',
+  139: '#e6dcc4',
+  140: '#d8d0c0',
+  141: '#3e6b40',
+  142: '#f4f1ea',
+  143: '#8a847c',
+  144: '#6a6458',
+  145: '#245c32',
 };
+
+/** Wall, roof, and door colors for each culture's 12-tile facade run. */
+const FACADES: Array<[number, string, string]> = [
+  [66, '#8a7d72', '#5c6a78'],
+  [78, '#f4f1ea', '#2a5080'],
+  [90, '#6a4a30', '#245c32'],
+  [102, '#5a5048', '#3a342e'],
+  [114, '#6a6458', '#6a4030'],
+  [146, '#c4a574', '#6a8f45'],
+  [158, '#2a2428', '#1c1418'],
+  [170, '#d5dde6', '#8aa0b8'],
+  [182, '#24182e', '#140c1c'],
+  [194, '#3e5234', '#4a3828'],
+  [206, '#5a534c', '#3a2018'],
+];
+
+/** Curtain, round tower, and tower cap, three ids per culture, starting at 250. */
+const CURTAINS: Array<[number, string, string]> = [
+  [250, '#8d5a38', '#d5e6f0'],
+  [253, '#8a7d72', '#5c6a78'],
+  [256, '#f4f1ea', '#2a5080'],
+  [259, '#6a4a30', '#245c32'],
+  [262, '#5a5048', '#3a342e'],
+  [265, '#2a2428', '#1c1418'],
+  [268, '#d5dde6', '#8aa0b8'],
+  [271, '#6a6458', '#6a4030'],
+  [274, '#c4a574', '#6a8f45'],
+  [277, '#24182e', '#140c1c'],
+  [280, '#3e5234', '#4a3828'],
+  [283, '#5a534c', '#3a2018'],
+  [286, '#c4a060', '#3a6a48'],
+];
+
+function facadeColor(id: number): string | null {
+  for (const [start, wall, roof] of FACADES) {
+    if (id < start || id > start + 11) continue;
+    const part = id - start;
+    if (part >= 3 && part <= 5) return roof;
+    return wall;
+  }
+  return null;
+}
+
+function curtainColor(id: number): string | null {
+  for (const [start, wall, cap] of CURTAINS) {
+    if (id < start || id > start + 2) continue;
+    return id === start + 2 ? cap : wall;
+  }
+  return null;
+}
 
 export function tileColor(id: number): string {
   if (id >= 33 && id <= 44) return '#6b4428';
-  return COLORS[id] ?? SNOW;
+  if (id >= 218 && id < 234) return '#d9c59a';
+  if (id >= 234 && id < 250) return '#8b97a3';
+  return COLORS[id] ?? facadeColor(id) ?? curtainColor(id) ?? SNOW;
 }

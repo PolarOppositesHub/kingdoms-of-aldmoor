@@ -391,16 +391,16 @@ export function buildPhase4() {
     maps,
     charts: {
       elden_outskirts: { zone: 'elden_outskirts', x: 16, y: 16, w: 224, h: 200 },
-      waystation: { zone: 'elden_outskirts', x: 96, y: 188, w: 64, h: 48 },
+      waystation: { zone: 'elden_outskirts', x: 92, y: 184, w: 73, h: 57 },
       mistwood: { zone: 'mistwood', x: 16, y: 16, w: 224, h: 224 },
       ashen_fields: { zone: 'ashen_fields', x: 16, y: 16, w: 224, h: 224 },
       kharn_dolum: { zone: 'kharn_dolum', x: 16, y: 16, w: 224, h: 200 },
-      broken_hold: { zone: 'kharn_dolum', x: 96, y: 176, w: 64, h: 60 },
+      broken_hold: { zone: 'kharn_dolum', x: 92, y: 172, w: 73, h: 69 },
       dark_lands: { zone: 'dark_lands', x: 16, y: 16, w: 224, h: 210 },
-      illindral: { zone: 'illindral', x: 48, y: 156, w: 152, h: 84 },
+      illindral: { zone: 'illindral', x: 44, y: 152, w: 161, h: 93 },
       night_gate: { zone: 'illindral', x: 16, y: 8, w: 220, h: 140 },
       gloomreach: { zone: 'gloomreach', x: 16, y: 16, w: 224, h: 220 },
-      rotmaw: { zone: 'gloomreach', x: 28, y: 88, w: 80, h: 80 },
+      rotmaw: { zone: 'gloomreach', x: 24, y: 84, w: 89, h: 89 },
     },
   };
 }
