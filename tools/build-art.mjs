@@ -33,6 +33,8 @@ import { fixWorld } from './world-fix.mjs';
 import { sculptCoasts } from './coastline.mjs';
 import { paintAbilityIcon, scrollIcon } from './ability-icons.mjs';
 import { paintArchitectureTiles } from './building-tiles.mjs';
+import { paintCityTiles } from './city-tiles.mjs';
+import { enlivenWalledCities } from './walled-city.mjs';
 import { gnollPoses } from './gnoll-art.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -758,6 +760,7 @@ function buildTileset() {
   for (const [part, id] of Object.entries(woodLeaves)) tiles.set(id, paintDoorLeaf(part, false));
   for (const [part, id] of Object.entries(stoneLeaves)) tiles.set(id, paintDoorLeaf(part, true));
   for (const [id, tile] of paintArchitectureTiles()) tiles.set(id, tile);
+  for (const [id, tile] of paintCityTiles()) tiles.set(id, tile);
 
   const rows = Math.ceil(Math.max(...tiles.keys()) / COLS);
   const margin = 1;
@@ -2509,6 +2512,62 @@ function drawStallpost() {
   silhouette(img, INK);
   return img;
 }
+function drawBenchProp() {
+  const img = createImage(16, 12);
+  for (let x = 1; x < 15; x++) {
+    img.set(x, 4, hex('#d09a62'));
+    img.set(x, 5, hex('#8d5a38'));
+    img.set(x, 6, hex('#3a2418'));
+  }
+  for (const x of [2, 13]) {
+    img.set(x, 7, hex('#8d5a38'));
+    img.set(x, 8, hex('#3a2418'));
+    img.set(x, 9, hex('#3a2418'));
+  }
+  silhouette(img, INK);
+  return img;
+}
+function drawPlanterProp() {
+  const img = createImage(14, 12);
+  for (let y = 6; y < 12; y++) for (let x = 2; x < 12; x++) img.set(x, y, hex('#8a5a3c'));
+  for (let x = 1; x < 13; x++) img.set(x, 6, hex('#5c3a28'));
+  img.set(6, 2, hex('#7aa85a'));
+  img.set(7, 2, hex('#3e6b40'));
+  img.set(5, 3, hex('#3e6b40'));
+  img.set(8, 3, hex('#7aa85a'));
+  img.set(4, 4, hex('#3e6b40'));
+  img.set(9, 4, hex('#3e6b40'));
+  silhouette(img, INK);
+  return img;
+}
+function drawBrazierProp() {
+  const img = createImage(12, 16);
+  for (let y = 8; y < 15; y++) {
+    img.set(3, y, hex('#556068'));
+    img.set(8, y, hex('#556068'));
+  }
+  for (let x = 2; x < 10; x++) img.set(x, 8, hex('#d7dee6'));
+  img.set(5, 4, hex('#f0c56a'));
+  img.set(6, 4, hex('#e07030'));
+  img.set(5, 5, hex('#e07030'));
+  img.set(6, 5, hex('#f0c56a'));
+  silhouette(img, INK);
+  return img;
+}
+function drawSignpostProp() {
+  const img = createImage(14, 20);
+  for (let y = 2; y < 20; y++) {
+    img.set(6, y, hex('#8d5a38'));
+    img.set(7, y, hex('#d09a62'));
+  }
+  for (let x = 2; x < 13; x++) {
+    img.set(x, 4, hex('#d09a62'));
+    img.set(x, 5, hex('#8d5a38'));
+    img.set(x, 6, hex('#8d5a38'));
+  }
+  silhouette(img, INK);
+  return img;
+}
 function drawShelf() {
   const img = createImage(20, 16);
   for (const y of [4, 9, 14]) for (let x = 2; x <= 17; x++) img.set(x, y, hex('#5c3a28'));
@@ -2575,6 +2634,10 @@ function buildProps() {
     firepit: drawFire(0),
     firepit_b: drawFire(1),
     banner: drawBanner(),
+    bench: drawBenchProp(),
+    planter: drawPlanterProp(),
+    brazier: drawBrazierProp(),
+    signpost: drawSignpostProp(),
     sign_inn: drawSign('inn'),
     sign_shop: drawSign('shop'),
     sign_hall: drawSign('hall'),
@@ -2691,7 +2754,10 @@ function buildTmj(map, tileset) {
   });
 
   const tileProps = [];
-  for (const id of [T.WALL, T.WALL_FRONT, T.WINDOW, T.DOOR, T.ROOF, T.ROOF_B, T.ROOF_N, T.ROOF_W, T.ROOF_E, T.ROOF_NW, T.ROOF_NE, T.ROOF_EAVES, T.ROOF_SHOP, T.PALISADE, T.POST, T.CHIMNEY, T.AWNING, T.DOOR_SHOP, T.WATER, T.WATER_B, T.STONE, T.STONE_FRONT, T.STONE_DOOR, T.STONE_WIN, T.FENCE, T.DOOR_TL, T.DOOR_TR, T.DOOR_ML, T.DOOR_MR, T.DOOR_BL, T.DOOR_BR, T.SDOOR_TL, T.SDOOR_TR, T.SDOOR_ML, T.SDOOR_MR, T.SDOOR_BL, T.SDOOR_BR]) {
+  for (let id = 289; id <= 405; id++) {
+    tileProps.push({ id: id - 1, properties: [{ name: 'collide', type: 'bool', value: true }] });
+  }
+  for (const id of [T.WALL, T.WALL_FRONT, T.WINDOW, T.DOOR, T.ROOF, T.ROOF_B, T.ROOF_N, T.ROOF_W, T.ROOF_E, T.ROOF_NW, T.ROOF_NE, T.ROOF_EAVES, T.ROOF_SHOP, T.PALISADE, T.POST, T.CHIMNEY, T.AWNING, T.DOOR_SHOP, T.WATER, T.WATER_B, T.STONE, T.STONE_FRONT, T.STONE_DOOR, T.STONE_WIN, T.FENCE, T.DOOR_TL, T.DOOR_TR, T.DOOR_ML, T.DOOR_MR, T.DOOR_BL, T.DOOR_BR, T.SDOOR_TL, T.SDOOR_TR, T.SDOOR_ML, T.SDOOR_MR, T.SDOOR_BL, T.SDOOR_BR, T.BARB_CURTAIN, T.BARB_TOWER, T.BARB_CAP, T.HUMAN_CURTAIN, T.HUMAN_TOWER, T.HUMAN_CAP, T.ELF_CURTAIN, T.ELF_TOWER, T.ELF_CAP, T.WOOD_CURTAIN, T.WOOD_TOWER, T.WOOD_CAP, T.DWARF_CURTAIN, T.DWARF_TOWER, T.DWARF_CAP, T.DARKBRUNE_CURTAIN, T.DARKBRUNE_TOWER, T.DARKBRUNE_CAP, T.MISTBRUNE_CURTAIN, T.MISTBRUNE_TOWER, T.MISTBRUNE_CAP, T.OGRE_CURTAIN, T.OGRE_TOWER, T.OGRE_CAP, T.HALFLING_CURTAIN, T.HALFLING_TOWER, T.HALFLING_CAP, T.DARKELF_CURTAIN, T.DARKELF_TOWER, T.DARKELF_CAP, T.TROLL_CURTAIN, T.TROLL_TOWER, T.TROLL_CAP, T.KHARN_CURTAIN, T.KHARN_TOWER, T.KHARN_CAP, T.ZASAR_CURTAIN, T.ZASAR_TOWER, T.ZASAR_CAP]) {
     tileProps.push({
       id: id - 1,
       properties: [{ name: 'collide', type: 'bool', value: true }],
@@ -3291,6 +3357,7 @@ async function main() {
   dressInteriors(world.maps, backlog);
   clearCrossings(world.maps);
   sculptCoasts(world.maps);
+  enlivenWalledCities(world.maps);
   fixWorld(world.maps);
   writeFileSync(join(root, 'src/content/placeholder-rooms.json'), `${JSON.stringify(backlog, null, 2)}\n`);
   console.log(`placeholder rooms ${backlog.length}`);

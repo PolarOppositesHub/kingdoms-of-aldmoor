@@ -229,7 +229,55 @@ export const T = {
   // Shore autotiles. Add a 4-bit mask of cardinal water (N=1, E=2, S=4, W=8).
   SAND_SHORE: 218,
   ROCK_SHORE: 234,
+  // Walled-city curtain, round tower, and tower cap. Three tiles per culture.
+  BARB_CURTAIN: 250,
+  BARB_TOWER: 251,
+  BARB_CAP: 252,
+  HUMAN_CURTAIN: 253,
+  HUMAN_TOWER: 254,
+  HUMAN_CAP: 255,
+  ELF_CURTAIN: 256,
+  ELF_TOWER: 257,
+  ELF_CAP: 258,
+  WOOD_CURTAIN: 259,
+  WOOD_TOWER: 260,
+  WOOD_CAP: 261,
+  DWARF_CURTAIN: 262,
+  DWARF_TOWER: 263,
+  DWARF_CAP: 264,
+  DARKBRUNE_CURTAIN: 265,
+  DARKBRUNE_TOWER: 266,
+  DARKBRUNE_CAP: 267,
+  MISTBRUNE_CURTAIN: 268,
+  MISTBRUNE_TOWER: 269,
+  MISTBRUNE_CAP: 270,
+  OGRE_CURTAIN: 271,
+  OGRE_TOWER: 272,
+  OGRE_CAP: 273,
+  HALFLING_CURTAIN: 274,
+  HALFLING_TOWER: 275,
+  HALFLING_CAP: 276,
+  DARKELF_CURTAIN: 277,
+  DARKELF_TOWER: 278,
+  DARKELF_CAP: 279,
+  TROLL_CURTAIN: 280,
+  TROLL_TOWER: 281,
+  TROLL_CAP: 282,
+  KHARN_CURTAIN: 283,
+  KHARN_TOWER: 284,
+  KHARN_CAP: 285,
+  ZASAR_CURTAIN: 286,
+  ZASAR_TOWER: 287,
+  ZASAR_CAP: 288,
 };
+
+/** 3×3 tower pieces, nine tiles per culture, starting at 289. */
+const TOWER_KEYS = ['BARB', 'HUMAN', 'ELF', 'WOOD', 'DWARF', 'DARKBRUNE', 'MISTBRUNE', 'OGRE', 'HALFLING', 'DARKELF', 'TROLL', 'KHARN', 'ZASAR'];
+const TOWER_PARTS = ['NW', 'N', 'NE', 'W', 'C', 'E', 'SW', 'S', 'SE'];
+let towerId = 289;
+for (const key of TOWER_KEYS) {
+  for (const part of TOWER_PARTS) T[`${key}_DRUM_${part}`] = towerId++;
+}
 
 const W = 256;
 const H = 256;
@@ -807,7 +855,7 @@ function buildOutdoor() {
   ], scenery.grid);
 
   const charts = {
-    hoffender: { zone: 'hoffender', x: CITY_X, y: CITY_Y, w: CITY_S, h: CITY_S },
+    hoffender: { zone: 'hoffender', x: 84, y: 114, w: 77, h: 77 },
     frostmere_road: { zone: 'hoffender', x: 70, y: 96, w: 120, h: 110 },
     frostmere_deep: { zone: 'hoffender', x: 90, y: 20, w: 120, h: 90 },
     whitepine: { zone: 'hoffender', x: 160, y: 80, w: 90, h: 110 },

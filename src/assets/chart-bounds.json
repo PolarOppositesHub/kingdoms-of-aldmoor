@@ -1,10 +1,10 @@
 {
   "hoffender": {
     "zone": "hoffender",
-    "x": 90,
-    "y": 120,
-    "w": 64,
-    "h": 64
+    "x": 86,
+    "y": 115,
+    "w": 74,
+    "h": 75
   },
   "frostmere_road": {
     "zone": "hoffender",
@@ -85,10 +85,10 @@
   },
   "graymoor": {
     "zone": "thornhaven",
-    "x": 100,
-    "y": 20,
-    "w": 60,
-    "h": 56
+    "x": 84,
+    "y": 12,
+    "w": 106,
+    "h": 85
   },
   "thornhaven_fields": {
     "zone": "thornhaven",
@@ -99,10 +99,10 @@
   },
   "blackpine": {
     "zone": "valdoria",
-    "x": 150,
-    "y": 90,
-    "w": 80,
-    "h": 70
+    "x": 146,
+    "y": 74,
+    "w": 84,
+    "h": 99
   },
   "valdoria_road": {
     "zone": "valdoria",
@@ -116,7 +116,7 @@
     "x": 60,
     "y": 150,
     "w": 140,
-    "h": 100
+    "h": 101
   },
   "eldenweald": {
     "zone": "eldenmoor",
@@ -200,7 +200,7 @@
     "x": 16,
     "y": 16,
     "w": 224,
-    "h": 190
+    "h": 236
   },
   "ironhollow": {
     "zone": "ironhollow",
@@ -253,10 +253,10 @@
   },
   "ashdeep": {
     "zone": "ashdeep",
-    "x": 80,
-    "y": 36,
-    "w": 96,
-    "h": 84
+    "x": 76,
+    "y": 32,
+    "w": 105,
+    "h": 93
   },
   "ashdeep_slopes": {
     "zone": "ashdeep",
@@ -267,10 +267,10 @@
   },
   "veilspire": {
     "zone": "veilspire",
-    "x": 88,
-    "y": 40,
-    "w": 80,
-    "h": 72
+    "x": 83,
+    "y": 36,
+    "w": 90,
+    "h": 81
   },
   "mist_peak": {
     "zone": "veilspire",
@@ -288,10 +288,10 @@
   },
   "bramblebrook": {
     "zone": "bramblebrook",
-    "x": 96,
-    "y": 56,
-    "w": 72,
-    "h": 68
+    "x": 91,
+    "y": 52,
+    "w": 83,
+    "h": 77
   },
   "brook_fields": {
     "zone": "bramblebrook",
@@ -302,10 +302,10 @@
   },
   "saltmere": {
     "zone": "saltmere",
-    "x": 80,
-    "y": 36,
-    "w": 96,
-    "h": 76
+    "x": 76,
+    "y": 32,
+    "w": 105,
+    "h": 85
   },
   "salt_coast": {
     "zone": "saltmere",
@@ -316,10 +316,10 @@
   },
   "zorvath_watch": {
     "zone": "badlands",
-    "x": 88,
-    "y": 28,
-    "w": 80,
-    "h": 68
+    "x": 83,
+    "y": 24,
+    "w": 91,
+    "h": 77
   },
   "badlands": {
     "zone": "badlands",
@@ -337,23 +337,23 @@
   },
   "waystation": {
     "zone": "elden_outskirts",
-    "x": 96,
-    "y": 188,
-    "w": 64,
-    "h": 48
+    "x": 92,
+    "y": 183,
+    "w": 73,
+    "h": 59
   },
   "mistwood": {
     "zone": "mistwood",
     "x": 16,
     "y": 16,
     "w": 224,
-    "h": 224
+    "h": 230
   },
   "ashen_fields": {
     "zone": "ashen_fields",
-    "x": 16,
+    "x": 11,
     "y": 16,
-    "w": 224,
+    "w": 229,
     "h": 224
   },
   "kharn_dolum": {
@@ -365,24 +365,24 @@
   },
   "broken_hold": {
     "zone": "kharn_dolum",
-    "x": 96,
-    "y": 176,
-    "w": 64,
-    "h": 60
+    "x": 91,
+    "y": 171,
+    "w": 75,
+    "h": 71
   },
   "dark_lands": {
     "zone": "dark_lands",
     "x": 16,
     "y": 16,
     "w": 224,
-    "h": 210
+    "h": 230
   },
   "illindral": {
     "zone": "illindral",
-    "x": 48,
-    "y": 156,
-    "w": 152,
-    "h": 84
+    "x": 44,
+    "y": 152,
+    "w": 161,
+    "h": 93
   },
   "night_gate": {
     "zone": "illindral",
@@ -400,17 +400,17 @@
   },
   "rotmaw": {
     "zone": "gloomreach",
-    "x": 28,
-    "y": 88,
-    "w": 80,
-    "h": 80
+    "x": 24,
+    "y": 84,
+    "w": 89,
+    "h": 89
   },
   "zasar": {
     "zone": "zasar",
-    "x": 72,
-    "y": 168,
-    "w": 112,
-    "h": 68
+    "x": 67,
+    "y": 164,
+    "w": 123,
+    "h": 77
   },
   "tribal_lands": {
     "zone": "zasar",
@@ -435,10 +435,10 @@
   },
   "sunder_fort": {
     "zone": "sunder_landing",
-    "x": 88,
-    "y": 112,
-    "w": 88,
-    "h": 64
+    "x": 83,
+    "y": 108,
+    "w": 99,
+    "h": 73
   },
   "dread_march": {
     "zone": "dread_march",
@@ -449,10 +449,10 @@
   },
   "cinder_rest": {
     "zone": "dread_march",
-    "x": 96,
-    "y": 40,
-    "w": 64,
-    "h": 48
+    "x": 92,
+    "y": 35,
+    "w": 73,
+    "h": 59
   },
   "morzul": {
     "zone": "morzul",
@@ -463,9 +463,9 @@
   },
   "morzul_camp": {
     "zone": "morzul",
-    "x": 72,
-    "y": 184,
-    "w": 112,
-    "h": 56
+    "x": 68,
+    "y": 179,
+    "w": 121,
+    "h": 66
   }
 }

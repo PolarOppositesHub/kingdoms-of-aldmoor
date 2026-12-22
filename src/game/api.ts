@@ -6,6 +6,7 @@ export interface GameApi {
   content: ContentDb;
   map: MapData;
   zones: Record<string, MapData>;
+  whenZonesReady: () => Promise<void>;
   push: (intent: Intent) => void;
   setRunning: (running: boolean) => void;
   audio: AudioBus;

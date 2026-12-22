@@ -127,29 +127,34 @@ onGameReady((api) => {
   const enterWorld = (save: CharacterSave) => {
     if (started) return;
     started = true;
-    const zoneId = save.gmSnapshot?.zoneId ?? save.zoneId;
-    const dest = !save.relocated && api.zones[zoneId] ? api.zones[zoneId] : api.zones.hoffender ?? api.map;
-    const note = restoreSave(api.getState(), api.content, dest, save);
-    if (readGmOn()) {
-      enableGm(api.getState(), api.content);
-      applyGmPowers(api.getState(), readGmPowers());
-    }
-    adoptCameraZoom(api.getState(), loadRoster().activeId);
-    if (dest.zoneId !== 'hoffender') {
-      const player = api.getState().actors.find((actor) => actor.id === 'player');
-      if (player) commitZone(api.getState(), api.content, dest, player.x, player.y);
-    }
-    api.audio.unlock();
-    api.setRunning(true);
-    gate.hidden = true;
-    if (note) {
-      const toast = document.getElementById('toast');
-      if (toast) {
-        toast.textContent = note;
-        toast.hidden = false;
+    void api.whenZonesReady().then(() => {
+      const zoneId = save.gmSnapshot?.zoneId ?? save.zoneId;
+      const dest = !save.relocated && api.zones[zoneId] ? api.zones[zoneId] : api.zones.hoffender ?? api.map;
+      const note = restoreSave(api.getState(), api.content, dest, save);
+      if (readGmOn()) {
+        enableGm(api.getState(), api.content);
+        applyGmPowers(api.getState(), readGmPowers());
       }
-    }
-    writeSave(api.getState());
+      adoptCameraZoom(api.getState(), loadRoster().activeId);
+      if (dest.zoneId !== 'hoffender') {
+        const player = api.getState().actors.find((actor) => actor.id === 'player');
+        if (player) commitZone(api.getState(), api.content, dest, player.x, player.y);
+      }
+      api.audio.unlock();
+      api.setRunning(true);
+      gate.hidden = true;
+      if (note) {
+        const toast = document.getElementById('toast');
+        if (toast) {
+          toast.textContent = note;
+          toast.hidden = false;
+        }
+      }
+      writeSave(api.getState());
+    }).catch((error) => {
+      started = false;
+      console.error(error);
+    });
   };
   mountTitle(api, {
     play: enterWorld,
@@ -170,18 +175,23 @@ onGameReady((api) => {
     const verdict = validateCharacterName(hero.name, taken);
     if (!verdict.ok) return;
     started = true;
-    creator.save();
-    beginNewSlot();
-    api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
-    if (readGmOn()) {
-      const powers = readGmPowers();
-      api.push({ type: 'gmOn' });
-      api.push({ type: 'gmPowers', ...powers });
-    }
-    api.audio.unlock();
-    api.setRunning(true);
-    gate.hidden = true;
-    window.setTimeout(() => writeSave(api.getState()), 400);
+    void api.whenZonesReady().then(() => {
+      creator.save();
+      beginNewSlot();
+      api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
+      if (readGmOn()) {
+        const powers = readGmPowers();
+        api.push({ type: 'gmOn' });
+        api.push({ type: 'gmPowers', ...powers });
+      }
+      api.audio.unlock();
+      api.setRunning(true);
+      gate.hidden = true;
+      window.setTimeout(() => writeSave(api.getState()), 400);
+    }).catch((error) => {
+      started = false;
+      console.error(error);
+    });
   };
   enter.addEventListener('click', begin);
   let savedAt = 0;

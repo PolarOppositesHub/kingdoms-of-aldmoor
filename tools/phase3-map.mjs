@@ -466,16 +466,16 @@ export function buildPhase3() {
   return {
     maps,
     charts: {
-      ashdeep: { zone: 'ashdeep', x: 80, y: 36, w: 96, h: 84 },
+      ashdeep: { zone: 'ashdeep', x: 74, y: 30, w: 109, h: 97 },
       ashdeep_slopes: { zone: 'ashdeep', x: 16, y: 140, w: 224, h: 100 },
-      veilspire: { zone: 'veilspire', x: 88, y: 40, w: 80, h: 72 },
+      veilspire: { zone: 'veilspire', x: 82, y: 34, w: 93, h: 85 },
       mist_peak: { zone: 'veilspire', x: 30, y: 120, w: 196, h: 110 },
       deeproad: { zone: 'deeproad', x: 16, y: 16, w: 224, h: 224 },
-      bramblebrook: { zone: 'bramblebrook', x: 96, y: 56, w: 72, h: 68 },
+      bramblebrook: { zone: 'bramblebrook', x: 90, y: 50, w: 85, h: 81 },
       brook_fields: { zone: 'bramblebrook', x: 16, y: 140, w: 224, h: 100 },
-      saltmere: { zone: 'saltmere', x: 80, y: 36, w: 96, h: 76 },
+      saltmere: { zone: 'saltmere', x: 74, y: 30, w: 109, h: 89 },
       salt_coast: { zone: 'saltmere', x: 16, y: 120, w: 224, h: 70 },
-      zorvath_watch: { zone: 'badlands', x: 88, y: 28, w: 80, h: 68 },
+      zorvath_watch: { zone: 'badlands', x: 82, y: 22, w: 93, h: 81 },
       badlands: { zone: 'badlands', x: 16, y: 110, w: 224, h: 130 },
     },
   };
