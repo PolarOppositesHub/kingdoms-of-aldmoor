@@ -816,18 +816,20 @@ function stampTimber(map, x, y, w, h) {
 }
 
 function roomClear(map, x, y, w, h, reserved) {
-  for (let yy = y - 1; yy <= y + h; yy++) {
-    for (let xx = x - 1; xx <= x + w; xx++) {
+  const margin = 1;
+  for (let yy = y - margin; yy < y + h + margin; yy++) {
+    for (let xx = x - margin; xx < x + w + margin; xx++) {
       if (!inMap(map, xx, yy)) return false;
       const inside = xx >= x && xx < x + w && yy >= y && yy < y + h;
       if (!inside) {
-        // Neighboring houses may share a wall. Curtains, drums, and water still need a gap.
         if (WET.has(map.ground[yy][xx])) return false;
-        if (isCurtainTile(map.ground[yy][xx]) || isDrumTile(map.ground[yy][xx])) return false;
+        if (isWallTile(map.ground[yy][xx]) || isDrumTile(map.ground[yy][xx])) return false;
+        if (isHouseTile(map.ground[yy][xx]) || DOOR_FACE.has(map.ground[yy][xx])) return false;
+        if (map.solid[yy][xx] && !STREETS.has(map.ground[yy][xx]) && map.ground[yy][xx] !== T.COBBLE) return false;
         continue;
       }
       if (map.solid[yy][xx] || reserved.has(`${xx},${yy}`)) return false;
-      if (WET.has(map.ground[yy][xx]) || isWallTile(map.ground[yy][xx])) return false;
+      if (WET.has(map.ground[yy][xx]) || isWallTile(map.ground[yy][xx]) || isHouseTile(map.ground[yy][xx])) return false;
       if (!map.safe?.[yy]?.[xx]) return false;
     }
   }
@@ -835,6 +837,7 @@ function roomClear(map, x, y, w, h, reserved) {
   const doorX = x + Math.floor(w / 2);
   const doorY = y + h;
   if (!inMap(map, doorX, doorY) || map.solid[doorY][doorX] || WET.has(map.ground[doorY][doorX])) return false;
+  if (isHouseTile(map.ground[doorY][doorX]) || isWallTile(map.ground[doorY][doorX])) return false;
   return true;
 }
 
@@ -920,6 +923,13 @@ function addProp(map, name, sprite, x, y, block, reserved) {
   return true;
 }
 
+function addCuratedProp(map, name, sprite, x, y, block, reserved) {
+  if (!addProp(map, name, sprite, x, y, block, reserved)) return false;
+  const obj = map.objects[map.objects.length - 1];
+  if (obj) obj.curated = true;
+  return true;
+}
+
 function yardTile(spec) {
   if (spec.culture === 'barb') return T.SNOW;
   if (spec.culture === 'dwarf' || spec.culture === 'darkbrune') return T.ROCK_GROUND;
@@ -965,8 +975,8 @@ function placeHouse(map, spec, reserved, ox, oy, w, h, interior) {
     stampBuilding(map.ground, map.solid, map.scenery, ox, oy, w, h, spec.style, { enter: false });
     maskHouseDoors(map, ox, oy, w, h, spec.style);
   }
-  for (let yy = oy; yy < oy + h; yy++) {
-    for (let xx = ox; xx < ox + w; xx++) reserved.add(`${xx},${yy}`);
+  for (let yy = oy - 1; yy <= oy + h; yy++) {
+    for (let xx = ox - 1; xx <= ox + w; xx++) reserved.add(`${xx},${yy}`);
   }
   return true;
 }
@@ -993,12 +1003,10 @@ function enlivenBox(map, box, spec, reserved, density = 1) {
       reserved.add(`${x},${y}`);
     }
   }
-  addProp(map, 'well', 'well', px + 3, py + 2, true, reserved);
-  addProp(map, 'stall', 'stall', px, py + 1, true, reserved);
-  addProp(map, 'stall', 'stall', px + 5, py + 1, true, reserved);
-  addProp(map, 'banner', 'banner', px + 6, py + 4, false, reserved);
-  addProp(map, 'bench', 'bench', px + 1, py + 4, false, reserved);
-  addProp(map, 'crate', 'crate', px + 5, py + 3, true, reserved);
+  addCuratedProp(map, 'well', 'well', px + 3, py + 2, true, reserved);
+  addCuratedProp(map, 'stall', 'stall', px, py + 1, true, reserved);
+  addCuratedProp(map, 'stall', 'stall', px + 5, py + 1, true, reserved);
+  addCuratedProp(map, 'banner', 'banner', px + 6, py + 4, false, reserved);
   const street = spec.floor === T.COBBLE || spec.floor === T.WHITE ? T.PATH : T.PATH;
   reserveStreets(map, box, reserved, street);
   paintYards(map, box, spec, reserved);
@@ -1009,8 +1017,7 @@ function enlivenBox(map, box, spec, reserved, density = 1) {
   const small = x1 - x0 < 36 || y1 - y0 < 36;
   const castle = spec.zone === 'thornhaven' && y0 >= 100;
   const want = Math.max(small ? 24 : castle ? 44 : 32, Math.floor((area / (castle ? 14 : 18)) * density));
-  // Small holds keep NPCs packed together. House plots only need the occupied tiles, not a 3×3 halo.
-  const houseReserved = small ? occupyReserved(map) : reserved;
+  const houseReserved = reserved;
   if (small) {
     for (const key of reserved) {
       const [x, y] = key.split(',').map(Number);
@@ -1039,35 +1046,10 @@ function enlivenBox(map, box, spec, reserved, density = 1) {
   };
   if (!small) tryPlace(7, 6);
   tryPlace(6, 6);
-  tryPlace(5, 6);
   if (spec.style === 'barb') tryPlace(5, 5);
-  if (placed < Math.max(6, Math.floor(want * 0.75))) tryPlace(6, 6);
-  if (placed < Math.max(6, Math.floor(want * 0.75))) tryPlace(5, 6);
-  if (placed < Math.max(5, Math.floor(want * 0.7)) && spec.style === 'barb') tryPlace(5, 5);
-  if (placed < Math.max(5, Math.floor(want * 0.7)) && spec.style === 'barb') tryPlace(4, 5);
   if (process.env.WALLED_CITY_DEBUG) console.log(map.id, 'houses', placed, 'of', want);
 
-  const kit = propsFor(spec.culture);
-  let props = 0;
-  const wantProps = Math.max(small ? 16 : castle ? 36 : 28, Math.floor((area / 42) * density));
-  for (const [x, y] of spots) {
-    if (props >= wantProps) break;
-    if (STREETS.has(map.ground[y][x]) || map.ground[y][x] === T.COBBLE || map.ground[y][x] === T.STEP) continue;
-    if (hash(x, y, 27) < 0.38) continue;
-    const pick = kit[props % kit.length];
-    if (addProp(map, pick.name, pick.sprite, x, y, pick.block, reserved)) props += 1;
-  }
-
   dressBiome(map, box, spec, reserved);
-
-  // Lanterns and braziers beside the curtain, off the gate road.
-  for (let x = x0 + 3; x < x1 - 2; x += 6) {
-    const y = y0 + 2;
-    if (!map.solid[y]?.[x] && map.safe?.[y]?.[x] && !reserved.has(`${x},${y}`) && !PATHS.has(map.ground[y][x])) {
-      map.ground[y][x] = T.LANTERN;
-      map.solid[y][x] = 1;
-    }
-  }
 }
 
 function dressBiome(map, box, spec, reserved) {
@@ -1287,6 +1269,10 @@ function isHouseTile(tile) {
   if (tile >= T.HUMAN_WALL && tile <= T.OGRE_DBR) return true;
   if (tile >= T.HALFLING_WALL && tile <= 217) return true;
   return DOOR_FACE.has(tile);
+}
+
+function isBuildingTile(tile) {
+  return isHouseTile(tile) || tile === T.STONE || tile === T.STONE_FRONT || tile === T.STONE_WIN;
 }
 
 function scrapOutsideHouses(map, box, spec) {
@@ -1650,53 +1636,329 @@ function widePaving(map, x, y) {
   return open >= 16;
 }
 
-function furnishCourtyards(map, box, spec, reserved) {
-  const kit = propsFor(spec.culture);
+function occupyProps(map) {
   const taken = new Set();
-  const keepClear = new Set();
-  const interior = cityInterior(map, box);
   for (const obj of map.objects) {
     const { tx, ty } = tileOf(obj);
     taken.add(`${tx},${ty}`);
-    if (!['npc', 'door', 'bind', 'spawn', 'sign', 'seam', 'prop'].includes(obj.kind)) continue;
-    const reach = obj.kind === 'door' || obj.kind === 'npc' ? 1 : 1;
-    for (let dy = -reach; dy <= reach; dy++) {
-      for (let dx = -reach; dx <= reach; dx++) keepClear.add(`${tx + dx},${ty + dy}`);
-    }
   }
-  let placed = 0;
-  for (const key of interior) {
-    const [x, y] = key.split(',').map(Number);
-    if (!inMap(map, x, y) || map.solid[y][x]) continue;
-    if (!plazaFloor(map.ground[y][x])) continue;
-    if (keepClear.has(`${x},${y}`) || taken.has(`${x},${y}`)) continue;
-    if (DOOR_FACE.has(map.ground[y][x]) || isWallTile(map.ground[y][x])) continue;
-    // Narrow streets stay walkable. Wide leftover paving is a courtyard, not a road.
-    if ((STREETS.has(map.ground[y][x]) || map.ground[y][x] === T.STEP) && !widePaving(map, x, y)) continue;
-    if (widePaving(map, x, y) && hash(x, y, 23) < 0.45) continue;
-    if (map.ground[y][x] === T.COBBLE && hash(x, y, 21) < 0.08) continue;
-    if (hash(x, y, 19) < 0.03) continue;
-    let nearWall = false;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2]]) {
-      if (isWallTile(map.ground[y + dy]?.[x + dx]) || isDrumTile(map.ground[y + dy]?.[x + dx])) nearWall = true;
+  return taken;
+}
+
+function besideHouse(map, x, y) {
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const tile = map.ground[y + dy]?.[x + dx];
+    if (tile !== undefined && (isHouseTile(tile) || DOOR_FACE.has(tile))) return true;
+  }
+  return false;
+}
+
+function gateMouths(map, box) {
+  const [x0, y0, x1, y1] = box;
+  const mouths = [];
+  const scan = (horiz, edge, dir) => {
+    let run = [];
+    let runEdge = edge;
+    const flush = () => {
+      if (run.length >= 2) {
+        const mid = run[Math.floor(run.length / 2)];
+        mouths.push({ x: horiz ? mid : runEdge, y: horiz ? runEdge : mid, horiz, dir, width: run.length });
+      }
+      run = [];
+    };
+    const start = (horiz ? x0 : y0) - 6;
+    const end = (horiz ? x1 : y1) + 6;
+    for (let i = start; i <= end; i++) {
+      let openAt = null;
+      for (let reach = -8; reach <= 8; reach++) {
+        const x = horiz ? i : edge + reach;
+        const y = horiz ? edge + reach : i;
+        if (!inMap(map, x, y) || map.solid[y][x]) continue;
+        if (isWallTile(map.ground[y][x]) || isDrumTile(map.ground[y][x])) continue;
+        const inwardX = horiz ? x : x + dir;
+        const inwardY = horiz ? y + dir : y;
+        const outwardX = horiz ? x : x - dir;
+        const outwardY = horiz ? y - dir : y;
+        const through = nearCurtainTile(map, x, y, 3)
+          && inMap(map, inwardX, inwardY) && !map.solid[inwardY][inwardX]
+          && inMap(map, outwardX, outwardY) && !map.solid[outwardY][outwardX];
+        if (!through) continue;
+        openAt = horiz ? y : x;
+        break;
+      }
+      if (openAt !== null) {
+        run.push(i);
+        runEdge = openAt;
+      } else flush();
     }
-    if (nearWall) continue;
-    let open = 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      if (plazaFloor(map.ground[y + dy]?.[x + dx]) && !map.solid[y + dy]?.[x + dx]) open += 1;
-    }
-    if (open < 2) continue;
-    const pick = kit[placed % kit.length];
-    map.solid[y][x] = pick.block ? 1 : 0;
-    const p = feet(x, y);
-    map.objects.push({ kind: 'prop', name: pick.name, sprite: pick.sprite, x: p.x, y: p.y });
+    flush();
+  };
+  scan(true, y0, 1);
+  scan(true, y1, -1);
+  scan(false, x0, 1);
+  scan(false, x1, -1);
+  return mouths;
+}
+
+function dressHoldProps(map, box, spec, reserved) {
+  const taken = occupyProps(map);
+  const [x0, y0, x1, y1] = box;
+  const place = (name, sprite, x, y, block) => {
+    if (taken.has(`${x},${y}`)) return false;
+    const spot = reserved.has(`${x},${y}`) ? new Set([...reserved].filter((key) => key !== `${x},${y}`)) : reserved;
+    if (!addCuratedProp(map, name, sprite, x, y, block, spot)) return false;
     reserved.add(`${x},${y}`);
     taken.add(`${x},${y}`);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) keepClear.add(`${x + dx},${y + dy}`);
+    return true;
+  };
+
+  // A pair of braziers framing each gate mouth, just inside the curtain.
+  for (const mouth of gateMouths(map, box)) {
+    const ix = mouth.horiz ? 0 : mouth.dir;
+    const iy = mouth.horiz ? mouth.dir : 0;
+    const mx = mouth.x + ix * 2;
+    const my = mouth.y + iy * 2;
+    if (mouth.horiz) {
+      place('brazier', 'brazier', mx - 2, my, true);
+      place('brazier', 'brazier', mx + 3, my, true);
+    } else {
+      place('brazier', 'brazier', mx, my - 2, true);
+      place('brazier', 'brazier', mx, my + 3, true);
     }
-    placed += 1;
   }
+
+  // Keep the town square readable: well plus two stalls if the plaza is open.
+  const well = map.objects.find((obj) => obj.kind === 'prop' && (obj.sprite === 'well' || obj.name === 'well') && (() => {
+    const { tx, ty } = tileOf(obj);
+    return tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1;
+  })());
+  const px = well ? tileOf(well).tx : Math.floor((x0 + x1) / 2);
+  const py = well ? tileOf(well).ty : Math.floor((y0 + y1) / 2);
+  if (!well) place('well', 'well', px, py, true);
+  const stallCount = map.objects.filter((obj) => obj.kind === 'prop' && (obj.sprite === 'stall' || obj.name === 'stall')).length;
+  if (stallCount < 2) {
+    place('stall', 'stall', px - 3, py, true) || place('stall', 'stall', px - 3, py + 1, true) || place('stall', 'stall', px - 2, py - 1, true);
+    place('stall', 'stall', px + 3, py, true) || place('stall', 'stall', px + 3, py + 1, true) || place('stall', 'stall', px + 2, py - 1, true);
+  }
+
+  // One crate or barrel tucked against a few house walls, never in the street.
+  let tucked = 0;
+  const wantTuck = Math.max(3, Math.min(6, Math.floor(((x1 - x0) * (y1 - y0)) / 520)));
+  const usedHouse = new Set();
+  for (let y = y0 + 2; y <= y1 - 2 && tucked < wantTuck; y++) {
+    for (let x = x0 + 2; x <= x1 - 2 && tucked < wantTuck; x++) {
+      if (!inMap(map, x, y) || map.solid[y][x] || taken.has(`${x},${y}`)) continue;
+      if (!map.safe?.[y]?.[x] || reserved.has(`${x},${y}`)) continue;
+      if (STREETS.has(map.ground[y][x]) || map.ground[y][x] === T.COBBLE || map.ground[y][x] === T.STEP) continue;
+      if (!besideHouse(map, x, y)) continue;
+      const houseKey = `${Math.floor(x / 6)},${Math.floor(y / 6)}`;
+      if (usedHouse.has(houseKey)) continue;
+      if (hash(x, y, 61) < 0.55) continue;
+      const sprite = tucked % 2 === 0 ? 'crate' : 'barrel';
+      if (place(sprite, sprite, x, y, true)) {
+        tucked += 1;
+        usedHouse.add(houseKey);
+      }
+    }
+  }
+
+  // A banner by a named hall door, not on every stoop.
+  let banners = 0;
+  for (const obj of map.objects) {
+    if (banners >= 3) break;
+    if (obj.kind !== 'door' || !obj.name) continue;
+    const { tx, ty } = tileOf(obj);
+    if (tx < x0 || ty < y0 || tx > x1 || ty > y1) continue;
+    if (place('banner', 'banner', tx + 2, ty, false) || place('banner', 'banner', tx - 2, ty, false)) banners += 1;
+  }
+}
+
+function pruneGeneratedProps(map, before) {
+  const keep = new Set(before.props ?? []);
+  map.objects = map.objects.filter((obj) => {
+    if (obj.kind !== 'prop') return true;
+    if (obj.curated) return true;
+    if (keep.has(`${obj.name}|${obj.x}|${obj.y}`)) return true;
+    const { tx, ty } = tileOf(obj);
+    if (inMap(map, tx, ty) && !DOOR_FACE.has(map.ground[ty][tx]) && !isHouseTile(map.ground[ty][tx])) {
+      map.solid[ty][tx] = 0;
+    }
+    return false;
+  });
+}
+
+function houseRoofTile(tile) {
+  if (tile >= T.ROOF && tile <= T.ROOF_EAVES) return true;
+  if (tile === T.ROOF_SHOP) return true;
+  const starts = [66, 78, 90, 102, 114, 146, 158, 170, 182, 194, 206];
+  return starts.some((start) => tile >= start + 3 && tile <= start + 5);
+}
+
+function scrubBrokenHouses(map, before, spec) {
+  const yard = yardTile(spec);
+  const protectedTiles = new Set();
+  for (const obj of map.objects) {
+    if (obj.kind !== 'door') continue;
+    const { tx, ty } = tileOf(obj);
+    for (let dy = -5; dy <= 1; dy++) {
+      for (let dx = -4; dx <= 4; dx++) protectedTiles.add(`${tx + dx},${ty + dy}`);
+    }
+  }
+  const seen = new Set();
+  const h = map.ground.length;
+  const w = map.ground[0].length;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (seen.has(`${x},${y}`) || !isBuildingTile(map.ground[y][x])) continue;
+      const stack = [[x, y]];
+      const cells = [];
+      seen.add(`${x},${y}`);
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        cells.push([cx, cy]);
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          const key = `${nx},${ny}`;
+          if (seen.has(key) || !inMap(map, nx, ny) || !isBuildingTile(map.ground[ny][nx])) continue;
+          seen.add(key);
+          stack.push([nx, ny]);
+        }
+      }
+      if (cells.some(([cx, cy]) => protectedTiles.has(`${cx},${cy}`))) continue;
+      const xs = cells.map(([cx]) => cx);
+      const ys = cells.map(([, cy]) => cy);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const width = Math.max(...xs) - minX + 1;
+      const height = Math.max(...ys) - minY + 1;
+      const hasDoor = cells.some(([cx, cy]) => map.ground[cy][cx] === T.DOOR || map.ground[cy][cx] === T.DOOR_SHOP || DOOR_FACE.has(map.ground[cy][cx]));
+      const roofs = cells.filter(([cx, cy]) => houseRoofTile(map.ground[cy][cx])).length;
+      const fill = cells.length / (width * height);
+      const intact = width >= 5 && height >= 5 && hasDoor && roofs >= width && fill >= 0.82 && cells.length >= 20;
+      if (intact) continue;
+      for (const [cx, cy] of cells) {
+        if (isCurtainTile(map.ground[cy][cx]) || isDrumTile(map.ground[cy][cx])) continue;
+        map.ground[cy][cx] = yard;
+        map.solid[cy][cx] = 0;
+        if (map.scenery?.[cy]) map.scenery[cy][cx] = 0;
+      }
+    }
+  }
+  void before;
+}
+
+function curtainMouth(map, gx, gy, horiz) {
+  let best = null;
+  for (let shift = -10; shift <= 10; shift++) {
+    const sx = horiz ? gx + shift : gx;
+    const sy = horiz ? gy : gy + shift;
+    let wallHits = 0;
+    let openHits = 0;
+    for (let step = -6; step <= 6; step++) {
+      const x = horiz ? sx : sx + step;
+      const y = horiz ? sy + step : sy;
+      if (!inMap(map, x, y)) continue;
+      if (isWallTile(map.ground[y][x]) || isDrumTile(map.ground[y][x])) wallHits += 1;
+      else if (!map.solid[y][x]) openHits += 1;
+    }
+    if (openHits < 2) continue;
+    const score = Math.abs(shift) * 3 + wallHits;
+    if (!best || score < best.score) best = { x: sx, y: sy, score };
+  }
+  return best;
+}
+
+function alignGateRoads(map, rings, spec) {
+  const yard = yardTile(spec);
+  for (const entry of rings) {
+    const mouths = gateMouths(map, entry.box);
+    const [x0, y0, x1, y1] = entry.box;
+    const sides = [
+      { horiz: true, edge: y0, dir: -1 },
+      { horiz: true, edge: y1, dir: 1 },
+      { horiz: false, edge: x0, dir: -1 },
+      { horiz: false, edge: x1, dir: 1 },
+    ];
+    for (const side of sides) {
+      const found = mouths.filter((mouth) => mouth.horiz === side.horiz && (side.horiz ? Math.abs(mouth.y - side.edge) <= 4 : Math.abs(mouth.x - side.edge) <= 4));
+      const gates = [...entry.gates]
+        .map((key) => key.split(',').map(Number))
+        .filter(([gx, gy]) => (side.horiz ? Math.abs(gy - side.edge) <= 2 : Math.abs(gx - side.edge) <= 2));
+      if (!found.length && !gates.length) continue;
+      let mid;
+      let edge;
+      if (found.length) {
+        const inwardScore = (mouth) => {
+          let score = mouth.width;
+          for (let step = 1; step <= 10; step++) {
+            const x = mouth.horiz ? mouth.x : mouth.x + mouth.dir * step;
+            const y = mouth.horiz ? mouth.y + mouth.dir * step : mouth.y;
+            if (!inMap(map, x, y) || map.solid[y][x]) break;
+            if (PATHS.has(map.ground[y][x]) || map.ground[y][x] === T.STEP) score += 3;
+            else score += 1;
+          }
+          return score;
+        };
+        found.sort((a, b) => inwardScore(b) - inwardScore(a));
+        mid = side.horiz ? found[0].x : found[0].y;
+        edge = side.horiz ? found[0].y : found[0].x;
+      } else {
+        gates.sort((a, b) => (side.horiz ? a[0] - b[0] : a[1] - b[1]));
+        const seed = gates[Math.floor(gates.length / 2)];
+        const mouth = curtainMouth(map, seed[0], seed[1], side.horiz) ?? { x: seed[0], y: seed[1] };
+        mid = side.horiz ? mouth.x : mouth.y;
+        edge = side.horiz ? mouth.y : mouth.x;
+      }
+      // One continuous two-tile road, centered on the mouth, through the opening.
+      for (let step = -18; step <= 14; step++) {
+        for (let lane = 0; lane <= 1; lane++) {
+          const x = side.horiz ? mid + lane : edge + side.dir * step;
+          const y = side.horiz ? edge + side.dir * step : mid + lane;
+          if (!inMap(map, x, y) || WET.has(map.ground[y][x])) continue;
+          if (isDrumTile(map.ground[y][x]) || DOOR_FACE.has(map.ground[y][x]) || isHouseTile(map.ground[y][x])) continue;
+          if (isWallTile(map.ground[y][x]) && Math.abs(step) > 5) continue;
+          map.solid[y][x] = 0;
+          if (map.scenery?.[y]) map.scenery[y][x] = 0;
+          map.ground[y][x] = T.PATH;
+        }
+      }
+      // Seal any second mouth on this side and clear offset approach strips.
+      const curtain = cityTiles(entry.culture).curtain;
+      for (const extra of found) {
+        const extraMid = side.horiz ? extra.x : extra.y;
+        if (Math.abs(extraMid - mid) <= 2 || Math.abs(extraMid - mid) > 12) continue;
+        for (let step = -4; step <= 4; step++) {
+          for (let lane = 0; lane <= 1; lane++) {
+            const x = side.horiz ? extraMid + lane : extra.x + side.dir * step;
+            const y = side.horiz ? extra.y + side.dir * step : extraMid + lane;
+            if (!inMap(map, x, y) || WET.has(map.ground[y][x])) continue;
+            if (DOOR_FACE.has(map.ground[y][x]) || isHouseTile(map.ground[y][x]) || isDrumTile(map.ground[y][x])) continue;
+            map.ground[y][x] = curtain;
+            map.solid[y][x] = 1;
+            if (map.scenery?.[y]) map.scenery[y][x] = 0;
+          }
+        }
+      }
+      for (let step = -18; step <= 12; step++) {
+        for (let lane = -10; lane <= 11; lane++) {
+          if (lane === 0 || lane === 1) continue;
+          const x = side.horiz ? mid + lane : edge + side.dir * step;
+          const y = side.horiz ? edge + side.dir * step : mid + lane;
+          if (!inMap(map, x, y) || map.solid[y][x]) continue;
+          if (!PATHS.has(map.ground[y][x]) && map.ground[y][x] !== T.STEP) continue;
+          if (isHouseTile(map.ground[y][x]) || DOOR_FACE.has(map.ground[y][x])) continue;
+          map.ground[y][x] = yard;
+          if (map.scenery?.[y]) map.scenery[y][x] = 0;
+        }
+      }
+    }
+  }
+}
+
+function furnishCourtyards(map, box, spec, reserved) {
+  void map;
+  void box;
+  void spec;
+  void reserved;
 }
 
 function openInterior(map, box) {
@@ -1780,13 +2042,7 @@ function packSparseHold(map, box, spec, reserved) {
     }
   };
   tryPack(6, 6);
-  tryPack(5, 6);
-  tryPack(4, 6);
-  if (spec.style === 'barb') {
-    tryPack(5, 5);
-    tryPack(4, 5);
-    tryPack(4, 4);
-  }
+  if (spec.style === 'barb') tryPack(5, 5);
   if (process.env.WALLED_CITY_DEBUG) console.log(map.id, 'packed', placed, 'doors', doors, 'safe', safeCount, 'want', wantDoors, 'empty', emptyYards);
 }
 
@@ -1989,6 +2245,7 @@ function snapshotMap(map) {
     safe: map.safe.map((row) => row.slice()),
     scenery: map.scenery ? map.scenery.map((row) => row.slice()) : null,
     mobs: map.objects.filter((obj) => obj.kind === 'mob').map((obj) => ({ name: obj.name, x: obj.x, y: obj.y })),
+    props: map.objects.filter((obj) => obj.kind === 'prop').map((obj) => `${obj.name}|${obj.x}|${obj.y}`),
   };
 }
 
@@ -2006,7 +2263,13 @@ function restoreMobs(map, before) {
     if (!original) continue;
     const tx = Math.floor(original.x / TILE);
     const ty = Math.floor(original.y / TILE);
-    if (!inMap(map, tx, ty) || map.solid[ty][tx] || WET.has(map.ground[ty][tx])) continue;
+    if (!inMap(map, tx, ty) || WET.has(map.ground[ty][tx])) continue;
+    if (map.solid[ty][tx]) {
+      if (isWallTile(map.ground[ty][tx]) || isDrumTile(map.ground[ty][tx]) || isHouseTile(map.ground[ty][tx])) continue;
+      if (WET.has(map.ground[ty][tx])) continue;
+      map.solid[ty][tx] = 0;
+      if (map.scenery?.[ty]) map.scenery[ty][tx] = 0;
+    }
     obj.x = original.x;
     obj.y = original.y;
   }
@@ -2271,7 +2534,45 @@ function markHoldSafe(map, spec) {
   }
 }
 
+function restoreHouseMass(map, before) {
+  for (let y = 1; y < map.ground.length - 1; y++) {
+    for (let x = 1; x < map.ground[0].length - 1; x++) {
+      if (!before.solid[y][x]) continue;
+      if (curtainMass(map.ground[y][x]) || isDrumTile(map.ground[y][x])) continue;
+      const building = isBuildingTile(before.ground[y][x]) || before.ground[y][x] === T.RUNE || before.ground[y][x] === T.CHIMNEY || before.ground[y][x] === T.BANNER;
+      if (!building) continue;
+      const occupied = map.objects.some((obj) => {
+        if (!['door', 'npc', 'spawn', 'bind'].includes(obj.kind)) return false;
+        const { tx, ty } = tileOf(obj);
+        return tx === x && ty === y;
+      });
+      if (occupied) continue;
+      restoreCell(map, before, x, y);
+      map.solid[y][x] = 1;
+    }
+  }
+}
+
+function restoreNamedHallMass(map, before) {
+  for (const obj of map.objects) {
+    if (obj.kind !== 'door') continue;
+    const { tx, ty } = tileOf(obj);
+    for (let dy = -5; dy <= 1; dy++) {
+      for (let dx = -4; dx <= 4; dx++) {
+        const x = tx + dx;
+        const y = ty + dy;
+        if (!inMap(map, x, y)) continue;
+        if (!isBuildingTile(before.ground[y][x])) continue;
+        if (isDrumTile(map.ground[y][x])) continue;
+        restoreCell(map, before, x, y);
+        map.solid[y][x] = before.solid[y][x];
+      }
+    }
+  }
+}
+
 function restorePlayable(map, before, spec) {
+  restoreHouseMass(map, before);
   restoreDoorsAndHomes(map, before);
   restoreWildSolids(map, before, spec.boxes);
   restoreTrunks(map);
@@ -2328,6 +2629,53 @@ function releaseWildCollision(map) {
       if (map.scenery?.[y]?.[x]) continue;
       if (blockedProp.has(`${x},${y}`)) continue;
       map.solid[y][x] = 0;
+    }
+  }
+}
+
+function sealLoosePocketsAfter(map) {
+  const w = map.ground[0].length;
+  const h = map.ground.length;
+  const seen = new Uint8Array(w * h);
+  const queue = [];
+  const walk = (x, y) => inMap(map, x, y) && !map.solid[y][x] && !WET.has(map.ground[y][x]);
+  const push = (x, y) => {
+    if (!walk(x, y)) return;
+    const i = y * w + x;
+    if (seen[i]) return;
+    seen[i] = 1;
+    queue.push([x, y]);
+  };
+  for (const obj of map.objects) {
+    if (!['door', 'spawn', 'bind'].includes(obj.kind)) continue;
+    const { tx, ty } = tileOf(obj);
+    push(tx, ty);
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i];
+    push(x + 1, y);
+    push(x - 1, y);
+    push(x, y + 1);
+    push(x, y - 1);
+  }
+  const visited = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (!walk(x, y) || seen[y * w + x] || visited[y * w + x]) continue;
+      const cells = [];
+      const stack = [[x, y]];
+      visited[y * w + x] = 1;
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        cells.push([cx, cy]);
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          if (!walk(nx, ny) || seen[ny * w + nx] || visited[ny * w + nx]) continue;
+          visited[ny * w + nx] = 1;
+          stack.push([nx, ny]);
+        }
+      }
+      if (cells.length > 8) continue;
+      for (const [cx, cy] of cells) map.solid[cy][cx] = 1;
     }
   }
 }
@@ -3387,9 +3735,34 @@ export function enlivenWalledCities(maps) {
     restorePlayable(map, before, spec);
     dismantleBrokenDrums(map, rings, cityWalls);
     restorePlayable(map, before, spec);
+    scrubBrokenHouses(map, before, spec);
+    pruneGeneratedProps(map, before);
+    alignGateRoads(map, rings, spec);
+    restorePlayable(map, before, spec);
+    alignGateRoads(map, rings, spec);
+    restoreHouseMass(map, before);
+    restoreDoorsAndHomes(map, before);
+    restoreNamedHallMass(map, before);
+    scrubBrokenHouses(map, before, spec);
+    restoreMobs(map, before);
+    pruneGeneratedProps(map, before);
+    for (const box of spec.boxes) dressHoldProps(map, box, spec, reserved);
+    markHoldSafe(map, spec);
+    restoreSafeYards(map, before);
+    sealUnreachable(map);
+    keepOpen(map);
+    markHoldSafe(map, spec);
     shaped += spec.boxes.length;
   }
   clearLandings(maps);
+  for (const spec of CITIES) {
+    const map = byId[spec.zone];
+    if (!map) continue;
+    markHoldSafe(map, spec);
+    sealLoosePocketsAfter(map);
+    keepOpen(map);
+    markHoldSafe(map, spec);
+  }
   console.log(`walled cities reshaped ${shaped}`);
 }
 

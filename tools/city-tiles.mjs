@@ -69,24 +69,19 @@ function inDisk(x, y, cx, cy, r) {
 
 function paintTower(pal) {
   const img = tile();
-  fill(img, hex(pal.wallDk));
   for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-      if (!inDisk(x, y, 7.5, 8, 7.2)) continue;
-      const edge = !inDisk(x, y, 7.5, 8, 6.1);
-      img.set(x, y, hex(edge ? pal.wallDk : pal.wall));
-      if (!edge && x < 7 && y < 8) img.set(x, y, hex(pal.wallHi));
-    }
+    for (let x = 0; x < 16; x++) img.set(x, y, hex(masonryColor(pal, x, y)));
   }
-  for (let y = 0; y < 16; y++) {
-    for (let x = 0; x < 16; x++) {
-      if (inDisk(x, y, 7.5, 7.5, 6.4) && !inDisk(x, y, 7.5, 7.5, 5.2) && y < 5) {
-        img.set(x, y, hex(pal.wallHi));
-      }
-    }
+  for (const x of [1, 6, 11]) {
+    img.set(x, 0, hex(pal.wallHi));
+    img.set(x + 1, 0, hex(pal.wallHi));
+    img.set(x, 1, hex(pal.wall));
+    img.set(x + 1, 1, hex(pal.wall));
+    img.set(x + 2, 1, hex(pal.wallDk));
   }
-  img.set(7, 8, hex(pal.trim));
-  img.set(8, 9, hex('#1c1418'));
+  img.set(7, 8, hex('#1c1418'));
+  img.set(7, 9, hex('#1c1418'));
+  img.set(8, 9, hex(pal.wallDk));
   return img;
 }
 
@@ -146,55 +141,48 @@ function inRoundedRect(x, y, x0, y0, x1, y1, radius) {
 /** One 48×48 bastion, sliced into nine tiles so the mass joins the curtain. */
 function paintDrum(pal) {
   const sheet = createImage(48, 48);
-  const x0 = 0;
-  const y0 = 0;
-  const x1 = 47;
-  const y1 = 47;
-  const corner = 3;
 
-  // Fill the whole 3×3 as one masonry keep. A circle on a square pad reads as a
-  // polka-dot; a nearly square bastion reads as part of the curtain.
+  // Corners keep the curtain masonry so the bastion joins the wall instead of
+  // sitting on a contrasting pad or reading as a pasted circle.
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 48; x++) sheet.set(x, y, hex(masonryColor(pal, x, y)));
+  }
+
   for (let y = 0; y < 48; y++) {
     for (let x = 0; x < 48; x++) {
-      const edge = !inRoundedRect(x, y, x0 + 1, y0 + 1, x1 - 1, y1 - 1, corner);
+      if (!inRoundedRect(x, y, 1, 2, 46, 46, 6)) continue;
+      const rim = !inRoundedRect(x, y, 3, 4, 44, 44, 5);
       let color = masonryColor(pal, x, y);
-      if (x < 14) color = pal.wallHi;
-      else if (x > 34) color = pal.wallDk;
-      if (pal.timber && !edge) {
-        const stave = x % 4;
-        if (stave === 0) color = pal.wallDk;
-        else if (stave === 1 && x < 24) color = pal.wallHi;
-      }
-      if (edge) color = pal.wallDk;
-      if (!edge && y < 12) color = pal.wallHi;
+      if (rim) color = pal.wallDk;
       sheet.set(x, y, hex(color));
     }
   }
 
-  // Rectangular merlons along the parapet, not a ring of dots.
-  for (let x = 4; x <= 42; x += 6) {
-    for (let y = 1; y <= 4; y++) {
-      for (let ox = 0; ox < 3; ox++) sheet.set(x + ox, y, hex(pal.wallHi));
+  // Square merlons along the crown, same highlight as the curtain courses.
+  for (let x = 5; x <= 39; x += 6) {
+    for (let ox = 0; ox < 4; ox++) {
+      sheet.set(x + ox, 1, hex(pal.wallHi));
+      sheet.set(x + ox, 2, hex(pal.wallHi));
+      sheet.set(x + ox, 3, hex(pal.wall));
+      sheet.set(x + ox, 4, hex(pal.wall));
+      sheet.set(x + ox, 5, hex(pal.wallDk));
     }
-  }
-  for (let y = 10; y <= 36; y += 6) {
-    for (let x = 1; x <= 3; x++) {
-      for (let oy = 0; oy < 3; oy++) sheet.set(x, y + oy, hex(x < 3 ? pal.wallHi : pal.wall));
-    }
-    for (let x = 44; x <= 46; x++) {
-      for (let oy = 0; oy < 3; oy++) sheet.set(x, y + oy, hex(pal.wallDk));
-    }
+    sheet.set(x + 4, 3, hex(pal.wallDk));
+    sheet.set(x + 5, 3, hex(pal.wallDk));
+    sheet.set(x + 4, 4, hex(pal.wallDk));
+    sheet.set(x + 5, 4, hex(pal.wallDk));
   }
 
-  for (const [x, y] of [[14, 20], [15, 20], [14, 21], [15, 21], [32, 20], [33, 20], [32, 21], [33, 21]]) {
-    sheet.set(x, y, hex('#1c1418'));
+  // Narrow arrow slits, not a turret doorway.
+  for (const x of [16, 30]) {
+    sheet.set(x, 23, hex(pal.wallDk));
+    sheet.set(x, 24, hex('#1c1418'));
+    sheet.set(x, 25, hex('#1c1418'));
+    sheet.set(x, 26, hex('#1c1418'));
+    sheet.set(x + 1, 24, hex(pal.wallDk));
+    sheet.set(x + 1, 25, hex(pal.wallDk));
+    sheet.set(x + 1, 26, hex(pal.wallDk));
   }
-  for (let y = 34; y <= 47; y++) {
-    sheet.set(19, y, hex(pal.wallDk));
-    for (let x = 20; x <= 27; x++) sheet.set(x, y, hex('#1c1418'));
-    sheet.set(28, y, hex(pal.wallDk));
-  }
-  for (let x = 21; x <= 26; x++) sheet.set(x, 33, hex(pal.trim));
 
   const parts = [];
   for (let row = 0; row < 3; row++) {
