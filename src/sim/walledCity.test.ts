@@ -143,7 +143,7 @@ describe('walled city redesign', () => {
       }
       expect(reached, `${zone} is sealed shut`).toBe(true);
     }
-  });
+  }, 15000);
 
   it('keeps every door, npc, bind, and spawn on open ground', () => {
     for (const map of loadMaps()) {

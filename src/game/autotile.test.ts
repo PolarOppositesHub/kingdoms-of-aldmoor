@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blendsTerrain, roundedCut, terrainGroup } from './autotile';
+import { blendsTerrain, ladderAxis, roundedCut, terrainGroup } from './autotile';
 
 describe('rounded autotile masks', () => {
   it('groups water, roads, snow, and curtain walls', () => {
@@ -22,6 +22,15 @@ describe('rounded autotile masks', () => {
     expect(roundedCut(0, 0, true, false, false, true, false, false, false, false)).toBe('n');
     expect(roundedCut(8, 8, true, true, true, true, false, false, false, false)).toBeNull();
     expect(roundedCut(8, 0, true, false, false, false, false, false, false, false)).toBeNull();
+  });
+
+  it('orients ladders to the wall they climb', () => {
+    const west = (x: number, y: number) => (x === 4 && y === 6 ? 409 : x === 5 && y === 6 ? 408 : 0);
+    const north = (x: number, y: number) => (x === 8 && y === 3 ? 409 : x === 8 && y === 4 ? 408 : 0);
+    expect(ladderAxis(west, 4, 6)).toBe('ew');
+    expect(ladderAxis(west, 5, 6)).toBe('ew');
+    expect(ladderAxis(north, 8, 3)).toBe('ns');
+    expect(ladderAxis(north, 8, 4)).toBe('ns');
   });
 
   it('does not stamp a detached corner tab for an inner diagonal', () => {

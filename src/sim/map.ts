@@ -1,6 +1,7 @@
 import type { MapData, Spawn } from './types';
 import { deriveSwim } from './swim';
 import { locationLabel } from './places';
+import { repairCityRamparts } from './rampartRepair';
 
 export type { SwimSource } from './swim';
 export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
@@ -86,7 +87,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
   const zone = propValue('zoneId');
   const town = propValue('townName');
   const wilds = propValue('wildsName');
-  return {
+  const map: MapData = {
     width: raw.width,
     height: raw.height,
     tileWidth: raw.tilewidth,
@@ -101,6 +102,8 @@ export function parseTiledMap(raw: TiledJson): MapData {
     townName: typeof town?.value === 'string' ? town.value : 'Hoffender',
     wildsName: typeof wilds?.value === 'string' ? wilds.value : 'Frostmere Wilds',
   };
+  repairCityRamparts(map);
+  return map;
 }
 
 /** "Hoffender - Frostmere Wilds". The chart under the hero names the place. */

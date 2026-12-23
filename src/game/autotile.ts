@@ -54,6 +54,23 @@ export function terrainGroup(id: number): TerrainGroup {
   return 'other';
 }
 
+function isLadderId(id: number): boolean {
+  return id >= 406 && id <= 457 && ((id - 406) % 4 === 2 || (id - 406) % 4 === 3);
+}
+
+function isRampartDeck(id: number): boolean {
+  return id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3);
+}
+
+/** `ew` is a sideways climb on a north-south wall. `ns` is a vertical climb on an east-west wall. */
+export function ladderAxis(idAt: (x: number, y: number) => number, x: number, y: number): 'ns' | 'ew' {
+  if (isLadderId(idAt(x - 1, y)) || isLadderId(idAt(x + 1, y))) return 'ew';
+  if (isLadderId(idAt(x, y - 1)) || isLadderId(idAt(x, y + 1))) return 'ns';
+  if (isRampartDeck(idAt(x - 1, y)) || isRampartDeck(idAt(x + 1, y))) return 'ew';
+  if (isRampartDeck(idAt(x, y - 1)) || isRampartDeck(idAt(x, y + 1))) return 'ns';
+  return 'ns';
+}
+
 export function blendsTerrain(id: number): boolean {
   const group = terrainGroup(id);
   return group !== 'building' && group !== 'other' && group !== 'wall';
@@ -634,6 +651,7 @@ export function paintAutotiledGround(
   }
 
   // Ladders are painted after the wall faces so the inner climb stays readable.
+  // East-west walls keep a vertical climb. North-south walls get one sideways ladder.
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
       const id = idAt(x, y);
@@ -645,14 +663,27 @@ export function paintAutotiledGround(
       const rail = [90, 58, 32] as [number, number, number];
       const railHi = [208, 154, 98] as [number, number, number];
       const rung = [196, 146, 74] as [number, number, number];
-      for (let ly = 0; ly < TILE; ly++) {
-        plot(ox + 4, oy + ly, rail);
-        plot(ox + 5, oy + ly, railHi);
-        plot(ox + 10, oy + ly, railHi);
-        plot(ox + 11, oy + ly, rail);
-      }
-      for (const ly of [2, 6, 10, 14]) {
-        for (let lx = 5; lx < 11; lx++) plot(ox + lx, oy + ly, rung);
+      if (ladderAxis(idAt, x, y) === 'ew') {
+        // One sideways ladder: rails run left-right, rungs stand upright.
+        for (let lx = 0; lx < TILE; lx++) {
+          plot(ox + lx, oy + 3, rail);
+          plot(ox + lx, oy + 4, railHi);
+          plot(ox + lx, oy + 11, railHi);
+          plot(ox + lx, oy + 12, rail);
+        }
+        for (const lx of [2, 6, 10, 14]) {
+          for (let ly = 4; ly < 12; ly++) plot(ox + lx, oy + ly, rung);
+        }
+      } else {
+        for (let ly = 0; ly < TILE; ly++) {
+          plot(ox + 4, oy + ly, rail);
+          plot(ox + 5, oy + ly, railHi);
+          plot(ox + 10, oy + ly, railHi);
+          plot(ox + 11, oy + ly, rail);
+        }
+        for (const ly of [2, 6, 10, 14]) {
+          for (let lx = 5; lx < 11; lx++) plot(ox + lx, oy + ly, rung);
+        }
       }
     }
   }

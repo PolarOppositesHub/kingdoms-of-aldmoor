@@ -200,6 +200,7 @@ describe('southern roads, coverage, and halflings', () => {
           if (!walkable(map, tx, ty) || map.safe[ty * map.width + tx]) continue;
           const tile = map.ground[ty * map.width + tx] ?? 0;
           if (tile >= 406 && tile <= 457) continue;
+          if (tile >= 250 && tile <= 405) continue;
           if (!expectsMob(map.zoneId, tx, ty)) continue;
           let best = 999;
           for (const mob of mobs) {

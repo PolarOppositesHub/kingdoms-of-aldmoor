@@ -1,6 +1,8 @@
 import type { Actor, GameState, MapData, Spawn } from './types';
 import { tileOf } from './map';
 
+
+
 /** Curtain, drum, parapet, rampart, and ladder ids used by the walled cities. */
 export function isCurtainTile(id: number): boolean {
   return id === 23 || id === 24 || (id >= 250 && id <= 405);
@@ -24,7 +26,7 @@ export function isLadderTopTile(id: number): boolean {
 
 /** Rampart deck and ladder tops sit above the wall face. */
 export function elevatedTile(id: number): boolean {
-  return isRampartTile(id) || isLadderTopTile(id);
+  return isRampartTile(id) || isLadderTopTile(id) || (id >= 289 && id <= 405);
 }
 
 export function elevatedAt(map: MapData, x: number, y: number): boolean {
@@ -74,8 +76,23 @@ export function shotLine(map: MapData, x0: number, y0: number, x1: number, y1: n
 }
 
 export function ladderAt(map: MapData, x: number, y: number): Spawn | null {
+  const { tx, ty } = tileOf(map, x, y);
+  const tile = tx >= 0 && ty >= 0 && tx < map.width && ty < map.height ? (map.ground[ty * map.width + tx] ?? 0) : 0;
+  const onWall = isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405);
   let best: Spawn | null = null;
-  let bestGap = 16;
+  let bestGap = 28;
+  for (const spawn of map.spawns) {
+    if (spawn.kind !== 'ladder' || spawn.toX === undefined || spawn.toY === undefined) continue;
+    const down = spawn.name.endsWith('down');
+    if (onWall && !down) continue;
+    if (!onWall && down) continue;
+    const gap = Math.hypot(spawn.x - x, spawn.y - y);
+    if (gap < bestGap) {
+      best = spawn;
+      bestGap = gap;
+    }
+  }
+  if (best) return best;
   for (const spawn of map.spawns) {
     if (spawn.kind !== 'ladder' || spawn.toX === undefined || spawn.toY === undefined) continue;
     const gap = Math.hypot(spawn.x - x, spawn.y - y);
@@ -85,6 +102,56 @@ export function ladderAt(map: MapData, x: number, y: number): Spawn | null {
     }
   }
   return best;
+}
+
+function walkableTile(map: MapData, tx: number, ty: number): boolean {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+  return map.collision[ty * map.width + tx] === 0;
+}
+
+/** Stand the hero on a walkable landing, never inside a parapet or wall. */
+export function ladderLanding(map: MapData, ladder: Spawn): { x: number; y: number } {
+  const tw = map.tileWidth || 16;
+  const destX = ladder.toX ?? ladder.x;
+  const destY = ladder.toY ?? ladder.y;
+  const startTx = Math.floor(destX / tw);
+  const startTy = Math.floor(destY / tw);
+  const goingDown = ladder.name.endsWith('down');
+  const tryTile = (tx: number, ty: number) => {
+    if (!walkableTile(map, tx, ty)) return null;
+    const tile = map.ground[ty * map.width + tx] ?? 0;
+    if (goingDown && (isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405))) return null;
+    const x = tx * tw + 8;
+    const y = ty * tw + 14;
+    return { x, y };
+  };
+  const direct = tryTile(startTx, startTy);
+  if (direct) return direct;
+  for (let radius = 1; radius <= 4; radius++) {
+    for (let ty = startTy - radius; ty <= startTy + radius; ty++) {
+      for (let tx = startTx - radius; tx <= startTx + radius; tx++) {
+        const spot = tryTile(tx, ty);
+        if (spot) return spot;
+      }
+    }
+  }
+  if (goingDown) {
+    const up = map.spawns.find((spawn) => spawn.kind === 'ladder' && !spawn.name.endsWith('down') && Math.hypot((spawn.toX ?? 0) - ladder.x, (spawn.toY ?? 0) - ladder.y) < 24);
+    if (up) {
+      const gx = Math.floor(up.x / tw);
+      const gy = Math.floor(up.y / tw);
+      const spot = tryTile(gx, gy);
+      if (spot) return spot;
+    }
+  }
+  return { x: destX, y: destY };
+}
+
+export function climbLadder(player: { x: number; y: number; path: Array<{ x: number; y: number }> }, map: MapData, ladder: Spawn): void {
+  const land = ladderLanding(map, ladder);
+  player.x = land.x;
+  player.y = land.y;
+  player.path = [];
 }
 
 export function houseDoor(spawn: Spawn): boolean {
