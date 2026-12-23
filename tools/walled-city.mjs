@@ -724,13 +724,22 @@ function stampTimber(map, x, y, w, h) {
       else map.ground[Y][X] = yy === height - 1 ? T.WALL_FRONT : T.WALL;
     }
   }
-  // Decorative houses keep the plain door tile. Real town doors stay on their authored spawns.
-  if (map.ground[doorY]) {
-    map.ground[doorY][doorX] = T.DOOR;
-    map.solid[doorY][doorX] = 1;
-    if (doorX + 1 < x + w - 1 && map.ground[doorY][doorX + 1] !== undefined) {
-      map.ground[doorY][doorX + 1] = T.WALL_FRONT;
-    }
+  // Wide double doors, two tiles across and three tall, matching the authored halls.
+  if (map.ground[doorY] && doorX + 1 < x + w) {
+    const bands = [
+      [T.DOOR_TL, T.DOOR_TR],
+      [T.DOOR_ML, T.DOOR_MR],
+      [T.DOOR_BL, T.DOOR_BR],
+    ];
+    bands.forEach((pair, index) => {
+      const y = doorY - 2 + index;
+      if (!map.ground[y]) return;
+      map.ground[y][doorX] = pair[0];
+      map.ground[y][doorX + 1] = pair[1];
+      const walk = index === 2;
+      map.solid[y][doorX] = walk ? 0 : 1;
+      map.solid[y][doorX + 1] = walk ? 0 : 1;
+    });
   }
   if (height > 3 && map.ground[y + 1]) map.ground[y + 1][x + 2] = T.CHIMNEY;
 }
@@ -892,7 +901,7 @@ function placeHouse(map, spec, reserved, ox, oy, w, h, interior) {
   if (!roomClear(map, ox, oy, w, h, reserved)) return false;
   if (spec.style === 'barb') stampTimber(map, ox, oy, w, h);
   else {
-    stampBuilding(map.ground, map.solid, map.scenery, ox, oy, w, h, spec.style, { enter: false });
+    stampBuilding(map.ground, map.solid, map.scenery, ox, oy, w, h, spec.style, { enter: true });
     maskHouseDoors(map, ox, oy, w, h, spec.style);
   }
   for (let yy = oy - 1; yy <= oy + h; yy++) {
@@ -2169,18 +2178,21 @@ const HOUSE_LOOK = {
 };
 
 function maskHouseDoors(map, x, y, w, h, style) {
-  const [win, front, wall] = HOUSE_LOOK[style] ?? HOUSE_LOOK.human;
+  const [win] = HOUSE_LOOK[style] ?? HOUSE_LOOK.human;
+  // Keep the two-tile door faces. Only the threshold is walkable.
   for (let yy = y; yy < y + h; yy++) {
     for (let xx = x; xx < x + w; xx++) {
       if (!DOOR_FACE.has(map.ground[yy]?.[xx])) continue;
-      map.ground[yy][xx] = yy === y + h - 1 ? T.DOOR : yy === y + h - 2 ? win : wall;
-      map.solid[yy][xx] = 1;
+      map.solid[yy][xx] = yy === y + h - 1 ? 0 : 1;
     }
   }
-  if (map.ground[y + h - 2]?.[x + 1] !== undefined) map.ground[y + h - 2][x + 1] = win;
-  if (map.ground[y + h - 2]?.[x + w - 2] !== undefined) map.ground[y + h - 2][x + w - 2] = win;
+  if (map.ground[y + h - 2]?.[x + 1] !== undefined && !DOOR_FACE.has(map.ground[y + h - 2][x + 1])) {
+    map.ground[y + h - 2][x + 1] = win;
+  }
+  if (map.ground[y + h - 2]?.[x + w - 2] !== undefined && !DOOR_FACE.has(map.ground[y + h - 2][x + w - 2])) {
+    map.ground[y + h - 2][x + w - 2] = win;
+  }
   if (map.ground[y + 1]?.[x + 2] !== undefined) map.ground[y + 1][x + 2] = T.CHIMNEY;
-  void front;
 }
 
 function clearLandings(maps) {

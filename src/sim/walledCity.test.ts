@@ -156,6 +156,50 @@ describe('walled city redesign', () => {
     }
   });
 
+  it('widens leftover one-tile doors and opens a way into those houses', () => {
+    const maps = loadMaps();
+    const home = maps.find((entry) => entry.zoneId === 'hoffender')!;
+    let narrow = 0;
+    let wide = 0;
+    for (let i = 0; i < home.ground.length; i++) {
+      if (home.ground[i] === 13) narrow += 1;
+      if (home.ground[i] === 37 || home.ground[i] === 38) wide += 1;
+    }
+    expect(narrow).toBe(0);
+    expect(wide).toBeGreaterThan(8);
+    const houseDoors = home.spawns.filter((spawn) => spawn.kind === 'door' && spawn.toZone === 'house');
+    expect(houseDoors.length).toBeGreaterThan(4);
+    for (const door of houseDoors) {
+      const tx = Math.floor(door.x / home.tileWidth);
+      const ty = Math.floor(door.y / home.tileWidth);
+      expect(home.collision[ty * home.width + tx], door.name).toBe(0);
+    }
+    const house = maps.find((entry) => entry.zoneId === 'house');
+    expect(house).toBeTruthy();
+    expect(house!.spawns.some((spawn) => spawn.kind === 'door' && spawn.toZone)).toBe(true);
+  });
+
+  it('lays walkable ramparts, ladders, and wall guards on the redesigned curtains', () => {
+    const maps = loadMaps();
+    for (const zone of ['hoffender', 'thornhaven', 'brightforge']) {
+      const map = maps.find((entry) => entry.zoneId === zone)!;
+      let ramparts = 0;
+      let ladders = 0;
+      for (let i = 0; i < map.ground.length; i++) {
+        const tile = map.ground[i]!;
+        if (tile >= 406 && tile <= 457 && (tile - 406) % 4 === 0 && map.collision[i] === 0) ramparts += 1;
+        if (tile >= 406 && tile <= 457 && (tile - 406) % 4 >= 2) ladders += 1;
+      }
+      expect(ramparts, `${zone} ramparts`).toBeGreaterThan(20);
+      expect(ladders, `${zone} ladders`).toBeGreaterThan(2);
+      expect(map.spawns.filter((spawn) => spawn.kind === 'ladder').length, `${zone} ladder triggers`).toBeGreaterThan(2);
+      expect(map.spawns.some((spawn) => spawn.kind === 'mob' && spawn.defId === 'wall_archer'), `${zone} archers`).toBe(true);
+      expect(map.spawns.some((spawn) => spawn.kind === 'mob' && spawn.defId === 'wall_guard'), `${zone} guards`).toBe(true);
+      expect(tileColor(406)).not.toBe('#e6eef4');
+      expect(tileColor(407)).not.toBe('#e6eef4');
+    }
+  });
+
   it('paints redesigned walls on the zone map and keeps them inside the town charts', () => {
     const charts = bounds as Record<string, { zone: string; x: number; y: number; w: number; h: number }>;
     const townCharts = ['hoffender', 'graymoor', 'blackpine', 'eldenmoor', 'brightforge', 'canipure', 'grokthul', 'bramblebrook', 'illindral', 'zasar'];

@@ -343,6 +343,7 @@ export function actorsFromMap(content: ContentDb, map: MapData): Actor[] {
           scale: def.scale ?? 1,
           attackMs: def.delayMs,
           wanderMs: 400 + mobIndex * 180,
+          ally: spawn.defId === 'wall_guard' || spawn.defId === 'wall_archer',
         }),
       );
     }
@@ -431,6 +432,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     regenBank: 0,
     petRegenBank: 0,
     invulnMs: 0,
+    houseReturn: null,
     input: { x: 0, y: 0, dest: null, pendingInteract: null, pendingSign: null },
     ui: { panel: 'none', npcId: null, nodeId: null, title: null, body: null },
     quests: emptyQuests(content),

@@ -106,7 +106,7 @@ function prologueAim(state: GameState, map: MapData): GuidePoint | null {
     const raiderId = placeFor(state.zoneId, state.bindZone).raiderId;
     const goblin = state.actors.find((actor) => actor.defId === raiderId && actor.alive);
     if (goblin) return { x: goblin.x, y: goblin.y, zoneId: state.zoneId };
-    const guard = state.actors.find((actor) => actor.ally && actor.alive && !actor.pet);
+    const guard = state.actors.find((actor) => actor.ally && actor.alive && !actor.pet && actor.defId === 'town_guard');
     if (guard) return { x: guard.x, y: guard.y, zoneId: state.zoneId };
   }
   const den = state.quests[PROLOGUE_QUEST];
@@ -301,7 +301,7 @@ const GATE_LEASH = 320;
 const GATE_BARK_MS = 8000;
 
 function spawnGuard(state: GameState, content: ContentDb, x: number, y: number, sprite = 'folk_barb_guard'): void {
-  if (state.actors.some((actor) => actor.ally && actor.alive && !actor.pet)) return;
+  if (state.actors.some((actor) => actor.ally && actor.alive && !actor.pet && actor.defId === 'town_guard')) return;
   spawnMob(state, content, 'town_guard', x, y, { ally: true, sprite, name: 'gate guard' });
 }
 
@@ -520,7 +520,7 @@ export function tendStory(state: GameState, content: ContentDb, map: MapData, em
     } else if (!state.raid) {
       const raiderId = raiderIdFor(map.zoneId);
       const goblins = state.actors.filter((actor) => actor.defId === raiderId);
-      const guardAlready = state.actors.some((actor) => actor.ally && actor.alive && !actor.pet);
+      const guardAlready = state.actors.some((actor) => actor.ally && actor.alive && !actor.pet && actor.defId === 'town_guard');
       if (!goblins.length && !guardAlready) spawnRaid(state, content, map, emit);
     } else if (state.raid.zoneId !== map.zoneId && state.raid.killed === 0) {
       state.raid = null;

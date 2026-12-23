@@ -232,7 +232,7 @@ describe('simulation', () => {
     expect(state.actors.filter((actor) => actor.kind === 'npc').length).toBeGreaterThanOrEqual(7);
     expect(state.actors.some((actor) => actor.defId === 'brenna')).toBe(false);
     expect(state.actors.some((actor) => actor.defId === 'sigrun')).toBe(true);
-    expect(state.actors.filter((actor) => actor.kind === 'mob' && !actor.dormant).length).toBeLessThanOrEqual(40);
+    expect(state.actors.filter((actor) => actor.kind === 'mob' && !actor.dormant && actor.defId !== 'wall_guard' && actor.defId !== 'wall_archer').length).toBeLessThanOrEqual(40);
     expect(state.actors.filter((actor) => actor.kind === 'mob').length).toBeGreaterThanOrEqual(8);
     for (let i = 0; i < 30; i++) step(state, content, map);
     expect(player.alive).toBe(true);
@@ -1485,7 +1485,7 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
 
   it('keeps level bands that follow the roads', () => {
     const levels = (zoneId: string, pred: (spawn: { y: number }) => boolean = () => true) =>
-      maps.get(zoneId)!.spawns.filter((spawn) => spawn.kind === 'mob' && pred(spawn)).map((spawn) => content.mobs[spawn.defId].level);
+      maps.get(zoneId)!.spawns.filter((spawn) => spawn.kind === 'mob' && spawn.defId !== 'wall_guard' && spawn.defId !== 'wall_archer' && pred(spawn)).map((spawn) => content.mobs[spawn.defId].level);
     const elden = maps.get('eldenmoor')!;
     for (const level of levels('eldenmoor', (spawn) => spawn.y < 150 * 16)) {
       expect(level).toBeGreaterThanOrEqual(1);
@@ -1496,14 +1496,14 @@ describe('Eldenmoor, the road south, and the Black Ice', () => {
       const ty = Math.floor(spawn.y / 16);
       return tx >= 65 && tx <= 191 && ty >= 157 && ty <= 245;
     };
-    expect(maps.get('eldenmoor')!.spawns.filter((spawn) => spawn.kind === 'mob' && inEldenCity(spawn))).toHaveLength(0);
+    expect(maps.get('eldenmoor')!.spawns.filter((spawn) => spawn.kind === 'mob' && spawn.defId !== 'wall_guard' && spawn.defId !== 'wall_archer' && inEldenCity(spawn))).toHaveLength(0);
     for (const level of levels('eldenmoor', (spawn) => spawn.y > 160 * 16)) {
       expect(level).toBeGreaterThanOrEqual(1);
       expect(level).toBeLessThanOrEqual(10);
     }
     const lane = maps.get('thornhaven')!.spawns.filter((spawn) => spawn.kind === 'mob' && Math.abs(spawn.x / 16 - 128) < 24 && spawn.y / 16 > 98 && spawn.y / 16 < 230);
     expect(lane.length).toBeGreaterThanOrEqual(8);
-    for (const spawn of maps.get('thornhaven')!.spawns.filter((entry) => entry.kind === 'mob')) {
+    for (const spawn of maps.get('thornhaven')!.spawns.filter((entry) => entry.kind === 'mob' && entry.defId !== 'wall_guard' && entry.defId !== 'wall_archer')) {
       const level = content.mobs[spawn.defId].level;
       const tx = spawn.x / 16;
       const ty = spawn.y / 16;
@@ -1879,7 +1879,7 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
     const events = applyIntent(born, { type: 'createHero', raceId: 'dwarf', classId: 'warrior', bonus }, content, arena());
     expect(born.bindZone).toBe('brightforge');
     expect(events.find((event) => event.type === 'zone')).toMatchObject({ type: 'zone', zoneId: 'brightforge' });
-    const slopes = city!.spawns.filter((spawn) => spawn.kind === 'mob').map((spawn) => content.mobs[spawn.defId].level);
+    const slopes = city!.spawns.filter((spawn) => spawn.kind === 'mob' && spawn.defId !== 'wall_guard' && spawn.defId !== 'wall_archer').map((spawn) => content.mobs[spawn.defId].level);
     expect(slopes.length).toBeGreaterThan(10);
     for (const level of slopes) {
       expect(level).toBeGreaterThanOrEqual(1);
@@ -1906,7 +1906,7 @@ describe('Brightforge, Wyrmrest, and the cap at 50', () => {
       ['scalded', 36, 43],
       ['spires', 42, 50],
     ] as const) {
-      const levels = maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob').map((spawn) => content.mobs[spawn.defId].level);
+      const levels = maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob' && spawn.defId !== 'wall_guard' && spawn.defId !== 'wall_archer').map((spawn) => content.mobs[spawn.defId].level);
       expect(levels.length, zone).toBeGreaterThan(8);
       for (const level of levels) {
         expect(level, zone).toBeGreaterThanOrEqual(lo);
@@ -2154,7 +2154,7 @@ describe('Wood elves, Grokthul ogres, and Ironhollow', () => {
   }
   const bonus = { str: 0, sta: 0, agi: 0, dex: 0, wis: 0, int: 0, cha: 0 };
   const levels = (zone: string) =>
-    maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob').map((spawn) => content.mobs[spawn.defId].level);
+    maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob' && spawn.defId !== 'wall_guard' && spawn.defId !== 'wall_archer').map((spawn) => content.mobs[spawn.defId].level);
 
   it('opens Canipure to wood elves and Grokthul Hold to ogres', () => {
     const wood = content.roster.races.find((entry) => entry.id === 'wood_elf');
@@ -2489,7 +2489,7 @@ describe('town doors, wanderers, and stable horses', () => {
           const dest = maps.get(spawn!.toZone!);
           expect(dest, `${id} -> ${spawn!.toZone}`).toBeTruthy();
           expect(bodyBlocked(dest!, spawn!.toX ?? 0, spawn!.toY ?? 0, 5, 3, false), `${spawn!.name} lands blocked`).toBe(false);
-          const back = dest!.spawns.find((entry) => entry.kind === 'door' && entry.toZone === id);
+          const back = dest!.spawns.find((entry) => entry.kind === 'door' && (entry.toZone === id || spawn!.toZone === 'house'));
           expect(back, `${spawn!.toZone} returns to ${id}`).toBeTruthy();
           doors += 1;
         }

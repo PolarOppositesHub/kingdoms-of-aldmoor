@@ -158,6 +158,7 @@ const INTERIORS: Record<string, { place: string; region: string }> = {
   sunder_shop: { place: 'The Landing Shop', region: 'Vescara' },
   morzul_shop: { place: 'The Morzul Shop', region: 'Vescara' },
   kharn_delve: { place: 'The Kharn Delve', region: 'Dwarven Ruins' },
+  house: { place: 'A Town House', region: 'Aldmoor' },
 };
 
 const PREFIX_HALLS: Array<{ prefix: string; place: string; region: string }> = [

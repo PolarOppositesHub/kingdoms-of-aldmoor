@@ -161,7 +161,7 @@ describe('southern roads, coverage, and halflings', () => {
         queue.push([tx, ty]);
       };
       for (const spawn of map.spawns) {
-        if (spawn.kind !== 'door' && spawn.kind !== 'spawn' && spawn.kind !== 'bind') continue;
+        if (spawn.kind !== 'door' && spawn.kind !== 'spawn' && spawn.kind !== 'bind' && spawn.kind !== 'ladder') continue;
         push(Math.floor(spawn.x / map.tileWidth), Math.floor(spawn.y / map.tileWidth));
       }
       for (let i = 0; i < queue.length; i++) {
@@ -170,6 +170,10 @@ describe('southern roads, coverage, and halflings', () => {
         push(tx - 1, ty);
         push(tx, ty + 1);
         push(tx, ty - 1);
+        const here = map.spawns.find((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === tx && Math.floor(spawn.y / map.tileWidth) === ty);
+        if (here?.toX !== undefined && here.toY !== undefined) {
+          push(Math.floor(here.toX / map.tileWidth), Math.floor(here.toY / map.tileWidth));
+        }
       }
       let missed = 0;
       for (let ty = 0; ty < map.height; ty++) {
@@ -194,6 +198,8 @@ describe('southern roads, coverage, and halflings', () => {
       for (let ty = 1; ty < map.height - 1; ty++) {
         for (let tx = 1; tx < map.width - 1; tx++) {
           if (!walkable(map, tx, ty) || map.safe[ty * map.width + tx]) continue;
+          const tile = map.ground[ty * map.width + tx] ?? 0;
+          if (tile >= 406 && tile <= 457) continue;
           if (!expectsMob(map.zoneId, tx, ty)) continue;
           let best = 999;
           for (const mob of mobs) {
@@ -302,7 +308,7 @@ describe('southern roads, coverage, and halflings', () => {
 
   it('gives every race a continuous road from 1 to the cap', () => {
     const band = (zone: string) => {
-      const levels = maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob').map((spawn) => content.mobs[spawn.defId].level);
+      const levels = maps.get(zone)!.spawns.filter((spawn) => spawn.kind === 'mob' && spawn.defId !== 'wall_guard' && spawn.defId !== 'wall_archer').map((spawn) => content.mobs[spawn.defId].level);
       return { lo: Math.min(...levels), hi: Math.max(...levels) };
     };
     const neighbors = new Map<string, Set<string>>();

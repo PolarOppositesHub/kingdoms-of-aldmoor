@@ -81,6 +81,7 @@ const INTERIOR_PARENT_ZONE: Record<string, string> = {
   sunder_shop: 'sunder_landing',
   morzul_shop: 'morzul',
   kharn_delve: 'kharn_dolum',
+  house: 'hoffender',
 };
 
 const PREFIX_PARENT: Array<{ prefix: string; zone: string }> = [

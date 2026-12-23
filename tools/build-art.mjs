@@ -34,6 +34,7 @@ import { sculptCoasts } from './coastline.mjs';
 import { paintAbilityIcon, scrollIcon } from './ability-icons.mjs';
 import { paintArchitectureTiles } from './building-tiles.mjs';
 import { paintCityTiles } from './city-tiles.mjs';
+import { paintRampartTiles } from './rampart-tiles.mjs';
 import { enlivenWalledCities } from './walled-city.mjs';
 import { gnollPoses } from './gnoll-art.mjs';
 
@@ -761,6 +762,7 @@ function buildTileset() {
   for (const [part, id] of Object.entries(stoneLeaves)) tiles.set(id, paintDoorLeaf(part, true));
   for (const [id, tile] of paintArchitectureTiles()) tiles.set(id, tile);
   for (const [id, tile] of paintCityTiles()) tiles.set(id, tile);
+  for (const [id, tile] of paintRampartTiles()) tiles.set(id, tile);
 
   const rows = Math.ceil(Math.max(...tiles.keys()) / COLS);
   const margin = 1;
