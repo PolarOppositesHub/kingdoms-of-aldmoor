@@ -6,7 +6,7 @@ export type { SwimSource } from './swim';
 export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
 
 /** Who is moving. Foot is a townsfolk or a saved hero on land. Swim is the player or a pet. */
-export type Passage = 'foot' | 'mob' | 'swim';
+export type Passage = 'foot' | 'mob' | 'swim' | 'wall';
 
 interface TiledProp {
   name: string;
@@ -143,6 +143,10 @@ function tileClosed(map: MapData, tx: number, ty: number, passage: Passage): boo
   if (passage === 'swim' && swimTile(map, tx, ty)) return false;
   if (solidTile(map, tx, ty)) return true;
   if (passage === 'mob' && safeTile(map, tx, ty)) return true;
+  if (passage === 'mob') {
+    const tile = map.ground[ty * map.width + tx] ?? 0;
+    if (tile >= 406 && tile <= 457 && ((tile - 406) % 4 === 0 || (tile - 406) % 4 === 3)) return true;
+  }
   return false;
 }
 

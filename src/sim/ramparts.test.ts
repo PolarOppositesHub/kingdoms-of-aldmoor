@@ -45,6 +45,22 @@ describe('ramparts and house doors', () => {
     expect(player.y).toBeGreaterThan(ladder!.y - 2);
   });
 
+  it('keeps a ground wolf from biting a wall archer on the rampart', () => {
+    const content = loadContent();
+    const map = load('hoffender');
+    const state = createWorld(content, map, 11, true);
+    const archer = state.actors.find((actor) => actor.defId === 'wall_archer');
+    expect(archer).toBeTruthy();
+    const wolf = state.actors.find((actor) => actor.kind === 'mob' && !actor.ally && actor.defId.includes('wolf'));
+    expect(wolf).toBeTruthy();
+    wolf!.x = archer!.x;
+    wolf!.y = archer!.y + 18;
+    wolf!.hate = [{ id: archer!.id, amount: 20 }];
+    const hp = archer!.hp;
+    for (let i = 0; i < 90; i++) step(state, content, map);
+    expect(archer!.hp).toBe(hp);
+  });
+
   it('enters a widened Hoffender house and keeps SAVE_VERSION 3', () => {
     const content = loadContent();
     const map = load('hoffender');

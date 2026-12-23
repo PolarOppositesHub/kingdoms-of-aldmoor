@@ -9,6 +9,8 @@ describe('rounded autotile masks', () => {
     expect(terrainGroup(1)).toBe('snow');
     expect(terrainGroup(46)).toBe('grass');
     expect(terrainGroup(250)).toBe('wall');
+    expect(terrainGroup(406)).toBe('wall');
+    expect(terrainGroup(408)).toBe('building');
     expect(terrainGroup(13)).toBe('building');
     expect(blendsTerrain(4)).toBe(true);
     expect(blendsTerrain(13)).toBe(false);

@@ -18,6 +18,26 @@ export function isLadderTile(id: number): boolean {
   return id >= 406 && id <= 457 && ((id - 406) % 4 === 2 || (id - 406) % 4 === 3);
 }
 
+export function isLadderTopTile(id: number): boolean {
+  return id >= 406 && id <= 457 && (id - 406) % 4 === 3;
+}
+
+/** Rampart deck and ladder tops sit above the wall face. */
+export function elevatedTile(id: number): boolean {
+  return isRampartTile(id) || isLadderTopTile(id);
+}
+
+export function elevatedAt(map: MapData, x: number, y: number): boolean {
+  const { tx, ty } = tileOf(map, x, y);
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+  return elevatedTile(map.ground[ty * map.width + tx] ?? 0);
+}
+
+/** Melee cannot cross between the wall walk and the ground. */
+export function meleeHeightBlocked(map: MapData, ax: number, ay: number, bx: number, by: number): boolean {
+  return elevatedAt(map, ax, ay) !== elevatedAt(map, bx, by);
+}
+
 export function isWallMass(id: number): boolean {
   return isCurtainTile(id) || isParapetTile(id) || isRampartTile(id) || isLadderTile(id);
 }

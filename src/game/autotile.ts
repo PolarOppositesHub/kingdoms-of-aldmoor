@@ -48,6 +48,7 @@ export function terrainGroup(id: number): TerrainGroup {
   if (SAND.has(id)) return 'sand';
   if (STONE.has(id)) return 'stone';
   if (id === 23 || id === 24 || (id >= 250 && id <= 405)) return 'wall';
+  if (id >= 406 && id <= 457 && (id - 406) % 4 !== 2) return 'wall';
   if (id >= 406 && id <= 457) return 'building';
   if (BUILDING.has(id)) return 'building';
   return 'other';
@@ -149,6 +150,9 @@ function wallLook(id: number): WallLook | null {
     return WALL_LOOKS[culture]?.[1] ?? null;
   }
   if (id === 23 || id === 24) return WALL_LOOKS[0][1];
+  if (id >= 406 && id <= 457 && (id - 406) % 4 !== 2) {
+    return WALL_LOOKS[Math.floor((id - 406) / 4)]?.[1] ?? null;
+  }
   return null;
 }
 
@@ -531,7 +535,10 @@ export function paintAutotiledGround(
 
   // Orientation-aware 3/4 walls. East-west runs keep a north parapet and a south face.
   // North-south runs are a continuous wall-walk; the tall south face appears only at the south end.
-  const isWall = (x: number, y: number) => terrainGroup(idAt(x, y)) === 'wall';
+  const isWall = (x: number, y: number) => {
+    const id = idAt(x, y);
+    return terrainGroup(id) === 'wall' || (id >= 406 && id <= 457);
+  };
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
       const id = idAt(x, y);
@@ -622,6 +629,30 @@ export function paintAutotiledGround(
           plot(ox + 10, oy + 9, look.hi);
           plot(ox + 11, oy + 9, look.hi);
         }
+      }
+    }
+  }
+
+  // Ladders are painted after the wall faces so the inner climb stays readable.
+  for (let y = tileY0; y <= tileY1; y++) {
+    for (let x = tileX0; x <= tileX1; x++) {
+      const id = idAt(x, y);
+      if (id < 406 || id > 457) continue;
+      const part = (id - 406) % 4;
+      if (part !== 2 && part !== 3) continue;
+      const ox = x * TILE;
+      const oy = y * TILE;
+      const rail = [90, 58, 32] as [number, number, number];
+      const railHi = [208, 154, 98] as [number, number, number];
+      const rung = [196, 146, 74] as [number, number, number];
+      for (let ly = 0; ly < TILE; ly++) {
+        plot(ox + 4, oy + ly, rail);
+        plot(ox + 5, oy + ly, railHi);
+        plot(ox + 10, oy + ly, railHi);
+        plot(ox + 11, oy + ly, rail);
+      }
+      for (const ly of [2, 6, 10, 14]) {
+        for (let lx = 5; lx < 11; lx++) plot(ox + lx, oy + ly, rung);
       }
     }
   }

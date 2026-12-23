@@ -477,6 +477,8 @@ function placeLadders(map, spec, ids, ramparts, inside) {
     for (const [nx, ny] of neighbors4(x, y)) {
       if (!inside.has(`${nx},${ny}`)) continue;
       if (!inMap(map, nx, ny)) continue;
+      const footTile = map.ground[ny][nx];
+      if (isCurtainMass(footTile) && !isParapet(footTile)) continue;
       // Prefer a gap in the inner parapet, or carve one.
       candidates.push({ rx: x, ry: y, lx: nx, ly: ny });
     }
@@ -536,7 +538,11 @@ function placeLadders(map, spec, ids, ramparts, inside) {
   }
   for (const [x, y] of ramparts) {
     if (reached.has(`${x},${y}`) || map.solid[y][x]) continue;
-    const side = neighbors4(x, y).find(([nx, ny]) => inside.has(`${nx},${ny}`) && inMap(map, nx, ny));
+    const side = neighbors4(x, y).find(([nx, ny]) => {
+      if (!inside.has(`${nx},${ny}`) || !inMap(map, nx, ny)) return false;
+      const footTile = map.ground[ny][nx];
+      return !isCurtainMass(footTile) || isParapet(footTile);
+    });
     if (!side) continue;
     const [lx, ly] = side;
     map.ground[ly][lx] = ids.ladder;

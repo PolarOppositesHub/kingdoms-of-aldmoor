@@ -14,7 +14,7 @@ import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
-import { houseDoor, ladderAt, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
+import { houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
 import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
 
@@ -1495,7 +1495,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     if (mob.ai === 'return') {
       if (dist(mob, home) > 6) {
-        followPath(map, mob, home, def.wanderSpeed * pace * (TICK_MS / 1000), true, tuning.footRx, tuning.footRy);
+        followPath(map, mob, home, def.wanderSpeed * pace * (TICK_MS / 1000), true, tuning.footRx, tuning.footRy, wallGuard(mob.defId) ? 'wall' : undefined);
         continue;
       }
       mob.ai = 'idle';
@@ -1521,7 +1521,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     if (mob.wander) {
       mob.ai = 'wander';
-      followPath(map, mob, mob.wander, def.wanderSpeed * pace * (TICK_MS / 1000), true, tuning.footRx, tuning.footRy);
+      followPath(map, mob, mob.wander, def.wanderSpeed * pace * (TICK_MS / 1000), true, tuning.footRx, tuning.footRy, wallGuard(mob.defId) ? 'wall' : undefined);
     } else {
       mob.ai = 'idle';
     }
@@ -1539,7 +1539,8 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     const target = findActor(state, state.targetId);
     const profile = weaponProfile(state, content);
     const los = !profile.ranged || lineOfSight(map, player.x, player.y, target?.x ?? 0, target?.y ?? 0);
-    if (target?.alive && target.kind === 'mob' && !target.ally && !isSafe(map, player.x, player.y) && dist(player, target) <= profile.reach && los) {
+    const heightOk = profile.ranged || !target || !meleeHeightBlocked(map, player.x, player.y, target.x, target.y);
+    if (target?.alive && target.kind === 'mob' && !target.ally && !isSafe(map, player.x, player.y) && dist(player, target) <= profile.reach && los && heightOk) {
       player.attackMs -= TICK_MS;
       if (player.attackMs <= 0) {
         player.facing = facingOf(target.x - player.x, target.y - player.y, player.facing);
@@ -1566,6 +1567,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     const reach = mob.defId === 'wall_archer' ? 168 : tuning.meleeRange;
     if (dist(mob, target) > reach) continue;
     if (mob.defId === 'wall_archer' && !shotLine(map, mob.x, mob.y, target.x, target.y)) continue;
+    if (mob.defId !== 'wall_archer' && meleeHeightBlocked(map, mob.x, mob.y, target.x, target.y)) continue;
     mob.attackMs -= TICK_MS;
     if (mob.attackMs <= 0) {
       mob.facing = facingOf(target.x - mob.x, target.y - mob.y, mob.facing);
