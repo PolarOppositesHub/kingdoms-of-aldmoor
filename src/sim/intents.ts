@@ -16,6 +16,7 @@ import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from '
 import { defaultCharacterName, validateCharacterName } from './names';
 import { modsOfStack, rarityOf, rarityValue } from './gear';
 import { PROLOGUE_QUEST, chestInReach, directionLine, gateGuardSpeech, isGateGuard, nearestChest } from './prologue';
+import { ladderAt } from './ramparts';
 import { buyLot, cancelJob, cancelListing, claimBounty, dismissWelcome, ensurePhone, leaveRun, listAuction, refreshGatherBounties, startJob, startRun } from './phoneLoop';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
@@ -289,6 +290,30 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.input.pendingSign = farSign.name;
           state.input.pendingInteract = null;
           state.input.dest = { x: farSign.x, y: farSign.y };
+          player.pathTx = -999;
+          return;
+        }
+        const ladder = ladderAt(map, player.x, player.y);
+        if (ladder && ladder.toX !== undefined && ladder.toY !== undefined) {
+          player.x = ladder.toX;
+          player.y = ladder.toY;
+          player.path = [];
+          state.input.dest = null;
+          state.portalLockMs = 900;
+          state.ladderHold = true;
+          emit({ type: 'log', text: 'You climb the ladder.' });
+          return;
+        }
+        let nearLadder: { x: number; y: number; d: number } | null = null;
+        for (const spawn of map.spawns) {
+          if (spawn.kind !== 'ladder') continue;
+          const gap = dist(player, spawn);
+          if (gap <= 160 && (!nearLadder || gap < nearLadder.d)) nearLadder = { x: spawn.x, y: spawn.y, d: gap };
+        }
+        if (nearLadder) {
+          state.input.dest = { x: nearLadder.x, y: nearLadder.y };
+          state.input.pendingInteract = null;
+          state.input.pendingSign = null;
           player.pathTx = -999;
           return;
         }

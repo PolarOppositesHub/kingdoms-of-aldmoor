@@ -48,6 +48,7 @@ export function terrainGroup(id: number): TerrainGroup {
   if (SAND.has(id)) return 'sand';
   if (STONE.has(id)) return 'stone';
   if (id === 23 || id === 24 || (id >= 250 && id <= 405)) return 'wall';
+  if (id >= 406 && id <= 457) return 'building';
   if (BUILDING.has(id)) return 'building';
   return 'other';
 }

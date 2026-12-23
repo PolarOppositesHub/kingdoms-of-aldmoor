@@ -14,6 +14,7 @@ import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
+import { houseDoor, ladderAt, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
 import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
 
@@ -1019,6 +1020,20 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
       return;
     }
   }
+  if (state.input.pendingInteract) {
+    const ladder = ladderAt(map, player.x, player.y);
+    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) <= 22) {
+      player.x = ladder.toX;
+      player.y = ladder.toY;
+      player.path = [];
+      state.input.dest = null;
+      state.input.pendingInteract = null;
+      state.portalLockMs = 900;
+      state.ladderHold = true;
+      emit({ type: 'log', text: 'You climb the ladder.' });
+      return;
+    }
+  }
   if (state.input.pendingSign) {
     const sign = map.spawns.find((spawn) => spawn.kind === 'sign' && spawn.name === state.input.pendingSign);
     if (sign && dist(player, sign) <= 36) {
@@ -1438,11 +1453,15 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
         const foe = gate ? gateWatchFoe(state, content, gate) : null;
         if (foe) mob.hate = [{ id: foe.id, amount: 8 }];
         else mob.hate = [];
+      } else if (wallGuard(mob.defId) && !mob.pet) {
+        const foe = wallFoe(state, map, mob, mob.defId === 'wall_archer' ? 168 : 28);
+        if (foe) mob.hate = [{ id: foe.id, amount: 8 }];
+        else mob.hate = [];
       } else {
         mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
       }
     } else if (activeRaiderId(state) && mob.defId === activeRaiderId(state)) {
-      const guard = state.actors.find((actor) => actor.ally && actor.alive);
+      const guard = state.actors.find((actor) => actor.ally && actor.alive && actor.defId === 'town_guard');
       if (guard && dist(mob, guard) <= def.aggroRange && !mob.hate.some((hate) => hate.id === guard.id)) {
         mob.hate.push({ id: guard.id, amount: 3 });
       }
@@ -1458,6 +1477,11 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       mob.ai = 'return';
     }
     const liveTarget = topHateTarget(state, mob);
+    if (liveTarget && wallGuard(mob.defId)) {
+      mob.facing = facingOf(liveTarget.x - mob.x, liveTarget.y - mob.y, mob.facing);
+      mob.path = [];
+      continue;
+    }
     if (liveTarget) {
       mob.ai = 'chase';
       const gap = dist(mob, liveTarget);
@@ -1501,6 +1525,10 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     } else {
       mob.ai = 'idle';
     }
+    if (wallGuard(mob.defId) && !mob.wander) {
+      const beat = nearestRampart(map, mob.homeX + (roll(state) - 0.5) * 96, mob.homeY + (roll(state) - 0.5) * 96, 8);
+      if (beat) mob.wander = beat;
+    }
   }
 }
 
@@ -1533,12 +1561,17 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     if (mob.stunMs > 0) continue;
     const target = topHateTarget(state, mob);
     if (!target) continue;
-    if (dist(mob, target) > tuning.meleeRange) continue;
     const def = content.mobs[mob.defId];
     if (!def) continue;
+    const reach = mob.defId === 'wall_archer' ? 168 : tuning.meleeRange;
+    if (dist(mob, target) > reach) continue;
+    if (mob.defId === 'wall_archer' && !shotLine(map, mob.x, mob.y, target.x, target.y)) continue;
     mob.attackMs -= TICK_MS;
     if (mob.attackMs <= 0) {
       mob.facing = facingOf(target.x - mob.x, target.y - mob.y, mob.facing);
+      if (mob.defId === 'wall_archer') {
+        emit({ type: 'shot', fromX: mob.x, fromY: mob.y - 10, toX: target.x, toY: target.y - 8 });
+      }
       resolveStrike(state, content, map, mob, target, def.damage, def.attack, false, def.verb, emit);
       mob.attackMs = def.delayMs;
     }
@@ -1900,6 +1933,23 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
     state.input.y = 0;
     return;
   }
+  const standingLadder = ladderAt(map, player.x, player.y);
+  if (state.ladderHold && (!standingLadder || Math.hypot(player.x - standingLadder.x, player.y - standingLadder.y) >= 14)) {
+    state.ladderHold = false;
+  }
+  if (state.portalLockMs <= 0 && !state.ladderHold) {
+    const ladder = standingLadder;
+    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) < 12) {
+      player.x = ladder.toX;
+      player.y = ladder.toY;
+      player.path = [];
+      state.input.dest = null;
+      state.portalLockMs = 900;
+      state.ladderHold = true;
+      emit({ type: 'log', text: Math.abs(ladder.toY - ladder.y) > 8 ? 'You climb the ladder.' : 'You step along the wall.' });
+      return;
+    }
+  }
   for (const spawn of map.spawns) {
     const gap = Math.hypot(player.x - spawn.x, player.y - spawn.y);
     if (spawn.kind === 'door' && spawn.toZone && gap < 14 && !state.input.pendingInteract && !state.input.pendingSign) {
@@ -1909,11 +1959,15 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
         return;
       }
       const hop = doorHop(map, spawn, player.x, player.y);
+      if (houseDoor(spawn)) {
+        state.houseReturn = { zoneId: map.zoneId, x: player.x, y: player.y + 18 };
+      }
+      const back = map.zoneId === 'house' && state.houseReturn ? state.houseReturn : null;
       emit({
         type: 'zone',
-        zoneId: spawn.toZone,
-        x: hop?.x ?? spawn.toX ?? spawn.x,
-        y: hop?.y ?? spawn.toY ?? spawn.y,
+        zoneId: back?.zoneId ?? spawn.toZone,
+        x: back?.x ?? hop?.x ?? spawn.toX ?? spawn.x,
+        y: back?.y ?? hop?.y ?? spawn.toY ?? spawn.y,
         facing: hop?.facing ?? exitFacing(map, spawn.x, spawn.y),
       });
       state.portalLockMs = 800;

@@ -279,6 +279,15 @@ for (const key of TOWER_KEYS) {
   for (const part of TOWER_PARTS) T[`${key}_DRUM_${part}`] = towerId++;
 }
 
+/** Walkable rampart, parapet, ladder, and ladder-top. Four tiles per culture, starting at 406. */
+let rampartId = 406;
+for (const key of TOWER_KEYS) {
+  T[`${key}_RAMPART`] = rampartId++;
+  T[`${key}_PARAPET`] = rampartId++;
+  T[`${key}_LADDER`] = rampartId++;
+  T[`${key}_LADDER_TOP`] = rampartId++;
+}
+
 const W = 256;
 const H = 256;
 

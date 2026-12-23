@@ -579,6 +579,13 @@ export interface GameState {
   /** Fractional companion health. Same idea as regenBank. Not written to the save. */
   petRegenBank: number;
   invulnMs: number;
+  /**
+   * Street tile to return to after a town-house door. Optional so older heroes
+   * still load; SAVE_VERSION stays 3.
+   */
+  houseReturn?: { zoneId: string; x: number; y: number } | null;
+  /** Set after a ladder climb until the hero steps off the ladder. Not saved. */
+  ladderHold?: boolean;
   input: {
     x: number;
     y: number;

@@ -14,7 +14,7 @@ const SEA = new Set(['saltmere', 'sunder_landing']);
 
 export function regionFor(zoneId: string, safe: boolean): RegionId {
   if (DUNGEONS.has(zoneId)) return 'dungeon';
-  if (zoneId.startsWith('room_')) return 'town';
+  if (zoneId.startsWith('room_') || zoneId === 'house') return 'town';
   if (SEA.has(zoneId)) return safe ? 'town' : 'sea';
   return safe ? 'town' : 'wilds';
 }
