@@ -71,6 +71,29 @@ export function ladderAxis(idAt: (x: number, y: number) => number, x: number, y:
   return 'ns';
 }
 
+function isGroundLadderId(id: number): boolean {
+  return id >= 406 && id <= 457 && (id - 406) % 4 === 2;
+}
+
+function isLadderTopId(id: number): boolean {
+  return id >= 406 && id <= 457 && (id - 406) % 4 === 3;
+}
+
+/** `-1` climbs west onto a west wall. `1` climbs east onto an east wall. */
+export function ladderRise(idAt: (x: number, y: number) => number, x: number, y: number): -1 | 1 {
+  const id = idAt(x, y);
+  if (isGroundLadderId(id)) {
+    if (isLadderTopId(idAt(x - 1, y)) || isRampartDeck(idAt(x - 1, y))) return -1;
+    if (isLadderTopId(idAt(x + 1, y)) || isRampartDeck(idAt(x + 1, y))) return 1;
+  }
+  if (isLadderTopId(id)) {
+    if (isGroundLadderId(idAt(x + 1, y))) return -1;
+    if (isGroundLadderId(idAt(x - 1, y))) return 1;
+  }
+  if (isRampartDeck(idAt(x - 1, y)) || isLadderId(idAt(x - 1, y))) return -1;
+  return 1;
+}
+
 export function blendsTerrain(id: number): boolean {
   const group = terrainGroup(id);
   return group !== 'building' && group !== 'other' && group !== 'wall';
@@ -569,10 +592,14 @@ export function paintAutotiledGround(
       const oy = y * TILE;
       const southFace = !wallS;
       const northSouth = (wallN || wallS) && !(wallE && wallW);
+      const walkDeck = isRampartDeck(id);
+      // A north-south walk stays a plank deck even when one side opens onto the yard.
+      // The open inner tile was drawing as vertical parapet logs, so feet landed on that edge.
+      const nsWalk = walkDeck && (wallN || wallS) && !southFace;
       for (let ly = 0; ly < TILE; ly++) {
         for (let lx = 0; lx < TILE; lx++) {
           if (southFace) plot(ox + lx, oy + ly, faceColor(look, ox + lx, ly + (wallN ? 0 : 4), TILE + 4));
-          else plot(ox + lx, oy + ly, deckColor(look, lx, ly, northSouth || (wallN && wallS && !wallE && !wallW)));
+          else plot(ox + lx, oy + ly, deckColor(look, lx, ly, nsWalk ? false : northSouth || (wallN && wallS && !wallE && !wallW)));
         }
       }
       if (!southFace) {
@@ -580,12 +607,14 @@ export function paintAutotiledGround(
           for (let ly = 0; ly < TILE; ly++) {
             plot(ox, oy + ly, look.dk);
             plot(ox + 1, oy + ly, look.wall);
+            if (nsWalk) plot(ox + 2, oy + ly, look.hi);
           }
         }
         if (!wallE) {
           for (let ly = 0; ly < TILE; ly++) {
             plot(ox + TILE - 1, oy + ly, look.dk);
-            plot(ox + TILE - 2, oy + ly, look.hi);
+            plot(ox + TILE - 2, oy + ly, nsWalk ? look.wall : look.hi);
+            if (nsWalk) plot(ox + TILE - 3, oy + ly, look.hi);
           }
         }
         // North parapet belongs on an east-west lip, not on every north-south tile.
@@ -650,8 +679,41 @@ export function paintAutotiledGround(
     }
   }
 
+  const peek = (x: number, y: number): [number, number, number] | null => {
+    const sx = x - originX;
+    const sy = y - originY;
+    if (sx < 0 || sy < 0 || sx >= width || sy >= height) return null;
+    const i = (sy * width + sx) * 4;
+    return [out[i], out[i + 1], out[i + 2]];
+  };
+  const stroke = (x0: number, y0: number, x1: number, y1: number, rgb: [number, number, number]) => {
+    let x = Math.round(x0);
+    let y = Math.round(y0);
+    const tx = Math.round(x1);
+    const ty = Math.round(y1);
+    const dx = Math.abs(tx - x);
+    const sx = x < tx ? 1 : -1;
+    const dy = -Math.abs(ty - y);
+    const sy = y < ty ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      plot(x, y, rgb);
+      if (x === tx && y === ty) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) {
+        err += dy;
+        x += sx;
+      }
+      if (e2 <= dx) {
+        err += dx;
+        y += sy;
+      }
+    }
+  };
+
   // Ladders are painted after the wall faces so the inner climb stays readable.
-  // East-west walls keep a vertical climb. North-south walls get one sideways ladder.
+  // East-west walls keep a vertical climb. North-south walls get one 3/4 ladder
+  // rising from the city ground onto the rampart deck.
   for (let y = tileY0; y <= tileY1; y++) {
     for (let x = tileX0; x <= tileX1; x++) {
       const id = idAt(x, y);
@@ -660,20 +722,61 @@ export function paintAutotiledGround(
       if (part !== 2 && part !== 3) continue;
       const ox = x * TILE;
       const oy = y * TILE;
-      const rail = [90, 58, 32] as [number, number, number];
-      const railHi = [208, 154, 98] as [number, number, number];
-      const rung = [196, 146, 74] as [number, number, number];
+      const rail = [74, 44, 24] as [number, number, number];
+      const railHi = [232, 184, 112] as [number, number, number];
+      const rung = [244, 206, 132] as [number, number, number];
+      const rungDk = [42, 26, 16] as [number, number, number];
       if (ladderAxis(idAt, x, y) === 'ew') {
-        // One sideways ladder: rails run left-right, rungs stand upright.
-        for (let lx = 0; lx < TILE; lx++) {
-          plot(ox + lx, oy + 3, rail);
-          plot(ox + lx, oy + 4, railHi);
-          plot(ox + lx, oy + 11, railHi);
-          plot(ox + lx, oy + 12, rail);
+        const rise = ladderRise(idAt, x, y);
+        if (part === 3 && (isGroundLadderId(idAt(x + (rise < 0 ? 1 : -1), y)))) continue;
+        const groundX = part === 2 ? x : x + (rise < 0 ? 1 : -1);
+        const cityX = groundX + (rise < 0 ? 1 : -1);
+        const cityId = idAt(cityX, y);
+        const cityIsGround = cityId > 0 && terrainGroup(cityId) !== 'wall' && !isLadderId(cityId);
+        if (part === 2 && cityIsGround) {
+          for (let ly = 0; ly < TILE; ly++) {
+            for (let lx = 0; lx < TILE; lx++) {
+              const pixel = peek(cityX * TILE + lx, y * TILE + ly);
+              if (pixel) plot(ox + lx, oy + ly, pixel);
+            }
+          }
         }
-        for (const lx of [2, 6, 10, 14]) {
-          for (let ly = 4; ly < 12; ly++) plot(ox + lx, oy + ly, rung);
+        const gx = groundX * TILE;
+        const gy = y * TILE;
+        // The ladder tile sits on the inner walk. Start on the city snow beside it
+        // and lean up onto the rampart deck.
+        const xBottom = rise < 0 ? gx + TILE + 8 : gx - 8;
+        const xTop = rise < 0 ? gx - 6 : gx + TILE + 6;
+        const yBottom = gy + 23;
+        const yTop = gy + 2;
+        const gap = 7;
+        for (let step = 0; step <= 28; step++) {
+          const t = step / 28;
+          const px = Math.round(xBottom + (xTop - xBottom) * t);
+          const py = Math.round(yBottom + (yTop - yBottom) * t);
+          dim(px, py + 2, 0.55);
+          dim(px, py + 3, 0.7);
+          dim(px + (rise < 0 ? -1 : 1), py + 2, 0.68);
         }
+        stroke(xBottom, yBottom + 1, xTop, yTop + 1, rungDk);
+        stroke(xBottom, yBottom, xTop, yTop, rail);
+        stroke(xBottom, yBottom - 1, xTop, yTop - 1, railHi);
+        stroke(xBottom, yBottom - gap, xTop, yTop - gap, railHi);
+        stroke(xBottom, yBottom - gap + 1, xTop, yTop - gap + 1, rail);
+        stroke(xBottom, yBottom - gap - 1, xTop, yTop - gap - 1, rungDk);
+        for (const t of [0.1, 0.28, 0.46, 0.64, 0.82]) {
+          const px = Math.round(xBottom + (xTop - xBottom) * t);
+          const near = Math.round(yBottom + (yTop - yBottom) * t);
+          for (let py = near - gap + 2; py <= near - 2; py++) {
+            plot(px, py, rung);
+            plot(px + (rise < 0 ? -1 : 1), py, railHi);
+          }
+          plot(px, near - 2, rungDk);
+        }
+        plot(xBottom, yBottom + 1, rail);
+        plot(xBottom + (rise < 0 ? 1 : -1), yBottom + 1, railHi);
+        plot(xTop, yTop - 1, railHi);
+        plot(xTop, yTop - gap, railHi);
       } else {
         for (let ly = 0; ly < TILE; ly++) {
           plot(ox + 4, oy + ly, rail);

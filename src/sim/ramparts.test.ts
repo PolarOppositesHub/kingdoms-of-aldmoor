@@ -7,7 +7,7 @@ import { createWorld, getPlayer } from './state';
 import { step } from './step';
 import { applyIntent } from './intents';
 import { SAVE_VERSION, captureSave, migrateSave } from './save';
-import { ladderAt, shotLine } from './ramparts';
+import { ladderAt, rampartLaneCenter, shotLine } from './ramparts';
 
 function load(name: string) {
   const file = name === 'hoffender' ? join(process.cwd(), 'src', 'assets', 'hoffender.tmj') : join(process.cwd(), 'src', 'assets', 'zones', `${name}.tmj`);
@@ -20,6 +20,14 @@ describe('ramparts and house doors', () => {
     const guard = map.spawns.find((spawn) => spawn.defId === 'wall_archer');
     expect(guard).toBeTruthy();
     expect(shotLine(map, guard!.x, guard!.y, guard!.x, guard!.y - 48)).toBe(true);
+  });
+
+  it('centers a west-wall walker on the plank lane', () => {
+    const map = load('hoffender');
+    const inner = rampartLaneCenter(map, 92 * 16 + 8, 150 * 16 + 14);
+    const outer = rampartLaneCenter(map, 91 * 16 + 8, 150 * 16 + 14);
+    expect(inner).toBe(92 * 16);
+    expect(outer).toBe(92 * 16);
   });
 
   it('climbs a Hoffender ladder onto the rampart and back down', () => {

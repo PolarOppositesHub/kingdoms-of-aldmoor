@@ -1,5 +1,5 @@
 import type { Actor, GameState, MapData, Spawn } from './types';
-import { tileOf } from './map';
+import { bodyBlocked, tileOf } from './map';
 
 
 
@@ -156,6 +156,37 @@ export function climbLadder(player: { x: number; y: number; path: Array<{ x: num
 
 export function houseDoor(spawn: Spawn): boolean {
   return spawn.kind === 'door' && spawn.toZone === 'house';
+}
+
+function walkLaneTile(map: MapData, tx: number, ty: number): boolean {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+  if (map.collision[ty * map.width + tx]) return false;
+  const id = map.ground[ty * map.width + tx] ?? 0;
+  return isRampartTile(id) || isLadderTopTile(id);
+}
+
+/** Center of a north-south rampart walk, so feet sit on the plank lane instead of the open edge. */
+export function rampartLaneCenter(map: MapData, x: number, y: number): number | null {
+  const { tx, ty } = tileOf(map, x, y);
+  if (!walkLaneTile(map, tx, ty)) return null;
+  const north = walkLaneTile(map, tx, ty - 1) || walkLaneTile(map, tx - 1, ty - 1) || walkLaneTile(map, tx + 1, ty - 1);
+  const south = walkLaneTile(map, tx, ty + 1) || walkLaneTile(map, tx - 1, ty + 1) || walkLaneTile(map, tx + 1, ty + 1);
+  if (!north && !south) return null;
+  let left = tx;
+  let right = tx;
+  while (walkLaneTile(map, left - 1, ty)) left -= 1;
+  while (walkLaneTile(map, right + 1, ty)) right += 1;
+  const tw = map.tileWidth || 16;
+  return ((left + right + 1) * tw) / 2;
+}
+
+/** Ease feet onto the plank lane unless the walker is stepping sideways off the wall. */
+export function settleRampartLane(map: MapData, actor: { x: number; y: number }, sideways = false): void {
+  if (sideways) return;
+  const center = rampartLaneCenter(map, actor.x, actor.y);
+  if (center == null) return;
+  const next = actor.x + Math.max(-1.5, Math.min(1.5, center - actor.x));
+  if (!bodyBlocked(map, next, actor.y, 2, 2, false)) actor.x = next;
 }
 
 export function nearestRampart(map: MapData, x: number, y: number, radius = 6): { x: number; y: number } | null {

@@ -3,6 +3,8 @@ import { TICK_MS } from './types';
 import { collect } from './events';
 import { ai, civilians, combat, movement, pickups, portals, regen, respawnMobs, respawnPlayer } from './systems';
 import { tendStory } from './prologue';
+import { settleRampartLane, wallGuard } from './ramparts';
+import { getPlayer } from './state';
 
 /**
  * One fixed simulation tick.
@@ -29,6 +31,9 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
     if (state.invulnMs > 0) state.invulnMs = Math.max(0, state.invulnMs - TICK_MS);
 
     movement(state, content, map, emit);
+    const player = getPlayer(state);
+    const sideways = state.input.x !== 0 || (state.input.dest != null && Math.abs(state.input.dest.x - player.x) > Math.abs(state.input.dest.y - player.y));
+    settleRampartLane(map, player, sideways);
     portals(state, content, map, emit);
     if (state.ui.panel !== 'none') {
       state.timeMs += TICK_MS;
@@ -36,6 +41,9 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
       return;
     }
     ai(state, content, map, emit);
+    for (const actor of state.actors) {
+      if (actor.kind === 'mob' && actor.alive && wallGuard(actor.defId)) settleRampartLane(map, actor);
+    }
     civilians(state, content, map, emit);
     combat(state, content, map, emit);
     pickups(state, content, emit);
