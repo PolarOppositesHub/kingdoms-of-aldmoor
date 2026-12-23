@@ -14,7 +14,7 @@ import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
-import { houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
+import { climbLadder, houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
 import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
 
@@ -1022,10 +1022,8 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
   }
   if (state.input.pendingInteract) {
     const ladder = ladderAt(map, player.x, player.y);
-    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) <= 22) {
-      player.x = ladder.toX;
-      player.y = ladder.toY;
-      player.path = [];
+    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) <= 28) {
+      climbLadder(player, map, ladder);
       state.input.dest = null;
       state.input.pendingInteract = null;
       state.portalLockMs = 900;
@@ -1406,7 +1404,9 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
   const player = getPlayer(state);
   const tuning = content.tuning;
   const playerHidden = state.dead || !player.alive || isSafe(map, player.x, player.y);
-  if (playerHidden) {
+  // Crossing a gate hides the hero from new aggro, but a chase already underway
+  // keeps going under the usual leash so the pack can be trained back to the guards.
+  if (state.dead || !player.alive) {
     for (const actor of state.actors) {
       if (actor.kind !== 'mob') continue;
       const before = actor.hate.length;
@@ -1941,14 +1941,12 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
   }
   if (state.portalLockMs <= 0 && !state.ladderHold) {
     const ladder = standingLadder;
-    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) < 12) {
-      player.x = ladder.toX;
-      player.y = ladder.toY;
-      player.path = [];
+    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) < 14) {
+      climbLadder(player, map, ladder);
       state.input.dest = null;
       state.portalLockMs = 900;
       state.ladderHold = true;
-      emit({ type: 'log', text: Math.abs(ladder.toY - ladder.y) > 8 ? 'You climb the ladder.' : 'You step along the wall.' });
+      emit({ type: 'log', text: Math.abs((ladder.toY ?? ladder.y) - ladder.y) > 8 || Math.abs((ladder.toX ?? ladder.x) - ladder.x) > 8 ? 'You climb the ladder.' : 'You step along the wall.' });
       return;
     }
   }

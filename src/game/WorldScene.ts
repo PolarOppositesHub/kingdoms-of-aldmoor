@@ -27,6 +27,8 @@ import { openBorderRoads } from '../sim/edges';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
 import { zoneLineTiles } from '../sim/gm';
 import { applyTownFringe } from '../sim/townFringe';
+import { pushCityMobs } from '../sim/cityMobs';
+import { playerCombatShake } from './combatShake';
 import { atmosphereFor } from './ambience';
 import { regionFor, type RegionId } from './regions';
 import { coastDistance } from '../sim/swim';
@@ -225,7 +227,10 @@ export class WorldScene extends Phaser.Scene {
     }
     settleCrossings(this.zones);
     openBorderRoads(this.zones);
-    for (const map of Object.values(this.zones)) applyTownFringe(map, this.content);
+    for (const map of Object.values(this.zones)) {
+      applyTownFringe(map, this.content);
+      pushCityMobs(map, this.content);
+    }
     registerSeaZones(Object.values(this.zones));
   }
 
@@ -234,6 +239,8 @@ export class WorldScene extends Phaser.Scene {
     const home = JSON.parse(mapRaw) as TiledJson;
     this.zones = { hoffender: parseTiledMap(home) };
     this.rememberTilemap('hoffender', home);
+    applyTownFringe(this.zones.hoffender, this.content);
+    pushCityMobs(this.zones.hoffender, this.content);
     this.mapData = this.zones.hoffender;
     this.zonesReady = this.loadWorldZones().catch((error) => {
       console.error(error);
@@ -865,7 +872,7 @@ export class WorldScene extends Phaser.Scene {
         const critColor = '#f0c56a';
         const plain = event.targetId === playerId ? '#e15d4c' : '#f4f0e6';
         this.float(`${event.crit ? '' : ''}${event.amount}`, event.targetId, event.crit ? critColor : plain, event.crit ? 14 : 8);
-        if (event.crit && event.targetId !== playerId && !reduceMotion()) this.shakeMs = 160;
+        if (playerCombatShake(event, playerId) && !reduceMotion()) this.shakeMs = 160;
       } else if (event.type === 'miss') {
         this.audio.play('miss');
         this.float('miss', event.targetId, '#9aa3ad');

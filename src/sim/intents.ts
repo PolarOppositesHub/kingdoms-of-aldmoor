@@ -16,7 +16,7 @@ import { berthForSign, openVoyage, planSail, portForClerk, stepOffBerth } from '
 import { defaultCharacterName, validateCharacterName } from './names';
 import { modsOfStack, rarityOf, rarityValue } from './gear';
 import { PROLOGUE_QUEST, chestInReach, directionLine, gateGuardSpeech, isGateGuard, nearestChest } from './prologue';
-import { ladderAt } from './ramparts';
+import { climbLadder, ladderAt } from './ramparts';
 import { buyLot, cancelJob, cancelListing, claimBounty, dismissWelcome, ensurePhone, leaveRun, listAuction, refreshGatherBounties, startJob, startRun } from './phoneLoop';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
@@ -295,9 +295,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         const ladder = ladderAt(map, player.x, player.y);
         if (ladder && ladder.toX !== undefined && ladder.toY !== undefined) {
-          player.x = ladder.toX;
-          player.y = ladder.toY;
-          player.path = [];
+          climbLadder(player, map, ladder);
           state.input.dest = null;
           state.portalLockMs = 900;
           state.ladderHold = true;

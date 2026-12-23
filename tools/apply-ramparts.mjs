@@ -513,7 +513,7 @@ function placeLadders(map, spec, ids, ramparts, inside) {
       x: top.x,
       y: top.y,
       toX: ground.x,
-      toY: ground.y + 10,
+      toY: ground.y,
     });
     placed.push(spot);
     if (placed.length >= 8) break;
@@ -552,7 +552,7 @@ function placeLadders(map, spec, ids, ramparts, inside) {
     const ground = feet(lx, ly);
     const top = feet(x, y);
     map.objects.push({ kind: 'ladder', name: `${spec.zone} ladder ${placed.length + 1}`, sprite: 'signpost', x: ground.x, y: ground.y, toX: top.x, toY: top.y });
-    map.objects.push({ kind: 'ladder', name: `${spec.zone} ladder ${placed.length + 1} down`, sprite: 'signpost', x: top.x, y: top.y, toX: ground.x, toY: ground.y + 10 });
+    map.objects.push({ kind: 'ladder', name: `${spec.zone} ladder ${placed.length + 1} down`, sprite: 'signpost', x: top.x, y: top.y, toX: ground.x, toY: ground.y });
     placed.push({ rx: x, ry: y, lx, ly });
     const grow = [[x, y]];
     reached.add(`${x},${y}`);
