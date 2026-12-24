@@ -1,0 +1,482 @@
+/**
+ * Player-facing patch notes. Newest entry first.
+ * Future updates prepend a new object here; the Update Notes screen reads this list as-is.
+ */
+
+export interface PatchNote {
+  /** Stable id. Do not reuse. */
+  id: string;
+  /** Release name shown as the heading. */
+  label: string;
+  /** Version or build stamp, kept in step with the title-screen build line. */
+  version: string;
+  /** UTC calendar date, `YYYY-MM-DD`. */
+  date: string;
+  /** Short player-facing bullets. */
+  notes: readonly string[];
+}
+
+/** Package version this chronicle currently describes. */
+export const PATCH_NOTES_VERSION = '0.1.0';
+
+export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'update-notes',
+    label: 'Update Notes',
+    version: 'v0.1.0',
+    date: '2026-12-24',
+    notes: [
+      'The title screen now has an Update Notes option.',
+      'The latest update sits at the top. Older updates stay below it, newest first, so you can still read earlier features after a newer patch ships.',
+      'Each entry shows its release name, version, date, and a short list of what changed.',
+    ],
+  },
+  {
+    id: 'rampart-watch',
+    label: 'Rampart Watch',
+    version: 'v0.1.0',
+    date: '2026-12-23',
+    notes: [
+      'Climbing down a city ladder now lands on walkable ground. Interact, or walking onto a ladder, works from the rampart edge.',
+      'Hoffender’s west rampart, including the bastion jog, is continuous, and every reachable walk can path back to a descent ladder.',
+      'Hostile packs start outside gate-guard and wall-archer range. The opening raid still begins at the city gate.',
+      'A chase no longer drops the moment you step through a city gate. Guards and wall archers still fight creatures that reach the gate.',
+      'North-south walls show a plank walk between parapet rails. East and west ladders lean from the street up onto the rampart.',
+      'The camera shakes on your own critical hits, not when a guard or wall archer strikes a creature.',
+    ],
+  },
+  {
+    id: 'city-ramparts',
+    label: 'City Ramparts',
+    version: 'v0.1.0',
+    date: '2026-12-23',
+    notes: [
+      'Leftover one-tile house doors in the walled cities are wider, and those houses can be entered.',
+      'City walls now have walkable ramparts, inner ladders, patrolling wall guards, and wall archers who shoot over the parapets.',
+      'Ground melee cannot hit you, a guard, or an archer standing on a rampart. Archers can still shoot down at nearby threats.',
+      'Climbing a ladder puts you on the raised walkway above the front wall face.',
+    ],
+  },
+  {
+    id: 'walled-cities',
+    label: 'Walled Cities',
+    version: 'v0.1.0',
+    date: '2026-12-22',
+    notes: [
+      'All 31 walled cities were redrawn with cultural walls, bastions, offset streets, and street props.',
+      'City curtains run straight, with chamfered corners, projecting bastions, and matching gate towers.',
+      'Roads, shorelines, and terrain patches use rounded outer corners. Collision stays on the tile grid.',
+      'Short houses, including Frostfang timber houses, keep taller front faces and doorways a hero can walk through.',
+      'The Maps panel colors wall, tower, roof, cobble, and shore tiles, and town charts cover the redesigned walls.',
+      'The title screen opens from Hoffender first. The other zones finish loading before Play or New Character enters the world.',
+    ],
+  },
+  {
+    id: 'maps-atlas',
+    label: 'Maps and World Atlas',
+    version: 'v0.1.0',
+    date: '2026-12-22',
+    notes: [
+      'Maps opens on the zone you are standing in.',
+      'The World Map is a hand-inked parchment atlas with one mark per outdoor zone, so land roads and sea routes stay readable.',
+      'Uncharted ground is fogged. Walking reveals the ground under you. Buying a chart clears that chart at once.',
+      'Walking into a zone, or buying its chart, reveals that zone on the World Map. A route draws only when both ends are discovered.',
+      'Regular Mode veils undiscovered regions. Easy Mode shows unlabeled gray marks on the full continents.',
+      'Older heroes still load. The current ground, the bind ground, and every owned chart are revealed.',
+    ],
+  },
+  {
+    id: 'camp-and-roads',
+    label: 'Camp Board and Zone Roads',
+    version: 'v0.1.0',
+    date: '2026-12-21',
+    notes: [
+      'Land borders now round-trip. Walking east from Bramblebrook enters Canipure, and walking west returns to Bramblebrook.',
+      'Edge, pass, and door crossings keep your place along the road instead of snapping you to a fixed landing.',
+      'Menu → Camp opens short camp runs, daily bounties, offline pet and hireling jobs capped at eight hours, and an auction.',
+      'A Welcome back sheet appears only when a sale or a job actually finished. Older heroes still load.',
+    ],
+  },
+  {
+    id: 'tracker-and-layouts',
+    label: 'Tracker and Layout Fixes',
+    version: 'v0.1.0',
+    date: '2026-12-16',
+    notes: [
+      'The quest tracker stays clear of the lock, the help button, and Menu on small screens, closed or open.',
+      'The Easy Mode quest arrow is a shaft with one tip.',
+      'Bug report results stay on screen while the note field is focused.',
+      'Character Select keeps previous and next on screen, and Next can reach a fifth hero.',
+      'A trainer of another class does not speak, open a shop, or write a log line.',
+    ],
+  },
+  {
+    id: 'character-select-fixes',
+    label: 'Character Select and Opening Fixes',
+    version: 'v0.1.0',
+    date: '2026-12-15',
+    notes: [
+      'The selected hero stands on a pedestal, and the backdrop follows the race.',
+      'On a phone and an iPad the hero list scrolls, and Enter, Create, Rename, Delete, and Back stay on screen.',
+      'Rogue Sneak fades the hero and shows a countdown. An attack breaks it. Sap works from sneak.',
+      'The quest arrow, character select, and the opening raid were corrected after the Fun Build.',
+    ],
+  },
+  {
+    id: 'build-number',
+    label: 'Build Number',
+    version: 'v0.1.0',
+    date: '2026-12-15',
+    notes: [
+      'Settings shows the build stamp: version, short git mark, and date.',
+      'You can keep that stamp on screen while you play.',
+    ],
+  },
+  {
+    id: 'gnoll-raids',
+    label: 'Gnoll Opening Raids',
+    version: 'v0.1.0',
+    date: '2026-12-15',
+    notes: [
+      'Brightforge, Grokthul Hold, and Bramblebrook now open against gnolls instead of bandits.',
+      'The gnoll is original pixel art, with idle and walk frames in every facing.',
+      'A raid left unfinished still finishes once, and those three cities come back as gnolls.',
+    ],
+  },
+  {
+    id: 'fun-build',
+    label: 'Fun Build',
+    version: 'v0.1.0',
+    date: '2026-12-15',
+    notes: [
+      'Hits flash, knock the sprite back, and float the damage. Critical hits use a larger gold number and a short screen shake.',
+      'A kill pops a burst, dropped loot bobs, and coins fly to the hero.',
+      'Each class has a signature level-1 move that glows on the hotbar.',
+      'New characters fight at their home city’s gate. Clearing the raid grants a level and a green class weapon. Older heroes skip the raid.',
+      'A quest tracker says what to do next. Leaving mid-raid keeps the raiders you already killed.',
+    ],
+  },
+  {
+    id: 'elf-facing',
+    label: 'Elf Walk Facing',
+    version: 'v0.1.0',
+    date: '2026-12-15',
+    notes: [
+      'Elf ears and slung bows trail behind the head on east walk frames, so rangers and elves face the way they walk.',
+    ],
+  },
+  {
+    id: 'build-2',
+    label: 'Build 2',
+    version: 'v0.1.0',
+    date: '2026-12-14',
+    notes: [
+      'The HUD respects the phone safe area, including the unfolded Surface Duo.',
+      'Place names follow you, and wayfinding marks the road you are on.',
+      'Merchants can barter. The barter sheet fits a phone in portrait and landscape.',
+      'Journal, settings, and the barter sheet were fitted to small screens. Older heroes still load.',
+    ],
+  },
+  {
+    id: 'build-1',
+    label: 'Build 1',
+    version: 'v0.1.0',
+    date: '2026-12-08',
+    notes: [
+      'The Quest Journal uses player-facing copy, with active and completed sections.',
+      'Pet, action, and hotbar buttons wrap on a narrow window and sit in one row when the window is wide.',
+      'Game master mode is a Settings switch behind a password. Turning it off restores the real hero.',
+      'Town gates are safer: within 22 tiles of an outdoor town, no spawn is level 6 or higher.',
+      'Deer, stags, elk, hares, and the other harmless animals never aggro, and they fight back only after they are hit.',
+      'Button labels stay inside their controls on small screens, and the iOS keyboard opens for the game master password.',
+    ],
+  },
+  {
+    id: 'inventory-and-phone',
+    label: 'Inventory and Phone HUD',
+    version: 'v0.1.0',
+    date: '2026-12-08',
+    notes: [
+      'Character and Bags open as separate windows and can stay open together, including with a merchant.',
+      'Tapping an item opens a small popover with Equip, Use, or Unequip. The windows follow the option A inventory layout.',
+      'Female heroes have a silhouette you can read on a phone.',
+      'The menu button stays tappable on short portrait screens, and the unfolded portrait menu sits below the safe area.',
+      'Inventory stays clear of the menu and map buttons. Close buttons stay out of the Surface Duo’s dead corner.',
+      'Pets take Attack, Back off, Stay, and Follow. Stick and D-pad stay on this device.',
+      'Tap a target again after one second to clear it.',
+    ],
+  },
+  {
+    id: 'names-journal-gear',
+    label: 'Names, Journal, and Gear',
+    version: 'v0.1.0',
+    date: '2026-12-08',
+    notes: [
+      'Heroes have names, with validation, a random name, and rename from Character Select.',
+      'Every NPC has a reply that answers what they just said.',
+      'The quest journal is split, and any active quest can be abandoned.',
+      'The pack and merchant lists show a full gear panel.',
+      'Pets mend out of combat, faster while you sit.',
+      'Camera zoom stays across zones, interiors, and reloads.',
+      'Outdoor zone lines sit on the open road, and arriving no longer bounces you back.',
+      'The Saltmere and Valdoria crossing was restored after the coastline merge.',
+    ],
+  },
+  {
+    id: 'sea-and-swim',
+    label: 'Swimming and Sea Travel',
+    version: 'v0.1.0',
+    date: '2026-12-08',
+    notes: [
+      'Heroes and pets can swim rivers, lakes, and coastal shallows. Deep ocean still needs a ferry or a charter.',
+      'Swimming is slower than walking. Sitting and combat are refused in the water. A pet follows you in and will not strike until it is back on land.',
+      'Every sea coast has a stable curved shore.',
+      'Harbor masters keep a destination list. Scheduled ferries stay free. Other coastal boats are chartered for coin, priced by sea-chart distance.',
+      'A crossing plays a short ship-and-chart scene, and a tap comes ashore.',
+    ],
+  },
+  {
+    id: 'audio-and-music',
+    label: 'Audio and Music',
+    version: 'v0.1.0',
+    date: '2026-12-08',
+    notes: [
+      'Sound effects and ambience play after the first tap, click, or key press.',
+      'Settings has Master, SFX, Ambience, and Music sliders, plus mute. Those prefs stay on this device.',
+      'Town, wilderness, combat, and dungeon music crossfade by place. Combat music holds for a few seconds after the fight.',
+      'Ambience uses field recordings: town square, hearth, wilds, dungeon, and shore.',
+    ],
+  },
+  {
+    id: 'combat-qol',
+    label: 'Combat and HUD Comfort',
+    version: 'v0.1.0',
+    date: '2026-12-02',
+    notes: [
+      'The default HUD fits each screen, and an unlock padlock stays on top.',
+      'HUD windows scale on narrow screens. Wide screens fill by default.',
+      'Berserker rage carries between fights, then decays after two minutes out of combat.',
+      'Gray-con creatures no longer aggro or assist on sight. You can still hit them.',
+      'Auto-attack turns off when the current target dies, unless you turn that option off.',
+      'An optional DPS meter can sit with the other HUD windows.',
+      'Merchant sell rows have a quantity control. The combat log keeps the newest lines when you are already at the bottom.',
+    ],
+  },
+  {
+    id: 'vescara',
+    label: 'Vescara',
+    version: 'v0.1.0',
+    date: '2026-12-01',
+    notes: [
+      'Vescara is open across the Sundering Sea. Ferries run from Saltmere and Eldenmoor to Sunder Landing.',
+      'Zasarizians are playable. They wake in Zasar and may walk Warrior, Berserker, Shaman, Cleric, and Warden.',
+      'The road climbs Scalebreak, Sunder Landing, the Dread March, and Morzul. King Vaelen the Undying sits the throne.',
+      'The title, roster, HUD, and menus use carved dark stone, iron edges, and amber highlights.',
+      'One device keeps up to eight heroes. An older single-character save becomes the first roster slot.',
+    ],
+  },
+  {
+    id: 'vaelmoor',
+    label: 'Vaelmoor',
+    version: 'v0.1.0',
+    date: '2026-12-01',
+    notes: [
+      'Vaelmoor is open north of Eldenmoor. Dark elves start in Illindral. Trolls start in Rotmaw.',
+      'The road runs Eldenmoor Outskirts, Mistwood Road, Ashen Fields, Kharn Dolum, Illindral, and Gloomreach Fens.',
+      'Level 1 spells and drills start learned. Later ones are still bought from trainers.',
+      'A targeted foe wears a glowing ring. Bows shoot, and the attack button reads Shot.',
+      'Stick, D-pad, and sound live in Settings. Every playable body can crouch, sit, fall, and lie dead.',
+    ],
+  },
+  {
+    id: 'southern-maerthun',
+    label: 'Southern Maerthun',
+    version: 'v0.1.0',
+    date: '2026-11-29',
+    notes: [
+      'Ashdeep and Veilspire are dwarf cities. The Deeproad mine joins them to Brightforge.',
+      'Bramblebrook is the halfling town. Halflings are playable and wake on the green.',
+      'Saltmere Castle is held by Lady Maren Saltmere. The Ogre Badlands are held by the hostile Zorvath clan.',
+      'Every starting gate has level 1–5 quarry just outside it. Leveling roads no longer jump from a level-10 zone into only a level-30 zone.',
+      'Passive wildlife shows as green in the target window. Named and rare bosses spawn once, at their lair.',
+      'The HUD Menu opens Journal, Spells or Abilities, Settings, Character Select, and Log Out.',
+    ],
+  },
+  {
+    id: 'towns-and-humans',
+    label: 'Towns and Valdorian Humans',
+    version: 'v0.1.0',
+    date: '2026-11-24',
+    notes: [
+      'Towns are dressed with race-styled buildings, streets, props, and named wanderers.',
+      'Valdorian humans are playable and start in Thornhaven. They may walk any class except Shaman, Enchanter, and Warden.',
+      'King Aldric’s starter work is on the south road east of Thornhaven.',
+      'Every visible town door opens a furnished room. Interior cameras fill an iPad instead of sitting in a phone-sized corner.',
+      'Settings can restyle the windows, with a default theme for each race.',
+      'Eldenweald hostiles stand on the north trail.',
+    ],
+  },
+  {
+    id: 'hud-journal',
+    label: 'Journal, Spells, and Settings',
+    version: 'v0.1.0',
+    date: '2026-11-17',
+    notes: [
+      'Journal, Spells or Abilities, and Settings sit on the HUD menu so the combat buttons stay clear.',
+    ],
+  },
+  {
+    id: 'phase-2',
+    label: 'Wood Elves, Ogres, and Ironhollow',
+    version: 'v0.1.0',
+    date: '2026-11-17',
+    notes: [
+      'Wood elves start in Canipure and may walk Warden, Rogue, Druid, and Ranger.',
+      'Grokthul ogres start in Grokthul Hold and may walk Warrior, Shaman, and Berserker.',
+      'Ironhollow Keep, held by Lord Edric Hollen for King Aldric Valdor, is the level 18–28 road east of Blackpine.',
+      'Each culture has its own buildings: timber halls, white elven stone, living trunks, dwarf rock, hide tents, and snow longhouses.',
+    ],
+  },
+  {
+    id: 'brightforge-wyrmrest',
+    label: 'Brightforge and Wyrmrest',
+    version: 'v0.1.0',
+    date: '2026-11-17',
+    notes: [
+      'Dwarves start in Brightforge, hold of the Lightbrune clan. Classes are Warrior, Cleric, Paladin, Rogue, and Berserker.',
+      'The golden trade ship leaves Valdoria’s east dock and lands at Eldenmoor.',
+      'Wyrmrest is the northern castle. The road climbs Ashfall Moors, the Scalded Vale, and the Wyrmrest Spires to level 50.',
+      'Every class can buy new drills through level 50. Nothing is learned by leveling alone.',
+    ],
+  },
+  {
+    id: 'hud-resize',
+    label: 'Resizable HUD',
+    version: 'v0.1.0',
+    date: '2026-11-17',
+    notes: [
+      'HUD windows and panels can be resized and fitted to the phone.',
+    ],
+  },
+  {
+    id: 'eldenmoor',
+    label: 'Eldenmoor and the Black Ice',
+    version: 'v0.1.0',
+    date: '2026-11-17',
+    notes: [
+      'High elves are playable and start in Eldenmoor. They may walk Wizard, Cleric, Enchanter, Paladin, or Magician.',
+      'Each elven class has a hall. Spells are bought from the trainer.',
+      'The road south and the Black Ice are open, with a level cap of 30.',
+    ],
+  },
+  {
+    id: 'frostfang',
+    label: 'Frostfang Reach',
+    version: 'v0.1.0',
+    date: '2026-11-15',
+    notes: [
+      'The north road of the Frostmere Wilds opens into Frostfang Reach, the level 10–20 highlands.',
+      'Hearthpass, Broken Fangs, Tarn of Shards, and The Fang hold highland wolves, ogres, frost trolls, and named foes.',
+      'Kara Holm sells rations, a ridge axe, hardened leather, and charts, and she can bind you at the fire.',
+    ],
+  },
+  {
+    id: 'hud-target-pet',
+    label: 'Target Window and Pet Panel',
+    version: 'v0.1.0',
+    date: '2026-11-03',
+    notes: [
+      'The HUD has a target window, a pet panel, and a locked layout you can drag after unlocking.',
+    ],
+  },
+  {
+    id: 'xp-hotbars',
+    label: 'Experience and Hotbars',
+    version: 'v0.1.0',
+    date: '2026-11-03',
+    notes: [
+      'The experience bar shows progress through level 25.',
+      'Sitting restores health. Two hotbar styles are available.',
+      'Guild trainers sell the later drills. Leveling does not grant them.',
+    ],
+  },
+  {
+    id: 'frostmere-wilds',
+    label: 'Frostmere Wilds',
+    version: 'v0.1.0',
+    date: '2026-11-03',
+    notes: [
+      'The Frostmere Wilds around Hoffender are a larger map, with interiors, trees, rocks, and bushes drawn as sprites.',
+      'Wolf and chart cases from the first wilds pass were corrected.',
+    ],
+  },
+  {
+    id: 'worn-gear',
+    label: 'Worn Gear, Halls, and Bags',
+    version: 'v0.1.0',
+    date: '2026-11-03',
+    notes: [
+      'Worn armor, helms, gloves, boots, and the weapon in hand are drawn on the hero.',
+      'Guild halls open. Bags, charts, and longer camps are in.',
+    ],
+  },
+  {
+    id: 'hoffender-enlarged',
+    label: 'Hoffender Enlarged',
+    version: 'v0.1.0',
+    date: '2026-10-31',
+    notes: [
+      'Hoffender was enlarged, and the Frostmere pass was filled out.',
+    ],
+  },
+  {
+    id: 'jarl-freya',
+    label: 'Jarl Freya and the Frostmere Wilds',
+    version: 'v0.1.0',
+    date: '2026-10-30',
+    notes: [
+      'The wilds outside Hoffender’s gate are named the Frostmere Wilds.',
+      'Jarl Freya Halvarddottir rules Hoffender from the mead hall.',
+    ],
+  },
+  {
+    id: 'hoffender-m1',
+    label: 'Hoffender',
+    version: 'v0.1.0',
+    date: '2026-10-30',
+    notes: [
+      'The first playable hold: walk Hoffender, talk, trade, and fight wolves on a phone.',
+      'Touch movement, tap to target, auto-attack, and Kick. The palisade is safe. Wolves assist nearby kin.',
+      'Brenna buys pelts. If you fall, you wake in the Frosthearth Inn yard. Gear stays with you.',
+    ],
+  },
+];
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+
+export function latestPatchNote(notes: readonly PatchNote[] = PATCH_NOTES): PatchNote {
+  const latest = notes[0];
+  if (!latest) throw new Error('patch notes are empty');
+  return latest;
+}
+
+export function formatPatchDate(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!match) return iso;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const name = MONTHS[month - 1];
+  if (!name || day < 1 || day > 31) return iso;
+  return `${name} ${day}, ${year}`;
+}
+
+export function patchNotesAreNewestFirst(notes: readonly PatchNote[] = PATCH_NOTES): boolean {
+  for (let i = 1; i < notes.length; i += 1) {
+    const newer = notes[i - 1];
+    const older = notes[i];
+    if (!newer || !older) return false;
+    if (newer.date < older.date) return false;
+  }
+  return true;
+}

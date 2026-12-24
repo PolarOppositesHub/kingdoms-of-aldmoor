@@ -96,6 +96,12 @@ describe('button labels stay inside their buttons', () => {
       const settings = await page.evaluate(overflowScript);
       expect(settings, `title settings ${width}x${height}`).toEqual([]);
       await page.click('#settings-back');
+      await page.click('#title-notes-btn');
+      await page.waitForSelector('#notes-screen:not([hidden])');
+      await settle(page);
+      const notes = await page.evaluate(overflowScript);
+      expect(notes, `title notes ${width}x${height}`).toEqual([]);
+      await page.click('#notes-back');
       await page.click('#new-btn');
       await page.waitForSelector('#create-screen:not([hidden])');
       await settle(page);

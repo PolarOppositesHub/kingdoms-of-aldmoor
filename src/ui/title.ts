@@ -8,7 +8,9 @@ import { obsidianUi, applyTheme } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import { SHOW_BUILD_KEY, readPlayToggle, writePlayToggle } from '../game/playSettings';
 import { BUILD_LABEL } from '../game/buildId';
+import { latestPatchNote } from '../content/patchNotes';
 import { syncBuildChip } from './buildChip';
+import { paintUpdateNotes, toggleNoteFold } from './updateNotes';
 import atlas from '../assets/atlas.json';
 import portraitUrl from '../assets/portrait.png?url';
 import { paintRosterScene } from './rosterScene';
@@ -57,7 +59,7 @@ function escapeHtml(value: string): string {
 }
 
 function show(id: string): void {
-  for (const screen of ['title-screen', 'roster-screen', 'settings-screen', 'create-screen']) {
+  for (const screen of ['title-screen', 'roster-screen', 'settings-screen', 'notes-screen', 'create-screen']) {
     const node = document.getElementById(screen);
     if (node) node.hidden = screen !== id;
   }
@@ -68,6 +70,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   const rosterBtn = document.getElementById('roster-btn');
   const newBtn = document.getElementById('new-btn') as HTMLButtonElement | null;
   const settingsBtn = document.getElementById('title-settings-btn');
+  const notesBtn = document.getElementById('title-notes-btn');
   const list = document.getElementById('roster-list');
   const preview = document.getElementById('roster-preview');
   const enter = document.getElementById('enter-world') as HTMLButtonElement | null;
@@ -142,6 +145,20 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     paintPlay();
   };
 
+  const paintTitleBuild = () => {
+    const line = document.getElementById('title-build-line');
+    if (!line) return;
+    const latest = latestPatchNote();
+    line.textContent = BUILD_LABEL.startsWith(latest.version) ? BUILD_LABEL : `${latest.version} · ${BUILD_LABEL}`;
+  };
+
+  const paintNotes = () => {
+    const screen = document.getElementById('notes-screen');
+    if (screen) paintUpdateNotes(screen, undefined, BUILD_LABEL);
+    const scroll = document.getElementById('notes-scroll');
+    if (scroll) scroll.scrollTop = 0;
+  };
+
   const paintSettings = () => {
     const move = document.querySelector<HTMLButtonElement>('[data-title-move="stick"]');
     const dpad = document.querySelector<HTMLButtonElement>('[data-title-move="dpad"]');
@@ -181,6 +198,7 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
     applyTheme(obsidianUi(), 'barbarian');
     show('title-screen');
     paintPlay();
+    paintTitleBuild();
   };
 
   playBtn?.addEventListener('click', () => {
@@ -211,6 +229,10 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   settingsBtn?.addEventListener('click', () => {
     paintSettings();
     show('settings-screen');
+  });
+  notesBtn?.addEventListener('click', () => {
+    paintNotes();
+    show('notes-screen');
   });
   const stepHero = (dir: number) => {
     const slots = listSlots();
@@ -251,7 +273,18 @@ export function mountTitle(api: GameApi, hooks: { play: (save: CharacterSave) =>
   });
   document.getElementById('roster-back')?.addEventListener('click', title);
   document.getElementById('settings-back')?.addEventListener('click', title);
+  document.getElementById('notes-back')?.addEventListener('click', title);
   document.getElementById('create-back')?.addEventListener('click', title);
+  document.getElementById('notes-list')?.addEventListener('click', (event) => {
+    toggleNoteFold(event.target);
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const notes = document.getElementById('notes-screen');
+    if (!notes || notes.hidden) return;
+    event.preventDefault();
+    title();
+  });
   list?.addEventListener('click', (event) => {
     const button = (event.target as HTMLElement).closest('button');
     const id = button?.dataset.slot;
