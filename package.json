@@ -1,7 +1,7 @@
 {
   "name": "kingdoms-of-aldmoor",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.35",
   "type": "module",
   "scripts": {
     "art": "node tools/build-art.mjs",
