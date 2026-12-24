@@ -1,6 +1,6 @@
 /**
  * Player-facing patch notes. Newest entry first.
- * Future updates prepend a new object here; the Update Notes screen reads this list as-is.
+ * Future updates prepend a new object here; the Patch Notes screen reads this list as-is.
  */
 
 export interface PatchNote {
@@ -17,16 +17,16 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.1.0';
+export const PATCH_NOTES_VERSION = '0.1.35';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
   {
-    id: 'update-notes',
-    label: 'Update Notes',
-    version: 'v0.1.0',
+    id: 'patch-notes',
+    label: 'Patch Notes',
+    version: 'v0.1.35',
     date: '2026-12-24',
     notes: [
-      'The title screen now has an Update Notes option.',
+      'The title screen now has a Patch Notes option.',
       'The latest update sits at the top. Older updates stay below it, newest first, so you can still read earlier features after a newer patch ships.',
       'Each entry shows its release name, version, date, and a short list of what changed.',
     ],
@@ -34,7 +34,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'rampart-watch',
     label: 'Rampart Watch',
-    version: 'v0.1.0',
+    version: 'v0.1.34',
     date: '2026-12-23',
     notes: [
       'Climbing down a city ladder now lands on walkable ground. Interact, or walking onto a ladder, works from the rampart edge.',
@@ -48,7 +48,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'city-ramparts',
     label: 'City Ramparts',
-    version: 'v0.1.0',
+    version: 'v0.1.33',
     date: '2026-12-23',
     notes: [
       'Leftover one-tile house doors in the walled cities are wider, and those houses can be entered.',
@@ -60,7 +60,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'walled-cities',
     label: 'Walled Cities',
-    version: 'v0.1.0',
+    version: 'v0.1.32',
     date: '2026-12-22',
     notes: [
       'All 31 walled cities were redrawn with cultural walls, bastions, offset streets, and street props.',
@@ -74,7 +74,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'maps-atlas',
     label: 'Maps and World Atlas',
-    version: 'v0.1.0',
+    version: 'v0.1.31',
     date: '2026-12-22',
     notes: [
       'Maps opens on the zone you are standing in.',
@@ -88,7 +88,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'camp-and-roads',
     label: 'Camp Board and Zone Roads',
-    version: 'v0.1.0',
+    version: 'v0.1.30',
     date: '2026-12-21',
     notes: [
       'Land borders now round-trip. Walking east from Bramblebrook enters Canipure, and walking west returns to Bramblebrook.',
@@ -100,7 +100,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'tracker-and-layouts',
     label: 'Tracker and Layout Fixes',
-    version: 'v0.1.0',
+    version: 'v0.1.29',
     date: '2026-12-16',
     notes: [
       'The quest tracker stays clear of the lock, the help button, and Menu on small screens, closed or open.',
@@ -113,7 +113,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'character-select-fixes',
     label: 'Character Select and Opening Fixes',
-    version: 'v0.1.0',
+    version: 'v0.1.28',
     date: '2026-12-15',
     notes: [
       'The selected hero stands on a pedestal, and the backdrop follows the race.',
@@ -125,7 +125,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'build-number',
     label: 'Build Number',
-    version: 'v0.1.0',
+    version: 'v0.1.27',
     date: '2026-12-15',
     notes: [
       'Settings shows the build stamp: version, short git mark, and date.',
@@ -135,7 +135,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'gnoll-raids',
     label: 'Gnoll Opening Raids',
-    version: 'v0.1.0',
+    version: 'v0.1.26',
     date: '2026-12-15',
     notes: [
       'Brightforge, Grokthul Hold, and Bramblebrook now open against gnolls instead of bandits.',
@@ -146,7 +146,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'fun-build',
     label: 'Fun Build',
-    version: 'v0.1.0',
+    version: 'v0.1.25',
     date: '2026-12-15',
     notes: [
       'Hits flash, knock the sprite back, and float the damage. Critical hits use a larger gold number and a short screen shake.',
@@ -159,7 +159,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'elf-facing',
     label: 'Elf Walk Facing',
-    version: 'v0.1.0',
+    version: 'v0.1.24',
     date: '2026-12-15',
     notes: [
       'Elf ears and slung bows trail behind the head on east walk frames, so rangers and elves face the way they walk.',
@@ -168,7 +168,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'build-2',
     label: 'Build 2',
-    version: 'v0.1.0',
+    version: 'v0.1.23',
     date: '2026-12-14',
     notes: [
       'The HUD respects the phone safe area, including the unfolded Surface Duo.',
@@ -180,7 +180,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'build-1',
     label: 'Build 1',
-    version: 'v0.1.0',
+    version: 'v0.1.22',
     date: '2026-12-08',
     notes: [
       'The Quest Journal uses player-facing copy, with active and completed sections.',
@@ -194,7 +194,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'inventory-and-phone',
     label: 'Inventory and Phone HUD',
-    version: 'v0.1.0',
+    version: 'v0.1.21',
     date: '2026-12-08',
     notes: [
       'Character and Bags open as separate windows and can stay open together, including with a merchant.',
@@ -209,7 +209,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'names-journal-gear',
     label: 'Names, Journal, and Gear',
-    version: 'v0.1.0',
+    version: 'v0.1.20',
     date: '2026-12-08',
     notes: [
       'Heroes have names, with validation, a random name, and rename from Character Select.',
@@ -225,7 +225,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'sea-and-swim',
     label: 'Swimming and Sea Travel',
-    version: 'v0.1.0',
+    version: 'v0.1.19',
     date: '2026-12-08',
     notes: [
       'Heroes and pets can swim rivers, lakes, and coastal shallows. Deep ocean still needs a ferry or a charter.',
@@ -238,7 +238,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'audio-and-music',
     label: 'Audio and Music',
-    version: 'v0.1.0',
+    version: 'v0.1.18',
     date: '2026-12-08',
     notes: [
       'Sound effects and ambience play after the first tap, click, or key press.',
@@ -250,7 +250,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'combat-qol',
     label: 'Combat and HUD Comfort',
-    version: 'v0.1.0',
+    version: 'v0.1.17',
     date: '2026-12-02',
     notes: [
       'The default HUD fits each screen, and an unlock padlock stays on top.',
@@ -265,7 +265,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'vescara',
     label: 'Vescara',
-    version: 'v0.1.0',
+    version: 'v0.1.16',
     date: '2026-12-01',
     notes: [
       'Vescara is open across the Sundering Sea. Ferries run from Saltmere and Eldenmoor to Sunder Landing.',
@@ -278,7 +278,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'vaelmoor',
     label: 'Vaelmoor',
-    version: 'v0.1.0',
+    version: 'v0.1.15',
     date: '2026-12-01',
     notes: [
       'Vaelmoor is open north of Eldenmoor. Dark elves start in Illindral. Trolls start in Rotmaw.',
@@ -291,7 +291,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'southern-maerthun',
     label: 'Southern Maerthun',
-    version: 'v0.1.0',
+    version: 'v0.1.14',
     date: '2026-11-29',
     notes: [
       'Ashdeep and Veilspire are dwarf cities. The Deeproad mine joins them to Brightforge.',
@@ -305,7 +305,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'towns-and-humans',
     label: 'Towns and Valdorian Humans',
-    version: 'v0.1.0',
+    version: 'v0.1.13',
     date: '2026-11-24',
     notes: [
       'Towns are dressed with race-styled buildings, streets, props, and named wanderers.',
@@ -319,7 +319,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'hud-journal',
     label: 'Journal, Spells, and Settings',
-    version: 'v0.1.0',
+    version: 'v0.1.12',
     date: '2026-11-17',
     notes: [
       'Journal, Spells or Abilities, and Settings sit on the HUD menu so the combat buttons stay clear.',
@@ -328,7 +328,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'phase-2',
     label: 'Wood Elves, Ogres, and Ironhollow',
-    version: 'v0.1.0',
+    version: 'v0.1.11',
     date: '2026-11-17',
     notes: [
       'Wood elves start in Canipure and may walk Warden, Rogue, Druid, and Ranger.',
@@ -340,7 +340,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'brightforge-wyrmrest',
     label: 'Brightforge and Wyrmrest',
-    version: 'v0.1.0',
+    version: 'v0.1.10',
     date: '2026-11-17',
     notes: [
       'Dwarves start in Brightforge, hold of the Lightbrune clan. Classes are Warrior, Cleric, Paladin, Rogue, and Berserker.',
@@ -352,7 +352,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'hud-resize',
     label: 'Resizable HUD',
-    version: 'v0.1.0',
+    version: 'v0.1.9',
     date: '2026-11-17',
     notes: [
       'HUD windows and panels can be resized and fitted to the phone.',
@@ -361,7 +361,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'eldenmoor',
     label: 'Eldenmoor and the Black Ice',
-    version: 'v0.1.0',
+    version: 'v0.1.8',
     date: '2026-11-17',
     notes: [
       'High elves are playable and start in Eldenmoor. They may walk Wizard, Cleric, Enchanter, Paladin, or Magician.',
@@ -372,7 +372,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'frostfang',
     label: 'Frostfang Reach',
-    version: 'v0.1.0',
+    version: 'v0.1.7',
     date: '2026-11-15',
     notes: [
       'The north road of the Frostmere Wilds opens into Frostfang Reach, the level 10–20 highlands.',
@@ -383,7 +383,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'hud-target-pet',
     label: 'Target Window and Pet Panel',
-    version: 'v0.1.0',
+    version: 'v0.1.6',
     date: '2026-11-03',
     notes: [
       'The HUD has a target window, a pet panel, and a locked layout you can drag after unlocking.',
@@ -392,7 +392,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'xp-hotbars',
     label: 'Experience and Hotbars',
-    version: 'v0.1.0',
+    version: 'v0.1.5',
     date: '2026-11-03',
     notes: [
       'The experience bar shows progress through level 25.',
@@ -403,7 +403,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'frostmere-wilds',
     label: 'Frostmere Wilds',
-    version: 'v0.1.0',
+    version: 'v0.1.4',
     date: '2026-11-03',
     notes: [
       'The Frostmere Wilds around Hoffender are a larger map, with interiors, trees, rocks, and bushes drawn as sprites.',
@@ -413,7 +413,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'worn-gear',
     label: 'Worn Gear, Halls, and Bags',
-    version: 'v0.1.0',
+    version: 'v0.1.3',
     date: '2026-11-03',
     notes: [
       'Worn armor, helms, gloves, boots, and the weapon in hand are drawn on the hero.',
@@ -423,7 +423,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'hoffender-enlarged',
     label: 'Hoffender Enlarged',
-    version: 'v0.1.0',
+    version: 'v0.1.2',
     date: '2026-10-31',
     notes: [
       'Hoffender was enlarged, and the Frostmere pass was filled out.',
@@ -432,7 +432,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   {
     id: 'jarl-freya',
     label: 'Jarl Freya and the Frostmere Wilds',
-    version: 'v0.1.0',
+    version: 'v0.1.1',
     date: '2026-10-30',
     notes: [
       'The wilds outside Hoffender’s gate are named the Frostmere Wilds.',
@@ -479,4 +479,34 @@ export function patchNotesAreNewestFirst(notes: readonly PatchNote[] = PATCH_NOT
     if (newer.date < older.date) return false;
   }
   return true;
+}
+
+/** `v0.1.35` → `[0, 1, 35]`. */
+export function parsePatchVersion(version: string): [number, number, number] | null {
+  const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(version.trim());
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+export function comparePatchVersions(left: string, right: string): number {
+  const a = parsePatchVersion(left);
+  const b = parsePatchVersion(right);
+  if (!a || !b) return 0;
+  for (let i = 0; i < 3; i += 1) {
+    if (a[i] !== b[i]) return a[i]! - b[i]!;
+  }
+  return 0;
+}
+
+/** Newest entry first, each version unique and strictly newer than the one below it. */
+export function patchVersionsAreUniqueDescending(notes: readonly PatchNote[] = PATCH_NOTES): boolean {
+  const seen = new Set<string>();
+  for (let i = 0; i < notes.length; i += 1) {
+    const note = notes[i];
+    if (!note || !parsePatchVersion(note.version) || seen.has(note.version)) return false;
+    seen.add(note.version);
+    const older = notes[i + 1];
+    if (older && comparePatchVersions(note.version, older.version) <= 0) return false;
+  }
+  return notes.length > 0;
 }

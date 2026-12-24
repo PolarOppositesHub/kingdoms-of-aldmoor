@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { PATCH_NOTES } from '../content/patchNotes';
+import { latestPatchNote, PATCH_NOTES } from '../content/patchNotes';
 import { updateNoteMarkup, updateNotesMarkup } from './updateNotes';
 
-describe('update notes markup', () => {
+describe('patch notes markup', () => {
   it('paints the latest update open and older updates collapsed, newest first', () => {
     const html = updateNotesMarkup(PATCH_NOTES);
     const ids = [...html.matchAll(/data-note="([^"]+)"/g)].map((match) => match[1]);
     expect(ids).toEqual(PATCH_NOTES.map((note) => note.id));
     expect(html).toContain('class="notes-entry is-latest"');
     expect(html).toContain('Past updates');
-    expect(html.indexOf('Update Notes')).toBeLessThan(html.indexOf('Rampart Watch'));
+    expect(html.indexOf('Patch Notes')).toBeLessThan(html.indexOf('Rampart Watch'));
     expect(html.indexOf('Rampart Watch')).toBeLessThan(html.indexOf('Hoffender'));
     const latest = updateNoteMarkup(PATCH_NOTES[0]!, true);
     const older = updateNoteMarkup(PATCH_NOTES[1]!, false);
@@ -18,7 +18,8 @@ describe('update notes markup', () => {
     expect(latest).toContain('Latest');
     expect(older).toContain('aria-expanded="false"');
     expect(older).toContain(' hidden');
-    expect(html).toContain('v0.1.0 · Dec 24, 2026');
+    expect(html).toContain(`${latestPatchNote().version} · Dec 24, 2026`);
+    expect(html).toContain('v0.1.0 · Oct 30, 2026');
   });
 
   it('escapes note text before it reaches the page', () => {

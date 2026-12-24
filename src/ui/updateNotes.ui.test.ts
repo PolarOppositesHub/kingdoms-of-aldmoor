@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type ViteDevServer } from 'vite';
 import { chromium, type Browser, type Page } from 'playwright';
-import { PATCH_NOTES } from '../content/patchNotes';
+import { latestPatchNote, PATCH_NOTES } from '../content/patchNotes';
 
-describe('update notes on the title screen', () => {
+describe('patch notes on the title screen', () => {
   let server: ViteDevServer;
   let browser: Browser;
   let page: Page;
@@ -31,9 +31,9 @@ describe('update notes on the title screen', () => {
   it('opens from the main menu, lists history newest first, and returns with Back or Escape', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const menu = await page.locator('#title-screen .title-menu button').allTextContents();
-    expect(menu.map((label) => label.trim())).toEqual(['Play', 'Character Select', 'New Character', 'Update Notes', 'Settings']);
+    expect(menu.map((label) => label.trim())).toEqual(['Play', 'Character Select', 'New Character', 'Patch Notes', 'Settings']);
     const titleBuild = (await page.locator('#title-build-line').textContent())?.trim() ?? '';
-    expect(titleBuild.startsWith('v0.1.0')).toBe(true);
+    expect(titleBuild.startsWith(latestPatchNote().version)).toBe(true);
 
     await page.click('#title-notes-btn');
     await page.waitForSelector('#notes-screen:not([hidden])');
