@@ -1,17 +1,46 @@
 /**
  * Continuous 24-hour world clock.
- * One game day lasts 24 real minutes. Older saves omit the clock and wake at noon.
+ * One game day lasts 90 real minutes. Older saves omit the clock and wake at noon.
  */
 
 import type { GameState } from './types';
 
+export type DayPhase = 'dawn' | 'day' | 'dusk' | 'night';
+
+/**
+ * Hour boundaries for one world day. Night wraps past midnight.
+ * Future seasons can swap in another schedule without rewriting clock math.
+ */
+export interface DaySchedule {
+  /** Real milliseconds in one game day. */
+  cycleMs: number;
+  /** Dawn begins, and night ends. */
+  dawnStart: number;
+  /** Full day begins. */
+  dayStart: number;
+  /** Dusk begins. */
+  duskStart: number;
+  /** Night begins, and city gates close. */
+  nightStart: number;
+}
+
+/**
+ * Default year-round split: 16 hours of daylight (dawn through dusk) and 8 hours of night.
+ * At 90 real minutes per day that is 60 minutes of daylight and 30 minutes of night.
+ */
+export const DEFAULT_DAY_SCHEDULE: DaySchedule = {
+  cycleMs: 90 * 60 * 1000,
+  dawnStart: 5,
+  dayStart: 7,
+  duskStart: 19,
+  nightStart: 21,
+};
+
 /** Real milliseconds in one game day. */
-export const DAY_CYCLE_MS = 24 * 60 * 1000;
+export const DAY_CYCLE_MS = DEFAULT_DAY_SCHEDULE.cycleMs;
 
 /** Noon. New heroes and older saves start here so daytime play stays the default. */
 export const DEFAULT_HOUR = 12;
-
-export type DayPhase = 'dawn' | 'day' | 'dusk' | 'night';
 
 export interface WorldLighting {
   phase: DayPhase;
@@ -34,43 +63,50 @@ function wrapHour(hour: number): number {
   return wrapped < 0 ? wrapped + 24 : wrapped;
 }
 
-export function hourToClockMs(hour: number): number {
-  return (wrapHour(hour) / 24) * DAY_CYCLE_MS;
+function wrapCycle(clockMs: number, cycleMs: number): number {
+  return ((clockMs % cycleMs) + cycleMs) % cycleMs;
 }
 
-export function clockMsToHour(clockMs: number): number {
+function span(from: number, to: number): number {
+  return Math.max(0.0001, to - from);
+}
+
+export function hourToClockMs(hour: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): number {
+  return (wrapHour(hour) / 24) * schedule.cycleMs;
+}
+
+export function clockMsToHour(clockMs: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): number {
   if (!Number.isFinite(clockMs)) return DEFAULT_HOUR;
-  const wrapped = ((clockMs % DAY_CYCLE_MS) + DAY_CYCLE_MS) % DAY_CYCLE_MS;
-  return (wrapped / DAY_CYCLE_MS) * 24;
+  return (wrapCycle(clockMs, schedule.cycleMs) / schedule.cycleMs) * 24;
 }
 
 export function defaultClockMs(): number {
   return hourToClockMs(DEFAULT_HOUR);
 }
 
-export function readClockMs(raw: unknown): number {
+export function readClockMs(raw: unknown, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return defaultClockMs();
-  return ((raw % DAY_CYCLE_MS) + DAY_CYCLE_MS) % DAY_CYCLE_MS;
+  return wrapCycle(raw, schedule.cycleMs);
 }
 
 export function worldHour(state: Pick<GameState, 'clockMs'>): number {
   return clockMsToHour(state.clockMs ?? defaultClockMs());
 }
 
-export function dayPhase(hour: number): DayPhase {
+export function dayPhase(hour: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): DayPhase {
   const h = wrapHour(hour);
-  if (h >= 5 && h < 7) return 'dawn';
-  if (h >= 7 && h < 17) return 'day';
-  if (h >= 17 && h < 20) return 'dusk';
+  if (h >= schedule.dawnStart && h < schedule.dayStart) return 'dawn';
+  if (h >= schedule.dayStart && h < schedule.duskStart) return 'day';
+  if (h >= schedule.duskStart && h < schedule.nightStart) return 'dusk';
   return 'night';
 }
 
-export function isNightHour(hour: number): boolean {
-  return dayPhase(hour) === 'night';
+export function isNightHour(hour: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): boolean {
+  return dayPhase(hour, schedule) === 'night';
 }
 
-export function gatesClosedAt(hour: number): boolean {
-  return isNightHour(hour);
+export function gatesClosedAt(hour: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): boolean {
+  return isNightHour(hour, schedule);
 }
 
 export function phaseLabel(phase: DayPhase): string {
@@ -105,18 +141,20 @@ function mixColor(a: number, b: number, t: number): number {
 }
 
 /** Smooth lighting for the current hour. Night stays deep blue, never muddy. */
-export function lightingAt(hour: number): WorldLighting {
+export function lightingAt(hour: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): WorldLighting {
   const h = wrapHour(hour);
-  const phase = dayPhase(h);
+  const phase = dayPhase(h, schedule);
   let night = 0;
   let dusk = 0;
-  if (h >= 5 && h < 7) {
-    dusk = h < 6 ? (h - 5) : 7 - h;
-    night = h < 6 ? 1 - (h - 5) : 0;
-  } else if (h >= 17 && h < 20) {
-    dusk = h < 18.5 ? (h - 17) / 1.5 : (20 - h) / 1.5;
-    night = h < 18.5 ? 0 : (h - 18.5) / 1.5;
-  } else if (h >= 20 || h < 5) {
+  if (phase === 'dawn') {
+    const mid = (schedule.dawnStart + schedule.dayStart) / 2;
+    dusk = h < mid ? (h - schedule.dawnStart) / span(schedule.dawnStart, mid) : (schedule.dayStart - h) / span(mid, schedule.dayStart);
+    night = h < mid ? 1 - (h - schedule.dawnStart) / span(schedule.dawnStart, mid) : 0;
+  } else if (phase === 'dusk') {
+    const mid = (schedule.duskStart + schedule.nightStart) / 2;
+    dusk = h < mid ? (h - schedule.duskStart) / span(schedule.duskStart, mid) : (schedule.nightStart - h) / span(mid, schedule.nightStart);
+    night = h < mid ? 0 : (h - mid) / span(mid, schedule.nightStart);
+  } else if (phase === 'night') {
     night = 1;
   }
   const dayWash = 0xfff4d8;
@@ -143,10 +181,10 @@ export function setWorldHour(state: GameState, hour: number, freeze = false): vo
   if (freeze) state.clockFrozen = true;
 }
 
-export function advanceClock(state: GameState, dtMs: number): void {
+export function advanceClock(state: GameState, dtMs: number, schedule: DaySchedule = DEFAULT_DAY_SCHEDULE): void {
   if (state.clockFrozen) return;
   const next = (state.clockMs ?? defaultClockMs()) + Math.max(0, dtMs);
-  state.clockMs = ((next % DAY_CYCLE_MS) + DAY_CYCLE_MS) % DAY_CYCLE_MS;
+  state.clockMs = wrapCycle(next, schedule.cycleMs);
 }
 
 /** `?hour=22` or `?hour=12.5`. Invalid values are ignored. */
