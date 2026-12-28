@@ -154,6 +154,27 @@ function solidBuilding(map: MapData, x: number, y: number): boolean {
   return inMap(map, x, y) && !walkable(map, x, y) && buildingMass(tileAt(map, x, y));
 }
 
+function terrainFill(map: MapData, x: number, y: number): number {
+  for (const [dx, dy] of DIRS) {
+    const id = tileAt(map, x + dx, y + dy);
+    if (id === 1 || id === 2 || id === 3 || id === 4 || id === 5 || id === 46 || id === 47 || id === 48 || id === 50) return id;
+  }
+  return 1;
+}
+
+/** Drop the brown roof-prow tile when an opened deck leaves it sitting in the snow. */
+export function clearRoofCornerScraps(map: MapData): void {
+  for (let y = 1; y < map.height - 1; y++) {
+    for (let x = 1; x < map.width - 1; x++) {
+      if (tileAt(map, x, y) !== 138) continue;
+      const touchesWalk = DIRS.some(([dx, dy]) => isRoofWalkTile(tileAt(map, x + dx, y + dy)));
+      if (!touchesWalk) continue;
+      map.ground[idx(map, x, y)] = terrainFill(map, x, y);
+      map.collision[idx(map, x, y)] = 0;
+    }
+  }
+}
+
 /** Fill snow or path punched through a house wall, including the tile beside a door. */
 export function repairHouseWalls(map: MapData): void {
   for (let y = 1; y < map.height - 1; y++) {
@@ -349,10 +370,12 @@ function addLadderPair(
   if (map.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === gx && Math.floor(spawn.y / map.tileWidth) === gy)) {
     return false;
   }
-  if (ladderNear(map, gx, gy, 2) || ladderNear(map, tx, ty, 2)) return false;
+  const roofOnly = /roof|shortcut/.test(tag);
+  if (ladderNear(map, gx, gy, 2, roofOnly) || ladderNear(map, tx, ty, 2, roofOnly)) return false;
   if (map.safe[idx(map, gx, gy)] === 0) return false;
   const groundId = tileAt(map, gx, gy);
-  if (wallMass(groundId) || isHouseTile(groundId) || waterish(groundId) || isElevatedRoofTile(groundId)) return false;
+  if (!walkable(map, gx, gy)) return false;
+  if (wallMass(groundId) || isWallFaceTile(groundId) || isRoofFaceTile(groundId) || waterish(groundId) || isElevatedRoofTile(groundId)) return false;
   map.ground[idx(map, gx, gy)] = ids.ladder;
   map.collision[idx(map, gx, gy)] = 0;
   if (!isDrum(tileAt(map, tx, ty)) && !isRampartTile(tileAt(map, tx, ty))) {
@@ -387,31 +410,67 @@ function addLadderPair(
   return true;
 }
 
-function ladderNear(map: MapData, x: number, y: number, radius: number): boolean {
+function ladderNear(map: MapData, x: number, y: number, radius: number, roofOnly = false): boolean {
   const tw = map.tileWidth || 16;
   return map.spawns.some((spawn) => {
     if (spawn.kind !== 'ladder') return false;
+    if (roofOnly && !/roof|shortcut/.test(spawn.name)) return false;
     const sx = Math.floor(spawn.x / tw);
     const sy = Math.floor(spawn.y / tw);
     return Math.abs(sx - x) + Math.abs(sy - y) <= radius;
   });
 }
 
+function catwalkNear(map: MapData, x: number, y: number): boolean {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (isCatwalkTile(tileAt(map, x + dx, y + dy))) return true;
+    }
+  }
+  return false;
+}
+
+function frontStreet(map: MapData, tx: number, ty: number, dir: -1 | 1): number | null {
+  for (let step = 1; step <= 6; step++) {
+    const gy = ty + dir * step;
+    if (!inMap(map, tx, gy)) return null;
+    const id = tileAt(map, tx, gy);
+    if (isCatwalkTile(id) || isRoofWalkTile(id) || isLadderTile(id)) return null;
+    if (walkable(map, tx, gy)) {
+      if (map.safe[idx(map, tx, gy)] === 0) return null;
+      if (wallMass(id) || isWallFaceTile(id) || isRoofFaceTile(id) || waterish(id)) return null;
+      return gy;
+    }
+    if (!buildingMass(id) && !isWallFaceTile(id)) return null;
+  }
+  return null;
+}
+
+/** Street tile in front of a building wall, with the ladder top on the eave above it. */
 function streetSpot(map: MapData, roof: Array<[number, number]>, _preferOutside: boolean): { gx: number; gy: number; tx: number; ty: number } | null {
   const roofSet = new Set(roof.map(([x, y]) => `${x},${y}`));
   const candidates: Array<{ gx: number; gy: number; tx: number; ty: number; score: number }> = [];
+  const xs = roof.map(([x]) => x);
+  const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
   for (const [tx, ty] of roof) {
-    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
-      const gx = tx + dx;
-      const gy = ty + dy;
-      if (!inMap(map, gx, gy) || roofSet.has(`${gx},${gy}`)) continue;
-      if (!walkable(map, gx, gy)) continue;
-      if (map.safe[idx(map, gx, gy)] === 0) continue;
-      if (wallMass(tileAt(map, gx, gy)) || isHouseTile(tileAt(map, gx, gy)) || isRoofWalkTile(tileAt(map, gx, gy))) continue;
-      if (nearDoor(map, gx, gy) || occupied(map, gx, gy) || ladderNear(map, gx, gy, 2)) continue;
-      const south = dy === 1 ? 8 : 0;
-      const side = dx !== 0 ? 1 : 0;
-      candidates.push({ gx, gy, tx, ty, score: south + side });
+    if (isCatwalkTile(tileAt(map, tx, ty)) || catwalkNear(map, tx, ty)) continue;
+    if (roofSet.has(`${tx},${ty + 1}`)) continue;
+    const gy = frontStreet(map, tx, ty, 1);
+    if (gy === null) continue;
+    if (nearDoor(map, tx, gy) || occupied(map, tx, gy) || ladderNear(map, tx, gy, 2, true) || ladderNear(map, tx, ty, 2, true)) continue;
+    if (catwalkNear(map, tx, gy)) continue;
+    const center = 6 - Math.abs(tx - mid);
+    candidates.push({ gx: tx, gy, tx, ty, score: center });
+  }
+  if (!candidates.length) {
+    for (const [tx, ty] of roof) {
+      if (isCatwalkTile(tileAt(map, tx, ty)) || catwalkNear(map, tx, ty)) continue;
+      if (roofSet.has(`${tx},${ty - 1}`)) continue;
+      const gy = frontStreet(map, tx, ty, -1);
+      if (gy === null) continue;
+      if (nearDoor(map, tx, gy) || occupied(map, tx, gy) || ladderNear(map, tx, gy, 2, true) || ladderNear(map, tx, ty, 2, true)) continue;
+      const center = 6 - Math.abs(tx - mid);
+      candidates.push({ gx: tx, gy, tx, ty, score: center });
     }
   }
   candidates.sort((a, b) => b.score - a.score);
@@ -564,7 +623,12 @@ function ensureRoofEscapes(map: MapData, culture: { ladder: number; ladderTop: n
         const cx = queue[i]!;
         const cy = queue[i + 1]!;
         cells.push([cx, cy]);
-        if (map.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === cx && Math.floor(spawn.y / map.tileWidth) === cy)) {
+        if (map.spawns.some((spawn) => {
+          if (spawn.kind !== 'ladder') return false;
+          const sx = Math.floor(spawn.x / map.tileWidth);
+          const sy = Math.floor(spawn.y / map.tileWidth);
+          return Math.abs(sx - cx) + Math.abs(sy - cy) <= 1;
+        })) {
           hasLadder = true;
         }
         for (const [dx, dy] of DIRS) {
@@ -659,4 +723,5 @@ export function applyCityRooftops(map: MapData): void {
   placeCachesAndViews(map, ids, walks);
   ensureRoofEscapes(map, ladders);
   sealRoofDecks(map, ids);
+  clearRoofCornerScraps(map);
 }

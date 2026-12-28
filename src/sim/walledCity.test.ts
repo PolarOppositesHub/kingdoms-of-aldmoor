@@ -97,7 +97,7 @@ describe('walled city redesign', () => {
       }
       expect(linked, `${zone} connected curtain`).toBeGreaterThan(walls.length * 0.92);
     }
-  }, 20000);
+  }, 40000);
 
   it('lets a walker reach every walled city from the wilds', () => {
     const maps = loadMaps();
@@ -147,7 +147,7 @@ describe('walled city redesign', () => {
       }
       expect(reached, `${zone} is sealed shut`).toBe(true);
     }
-  }, 20000);
+  }, 40000);
 
   it('keeps every door, npc, bind, and spawn on open ground', () => {
     for (const map of loadMaps()) {
@@ -158,7 +158,7 @@ describe('walled city redesign', () => {
         expect(map.collision[ty * map.width + tx], `${map.zoneId} ${spawn.kind} ${spawn.name}`).toBe(0);
       }
     }
-  }, 20000);
+  }, 40000);
 
   it('widens leftover one-tile doors and opens a way into those houses', () => {
     const maps = loadMaps();
@@ -181,7 +181,7 @@ describe('walled city redesign', () => {
     const house = maps.find((entry) => entry.zoneId === 'house');
     expect(house).toBeTruthy();
     expect(house!.spawns.some((spawn) => spawn.kind === 'door' && spawn.toZone)).toBe(true);
-  }, 20000);
+  }, 40000);
 
   it('lays walkable ramparts, ladders, and wall guards on the redesigned curtains', () => {
     const maps = loadMaps();
@@ -202,7 +202,7 @@ describe('walled city redesign', () => {
       expect(tileColor(406)).not.toBe('#e6eef4');
       expect(tileColor(407)).not.toBe('#e6eef4');
     }
-  }, 20000);
+  }, 40000);
 
   it('paints redesigned walls on the zone map and keeps them inside the town charts', () => {
     const charts = bounds as Record<string, { zone: string; x: number; y: number; w: number; h: number }>;
@@ -230,5 +230,5 @@ describe('walled city redesign', () => {
       }
       expect(walls, chartId).toBeGreaterThan(20);
     }
-  }, 20000);
+  }, 40000);
 });

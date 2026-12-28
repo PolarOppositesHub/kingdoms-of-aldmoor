@@ -63,6 +63,43 @@ function isRampartDeck(id: number): boolean {
   return id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3);
 }
 
+/** Ladder top on the same column, with a building wall between the street and the eave. */
+function frontLadderTop(idAt: (x: number, y: number) => number, x: number, y: number): number | null {
+  if (!isGroundLadderId(idAt(x, y))) return null;
+  for (let ty = y - 1; ty >= y - 6; ty--) {
+    const id = idAt(x, ty);
+    if (isLadderTopId(id)) return ty;
+    if (isGroundLadderId(id)) return null;
+    const group = terrainGroup(id);
+    if (group !== 'building' && group !== 'wall') return null;
+  }
+  return null;
+}
+
+function drawFrontLadder(
+  plot: (x: number, y: number, rgb: [number, number, number]) => void,
+  x: number,
+  groundY: number,
+  topY: number,
+): void {
+  const rail = [74, 44, 24] as [number, number, number];
+  const railHi = [232, 184, 112] as [number, number, number];
+  const rung = [244, 206, 132] as [number, number, number];
+  const left = x * TILE + 4;
+  const right = x * TILE + 11;
+  const yBottom = groundY * TILE + 14;
+  const yTop = topY * TILE + 2;
+  for (let py = yTop; py <= yBottom; py++) {
+    plot(left, py, rail);
+    plot(left + 1, py, railHi);
+    plot(right - 1, py, railHi);
+    plot(right, py, rail);
+  }
+  for (let py = yBottom - 2; py >= yTop + 2; py -= 4) {
+    for (let px = left + 1; px < right; px++) plot(px, py, rung);
+  }
+}
+
 function isRooftopWalk(id: number): boolean {
   return id >= 458 && id <= 522;
 }
@@ -769,6 +806,11 @@ export function paintAutotiledGround(
       const railHi = [232, 184, 112] as [number, number, number];
       const rung = [244, 206, 132] as [number, number, number];
       const rungDk = [42, 26, 16] as [number, number, number];
+      const frontTop = frontLadderTop(idAt, x, y);
+      if (frontTop !== null) {
+        drawFrontLadder(plot, x, y, frontTop);
+        continue;
+      }
       if (ladderAxis(idAt, x, y) === 'ew') {
         const rise = ladderRise(idAt, x, y);
         if (part === 3 && (isGroundLadderId(idAt(x + (rise < 0 ? 1 : -1), y)))) continue;
@@ -784,42 +826,19 @@ export function paintAutotiledGround(
             }
           }
         }
-        const gx = groundX * TILE;
-        const gy = y * TILE;
-        // The ladder tile sits on the inner walk. Start on the city snow beside it
-        // and lean up onto the rampart deck.
-        const xBottom = rise < 0 ? gx + TILE + 8 : gx - 8;
-        const xTop = rise < 0 ? gx - 6 : gx + TILE + 6;
-        const yBottom = gy + 23;
-        const yTop = gy + 2;
-        const gap = 7;
-        for (let step = 0; step <= 28; step++) {
-          const t = step / 28;
-          const px = Math.round(xBottom + (xTop - xBottom) * t);
-          const py = Math.round(yBottom + (yTop - yBottom) * t);
-          dim(px, py + 2, 0.55);
-          dim(px, py + 3, 0.7);
-          dim(px + (rise < 0 ? -1 : 1), py + 2, 0.68);
+        // Side-wall climbs stay on the inner tile so the ladder does not lean past the outer rampart.
+        const face = groundX * TILE;
+        const top = y * TILE - 10;
+        const bottom = y * TILE + 14;
+        for (let py = top; py <= bottom; py++) {
+          plot(face + 4, py, rail);
+          plot(face + 5, py, railHi);
+          plot(face + 10, py, railHi);
+          plot(face + 11, py, rail);
         }
-        stroke(xBottom, yBottom + 1, xTop, yTop + 1, rungDk);
-        stroke(xBottom, yBottom, xTop, yTop, rail);
-        stroke(xBottom, yBottom - 1, xTop, yTop - 1, railHi);
-        stroke(xBottom, yBottom - gap, xTop, yTop - gap, railHi);
-        stroke(xBottom, yBottom - gap + 1, xTop, yTop - gap + 1, rail);
-        stroke(xBottom, yBottom - gap - 1, xTop, yTop - gap - 1, rungDk);
-        for (const t of [0.1, 0.28, 0.46, 0.64, 0.82]) {
-          const px = Math.round(xBottom + (xTop - xBottom) * t);
-          const near = Math.round(yBottom + (yTop - yBottom) * t);
-          for (let py = near - gap + 2; py <= near - 2; py++) {
-            plot(px, py, rung);
-            plot(px + (rise < 0 ? -1 : 1), py, railHi);
-          }
-          plot(px, near - 2, rungDk);
+        for (let py = bottom - 2; py >= top + 2; py -= 4) {
+          for (let px = face + 5; px < face + 11; px++) plot(px, py, rung);
         }
-        plot(xBottom, yBottom + 1, rail);
-        plot(xBottom + (rise < 0 ? 1 : -1), yBottom + 1, railHi);
-        plot(xTop, yTop - 1, railHi);
-        plot(xTop, yTop - gap, railHi);
       } else {
         for (let ly = 0; ly < TILE; ly++) {
           plot(ox + 4, oy + ly, rail);

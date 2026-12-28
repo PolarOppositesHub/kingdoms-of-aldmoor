@@ -28,7 +28,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     notes: [
       'Walled cities now have walkable rooftops. Climb a ladder, follow the plank ridge, and cross a district above the street.',
       'Wooden catwalks and short stair ramps join nearby roofs to the ramparts, so a wall walk can lead onto a roof and back again.',
-      'East and west roof ladders lean in the same 3/4 climb as the city walls, and every roof ladder works cleanly up and down.',
+      'Roof ladders climb the front wall from the street to the eave, and wall ladders stay on the inner face instead of leaning past the rampart.',
       'A few roofs hide caches and vantage posts. Walk the high path for a quiet look over the yards, or a small stash if you find the crate.',
       'After dark you can slip around a closed gate by the roofs and wall walks, including a ladder down outside the curtain.',
       'Ground creatures cannot bite you while you stand on a roof or catwalk. Drop back to the street before you pick a fight.',

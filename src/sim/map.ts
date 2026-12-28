@@ -3,7 +3,7 @@ import { deriveSwim } from './swim';
 import { locationLabel } from './places';
 import { repairCityRamparts } from './rampartRepair';
 import { nightMouthClosed, prepareCityGates } from './cityGates';
-import { applyCityRooftops, repairHouseWalls } from './rooftopAccess';
+import { applyCityRooftops, clearRoofCornerScraps, repairHouseWalls } from './rooftopAccess';
 import { elevatedTile, isLadderTile } from './ramparts';
 import { isRooftopTile } from './rooftops';
 
@@ -110,6 +110,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
   prepareCityGates(map);
   repairHouseWalls(map);
   applyCityRooftops(map);
+  clearRoofCornerScraps(map);
   return map;
 }
 

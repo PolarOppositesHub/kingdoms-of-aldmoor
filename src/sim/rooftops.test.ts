@@ -9,7 +9,7 @@ import { applyIntent } from './intents';
 import { climbLadder, elevatedAt, ladderAt, meleeHeightBlocked } from './ramparts';
 import { SAVE_VERSION, captureSave, migrateSave } from './save';
 import { hasRooftops } from './rooftopAccess';
-import { isRoofWalkTile, isRooftopTile, placeRooftopCaches } from './rooftops';
+import { isCatwalkTile, isRoofWalkTile, isRooftopTile, placeRooftopCaches } from './rooftops';
 import { tileColor } from './mapColors';
 import type { MapData } from './types';
 
@@ -62,6 +62,34 @@ describe('city rooftops and shortcuts', () => {
     expect(map.collision[9 * map.width + 17]).toBe(0);
   });
 
+  it('climbs Hoffender roofs from a vertical front-wall ladder and clears corner scraps', () => {
+    const map = load('hoffender');
+    const ups = map.spawns.filter((spawn) => spawn.kind === 'ladder' && /roof/.test(spawn.name) && !spawn.name.endsWith('down'));
+    expect(ups.length).toBeGreaterThan(0);
+    for (const ladder of ups) {
+      const gx = Math.floor(ladder.x / map.tileWidth);
+      const gy = Math.floor(ladder.y / map.tileWidth);
+      const tx = Math.floor((ladder.toX ?? ladder.x) / map.tileWidth);
+      const ty = Math.floor((ladder.toY ?? ladder.y) / map.tileWidth);
+      expect(gx, ladder.name).toBe(tx);
+      expect(gy, ladder.name).not.toBe(ty);
+      expect(map.collision[gy * map.width + gx], `${ladder.name} street`).toBe(0);
+      const y0 = Math.min(ty, gy);
+      const y1 = Math.max(ty, gy);
+      for (let y = y0; y <= y1; y++) {
+        const id = map.ground[y * map.width + gx] ?? 0;
+        expect(isCatwalkTile(id), `${ladder.name} catwalk ${gx},${y}`).toBe(false);
+      }
+    }
+    for (let y = 1; y < map.height - 1; y++) {
+      for (let x = 1; x < map.width - 1; x++) {
+        if ((map.ground[y * map.width + x] ?? 0) !== 138) continue;
+        const touchesWalk = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isRoofWalkTile(map.ground[(y + dy) * map.width + x + dx] ?? 0));
+        expect(touchesWalk, `scrap ${x},${y}`).toBe(false);
+      }
+    }
+  });
+
   it('keeps roof ladders grounded inside the walls and off other ladders', () => {
     for (const zone of CITIES) {
       const map = load(zone);
@@ -71,7 +99,7 @@ describe('city rooftops and shortcuts', () => {
         const ty = Math.floor(ladder.y / map.tileWidth);
         if (!/roof|shortcut/.test(ladder.name) || ladder.name.endsWith('down')) continue;
         expect(map.safe[ty * map.width + tx], `${zone} ${ladder.name} outside`).toBe(1);
-        const nearby = ladders.filter((other) => other.name !== `${ladder.name} down` && other !== ladder && Math.hypot(other.x - ladder.x, other.y - ladder.y) < 28);
+        const nearby = ladders.filter((other) => other.name !== `${ladder.name} down` && other !== ladder && /roof|shortcut/.test(other.name) && Math.hypot(other.x - ladder.x, other.y - ladder.y) < 28);
         expect(nearby, `${zone} ${ladder.name} crowded by ${nearby.map((other) => other.name).join(',')}`).toEqual([]);
       }
     }
@@ -122,7 +150,7 @@ describe('city rooftops and shortcuts', () => {
       return !state.actors.some((actor) => actor.kind === 'npc' && Math.hypot(actor.x - spawn.x, actor.y - spawn.y) < 36);
     })!;
     expect(up).toBeTruthy();
-    player.x = up.x + 10;
+    player.x = up.x;
     player.y = up.y;
     applyIntent(state, { type: 'interact' }, content, map);
     expect(elevatedAt(map, player.x, player.y)).toBe(true);
