@@ -10,6 +10,7 @@ import { maxFocus } from './formulas';
 import { classesForAbility, diceAverage, wearRefusal } from './wear';
 import { emptyQuests, getPlayer, refreshGear, syncCompanion } from './state';
 import { forcedStack, type Rarity } from './gear';
+import { setWorldHour } from './worldClock';
 
 /** SHA-256 of the unlock secret. The secret itself is not stored. */
 export const GM_PASSWORD_SHA256 = '8e0053c9b8317fa144b6b5da87d0c780a00a7fa66ba8956d803d60da2e694a8a';
@@ -222,7 +223,7 @@ export function bestGearId(state: GameState, content: ContentDb, slot: (typeof E
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const item of Object.values(content.items)) {
     if (item.slot !== slot) continue;
-    if (item.kind !== 'weapon' && item.kind !== 'armor') continue;
+    if (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'light') continue;
     if (wearRefusal(state, item)) continue;
     const score = gearScore(item);
     if (!best || score > bestScore || (score === bestScore && item.id < best.id)) {
@@ -400,7 +401,8 @@ export function skipBoatTimer(_state: GameState): void {
   // TODO: skip boat timer — no voyage clock exists yet.
 }
 
-/** TODO: set time of day. The world has no day and night clock yet. */
-export function setTimeOfDay(_state: GameState, _hour: number): void {
-  // TODO: set time of day — no day clock exists yet.
+/** Set the world clock hour. Does not freeze the clock. */
+export function setTimeOfDay(state: GameState, hour: number): void {
+  setWorldHour(state, hour, false);
+  state.clockFrozen = false;
 }

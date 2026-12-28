@@ -17,6 +17,8 @@ import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
 import { climbLadder, houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
 import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
+import { gateHailText, nearPostern, nearestCityGate, posternText } from './cityGates';
+import { gatesClosedAt, worldHour } from './worldClock';
 
 export { addItem };
 
@@ -1029,6 +1031,16 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
       state.portalLockMs = 900;
       state.ladderHold = true;
       emit({ type: 'log', text: 'You climb the ladder.' });
+      return;
+    }
+    if (nearPostern(map, player.x, player.y, 36)) {
+      state.input.pendingInteract = null;
+      state.ui = { panel: 'dialogue', npcId: null, nodeId: 'city-postern', title: 'Postern door', body: posternText() };
+      return;
+    }
+    if (gatesClosedAt(worldHour(state)) && nearestCityGate(map, player.x, player.y, 52)) {
+      state.input.pendingInteract = null;
+      state.ui = { panel: 'dialogue', npcId: null, nodeId: 'city-gate', title: 'Night gate', body: gateHailText(state, map) };
       return;
     }
   }

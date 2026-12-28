@@ -1,5 +1,5 @@
 {
-  "sheetW": 9376,
+  "sheetW": 9392,
   "sheetH": 16,
   "frames": {
     "wolf_pelt": {
@@ -3514,6 +3514,12 @@
     },
     "chart_morzul_camp": {
       "x": 9344,
+      "y": 0,
+      "w": 16,
+      "h": 16
+    },
+    "torch": {
+      "x": 9376,
       "y": 0,
       "w": 16,
       "h": 16

@@ -34,6 +34,8 @@ import { firstListable, itemSellPrice, runsForLevel } from '../sim/phoneLoop';
 import { mapsHtml, mapsSessionStamp, noteMapsClosed, paintMaps, resetMapsSession } from './mapsView';
 import { recordVisit } from '../sim/discovery';
 import { recordWalk } from '../sim/fog';
+import { dayPhase, formatClock, phaseLabel, worldHour } from '../sim/worldClock';
+import { gatesClosedAt } from '../sim/worldClock';
 
 function slotMarkup(index: number, extra: string): string {
   return `<button type="button" class="spell slot ${extra}" data-spell="${index}">
@@ -392,7 +394,14 @@ export function mountHud(api: GameApi): void {
         <button type="button" id="gm-badge" class="gm-badge" hidden>GM</button>
         <span id="coin">0c</span>
       </div>
-      <div id="place" class="place">Hoffender</div>
+      <div class="place-row">
+        <div id="place" class="place">Hoffender</div>
+        <div id="world-clock" class="world-clock" aria-live="polite" title="World clock">
+          <span id="clock-icon" class="clock-icon" aria-hidden="true"></span>
+          <span id="clock-phase">Day</span>
+          <span id="clock-hour">12:00</span>
+        </div>
+      </div>
       <div class="bar hp" aria-label="Health"><span id="hp-fill"></span><em id="hp-num">HP 1/1</em></div>
       <div class="mana-line" id="mana-line" hidden>
         <div class="bar mana" aria-label="Mana"><span id="mana-fill"></span><em id="mana-num"></em></div>
@@ -443,6 +452,7 @@ export function mountHud(api: GameApi): void {
         <button type="button" id="next">Next</button>
         <button type="button" id="talk">Interact</button>
         <button type="button" id="item">Item</button>
+        <button type="button" id="torch-place">Torch</button>
       </div>
       <div class="hotbar hotbar-a hud-widget" data-hud="hotbar-a">
         ${dragHandle('Move hotbar')}
@@ -611,6 +621,12 @@ export function mountHud(api: GameApi): void {
   });
   root.querySelector('#next')!.addEventListener('click', () => pushIntent({ type: 'cycleTarget' }));
   root.querySelector('#talk')!.addEventListener('click', () => pushIntent({ type: 'interact' }));
+  root.querySelector('#torch-place')!.addEventListener('click', () => {
+    const state = api.getState();
+    const player = state.actors.find((actor) => actor.id === state.playerId);
+    const near = player && (state.placedLights ?? []).some((light) => light.zoneId === state.zoneId && Math.hypot(light.x - player.x, light.y - player.y) <= 32);
+    pushIntent(near ? { type: 'pickupTorch' } : { type: 'placeTorch' });
+  });
   root.querySelector('#book')!.addEventListener('click', () => {
     bookPick = '';
     pushIntent({ type: 'openBook' });
@@ -776,6 +792,8 @@ export function mountHud(api: GameApi): void {
       abandonId = '';
       pushIntent({ type: 'close' });
     } else if (action === 'choice') pushIntent({ type: 'choice', index: Number(button.dataset.index) });
+    else if (action === 'gate-pass') pushIntent({ type: 'gatePass' });
+    else if (action === 'postern-pass') pushIntent({ type: 'posternPass' });
     else if (action === 'sail' && !button.disabled) pushIntent({ type: 'sail', routeId: button.dataset.route ?? '' });
     else if (action === 'buy') pushIntent({ type: 'buy', itemId: button.dataset.item ?? '' });
     else if (action === 'qty') {
@@ -842,6 +860,8 @@ export function mountHud(api: GameApi): void {
       });
     }
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
+    else if (action === 'place-torch') pushIntent({ type: 'placeTorch' });
+    else if (action === 'pickup-torch') pushIntent({ type: 'pickupTorch' });
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'open-bag') {
       const layout = placedGearLayout(window.innerWidth, window.innerHeight, liveInset());
@@ -1643,6 +1663,16 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   const bookBtn = root.querySelector('#book');
   if (bookBtn instanceof HTMLButtonElement) setButtonLabel(bookBtn, api.content.classes[state.classId]?.resource === 'mana' ? 'Spells' : 'Abilities');
   place.textContent = placeName(api.map, player.x, player.y);
+  const hour = worldHour(state);
+  const phase = dayPhase(hour);
+  const clock = root.querySelector('#world-clock');
+  const clockPhase = root.querySelector('#clock-phase');
+  const clockHour = root.querySelector('#clock-hour');
+  const clockIcon = root.querySelector('#clock-icon');
+  if (clockPhase) clockPhase.textContent = phaseLabel(phase);
+  if (clockHour) clockHour.textContent = formatClock(hour);
+  if (clockIcon) clockIcon.setAttribute('data-phase', phase);
+  if (clock) clock.setAttribute('aria-label', `${phaseLabel(phase)} ${formatClock(hour)}`);
   coin.textContent = formatCoin(state.copper, api.content.economy);
   hpNum.textContent = `HP ${Math.max(0, player.hp)}/${player.maxHp}`;
   hpFill.style.width = `${Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100))}%`;
@@ -2230,7 +2260,16 @@ function dialogueHtml(state: GameState, api: GameApi): string {
   const node = def && state.ui.nodeId ? api.content.dialogue[def.dialogue]?.[state.ui.nodeId] : undefined;
   if (state.ui.nodeId === 'gate-guard') {
     const body = gateGuardSpeech(state, api.content);
-    return windowHtml('dialogue', 'Gate guard', 'At the gate', `<p class="speech">${escapeHtml(body)}</p><div class="choice-list"><button type="button" data-action="close">I'll help</button></div>`);
+    const pass = gatesClosedAt(worldHour(state))
+      ? `<button type="button" data-action="gate-pass">Let me through</button>`
+      : '';
+    return windowHtml('dialogue', 'Gate guard', 'At the gate', `<p class="speech">${escapeHtml(body)}</p><div class="choice-list">${pass}<button type="button" data-action="close">I'll help</button></div>`);
+  }
+  if (state.ui.nodeId === 'city-gate') {
+    return windowHtml('dialogue', 'Night gate', 'Barred', `<p class="speech">${escapeHtml(state.ui.body ?? 'The gates are barred.')}</p><div class="choice-list"><button type="button" data-action="gate-pass">Hail the keeper</button><button type="button" data-action="close">Stay</button></div>`);
+  }
+  if (state.ui.nodeId === 'city-postern') {
+    return windowHtml('dialogue', 'Postern door', 'Side wall', `<p class="speech">${escapeHtml(state.ui.body ?? 'A narrow postern.')}</p><div class="choice-list"><button type="button" data-action="postern-pass">Slip through</button><button type="button" data-action="close">Stay</button></div>`);
   }
   if (def && state.ui.nodeId === 'aldmoor-directions') {
     return windowHtml('dialogue', def.name, def.title, `<p class="speech">${escapeHtml(state.ui.body ?? directionLine(state))}</p><div class="choice-list"><button type="button" data-action="close">Thanks</button></div>`);

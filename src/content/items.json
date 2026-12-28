@@ -3205,5 +3205,16 @@
     "teaches": "low_shot",
     "blurb": "A low shot. The feet slow. Level 24.",
     "effects": "Training. Buying it teaches the ability if you are the right class and level."
+  },
+  {
+    "id": "torch",
+    "name": "torch",
+    "kind": "light",
+    "value": 4,
+    "weight": 0.6,
+    "stack": 10,
+    "slot": "light",
+    "blurb": "Pitch pine wrapped in rag. It throws a warm ring of light after dusk.",
+    "effects": "Equip in the Torch slot to carry light. Place one on the ground, or pick a planted torch back up."
   }
 ]

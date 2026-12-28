@@ -2,6 +2,7 @@ import type { MapData, Spawn } from './types';
 import { deriveSwim } from './swim';
 import { locationLabel } from './places';
 import { repairCityRamparts } from './rampartRepair';
+import { nightMouthClosed, prepareCityGates } from './cityGates';
 
 export type { SwimSource } from './swim';
 export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
@@ -103,6 +104,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
     wildsName: typeof wilds?.value === 'string' ? wilds.value : 'Frostmere Wilds',
   };
   repairCityRamparts(map);
+  prepareCityGates(map);
   return map;
 }
 
@@ -145,6 +147,7 @@ function tileClosed(map: MapData, tx: number, ty: number, passage: Passage): boo
   if (!inBounds(map, tx, ty)) return true;
   if (passage === 'swim' && swimTile(map, tx, ty)) return false;
   if (solidTile(map, tx, ty)) return true;
+  if (nightMouthClosed(map, tx, ty)) return true;
   if (passage === 'mob' && safeTile(map, tx, ty)) return true;
   if (passage === 'mob') {
     const tile = map.ground[ty * map.width + tx] ?? 0;

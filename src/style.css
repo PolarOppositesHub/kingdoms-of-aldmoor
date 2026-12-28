@@ -369,6 +369,12 @@ html[data-hud-density="compact"] .pet-panel { padding: 6px; gap: 3px; }
 .gm-results button { width: 100%; min-width: 44px; min-height: 44px; text-align: left; }
 .vitals-top > #who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vitals-top > #coin { flex: none; }
+.place-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
 .place {
   font-size: 12px;
   font-weight: 700;
@@ -380,6 +386,40 @@ html[data-hud-density="compact"] .pet-panel { padding: 6px; gap: 3px; }
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   line-height: 1.2;
+  flex: 1;
+  min-width: 0;
+}
+.world-clock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 22px;
+  padding: 2px 5px;
+  border: 2px solid #8a7040;
+  background: #1a1410;
+  color: #f0c56a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  image-rendering: pixelated;
+}
+.clock-icon {
+  width: 10px;
+  height: 10px;
+  background: #f0c56a;
+  box-shadow: 2px 0 0 #f0c56a, 0 2px 0 #f0c56a, 2px 2px 0 #c4923a;
+}
+.clock-icon[data-phase="dusk"],
+.clock-icon[data-phase="dawn"] {
+  background: #e0893a;
+  box-shadow: 2px 0 0 #e0893a, 0 2px 0 #f0c56a, 2px 2px 0 #c4923a;
+}
+.clock-icon[data-phase="night"] {
+  background: #c9d6f2;
+  box-shadow: 2px 0 0 #8aa0c8, 0 2px 0 #c9d6f2, 2px 2px 0 #6a7ea8;
+  border-radius: 6px 0 0 6px;
 }
 .vitals-top.tiny { font-size: 12px; font-weight: 500; color: var(--muted); }
 #weapon { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1175,6 +1215,7 @@ button.sheet-backdrop:active { transform: none; }
 .slot-legs { grid-column: 1; grid-row: 3; }
 .slot-feet { grid-column: 3; grid-row: 3; }
 .slot-primary { grid-column: 1; grid-row: 4; }
+.slot-light { grid-column: 2; grid-row: 4; }
 .slot-secondary { grid-column: 3; grid-row: 4; }
 .doll-stage {
   grid-column: 2;
@@ -2517,6 +2558,7 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
 .sheet.gear .slot-feet { grid-column: 1; grid-row: 3; }
 .sheet.gear .slot-primary { grid-column: 2; grid-row: 3; }
 .sheet.gear .slot-secondary { grid-column: 3; grid-row: 3; }
+.sheet.gear .slot-light { grid-column: 2; grid-row: 4; }
 .sheet.gear .doll-stage {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -2822,6 +2864,7 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
 .sheet.gear.char-sheet .slot-legs { grid-column: 1; grid-row: 3; }
 .sheet.gear.char-sheet .slot-feet { grid-column: 3; grid-row: 3; }
 .sheet.gear.char-sheet .slot-primary { grid-column: 1; grid-row: 4; }
+.sheet.gear.char-sheet .slot-light { grid-column: 2; grid-row: 4; }
 .sheet.gear.char-sheet .slot-secondary { grid-column: 3; grid-row: 4; }
 .sheet.gear.char-sheet .doll-stage {
   grid-column: 2;

@@ -180,7 +180,7 @@ const WALL_LOOKS: Array<[number, WallLook]> = [
   [286, { wall: [196, 160, 96], dk: [106, 74, 40], hi: [240, 221, 176], timber: false }],
 ];
 
-function wallLook(id: number): WallLook | null {
+export function wallLook(id: number): WallLook | null {
   if (id >= 250 && id <= 288) {
     const start = 250 + Math.floor((id - 250) / 3) * 3;
     return WALL_LOOKS.find(([key]) => key === start)?.[1] ?? null;

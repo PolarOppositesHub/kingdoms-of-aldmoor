@@ -147,6 +147,7 @@ describe('abandoning quests', () => {
       const saved = captureSave(state);
       const loaded = createWorld(content, map, 5);
       applySave(loaded, content, map, saved);
+      loaded.bags[1] = { itemId: 'threadbare_sack', slots: [null, null, null, null] };
       expect(loaded.quests.missing_scout.granted?.scout_writ).toBe(1);
       expect(countItem(loaded, 'scout_writ')).toBe(1);
       state.quests.missing_scout.progress = 1;

@@ -26,9 +26,9 @@ export type PetOrder = PetStance | 'attack';
 export type PetCommand = PetOrder | 'backoff' | 'dismiss' | 'call' | 'taunt';
 export type PeltReward = 'helm' | 'jerkin';
 
-export type EquipSlot = 'head' | 'chest' | 'hands' | 'legs' | 'feet' | 'primary' | 'secondary';
+export type EquipSlot = 'head' | 'chest' | 'hands' | 'legs' | 'feet' | 'primary' | 'secondary' | 'light';
 
-export const EQUIP_SLOTS: EquipSlot[] = ['head', 'chest', 'hands', 'legs', 'feet', 'primary', 'secondary'];
+export const EQUIP_SLOTS: EquipSlot[] = ['head', 'chest', 'hands', 'legs', 'feet', 'primary', 'secondary', 'light'];
 
 export interface Equipment {
   head: string | null;
@@ -38,6 +38,8 @@ export interface Equipment {
   feet: string | null;
   primary: string | null;
   secondary: string | null;
+  /** Torch slot. Older saves omit it and load empty. */
+  light?: string | null;
 }
 
 export interface ItemBonus {
@@ -79,7 +81,7 @@ export interface FactionNeed {
 export interface ItemDef {
   id: string;
   name: string;
-  kind: 'junk' | 'material' | 'consumable' | 'weapon' | 'armor' | 'scroll' | 'bag' | 'chart';
+  kind: 'junk' | 'material' | 'consumable' | 'weapon' | 'armor' | 'scroll' | 'bag' | 'chart' | 'light';
   value: number;
   stack: number;
   blurb: string;
@@ -484,6 +486,15 @@ export interface GameState {
   rng: number;
   tick: number;
   timeMs: number;
+  /**
+   * Position in the 24-hour world clock, in cycle milliseconds.
+   * Older saves omit this and wake at noon. SAVE_VERSION stays 3.
+   */
+  clockMs: number;
+  /** Set by `?hour=` so screenshots stay on one hour. Not saved. */
+  clockFrozen?: boolean;
+  /** Last time a watch guard barked the shift. Not saved. */
+  shiftBarkAt?: number;
   nextId: number;
   zoneId: string;
   debug: boolean;
@@ -584,6 +595,11 @@ export interface GameState {
    * still load; SAVE_VERSION stays 3.
    */
   houseReturn?: { zoneId: string; x: number; y: number } | null;
+  /**
+   * Planted torches and, later, campfires. Older saves omit this and load empty.
+   * SAVE_VERSION stays 3.
+   */
+  placedLights: PlacedLight[];
   /** Set after a ladder climb until the hero steps off the ladder. Not saved. */
   ladderHold?: boolean;
   input: {
@@ -682,6 +698,10 @@ export type Intent =
   | { type: 'moveBag'; from: number; to: number }
   | { type: 'talkTo'; id: string }
   | { type: 'interact' }
+  | { type: 'gatePass' }
+  | { type: 'posternPass' }
+  | { type: 'placeTorch' }
+  | { type: 'pickupTorch'; id?: string }
   | { type: 'choice'; index: number }
   | { type: 'sail'; routeId: string }
   | { type: 'buy'; itemId: string; buyback?: boolean }
@@ -758,4 +778,18 @@ export interface MapData {
   zoneId: string;
   townName: string;
   wildsName: string;
+  /** Runtime city gates. Absent until a walled city is prepared. */
+  cityGates?: import('./cityGates').CityGate[];
+  cityPostern?: import('./cityGates').CityPostern | null;
+  /** 1 on main-gate mouth tiles while the night bars are down. */
+  nightClosed?: Uint8Array;
+}
+
+/** A planted light. `campfire` is reserved for a later wood-gathering build. */
+export interface PlacedLight {
+  id: string;
+  kind: 'torch' | 'campfire';
+  zoneId: string;
+  x: number;
+  y: number;
 }

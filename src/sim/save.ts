@@ -13,6 +13,8 @@ import { readMods } from './gear';
 import { emptyPhone, readPhone, type PhoneState } from './phoneLoop';
 import { hydrateVisited, knownVisited, recordVisit } from './discovery';
 import { hydrateWalked, readWalked, recordWalk } from './fog';
+import { defaultClockMs, readClockMs } from './worldClock';
+import { ensureStarterTorches, readPlacedLights } from './placedLights';
 
 export const SAVE_VERSION = 3;
 
@@ -103,6 +105,16 @@ export interface CharacterSave {
   phone?: PhoneState;
   /** Street tile outside a town house. Absent on older saves. */
   houseReturn?: { zoneId: string; x: number; y: number };
+  /**
+   * World clock, in cycle milliseconds. Absent on older saves, which wake at noon.
+   * SAVE_VERSION stays 3.
+   */
+  clockMs?: number;
+  /**
+   * Planted torches. Absent on older saves, which load with none.
+   * SAVE_VERSION stays 3.
+   */
+  placedLights?: import('./placedLights').PlacedLight[];
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -142,7 +154,7 @@ function cloneSnapshot(snap: GmSnapshot): GmSnapshot {
     mana: snap.mana,
     focus: snap.focus,
     copper: snap.copper,
-    equipment: { ...snap.equipment },
+    equipment: { ...snap.equipment, light: snap.equipment.light ?? null },
     bags: snap.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
     learned: [...snap.learned],
     loadout: [...snap.loadout],
@@ -177,7 +189,8 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     copper: snap?.copper ?? state.copper,
     baseStats: { ...state.baseStats },
     bags: snap?.bags ?? state.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
-    equipment: snap?.equipment ? { ...snap.equipment } : { ...state.equipment },
+    equipment: snap?.equipment ? { ...snap.equipment, light: snap.equipment.light ?? null } : { ...state.equipment, light: state.equipment.light ?? null },
+    placedLights: (state.placedLights ?? []).map((light) => ({ ...light })),
     quests: snap?.quests ?? Object.fromEntries(Object.entries(state.quests).map(([id, quest]) => [id, { ...quest }])),
     nodeReady: { ...state.nodeReady },
     learned: snap?.learned ? [...snap.learned] : [...state.learned],
@@ -201,6 +214,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     ...(state.raid ? { raid: { ...state.raid } } : {}),
     phone: state.phone ? { ...state.phone, bounties: state.phone.bounties.map((row) => ({ ...row })), lots: state.phone.lots.map((row) => ({ ...row })), job: state.phone.job ? { ...state.phone.job } : null, run: state.phone.run ? { ...state.phone.run, mobIds: [...state.phone.run.mobIds] } : null, welcome: null } : emptyPhone(),
     ...(state.houseReturn ? { houseReturn: { ...state.houseReturn } } : {}),
+    clockMs: readClockMs(state.clockMs ?? defaultClockMs()),
   };
 }
 
@@ -250,7 +264,7 @@ function readGmSnapshot(raw: unknown): GmSnapshot | undefined {
     mana: typeof row.mana === 'number' && Number.isFinite(row.mana) ? row.mana : 0,
     focus: typeof row.focus === 'number' && Number.isFinite(row.focus) ? row.focus : 0,
     copper: typeof row.copper === 'number' && Number.isFinite(row.copper) ? row.copper : 0,
-    equipment: { ...row.equipment },
+    equipment: { ...row.equipment, light: row.equipment.light ?? null },
     bags: normalizeBags(row.bags),
     learned: Array.isArray(row.learned) ? row.learned.filter((id): id is string => typeof id === 'string') : [],
     loadout: Array.isArray(row.loadout) ? row.loadout.filter((id): id is string => typeof id === 'string') : [],
@@ -300,7 +314,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     copper: row.copper ?? 0,
     baseStats: { ...row.baseStats },
     bags: row.bags ? normalizeBags(row.bags) : bagsFromLegacy(row.inventory ?? []),
-    equipment: { ...row.equipment },
+    equipment: { ...row.equipment, light: row.equipment.light ?? null },
     quests: migrateQuests(row.quests),
     nodeReady: { ...(row.nodeReady ?? {}) },
     relocated: (row.version ?? 1) < SAVE_VERSION,
@@ -326,6 +340,8 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     ...(row.houseReturn && typeof row.houseReturn.zoneId === 'string' && typeof row.houseReturn.x === 'number' && typeof row.houseReturn.y === 'number'
       ? { houseReturn: { zoneId: row.houseReturn.zoneId, x: row.houseReturn.x, y: row.houseReturn.y } }
       : {}),
+    clockMs: readClockMs(row.clockMs),
+    placedLights: readPlacedLights(row.placedLights),
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -404,7 +420,8 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.copper = save.copper;
   state.baseStats = { ...save.baseStats };
   state.bags = normalizeBags(save.bags);
-  state.equipment = { ...save.equipment };
+  state.equipment = { ...save.equipment, light: save.equipment.light ?? null };
+  state.placedLights = readPlacedLights(save.placedLights);
   state.quests = emptyQuests(content);
   for (const [id, quest] of Object.entries(save.quests)) state.quests[id] = { ...quest };
   state.nodeReady = { ...(save.nodeReady ?? {}) };
@@ -460,6 +477,9 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.worn = save.worn ? { ...save.worn } : {};
   state.phone = readPhone(save.phone);
   state.houseReturn = save.houseReturn ? { ...save.houseReturn } : null;
+  state.clockMs = readClockMs(save.clockMs);
+  state.clockFrozen = false;
+  ensureStarterTorches(state, content);
   if (save.cameraZoom != null) state.cameraZoom = save.cameraZoom;
   state.dps = emptyDpsMeter();
   if (save.bindZone && typeof save.bindX === 'number' && typeof save.bindY === 'number') {

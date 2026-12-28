@@ -87,6 +87,7 @@ export const SLOT_LABEL: Record<EquipSlot, string> = {
   feet: 'Feet',
   primary: 'Primary',
   secondary: 'Off hand',
+  light: 'Torch',
 };
 
 export function slotName(slot: EquipSlot | undefined): string {
@@ -94,7 +95,7 @@ export function slotName(slot: EquipSlot | undefined): string {
 }
 
 export function isWornGear(item: ItemDef): boolean {
-  return (item.kind === 'weapon' || item.kind === 'armor') && Boolean(item.slot);
+  return (item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'light') && Boolean(item.slot);
 }
 
 /** Classes that may equip this, as a readable list. */
@@ -122,7 +123,7 @@ export function levelRequirementLabel(item: ItemDef): string {
 
 /** Why this character cannot equip the item, or null if they can. */
 export function wearRefusal(state: GameState, item: ItemDef): string | null {
-  if (item.kind !== 'weapon' && item.kind !== 'armor') return 'It is not worn gear.';
+  if (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'light') return 'It is not worn gear.';
   if (!item.slot) return 'This piece has no equipment slot.';
   if (item.reqLevel && item.reqLevel > 1 && state.level < item.reqLevel) {
     return `Requires level ${item.reqLevel}. You are level ${state.level}.`;

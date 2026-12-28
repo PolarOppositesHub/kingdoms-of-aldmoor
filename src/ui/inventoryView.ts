@@ -128,6 +128,7 @@ export function characterHtml(state: GameState, api: GameApi, layout: GearLayout
       ${slot('legs')}
       ${slot('feet')}
       ${slot('primary')}
+      ${slot('light')}
       ${slot('secondary')}
     </div>
     <div class="stat-col">
@@ -266,8 +267,8 @@ export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, s
   const worn = wornId ? api.content.items[wornId] : undefined;
   const wearing = focus.source === 'worn' && wornId === item.id;
   const view = inspectGear(state, item, worn ?? null, wearing);
-  const kicker = item.kind === 'weapon' || item.kind === 'armor'
-    ? `${item.slot ? SLOT_LABEL[item.slot] : 'Gear'} · ${item.armorType ? armorLabel(item.armorType) : item.grip ? gripLabel(item.grip) : item.kind}`
+  const kicker = item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'light'
+    ? `${item.slot ? SLOT_LABEL[item.slot] : 'Gear'} · ${item.kind === 'light' ? 'Light' : item.armorType ? armorLabel(item.armorType) : item.grip ? gripLabel(item.grip) : item.kind}`
     : view.kicker;
   const loc = focus.bag !== undefined && focus.slot !== undefined ? { bag: focus.bag, slot: focus.slot } : findHeld(state, item.id);
   const stackMods = focus.source === 'worn' && focus.equipSlot ? wornMods(state, focus.equipSlot) : loc ? modsOfStack(state.bags[loc.bag]?.slots[loc.slot]) : undefined;
@@ -288,6 +289,8 @@ export function popoverHtml(state: GameState, api: GameApi, focus: PanelFocus, s
     wearing && focus.equipSlot ? `<button type="button" data-action="unequip" data-equip-slot="${focus.equipSlot}">Unequip</button>` : '',
     focus.source === 'bag' && item.slot && loc && !refusal ? `<button type="button" class="pop-equip" data-action="equip" data-bag="${loc.bag}" data-slot="${loc.slot}">Equip</button>` : '',
     focus.source === 'bag' && item.kind === 'consumable' && loc ? `<button type="button" data-action="use" data-bag="${loc.bag}" data-slot="${loc.slot}">Use</button>` : '',
+    item.id === 'torch' && (focus.source === 'bag' || focus.source === 'worn') ? `<button type="button" data-action="place-torch">Place</button>` : '',
+    item.id === 'torch' ? `<button type="button" data-action="pickup-torch">Pick up</button>` : '',
     focus.source === 'bag' && loc && state.ui.panel === 'merchant'
       ? sellControls(state, api, item, loc.bag, loc.slot, sellQty)
       : '',

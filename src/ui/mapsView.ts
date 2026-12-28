@@ -340,6 +340,11 @@ function paintZone(canvas: HTMLCanvasElement, state: GameState, api: GameApi): v
     } else if (spawn.kind === 'sign' && /dock|ferry|gate|bay|harbor|pier|quay/i.test(spawn.name)) {
       ctx.fillStyle = '#1a4d66';
       ctx.fillRect(x - 3, y - 3, 6, 6);
+    } else if (spawn.kind === 'postern') {
+      ctx.fillStyle = '#6b4e3a';
+      ctx.fillRect(x - 3, y - 5, 6, 8);
+      ctx.fillStyle = '#f0c56a';
+      ctx.fillRect(x - 1, y - 2, 2, 3);
     }
   }
   if (readPlayToggle(EASY_MODE_KEY)) {

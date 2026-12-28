@@ -37,7 +37,11 @@ import { step } from '../sim/step';
 import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEvent } from '../sim/types';
 import { playerVisuals } from '../sim/appearance';
 import { registerSeaZones } from '../sim/sea';
-import { paintAutotiledGround } from './autotile';
+import { paintAutotiledGround, wallLook } from './autotile';
+import { applyHourQuery, lightingAt, worldHour } from '../sim/worldClock';
+import { prepareCityGates } from '../sim/cityGates';
+import { zoneTorchPosts } from '../sim/zoneLights';
+import { syncCityNight } from '../sim/cityGates';
 
 interface Atlas {
   actors: {
@@ -172,6 +176,12 @@ export class WorldScene extends Phaser.Scene {
   private zoneInk?: Phaser.GameObjects.Graphics;
   private zoneInkKey = '';
   private zonesReady: Promise<void> = Promise.resolve();
+  private nightWash?: Phaser.GameObjects.Graphics;
+  private nightLights?: Phaser.GameObjects.Graphics;
+  private nightGates?: Phaser.GameObjects.Graphics;
+  private lampPoints: { x: number; y: number; r: number }[] = [];
+  private lampSprites: Phaser.GameObjects.Image[] = [];
+  private torchMarks: { x: number; y: number }[] = [];
 
   constructor() {
     super('world');
@@ -248,6 +258,7 @@ export class WorldScene extends Phaser.Scene {
     });
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
+    applyHourQuery(this.state, window.location.search);
     this.state.tapToMove = readPlayToggle(TAP_MOVE_KEY);
     this.state.autoMoveTarget = readPlayToggle(AUTO_MOVE_KEY);
     const remembered = readCameraZoom();
@@ -270,6 +281,10 @@ export class WorldScene extends Phaser.Scene {
     this.mountMap('hoffender');
 
     this.bracket = this.add.graphics().setDepth(4000);
+    this.ensureGlowTexture();
+    this.nightWash = this.add.graphics().setDepth(4600);
+    this.nightLights = this.add.graphics().setDepth(4610);
+    this.nightGates = this.add.graphics().setDepth(4620);
     this.snow = this.add.graphics().setDepth(5000);
     for (let i = 0; i < 18; i++) {
       this.flakes.push({
@@ -482,6 +497,7 @@ export class WorldScene extends Phaser.Scene {
       this.placeLabels.push(text);
     }
     this.indexScenery();
+    this.collectLamps();
     const view = this.cam.worldView;
     for (const flake of this.flakes) {
       flake.x = view.x + Math.random() * Math.max(32, view.width);
@@ -683,6 +699,7 @@ export class WorldScene extends Phaser.Scene {
       this.syncSound();
     }
     this.syncZoneLines();
+    this.syncNightLook();
   }
 
   /** Translucent purple on every tile that changes zones. Only while game master tools are on. */
@@ -1406,5 +1423,246 @@ export class WorldScene extends Phaser.Scene {
     window.setTimeout(() => {
       if (banner) banner.hidden = true;
     }, 2200);
+  }
+
+  private ensureGlowTexture(): void {
+    if (this.textures.exists('lamp-glow')) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    glow.addColorStop(0, 'rgba(255, 176, 84, 0.55)');
+    glow.addColorStop(0.34, 'rgba(232, 132, 52, 0.26)');
+    glow.addColorStop(0.7, 'rgba(196, 98, 36, 0.08)');
+    glow.addColorStop(1, 'rgba(180, 84, 28, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 128, 128);
+    this.textures.addCanvas('lamp-glow', canvas);
+    this.textures.get('lamp-glow').setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+
+  private collectLamps(): void {
+    prepareCityGates(this.mapData);
+    const lamps: { x: number; y: number; r: number }[] = [];
+    const torches: { x: number; y: number }[] = [];
+    // Lit window panes only. Wall, roof, and door tiles stay dark.
+    const windows = new Set([12, 31, 68, 78, 88, 104, 131]);
+    for (const spawn of this.mapData.spawns) {
+      if (spawn.sprite === 'brazier' || spawn.sprite === 'firepit' || spawn.sprite === 'forge') {
+        lamps.push({ x: spawn.x, y: spawn.y - 10, r: spawn.sprite === 'brazier' ? 28 : 34 });
+      }
+    }
+    const tw = this.mapData.tileWidth;
+    for (const post of zoneTorchPosts(this.mapData)) torches.push(post);
+    for (let ty = 0; ty < this.mapData.height; ty++) {
+      for (let tx = 0; tx < this.mapData.width; tx++) {
+        const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
+        if (windows.has(id)) lamps.push({ x: tx * tw + 8, y: ty * tw + 8, r: 14 });
+      }
+    }
+    for (const torch of torches) lamps.push({ x: torch.x, y: torch.y - 3, r: 34 });
+    this.torchMarks = torches;
+    this.lampPoints = lamps;
+  }
+
+  private syncNightLook(): void {
+    if (!this.nightWash || !this.nightLights || !this.nightGates || !this.cam) return;
+    syncCityNight(this.state, this.mapData);
+    const light = lightingAt(worldHour(this.state));
+    const view = this.cam.worldView;
+    this.nightWash.clear();
+    this.nightLights.clear();
+    this.nightGates.clear();
+    if (light.washAlpha > 0.01) {
+      this.nightWash.fillStyle(light.wash, light.washAlpha);
+      this.nightWash.fillRect(view.x - 8, view.y - 8, view.width + 16, view.height + 16);
+    }
+    const flicker = reduceMotion() ? 1 : 0.94 + Math.sin(this.time.now / 220) * 0.06;
+    this.drawTorchProps(view, flicker);
+    if (light.lamps > 0.02) {
+      this.ensureGlowTexture();
+      const visible: { x: number; y: number; r: number }[] = [];
+      for (const lamp of this.lampPoints) {
+        if (lamp.x < view.x - 48 || lamp.y < view.y - 48 || lamp.x > view.right + 48 || lamp.y > view.bottom + 48) continue;
+        visible.push(lamp);
+      }
+      const hero = this.state.actors.find((actor) => actor.id === this.state.playerId);
+      if (hero && this.state.equipment.light === 'torch') visible.push({ x: hero.x, y: hero.y - 8, r: 36 });
+      for (const planted of this.state.placedLights ?? []) {
+        if (planted.zoneId !== this.state.zoneId) continue;
+        if (planted.x < view.x - 48 || planted.y < view.y - 48 || planted.x > view.right + 48 || planted.y > view.bottom + 48) continue;
+        visible.push({ x: planted.x, y: planted.y - 8, r: planted.kind === 'campfire' ? 40 : 26 });
+      }
+      while (this.lampSprites.length < visible.length) {
+        const sprite = this.add.image(0, 0, 'lamp-glow').setDepth(4610).setBlendMode(Phaser.BlendModes.ADD);
+        sprite.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+        this.lampSprites.push(sprite);
+      }
+      for (let i = 0; i < this.lampSprites.length; i++) {
+        const sprite = this.lampSprites[i]!;
+        const lamp = visible[i];
+        if (!lamp) {
+          sprite.setVisible(false);
+          continue;
+        }
+        const radius = lamp.r * (0.85 + light.lamps * 0.25);
+        sprite.setVisible(true);
+        sprite.setPosition(lamp.x, lamp.y);
+        sprite.setDisplaySize(radius * 2, radius * 2);
+        sprite.setAlpha(Math.min(0.82, 0.74 * light.lamps * flicker));
+      }
+      for (const spawn of this.mapData.spawns) {
+        if (spawn.sprite !== 'brazier') continue;
+        if (spawn.x < view.x - 16 || spawn.y < view.y - 16 || spawn.x > view.right + 16 || spawn.y > view.bottom + 16) continue;
+        this.nightGates.fillStyle(0xf0a24a, 0.9);
+        this.nightGates.fillRect(spawn.x - 2, spawn.y - 14, 4, 3);
+      }
+    } else {
+      for (const sprite of this.lampSprites) sprite.setVisible(false);
+    }
+    this.drawCityDoors(view);
+  }
+
+  private drawTorchProps(view: Phaser.Geom.Rectangle, flicker: number): void {
+    if (!this.nightGates) return;
+    const flame = flicker > 0.97;
+    const paint = (x: number, y: number, tall: boolean) => {
+      if (x < view.x - 16 || y < view.y - 16 || x > view.right + 16 || y > view.bottom + 16) return;
+      this.nightGates!.fillStyle(0x3a2414, 1);
+      this.nightGates!.fillRect(x - 1, y - (tall ? 2 : 0), 3, tall ? 12 : 8);
+      this.nightGates!.fillStyle(0x6a4630, 1);
+      this.nightGates!.fillRect(x - 2, y - (tall ? 3 : 1), 5, 2);
+      this.nightGates!.fillStyle(0xc46a2a, 1);
+      this.nightGates!.fillRect(x - 2, y - (tall ? 8 : 6), 5, 4);
+      this.nightGates!.fillStyle(flame ? 0xf0c56a : 0xe0a24a, 1);
+      this.nightGates!.fillRect(x - 1, y - (tall ? 7 : 5), 3, 2);
+    };
+    for (const torch of this.torchMarks) paint(torch.x, torch.y, false);
+    for (const planted of this.state.placedLights ?? []) {
+      if (planted.zoneId !== this.state.zoneId) continue;
+      paint(planted.x, planted.y, true);
+    }
+    const hero = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    if (hero && this.state.equipment.light === 'torch') paint(hero.x + 8, hero.y - 6, false);
+  }
+
+  private drawCityDoors(view: Phaser.Geom.Rectangle): void {
+    if (!this.nightGates) return;
+    const tw = this.mapData.tileWidth;
+    const wallAtPier = (tx: number, ty: number) => {
+      if (tx < 0 || ty < 0 || tx >= this.mapData.width || ty >= this.mapData.height) return false;
+      const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
+      return id === 23 || id === 24 || (id >= 250 && id <= 457);
+    };
+    const closed = Boolean(this.mapData.nightClosed?.some((bit) => bit !== 0));
+    if (closed) {
+      for (const gate of this.mapData.cityGates ?? []) {
+        const road = gate.road.length ? gate.road : gate.mouths;
+        if (!road.length) continue;
+        const minTx = Math.min(...road.map((tile) => tile.tx));
+        const maxTx = Math.max(...road.map((tile) => tile.tx));
+        const minTy = Math.min(...road.map((tile) => tile.ty));
+        const maxTy = Math.max(...road.map((tile) => tile.ty));
+        const pierTx = gate.axis === 'ns' ? Math.max(0, minTx - 1) : minTx;
+        const pierTy = gate.axis === 'ns' ? minTy : Math.max(0, minTy - 1);
+        const lookId = this.mapData.ground[pierTy * this.mapData.width + pierTx] ?? 250;
+        const look = wallLook(lookId) ?? wallLook(this.mapData.ground[minTy * this.mapData.width + minTx] ?? 250) ?? wallLook(250)!;
+        const jamb = look.timber ? 0x2a1c14 : Phaser.Display.Color.GetColor(look.dk[0], look.dk[1], look.dk[2]);
+        const jambHi = look.timber ? 0x5a3c28 : Phaser.Display.Color.GetColor(look.wall[0], look.wall[1], look.wall[2]);
+        const iron = 0x242a30;
+        const ironHi = 0x6a727a;
+        let x = minTx * tw;
+        let y = minTy * tw;
+        let w = (maxTx - minTx + 1) * tw;
+        let h = (maxTy - minTy + 1) * tw;
+        if (gate.axis === 'ns') {
+          // Sit in the south-face opening: one wall row plus the 8px facade drop, inset from the piers.
+          x = minTx * tw + 1;
+          w = (maxTx - minTx + 1) * tw - 2;
+          y = maxTy * tw + 4;
+          h = 30;
+        } else {
+          let band = minTx;
+          while (band > minTx - 3 && wallAtPier(band - 1, minTy)) band -= 1;
+          x = band * tw;
+          w = (maxTx - band + 1) * tw;
+          y = minTy * tw + 1;
+          h = (maxTy - minTy + 1) * tw - 2;
+        }
+        if (x > view.right + 8 || y > view.bottom + 8 || x + w < view.x - 8 || y + h < view.y - 8) continue;
+        this.nightGates.fillStyle(0x100e0c, 0.96);
+        this.nightGates.fillRect(x, y, w, h);
+        this.nightGates.fillStyle(jamb, 1);
+        if (gate.axis === 'ns') {
+          this.nightGates.fillRect(x, y, 2, h);
+          this.nightGates.fillRect(x + w - 2, y, 2, h);
+          this.nightGates.fillRect(x, y, w, 2);
+          this.nightGates.fillRect(x, y + h - 2, w, 2);
+          this.nightGates.fillStyle(jambHi, 1);
+          this.nightGates.fillRect(x + 1, y + 2, 1, h - 4);
+          this.nightGates.fillStyle(iron, 1);
+          for (let bar = x + 4; bar < x + w - 3; bar += 3) {
+            this.nightGates.fillRect(bar, y + 3, 1, h - 5);
+            this.nightGates.fillStyle(ironHi, 1);
+            this.nightGates.fillRect(bar, y + h - 4, 1, 1);
+            this.nightGates.fillStyle(iron, 1);
+          }
+          this.nightGates.fillStyle(ironHi, 1);
+          this.nightGates.fillRect(x + 2, y + 8, w - 4, 1);
+          this.nightGates.fillRect(x + 2, y + 18, w - 4, 1);
+        } else {
+          this.nightGates.fillRect(x, y, w, 2);
+          this.nightGates.fillRect(x, y + h - 2, w, 2);
+          this.nightGates.fillRect(x, y, 2, h);
+          this.nightGates.fillRect(x + w - 2, y, 2, h);
+          this.nightGates.fillStyle(iron, 1);
+          for (let bar = y + 4; bar < y + h - 3; bar += 3) {
+            this.nightGates.fillRect(x + 3, bar, w - 5, 1);
+          }
+          this.nightGates.fillStyle(ironHi, 1);
+          this.nightGates.fillRect(x + 8, y + 2, 1, h - 4);
+          this.nightGates.fillRect(x + Math.max(9, w - 10), y + 2, 1, h - 4);
+        }
+      }
+    }
+    const postern = this.mapData.cityPostern;
+    if (!postern) return;
+    const tx = Math.floor(postern.x / tw);
+    const ty = Math.floor(postern.y / tw);
+    const look = wallLook(this.mapData.ground[ty * this.mapData.width + tx] ?? 250) ?? wallLook(250)!;
+    const frame = look.timber ? 0x2a1c12 : Phaser.Display.Color.GetColor(look.dk[0], look.dk[1], look.dk[2]);
+    const plank = look.timber ? 0x5a3a24 : Phaser.Display.Color.GetColor(look.wall[0], look.wall[1], look.wall[2]);
+    const hi = look.timber ? 0x8a5a38 : Phaser.Display.Color.GetColor(look.hi[0], look.hi[1], look.hi[2]);
+    const x = tx * tw + 3;
+    const y = ty * tw + 4;
+    if (x > view.right + 8 || y > view.bottom + 8 || x + 12 < view.x - 8 || y + 22 < view.y - 8) return;
+    // Recess the door into the south facade so the threshold meets the street.
+    this.nightGates.fillStyle(0x1a120e, 1);
+    this.nightGates.fillRect(x - 2, y - 1, 14, 22);
+    this.nightGates.fillStyle(frame, 1);
+    this.nightGates.fillRect(x - 1, y, 12, 20);
+    this.nightGates.fillStyle(plank, 1);
+    this.nightGates.fillRect(x, y + 1, 10, 18);
+    this.nightGates.fillStyle(hi, 1);
+    this.nightGates.fillRect(x + 1, y + 2, 1, 16);
+    this.nightGates.fillRect(x + 4, y + 2, 1, 16);
+    this.nightGates.fillRect(x + 7, y + 2, 1, 16);
+    this.nightGates.fillStyle(0x2c3338, 1);
+    this.nightGates.fillRect(x, y + 4, 10, 2);
+    this.nightGates.fillRect(x, y + 13, 10, 2);
+    this.nightGates.fillStyle(0x8a9098, 1);
+    this.nightGates.fillRect(x + 1, y + 4, 1, 2);
+    this.nightGates.fillRect(x + 8, y + 4, 1, 2);
+    this.nightGates.fillRect(x + 1, y + 13, 1, 2);
+    this.nightGates.fillRect(x + 8, y + 13, 1, 2);
+    this.nightGates.fillStyle(0x3a4248, 1);
+    this.nightGates.fillRect(x - 1, y + 5, 2, 1);
+    this.nightGates.fillRect(x - 1, y + 14, 2, 1);
+    this.nightGates.fillStyle(0xc4a46a, 1);
+    this.nightGates.fillRect(x + 7, y + 9, 2, 2);
+    this.nightGates.fillStyle(0x1a1410, 1);
+    this.nightGates.fillRect(x + 8, y + 10, 1, 1);
   }
 }
