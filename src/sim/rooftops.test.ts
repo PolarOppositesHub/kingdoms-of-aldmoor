@@ -53,6 +53,15 @@ describe('city rooftops and shortcuts', () => {
     expect(map.ground[162 * map.width + 101]).not.toBe(25);
   });
 
+  it('leaves walkable Wyrmrest stone alone when sealing house walls', () => {
+    const map = load('spires');
+    expect(map.ground[9 * map.width + 16]).toBe(28);
+    expect(map.collision[9 * map.width + 16]).toBe(0);
+    expect(map.ground[9 * map.width + 15]).toBe(3);
+    expect(map.collision[9 * map.width + 15]).toBe(0);
+    expect(map.collision[9 * map.width + 17]).toBe(0);
+  });
+
   it('keeps roof ladders grounded inside the walls and off other ladders', () => {
     for (const zone of CITIES) {
       const map = load(zone);

@@ -141,20 +141,28 @@ function wallFillId(map: MapData, x: number, y: number): number {
   return 10;
 }
 
+/** Blocked house wall. Walkable stone that reuses a wall tile is terrain, not a wall. */
+function solidWallFace(map: MapData, x: number, y: number): boolean {
+  return isWallFaceTile(tileAt(map, x, y)) && !walkable(map, x, y);
+}
+
+function wallSide(map: MapData, x: number, y: number): boolean {
+  return solidWallFace(map, x, y) || isDoorTile(tileAt(map, x, y));
+}
+
+function solidBuilding(map: MapData, x: number, y: number): boolean {
+  return inMap(map, x, y) && !walkable(map, x, y) && buildingMass(tileAt(map, x, y));
+}
+
 /** Fill snow or path punched through a house wall, including the tile beside a door. */
 export function repairHouseWalls(map: MapData): void {
   for (let y = 1; y < map.height - 1; y++) {
     for (let x = 1; x < map.width - 1; x++) {
       const id = tileAt(map, x, y);
       if (buildingMass(id) || isRoofWalkTile(id) || isLadderTile(id) || wallMass(id)) continue;
-      const left = tileAt(map, x - 1, y);
-      const right = tileAt(map, x + 1, y);
-      const above = tileAt(map, x, y - 1);
-      const below = tileAt(map, x, y + 1);
-      const sides = (isWallFaceTile(left) || isDoorTile(left)) && (isWallFaceTile(right) || isDoorTile(right));
-      const stacked = buildingMass(above) || buildingMass(below);
-      if (!sides || !stacked) continue;
-      if (!isWallFaceTile(left) && !isWallFaceTile(right)) continue;
+      if (!wallSide(map, x - 1, y) || !wallSide(map, x + 1, y)) continue;
+      if (!solidWallFace(map, x - 1, y) && !solidWallFace(map, x + 1, y)) continue;
+      if (!solidBuilding(map, x, y - 1) && !solidBuilding(map, x, y + 1)) continue;
       map.ground[idx(map, x, y)] = wallFillId(map, x, y);
       map.collision[idx(map, x, y)] = 1;
     }
