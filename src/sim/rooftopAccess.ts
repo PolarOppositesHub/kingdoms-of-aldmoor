@@ -24,6 +24,36 @@ const DIRS: Array<[number, number]> = [
 ];
 
 const APPLIED = new WeakSet<MapData>();
+let OCCUPIED = new Set<string>();
+let DOOR_NEAR = new Set<string>();
+let RAMP_WALKS: Array<[number, number]> = [];
+
+function keyOf(x: number, y: number): string {
+  return `${x},${y}`;
+}
+
+function indexCity(map: MapData): void {
+  OCCUPIED = new Set();
+  DOOR_NEAR = new Set();
+  RAMP_WALKS = [];
+  const tw = map.tileWidth || 16;
+  for (const spawn of map.spawns) {
+    const x = Math.floor(spawn.x / tw);
+    const y = Math.floor(spawn.y / tw);
+    if (['door', 'npc', 'bind', 'spawn', 'sign', 'mob'].includes(spawn.kind)) OCCUPIED.add(keyOf(x, y));
+    if (spawn.kind !== 'door') continue;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) <= 1) DOOR_NEAR.add(keyOf(x + dx, y + dy));
+      }
+    }
+  }
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      if (rampWalk(map, x, y)) RAMP_WALKS.push([x, y]);
+    }
+  }
+}
 
 function idx(map: MapData, x: number, y: number): number {
   return y * map.width + x;
@@ -68,22 +98,12 @@ function elevatedWalk(map: MapData, x: number, y: number): boolean {
   return rampWalk(map, x, y) || roofWalk(map, x, y);
 }
 
-function occupied(map: MapData, x: number, y: number): boolean {
-  const tw = map.tileWidth || 16;
-  return map.spawns.some((spawn) => {
-    if (!['door', 'npc', 'bind', 'spawn', 'sign', 'mob'].includes(spawn.kind)) return false;
-    return Math.floor(spawn.x / tw) === x && Math.floor(spawn.y / tw) === y;
-  });
+function occupied(_map: MapData, x: number, y: number): boolean {
+  return OCCUPIED.has(keyOf(x, y));
 }
 
-function nearDoor(map: MapData, x: number, y: number): boolean {
-  const tw = map.tileWidth || 16;
-  return map.spawns.some((spawn) => {
-    if (spawn.kind !== 'door') return false;
-    const dx = Math.abs(Math.floor(spawn.x / tw) - x);
-    const dy = Math.abs(Math.floor(spawn.y / tw) - y);
-    return dx + dy <= 1;
-  });
+function nearDoor(_map: MapData, x: number, y: number): boolean {
+  return DOOR_NEAR.has(keyOf(x, y));
 }
 
 function waterish(id: number): boolean {
@@ -182,6 +202,7 @@ function openDeck(map: MapData, ids: ReturnType<typeof rooftopIds>, x: number, y
   if (!inMap(map, x, y)) return;
   map.ground[idx(map, x, y)] = edge ? ids.edge : ids.deck;
   map.collision[idx(map, x, y)] = 0;
+  map.safe[idx(map, x, y)] = 1;
 }
 
 function openCatwalk(map: MapData, ids: ReturnType<typeof rooftopIds>, x: number, y: number): void {
@@ -190,6 +211,7 @@ function openCatwalk(map: MapData, ids: ReturnType<typeof rooftopIds>, x: number
   if (wallMass(tileAt(map, x, y)) && !isParapetTile(tileAt(map, x, y))) return;
   map.ground[idx(map, x, y)] = ids.catwalk;
   map.collision[idx(map, x, y)] = 0;
+  map.safe[idx(map, x, y)] = 1;
 }
 
 function canBridge(map: MapData, x: number, y: number): boolean {
@@ -200,6 +222,7 @@ function canBridge(map: MapData, x: number, y: number): boolean {
   if (isCurtainTile(id) || isDrum(id) || isRampartTile(id) || isLadderTile(id)) return rampWalk(map, x, y);
   if (isParapetTile(id)) return true;
   if (isRoofWalkTile(id) || isRoofFaceTile(id)) return true;
+  if (id === 4 || id === 5 || id === 127 || id === 142 || id === 143) return false;
   return walkable(map, x, y) || isCatwalkTile(id);
 }
 
@@ -211,6 +234,7 @@ function pathBetween(
 ): Array<[number, number]> | null {
   const seen = new Uint8Array(map.width * map.height);
   const prev = new Int32Array(map.width * map.height).fill(-1);
+  const dist = new Uint8Array(map.width * map.height);
   const queue: number[] = [];
   for (const [x, y] of starts) {
     if (!inMap(map, x, y)) continue;
@@ -228,17 +252,7 @@ function pathBetween(
       found = cur;
       break;
     }
-    const dist = (() => {
-      let d = 0;
-      let at = cur;
-      while (prev[at] >= 0) {
-        d += 1;
-        at = prev[at]!;
-        if (d > limit) return d;
-      }
-      return d;
-    })();
-    if (dist >= limit) continue;
+    if (dist[cur]! >= limit) continue;
     for (const [dx, dy] of DIRS) {
       const nx = x + dx;
       const ny = y + dy;
@@ -247,6 +261,7 @@ function pathBetween(
       if (seen[ni]) continue;
       seen[ni] = 1;
       prev[ni] = cur;
+      dist[ni] = dist[cur]! + 1;
       queue.push(ni);
     }
   }
@@ -283,6 +298,7 @@ function addLadderPair(
     map.ground[idx(map, tx, ty)] = ids.ladderTop;
   }
   map.collision[idx(map, tx, ty)] = 0;
+  if (map.safe[idx(map, gx, gy)]) map.safe[idx(map, tx, ty)] = 1;
   const ground = feet(map, gx, gy);
   const top = feet(map, tx, ty);
   const n = map.spawns.filter((spawn) => spawn.kind === 'ladder').length + 1;
@@ -352,20 +368,10 @@ function openCluster(map: MapData, ids: ReturnType<typeof rooftopIds>, cluster: 
   return walk;
 }
 
-function nearestRampart(map: MapData, cells: Array<[number, number]>, radius: number): Array<[number, number]> {
+function nearestRampart(_map: MapData, cells: Array<[number, number]>, radius: number): Array<[number, number]> {
   const found: Array<[number, number]> = [];
-  const seen = new Set<string>();
-  for (const [x, y] of cells) {
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
-        const nx = x + dx;
-        const ny = y + dy;
-        const key = `${nx},${ny}`;
-        if (seen.has(key) || !rampWalk(map, nx, ny)) continue;
-        seen.add(key);
-        found.push([nx, ny]);
-      }
-    }
+  for (const [rx, ry] of RAMP_WALKS) {
+    if (cells.some(([x, y]) => Math.abs(rx - x) <= radius && Math.abs(ry - y) <= radius)) found.push([rx, ry]);
   }
   return found;
 }
@@ -377,6 +383,7 @@ function layPath(map: MapData, ids: ReturnType<typeof rooftopIds>, path: Array<[
     if (i === 1 || i === path.length - 2) {
       map.ground[idx(map, x, y)] = ids.stair;
       map.collision[idx(map, x, y)] = 0;
+      map.safe[idx(map, x, y)] = 1;
     } else {
       openCatwalk(map, ids, x, y);
     }
@@ -561,6 +568,7 @@ export function applyCityRooftops(map: MapData): void {
   if (APPLIED.has(map) || hasRooftops(map)) return;
   if (!hasRamparts(map)) return;
   APPLIED.add(map);
+  indexCity(map);
   const ids = rooftopIds(rooftopCultureOf(map));
   const ladders = cultureLadders(map);
   const clusters = roofClusters(map);

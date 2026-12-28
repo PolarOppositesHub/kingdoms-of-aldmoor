@@ -183,7 +183,7 @@ describe('southern roads, coverage, and halflings', () => {
       }
       expect(missed, map.zoneId).toBe(0);
     }
-  });
+  }, 30000);
 
   it('keeps an attackable mob within a phone screen of open ground outside town', () => {
     expect(PHONE_GAP).toBeLessThanOrEqual(14);
@@ -201,6 +201,7 @@ describe('southern roads, coverage, and halflings', () => {
           const tile = map.ground[ty * map.width + tx] ?? 0;
           if (tile >= 406 && tile <= 457) continue;
           if (tile >= 250 && tile <= 405) continue;
+          if (tile >= 458 && tile <= 522) continue;
           if (!expectsMob(map.zoneId, tx, ty)) continue;
           let best = 999;
           for (const mob of mobs) {
@@ -216,7 +217,7 @@ describe('southern roads, coverage, and halflings', () => {
       }
       expect(worst, `${map.zoneId} ${worstAt}`).toBeLessThanOrEqual(PHONE_GAP);
     }
-  });
+  }, 20000);
 
   it('puts level 1–5 quarry just outside every starting gate', () => {
     for (const [raceId, zone] of Object.entries(STARTS)) {

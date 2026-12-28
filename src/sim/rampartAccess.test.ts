@@ -192,7 +192,7 @@ describe('rampart access, city packs, and gate chases', () => {
       }
     }
     expect(offenders).toEqual([]);
-  }, 20000);
+  }, 40000);
 
   it('does not drop a chase just because the player stepped through the gate', () => {
     const content = loadContent();

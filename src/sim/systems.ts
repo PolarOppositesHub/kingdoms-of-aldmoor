@@ -1022,7 +1022,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
       return;
     }
   }
-  if (state.input.pendingInteract) {
+  if (state.input.pendingInteract && !findActor(state, state.input.pendingInteract)) {
     const ladder = ladderAt(map, player.x, player.y);
     if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) <= 28) {
       climbLadder(player, map, ladder);
@@ -1985,7 +1985,9 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
   }
   if (state.portalLockMs <= 0 && !state.ladderHold) {
     const ladder = standingLadder;
-    if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) < 14) {
+    const dest = state.input.dest;
+    const walkingPast = !!ladder && !!dest && Math.hypot(dest.x - ladder.x, dest.y - ladder.y) > 22;
+    if (ladder && !walkingPast && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) < 14) {
       climbLadder(player, map, ladder);
       state.input.dest = null;
       state.portalLockMs = 900;

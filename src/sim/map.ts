@@ -383,6 +383,9 @@ export function findPath(
       const ny = current.ty + dy;
       if (!openTile(nx, ny)) continue;
       if (tileElevated(map, current.tx, current.ty) !== tileElevated(map, nx, ny)) continue;
+      const nextTile = map.ground[ny * map.width + nx] ?? 0;
+      const goalTile = map.ground[goal.ty * map.width + goal.tx] ?? 0;
+      if (isLadderTile(nextTile) && !isLadderTile(goalTile) && (nx !== goal.tx || ny !== goal.ty)) continue;
       if (dx !== 0 && dy !== 0 && (!openTile(current.tx + dx, current.ty) || !openTile(current.tx, current.ty + dy))) {
         continue;
       }
