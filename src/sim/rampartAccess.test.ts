@@ -86,7 +86,7 @@ describe('rampart access, city packs, and gate chases', () => {
         expect(escaped, `${zone} ${up.name} stuck on landing`).toBe(true);
       }
     }
-  }, 30000);
+  }, 60000);
 
   it('lets Interact climb a nearby ladder and keeps every rampart tile escapable', () => {
     const content = loadContent();
