@@ -20,6 +20,7 @@ import { climbLadder, ladderAt } from './ramparts';
 import { gateHailText, nearPostern, nearestCityGate, passThroughGate, passThroughPostern, posternText, prepareCityGates } from './cityGates';
 import { gatesClosedAt, worldHour } from './worldClock';
 import { buyLot, cancelJob, cancelListing, claimBounty, dismissWelcome, ensurePhone, leaveRun, listAuction, refreshGatherBounties, startJob, startRun } from './phoneLoop';
+import { nearestPlacedLight, pickupTorch, placeTorch } from './placedLights';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
   let best: { name: string; text?: string; x: number; y: number; d: number } | null = null;
@@ -249,6 +250,12 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           if (npc && isGateGuard(npc)) {
             state.ui = { panel: 'dialogue', npcId: npc.id, nodeId: 'gate-guard', title: 'Gate guard', body: gateGuardSpeech(state, content) };
           } else if (npc) openDialogue(state, content, npc, emit);
+          return;
+        }
+        const planted = nearestPlacedLight(state, player.x, player.y, 28);
+        if (planted) {
+          if (pickupTorch(state, content, planted.id)) emit({ type: 'log', text: 'You pull the torch up and put it away.' });
+          else emit({ type: 'log', text: 'Your bags are full.' });
           return;
         }
         const chest = chestInReach(state, content);
@@ -888,6 +895,18 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
           emit({ type: 'log', text: 'The keeper lets you through the barred gate.' });
         }
+        return;
+      }
+      case 'placeTorch': {
+        if (state.dead) return;
+        if (placeTorch(state, content, map)) emit({ type: 'log', text: 'You plant the torch in the ground.' });
+        else emit({ type: 'log', text: 'You need a torch, and a clear patch of ground.' });
+        return;
+      }
+      case 'pickupTorch': {
+        if (state.dead) return;
+        if (pickupTorch(state, content, intent.id)) emit({ type: 'log', text: 'You pull the torch up and put it away.' });
+        else emit({ type: 'log', text: 'There is no torch here to pick up.' });
         return;
       }
       case 'posternPass': {

@@ -142,6 +142,10 @@ export function loadContent(): ContentDb {
     const source = vendorRows.find((entry) => entry.npcId === vendor.copyFrom);
     if (!source) throw new Error(`${vendor.npcId} copies missing vendor ${vendor.copyFrom}`);
     return { ...vendor, stock: source.stock.map((row) => ({ ...row })) };
+  }).map((vendor) => {
+    if (!vendor.stock.some((row) => row.itemId === 'trail_ration')) return vendor;
+    if (vendor.stock.some((row) => row.itemId === 'torch')) return vendor;
+    return { ...vendor, stock: [...vendor.stock, { itemId: 'torch', price: 6 }] };
   });
   const mobRows = [...(mobsJson as MobDef[]), ...(southMobs as MobDef[]), ...(canonMobs as MobDef[]), ...(phase2Mobs as MobDef[]), ...(phase3Mobs as MobDef[]), ...(phase4Mobs as MobDef[]), ...(phase5Mobs as MobDef[])];
   const mobs = indexById(mobRows);

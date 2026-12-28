@@ -7,12 +7,17 @@
 import type { GameState, MapData } from './types';
 import { bodyBlocked, tileOf } from './map';
 import { elevatedTile, isCurtainTile, isLadderTile, isParapetTile, isRampartTile, isWallMass } from './ramparts';
+import { terrainGroup } from '../game/autotile';
 import { gatesClosedAt, worldHour } from './worldClock';
 import { getPlayer } from './state';
 
 export interface CityGate {
   id: string;
+  /** Collision tiles that seal the passage between the gatehouse piers. */
   mouths: Array<{ tx: number; ty: number }>;
+  /** Road tiles the closed portcullis is drawn across. */
+  road: Array<{ tx: number; ty: number }>;
+  axis: 'ns' | 'ew';
   inner: { x: number; y: number };
   outer: { x: number; y: number };
   cx: number;
@@ -109,32 +114,252 @@ function clusterMouths(tiles: Array<{ tx: number; ty: number }>): Array<Array<{ 
   return groups;
 }
 
+function groundId(map: MapData, tx: number, ty: number): number {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return 0;
+  return map.ground[ty * map.width + tx] ?? 0;
+}
+
+function isRoadTile(map: MapData, tx: number, ty: number): boolean {
+  return terrainGroup(groundId(map, tx, ty)) === 'path';
+}
+
+function scanWall(map: MapData, tx: number, ty: number, dx: number, dy: number, max = 8): number | null {
+  for (let dist = 1; dist <= max; dist++) {
+    if (wallAt(map, tx + dx * dist, ty + dy * dist)) return dist;
+  }
+  return null;
+}
+
+function roadBetweenPiers(map: MapData, tx: number, ty: number): 'ns' | 'ew' | null {
+  if (!walkable(map, tx, ty) || !isRoadTile(map, tx, ty)) return null;
+  const ground = groundId(map, tx, ty);
+  if (isRampartTile(ground) || isParapetTile(ground) || isLadderTile(ground) || elevatedTile(ground)) return null;
+  const west = scanWall(map, tx, ty, -1, 0);
+  const east = scanWall(map, tx, ty, 1, 0);
+  const north = scanWall(map, tx, ty, 0, -1);
+  const south = scanWall(map, tx, ty, 0, 1);
+  if (west && east && west + east <= 8) return 'ns';
+  if (north && south && north + south <= 8) return 'ew';
+  if (gateSeal(map, tx, ty) && ((west && east) || (north && south))) return west && east ? 'ns' : 'ew';
+  return null;
+}
+
+function pathRun(map: MapData, tx: number, ty: number, axis: 'x' | 'y'): number[] {
+  const road = (n: number) => (axis === 'x' ? isRoadTile(map, n, ty) && walkable(map, n, ty) : isRoadTile(map, tx, n) && walkable(map, tx, n));
+  if (!road(axis === 'x' ? tx : ty)) return [];
+  let lo = axis === 'x' ? tx : ty;
+  let hi = lo;
+  while (road(lo - 1) && hi - (lo - 1) < 6) lo -= 1;
+  while (road(hi + 1) && hi + 1 - lo < 6) hi += 1;
+  const run: number[] = [];
+  for (let n = lo; n <= hi; n++) run.push(n);
+  return run;
+}
+
+function sealTile(map: MapData, tx: number, ty: number): boolean {
+  if (!walkable(map, tx, ty)) return false;
+  const id = groundId(map, tx, ty);
+  // Rampart decks stay walkable so the wall watch can still move. Curtain and road tiles seal the cut.
+  if (id >= 406 && id <= 457) return false;
+  return isRoadTile(map, tx, ty) || isCurtainTile(id);
+}
+
+/**
+ * The road cut through the curtain: full width between the gatehouse piers,
+ * including the wall band the road crosses. Approach tiles beside the piers are not the opening.
+ */
+function gatePassage(map: MapData, road: Array<{ tx: number; ty: number }>, axis: 'ns' | 'ew'): {
+  road: Array<{ tx: number; ty: number }>;
+  mouths: Array<{ tx: number; ty: number }>;
+} {
+  const seed = road[0]!;
+  if (axis === 'ns') {
+    let cols: number[] = [];
+    for (let ty = seed.ty - 3; ty <= seed.ty + 4; ty++) {
+      for (let tx = seed.tx - 2; tx <= seed.tx + 3; tx++) {
+        const run = pathRun(map, tx, ty, 'x');
+        if (!run.length || run.length > 4) continue;
+        if (!run.some((col) => Math.abs(col - seed.tx) <= 2)) continue;
+        if (run.length > cols.length) cols = run;
+      }
+    }
+    if (!cols.length) cols = [...new Set(road.map((tile) => tile.tx))].sort((a, b) => a - b);
+    const minTx = cols[0]!;
+    const maxTx = cols[cols.length - 1]!;
+    let band0 = seed.ty;
+    let band1 = seed.ty;
+    let found = false;
+    for (let ty = seed.ty - 3; ty <= seed.ty + 4; ty++) {
+      const pier = wallAt(map, minTx - 1, ty) || wallAt(map, maxTx + 1, ty);
+      const cut = cols.some((tx) => wallAt(map, tx, ty));
+      if (!cut && !pier) continue;
+      if (!cut) continue;
+      if (!found) {
+        band0 = ty;
+        band1 = ty;
+        found = true;
+      } else if (ty === band1 + 1) {
+        band1 = ty;
+      } else if (ty < band0 && ty === band0 - 1) {
+        band0 = ty;
+      }
+    }
+    if (!found) {
+      band0 = seed.ty;
+      band1 = seed.ty;
+    }
+    // South face is the last wall row of the cut, where the 3/4 facade drops toward the street.
+    let faceTy = band1;
+    for (let ty = band1; ty >= band0; ty--) {
+      if (cols.some((tx) => wallAt(map, tx, ty))) {
+        faceTy = ty;
+        break;
+      }
+    }
+    const face = cols.map((tx) => ({ tx, ty: faceTy }));
+    const mouths: Array<{ tx: number; ty: number }> = [];
+    for (let ty = band0; ty <= band1; ty++) {
+      for (const tx of cols) {
+        if (sealTile(map, tx, ty)) mouths.push({ tx, ty });
+      }
+    }
+    // If the cut itself has no sealable road tile, close the road row that meets the wall.
+    const sealedRoad = mouths.some((tile) => isRoadTile(map, tile.tx, tile.ty));
+    if (!sealedRoad) {
+      for (const ty of [band0 - 1, band1 + 1]) {
+        for (const tx of cols) {
+          if (isRoadTile(map, tx, ty) && sealTile(map, tx, ty)) mouths.push({ tx, ty });
+        }
+      }
+    } else {
+      for (const ty of [band0, band1]) {
+        for (const tx of cols) {
+          if (isRoadTile(map, tx, ty) && sealTile(map, tx, ty) && !mouths.some((tile) => tile.tx === tx && tile.ty === ty)) {
+            mouths.push({ tx, ty });
+          }
+        }
+      }
+      for (const ty of [band1 + 1, band0 - 1]) {
+        const rowHasWall = cols.some((tx) => wallAt(map, tx, ty));
+        if (rowHasWall) continue;
+        let added = false;
+        for (const tx of cols) {
+          if (isRoadTile(map, tx, ty) && sealTile(map, tx, ty)) {
+            mouths.push({ tx, ty });
+            added = true;
+          }
+        }
+        if (added) break;
+      }
+    }
+    return { road: face.length ? face : road, mouths: mouths.length ? mouths : face };
+  }
+
+  let rows: number[] = [];
+  for (let tx = seed.tx - 3; tx <= seed.tx + 4; tx++) {
+    for (let ty = seed.ty - 2; ty <= seed.ty + 3; ty++) {
+      const run = pathRun(map, tx, ty, 'y');
+      if (!run.length || run.length > 4) continue;
+      if (!run.some((row) => Math.abs(row - seed.ty) <= 2)) continue;
+      if (run.length > rows.length) rows = run;
+    }
+  }
+  if (!rows.length) rows = [...new Set(road.map((tile) => tile.ty))].sort((a, b) => a - b);
+  const minTy = rows[0]!;
+  const maxTy = rows[rows.length - 1]!;
+  let band0 = seed.tx;
+  let band1 = seed.tx;
+  let found = false;
+  for (let tx = seed.tx - 3; tx <= seed.tx + 4; tx++) {
+    const cut = rows.some((ty) => wallAt(map, tx, ty));
+    if (!cut) continue;
+    if (!found) {
+      band0 = tx;
+      band1 = tx;
+      found = true;
+    } else if (tx === band1 + 1) {
+      band1 = tx;
+    } else if (tx < band0 && tx === band0 - 1) {
+      band0 = tx;
+    }
+  }
+  if (!found) {
+    band0 = seed.tx;
+    band1 = seed.tx;
+  }
+  const faceTx = band1;
+  const face = rows.map((ty) => ({ tx: faceTx, ty }));
+  const mouths: Array<{ tx: number; ty: number }> = [];
+  for (let tx = band0; tx <= band1; tx++) {
+    for (const ty of rows) {
+      if (sealTile(map, tx, ty)) mouths.push({ tx, ty });
+    }
+  }
+  for (const tx of [band0 - 1, band1 + 1]) {
+    for (const ty of rows) {
+      if (isRoadTile(map, tx, ty) && sealTile(map, tx, ty)) mouths.push({ tx, ty });
+    }
+  }
+  return { road: face.length ? face : road, mouths: mouths.length ? mouths : face };
+}
+
+function growRoad(map: MapData, seed: Array<{ tx: number; ty: number }>): Array<{ tx: number; ty: number }> {
+  const seen = new Set(seed.map((tile) => `${tile.tx},${tile.ty}`));
+  const road = seed.map((tile) => ({ tx: tile.tx, ty: tile.ty }));
+  const stack = [...road];
+  while (stack.length) {
+    const cur = stack.pop()!;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const tx = cur.tx + dx;
+      const ty = cur.ty + dy;
+      const key = `${tx},${ty}`;
+      if (seen.has(key) || !walkable(map, tx, ty) || !isRoadTile(map, tx, ty)) continue;
+      const ground = groundId(map, tx, ty);
+      if (isRampartTile(ground) || isParapetTile(ground) || isLadderTile(ground) || elevatedTile(ground)) continue;
+      if (road.length >= 8) continue;
+      const nearSeed = seed.some((tile) => Math.abs(tile.tx - tx) + Math.abs(tile.ty - ty) <= 2);
+      if (!nearSeed && !roadBetweenPiers(map, tx, ty) && !gateSeal(map, tx, ty)) continue;
+      seen.add(key);
+      const next = { tx, ty };
+      road.push(next);
+      stack.push(next);
+    }
+  }
+  return road;
+}
+
 function detectGates(map: MapData): CityGate[] {
   if (!isWalledCity(map)) return [];
-  const mouths: Array<{ tx: number; ty: number }> = [];
+  const roads: Array<{ tx: number; ty: number; axis: 'ns' | 'ew' }> = [];
   for (let ty = 1; ty < map.height - 1; ty++) {
     for (let tx = 1; tx < map.width - 1; tx++) {
-      if (!walkable(map, tx, ty)) continue;
-      const ground = map.ground[ty * map.width + tx] ?? 0;
-      if (isRampartTile(ground) || isParapetTile(ground) || isLadderTile(ground) || elevatedTile(ground)) continue;
-      if (!gateSeal(map, tx, ty)) continue;
+      const axis = roadBetweenPiers(map, tx, ty);
+      if (!axis) continue;
       const nearSafe = safeAt(map, tx, ty) || safeAt(map, tx + 1, ty) || safeAt(map, tx - 1, ty) || safeAt(map, tx, ty + 1) || safeAt(map, tx, ty - 1);
       const nearWild = !safeAt(map, tx, ty) || !safeAt(map, tx + 1, ty) || !safeAt(map, tx - 1, ty) || !safeAt(map, tx, ty + 1) || !safeAt(map, tx, ty - 1);
       if (!nearSafe || !nearWild) continue;
-      mouths.push({ tx, ty });
+      roads.push({ tx, ty, axis });
     }
   }
   const gates: CityGate[] = [];
-  for (const group of clusterMouths(mouths)) {
-    if (group.length < 1 || group.length > 18) continue;
-    const cx = group.reduce((sum, tile) => sum + tile.tx, 0) / group.length;
-    const cy = group.reduce((sum, tile) => sum + tile.ty, 0) / group.length;
+  for (const group of clusterMouths(roads)) {
+    if (group.length < 1 || group.length > 12) continue;
+    const axis = roads.find((tile) => tile.tx === group[0]!.tx && tile.ty === group[0]!.ty)?.axis ?? 'ns';
+    const grown = growRoad(map, group.map((tile) => ({ tx: tile.tx, ty: tile.ty })));
+    const passage = gatePassage(map, grown, axis);
+    const road = passage.road;
+    if (!road.length) continue;
+    const mouths = passage.mouths;
+    const cx = road.reduce((sum, tile) => sum + tile.tx, 0) / road.length;
+    const cy = road.reduce((sum, tile) => sum + tile.ty, 0) / road.length;
     const inner = nearestWalk(map, Math.round(cx), Math.round(cy), true);
     const outer = nearestWalk(map, Math.round(cx), Math.round(cy), false);
     if (!inner || !outer) continue;
     gates.push({
       id: `${map.zoneId}-gate-${gates.length + 1}`,
-      mouths: group,
+      mouths,
+      road,
+      axis,
       inner,
       outer,
       cx: cx * (map.tileWidth || 16) + (map.tileWidth || 16) / 2,
@@ -162,12 +387,18 @@ function detectPostern(map: MapData, gates: CityGate[]): CityPostern | null {
         if (aSafe === bSafe) continue;
         const innerTile = aSafe ? a : b;
         const outerTile = aSafe ? b : a;
-        const gap = Math.hypot(tx - main.mouths[0]!.tx, ty - main.mouths[0]!.ty);
+        if (!isCurtainTile(groundId(map, tx, ty))) continue;
+        if (isRampartTile(groundId(map, tx, ty)) || isParapetTile(groundId(map, tx, ty)) || isLadderTile(groundId(map, tx, ty))) continue;
+        const southFace = !wallAt(map, tx, ty + 1);
+        if (!southFace) continue;
+        const groundSouth = walkable(map, tx, ty + 1) && !isWallMass(groundId(map, tx, ty + 1));
+        if (!groundSouth && !walkable(map, tx, ty - 1)) continue;
+        const gap = Math.hypot(tx - main.road[0]!.tx, ty - main.road[0]!.ty);
         if (gap < 10) continue;
-        const nearOtherGate = gates.some((gate) => Math.hypot(tx - gate.mouths[0]!.tx, ty - gate.mouths[0]!.ty) < 8);
+        const nearOtherGate = gates.some((gate) => Math.hypot(tx - gate.road[0]!.tx, ty - gate.road[0]!.ty) < 8);
         if (nearOtherGate) continue;
-        const score = gap;
-        if (!best || score > best.score) {
+        const score = (groundSouth ? 0 : 40) + gap;
+        if (!best || score < best.score) {
           best = {
             score,
             postern: {

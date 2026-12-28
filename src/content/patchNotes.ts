@@ -33,6 +33,9 @@ export const PATCH_NOTES: readonly PatchNote[] = [
       'Town guards keep the streets and open gates by day, then tighten the gatehouse and rampart watch after dark.',
       'Main city gates close at night and open again at dawn. Barred gates stop hostile creatures from walking in.',
       'A gatekeeper will let you through a closed gate, and every walled city has a marked postern so you are never locked out or trapped inside.',
+      'Torches stand at gates, ramparts, crossroads, and camps across the zones, each with a warm pool of light after dusk.',
+      'A Torch slot sits with your worn gear. New heroes start with torches, older heroes receive a starter stack, and general merchants sell more.',
+      'Equip a torch to carry its light, or plant one on the ground and pick it back up. Planted lights are saved with the hero.',
     ],
   },
   {

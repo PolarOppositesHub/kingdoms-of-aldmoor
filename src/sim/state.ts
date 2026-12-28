@@ -12,6 +12,7 @@ import { bodyBlocked, nearestStand } from './map';
 import { recordVisit } from './discovery';
 import { recordWalk } from './fog';
 import { defaultClockMs } from './worldClock';
+import { ensureStarterTorches } from './placedLights';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -146,6 +147,7 @@ export function configurePlayer(state: GameState, content: ContentDb, classId: s
   player.scale = raceScale(content, state.raceId);
   addItem(state, content, 'threadbare_sack', 1);
   for (const stack of content.player.items) addItem(state, content, stack.itemId, stack.qty);
+  ensureStarterTorches(state, content);
   refreshGear(state, content);
   syncCompanion(state, content);
 }
@@ -195,6 +197,7 @@ export function emptyEquipment(primary: string | null): Equipment {
     feet: null,
     primary,
     secondary: null,
+    light: null,
   };
 }
 
@@ -437,6 +440,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     petRegenBank: 0,
     invulnMs: 0,
     houseReturn: null,
+    placedLights: [],
     input: { x: 0, y: 0, dest: null, pendingInteract: null, pendingSign: null },
     ui: { panel: 'none', npcId: null, nodeId: null, title: null, body: null },
     quests: emptyQuests(content),

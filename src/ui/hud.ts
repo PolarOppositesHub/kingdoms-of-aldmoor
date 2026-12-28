@@ -452,6 +452,7 @@ export function mountHud(api: GameApi): void {
         <button type="button" id="next">Next</button>
         <button type="button" id="talk">Interact</button>
         <button type="button" id="item">Item</button>
+        <button type="button" id="torch-place">Torch</button>
       </div>
       <div class="hotbar hotbar-a hud-widget" data-hud="hotbar-a">
         ${dragHandle('Move hotbar')}
@@ -620,6 +621,12 @@ export function mountHud(api: GameApi): void {
   });
   root.querySelector('#next')!.addEventListener('click', () => pushIntent({ type: 'cycleTarget' }));
   root.querySelector('#talk')!.addEventListener('click', () => pushIntent({ type: 'interact' }));
+  root.querySelector('#torch-place')!.addEventListener('click', () => {
+    const state = api.getState();
+    const player = state.actors.find((actor) => actor.id === state.playerId);
+    const near = player && (state.placedLights ?? []).some((light) => light.zoneId === state.zoneId && Math.hypot(light.x - player.x, light.y - player.y) <= 32);
+    pushIntent(near ? { type: 'pickupTorch' } : { type: 'placeTorch' });
+  });
   root.querySelector('#book')!.addEventListener('click', () => {
     bookPick = '';
     pushIntent({ type: 'openBook' });
@@ -853,6 +860,8 @@ export function mountHud(api: GameApi): void {
       });
     }
     else if (action === 'use') pushIntent({ type: 'use', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
+    else if (action === 'place-torch') pushIntent({ type: 'placeTorch' });
+    else if (action === 'pickup-torch') pushIntent({ type: 'pickupTorch' });
     else if (action === 'equip') pushIntent({ type: 'equip', bag: Number(button.dataset.bag), slot: Number(button.dataset.slot) });
     else if (action === 'open-bag') {
       const layout = placedGearLayout(window.innerWidth, window.innerHeight, liveInset());

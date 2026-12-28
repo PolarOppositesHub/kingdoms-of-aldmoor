@@ -32,14 +32,31 @@ describe('city gates and guard shifts', () => {
     expect(map.cityGates?.length ?? 0).toBeGreaterThan(0);
     expect(map.cityGates?.length ?? 0).toBeLessThan(8);
     for (const gate of map.cityGates ?? []) {
-      expect(gate.mouths.length).toBeLessThanOrEqual(18);
+      expect(gate.road.length).toBeGreaterThan(0);
+      expect(gate.road.length).toBeLessThanOrEqual(8);
+      const xs = gate.road.map((tile) => tile.tx);
+      const ys = gate.road.map((tile) => tile.ty);
+      const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1;
+      expect(span).toBeLessThanOrEqual(8);
       for (const mouth of gate.mouths) {
         const id = map.ground[mouth.ty * map.width + mouth.tx] ?? 0;
         expect(id < 406 || id > 457).toBe(true);
+        expect(map.collision[mouth.ty * map.width + mouth.tx]).toBe(0);
       }
+      const mouthXs = gate.mouths.map((tile) => tile.tx);
+      const mouthYs = gate.mouths.map((tile) => tile.ty);
+      const mouthSpan = Math.max(Math.max(...mouthXs) - Math.min(...mouthXs), Math.max(...mouthYs) - Math.min(...mouthYs)) + 1;
+      expect(mouthSpan).toBeLessThanOrEqual(8);
+      expect(gate.mouths.length).toBeLessThanOrEqual(12);
     }
     expect(map.cityPostern).toBeTruthy();
     expect(map.spawns.some((spawn) => spawn.kind === 'postern')).toBe(true);
+    const north = map.cityGates!.find((gate) => gate.axis === 'ns' && gate.road.some((tile) => tile.ty < 140));
+    expect(north).toBeTruthy();
+    const northXs = north!.road.map((tile) => tile.tx);
+    expect(Math.max(...northXs) - Math.min(...northXs) + 1).toBe(2);
+    expect(Math.min(...northXs)).toBe(123);
+    expect(Math.max(...northXs)).toBe(124);
   });
 
   it('leaves daytime gates open and closes them at night', () => {

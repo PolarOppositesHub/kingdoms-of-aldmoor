@@ -223,7 +223,7 @@ export function bestGearId(state: GameState, content: ContentDb, slot: (typeof E
   let bestScore = Number.NEGATIVE_INFINITY;
   for (const item of Object.values(content.items)) {
     if (item.slot !== slot) continue;
-    if (item.kind !== 'weapon' && item.kind !== 'armor') continue;
+    if (item.kind !== 'weapon' && item.kind !== 'armor' && item.kind !== 'light') continue;
     if (wearRefusal(state, item)) continue;
     const score = gearScore(item);
     if (!best || score > bestScore || (score === bestScore && item.id < best.id)) {

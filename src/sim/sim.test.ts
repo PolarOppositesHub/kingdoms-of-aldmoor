@@ -354,6 +354,7 @@ describe('gear and quests', () => {
     }
     const map = arena();
     const state = createWorld(content, map, 8);
+    state.bags[1] = { itemId: 'threadbare_sack', slots: [null, null, null, null] };
     addItem(state, content, 'bearded_handaxe', 1);
     const slot = findStack(state, 'bearded_handaxe');
     expect(slot).toBeTruthy();

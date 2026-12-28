@@ -1215,6 +1215,7 @@ button.sheet-backdrop:active { transform: none; }
 .slot-legs { grid-column: 1; grid-row: 3; }
 .slot-feet { grid-column: 3; grid-row: 3; }
 .slot-primary { grid-column: 1; grid-row: 4; }
+.slot-light { grid-column: 2; grid-row: 4; }
 .slot-secondary { grid-column: 3; grid-row: 4; }
 .doll-stage {
   grid-column: 2;
@@ -2557,6 +2558,7 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
 .sheet.gear .slot-feet { grid-column: 1; grid-row: 3; }
 .sheet.gear .slot-primary { grid-column: 2; grid-row: 3; }
 .sheet.gear .slot-secondary { grid-column: 3; grid-row: 3; }
+.sheet.gear .slot-light { grid-column: 2; grid-row: 4; }
 .sheet.gear .doll-stage {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -2862,6 +2864,7 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
 .sheet.gear.char-sheet .slot-legs { grid-column: 1; grid-row: 3; }
 .sheet.gear.char-sheet .slot-feet { grid-column: 3; grid-row: 3; }
 .sheet.gear.char-sheet .slot-primary { grid-column: 1; grid-row: 4; }
+.sheet.gear.char-sheet .slot-light { grid-column: 2; grid-row: 4; }
 .sheet.gear.char-sheet .slot-secondary { grid-column: 3; grid-row: 4; }
 .sheet.gear.char-sheet .doll-stage {
   grid-column: 2;
