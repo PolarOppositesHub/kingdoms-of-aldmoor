@@ -60,8 +60,7 @@ function isLadderId(id: number): boolean {
 }
 
 function isRampartDeck(id: number): boolean {
-  return (id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3))
-    || (id >= 458 && id <= 522);
+  return id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3);
 }
 
 function isRooftopWalk(id: number): boolean {
@@ -741,8 +740,6 @@ export function paintAutotiledGround(
         for (let lx = 0; lx < TILE; lx++) {
           plot(ox + lx, oy + TILE - 2, [58, 36, 24]);
           plot(ox + lx, oy + TILE - 1, [42, 26, 16]);
-          dim(ox + lx, oy + TILE, 0.55);
-          dim(ox + lx, oy + TILE + 1, 0.72);
         }
       }
       if (openN) {

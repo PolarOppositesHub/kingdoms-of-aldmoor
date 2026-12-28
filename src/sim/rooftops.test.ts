@@ -48,7 +48,25 @@ describe('city rooftops and shortcuts', () => {
     expect(map.spawns.some((spawn) => spawn.kind === 'sign' && /rooftop vantage/i.test(spawn.name))).toBe(true);
     expect(tileColor(458)).not.toBe('#e6eef4');
     expect(tileColor(460)).not.toBe('#e6eef4');
+    expect(map.ground[132 * map.width + 109]).toBe(10);
+    expect(map.collision[132 * map.width + 109]).toBe(1);
+    expect(map.ground[162 * map.width + 101]).not.toBe(25);
   });
+
+  it('keeps roof ladders grounded inside the walls and off other ladders', () => {
+    for (const zone of CITIES) {
+      const map = load(zone);
+      const ladders = map.spawns.filter((spawn) => spawn.kind === 'ladder');
+      for (const ladder of ladders) {
+        const tx = Math.floor(ladder.x / map.tileWidth);
+        const ty = Math.floor(ladder.y / map.tileWidth);
+        if (!/roof|shortcut/.test(ladder.name) || ladder.name.endsWith('down')) continue;
+        expect(map.safe[ty * map.width + tx], `${zone} ${ladder.name} outside`).toBe(1);
+        const nearby = ladders.filter((other) => other.name !== `${ladder.name} down` && other !== ladder && Math.hypot(other.x - ladder.x, other.y - ladder.y) < 28);
+        expect(nearby, `${zone} ${ladder.name} crowded by ${nearby.map((other) => other.name).join(',')}`).toEqual([]);
+      }
+    }
+  }, 20000);
 
   it('climbs a Hoffender roof ladder up and back down onto the street', () => {
     const content = loadContent();
@@ -88,9 +106,13 @@ describe('city rooftops and shortcuts', () => {
   it('lets Interact climb a nearby roof ladder', () => {
     const content = loadContent();
     const map = load('hoffender');
-    const up = map.spawns.find((spawn) => spawn.kind === 'ladder' && spawn.name.includes('roof ladder') && !spawn.name.endsWith('down'))!;
     const state = createWorld(content, map, 5, true);
     const player = getPlayer(state);
+    const up = map.spawns.find((spawn) => {
+      if (spawn.kind !== 'ladder' || !spawn.name.includes('roof ladder') || spawn.name.endsWith('down')) return false;
+      return !state.actors.some((actor) => actor.kind === 'npc' && Math.hypot(actor.x - spawn.x, actor.y - spawn.y) < 36);
+    })!;
+    expect(up).toBeTruthy();
     player.x = up.x + 10;
     player.y = up.y;
     applyIntent(state, { type: 'interact' }, content, map);

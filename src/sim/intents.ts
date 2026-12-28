@@ -279,6 +279,15 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           openInspect(state, sign.name, sign.text ?? sign.name);
           return;
         }
+        const closeLadder = ladderAt(map, player.x, player.y);
+        if (closeLadder && closeLadder.toX !== undefined && closeLadder.toY !== undefined) {
+          climbLadder(player, map, closeLadder);
+          state.input.dest = null;
+          state.portalLockMs = 900;
+          state.ladderHold = true;
+          emit({ type: 'log', text: 'You climb the ladder.' });
+          return;
+        }
         if (walk) {
           state.input.pendingInteract = walk.id;
           state.input.pendingSign = null;

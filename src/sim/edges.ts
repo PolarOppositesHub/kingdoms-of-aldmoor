@@ -152,8 +152,17 @@ function roadEdge(map: MapData, spawn: Spawn, edge: Edge, doorAlong: number, max
  * Stone, water, and the rest of the edge are not part of the pass.
  * A solid path tile here is an invisible wall; openBorderRoads clears it.
  */
+/** Building doors can sit near a map edge. Only a door into another outdoor zone is a border crossing. */
+function outdoorExit(spawn: Spawn): boolean {
+  if (!spawn.toZone) return false;
+  if (maps.size === 0) return true;
+  const dest = maps.get(spawn.toZone);
+  return Boolean(dest && isOutdoorMap(dest));
+}
+
 export function inBorderPass(map: MapData, spawn: Spawn, tx: number, ty: number): boolean {
   if (isSeaDoor(map.zoneId, spawn)) return false;
+  if (!outdoorExit(spawn)) return false;
   const here = nearestEdge(tx, ty, map.width, map.height);
   const door = spawnTile(map, spawn);
   const atDoor = nearestEdge(door.tx, door.ty, map.width, map.height);
@@ -402,7 +411,7 @@ export function passHop(map: MapData, x: number, y: number): EdgeHop | null {
   const here = nearestEdge(tx, ty, map.width, map.height);
   const along = alongOf(tx, ty, here.edge);
   for (const spawn of map.spawns) {
-    if (spawn.kind !== 'door' || !spawn.toZone || !inBorderPass(map, spawn, tx, ty)) continue;
+    if (spawn.kind !== 'door' || !spawn.toZone || !outdoorExit(spawn) || !inBorderPass(map, spawn, tx, ty)) continue;
     const spot = spawnTile(map, spawn);
     const at = nearestEdge(spot.tx, spot.ty, map.width, map.height);
     const gap = Math.abs(alongOf(spot.tx, spot.ty, here.edge) - along);

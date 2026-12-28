@@ -33,6 +33,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
       'After dark you can slip around a closed gate by the roofs and wall walks, including a ladder down outside the curtain.',
       'Ground creatures cannot bite you while you stand on a roof or catwalk. Drop back to the street before you pick a fight.',
       'Zone maps mark the new roof walks, ladders, and caches so the high paths stay readable.',
+      'Building doors near a city edge no longer treat the street outside as a border crossing. Walking south from Linden Goods stays on the plaza.',
     ],
   },
   {
