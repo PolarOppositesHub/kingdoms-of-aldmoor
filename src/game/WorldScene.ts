@@ -38,6 +38,9 @@ import { TICK_MS, type Actor, type Dir, type GameState, type MapData, type SimEv
 import { playerVisuals } from '../sim/appearance';
 import { registerSeaZones } from '../sim/sea';
 import { paintAutotiledGround } from './autotile';
+import { applyHourQuery, lightingAt, worldHour } from '../sim/worldClock';
+import { prepareCityGates } from '../sim/cityGates';
+import { syncCityNight } from '../sim/cityGates';
 
 interface Atlas {
   actors: {
@@ -172,6 +175,10 @@ export class WorldScene extends Phaser.Scene {
   private zoneInk?: Phaser.GameObjects.Graphics;
   private zoneInkKey = '';
   private zonesReady: Promise<void> = Promise.resolve();
+  private nightWash?: Phaser.GameObjects.Graphics;
+  private nightLights?: Phaser.GameObjects.Graphics;
+  private nightGates?: Phaser.GameObjects.Graphics;
+  private lampPoints: { x: number; y: number; r: number }[] = [];
 
   constructor() {
     super('world');
@@ -248,6 +255,7 @@ export class WorldScene extends Phaser.Scene {
     });
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
+    applyHourQuery(this.state, window.location.search);
     this.state.tapToMove = readPlayToggle(TAP_MOVE_KEY);
     this.state.autoMoveTarget = readPlayToggle(AUTO_MOVE_KEY);
     const remembered = readCameraZoom();
@@ -270,6 +278,9 @@ export class WorldScene extends Phaser.Scene {
     this.mountMap('hoffender');
 
     this.bracket = this.add.graphics().setDepth(4000);
+    this.nightWash = this.add.graphics().setDepth(4600);
+    this.nightLights = this.add.graphics().setDepth(4610);
+    this.nightGates = this.add.graphics().setDepth(4620);
     this.snow = this.add.graphics().setDepth(5000);
     for (let i = 0; i < 18; i++) {
       this.flakes.push({
@@ -482,6 +493,7 @@ export class WorldScene extends Phaser.Scene {
       this.placeLabels.push(text);
     }
     this.indexScenery();
+    this.collectLamps();
     const view = this.cam.worldView;
     for (const flake of this.flakes) {
       flake.x = view.x + Math.random() * Math.max(32, view.width);
@@ -683,6 +695,7 @@ export class WorldScene extends Phaser.Scene {
       this.syncSound();
     }
     this.syncZoneLines();
+    this.syncNightLook();
   }
 
   /** Translucent purple on every tile that changes zones. Only while game master tools are on. */
@@ -1406,5 +1419,91 @@ export class WorldScene extends Phaser.Scene {
     window.setTimeout(() => {
       if (banner) banner.hidden = true;
     }, 2200);
+  }
+
+  private collectLamps(): void {
+    prepareCityGates(this.mapData);
+    const lamps: { x: number; y: number; r: number }[] = [];
+    for (const spawn of this.mapData.spawns) {
+      if (spawn.sprite === 'brazier' || spawn.sprite === 'firepit' || spawn.sprite === 'forge') {
+        lamps.push({ x: spawn.x, y: spawn.y - 8, r: spawn.sprite === 'brazier' ? 34 : 40 });
+      }
+    }
+    for (const gate of this.mapData.cityGates ?? []) {
+      lamps.push({ x: gate.cx, y: gate.cy, r: 42 });
+      lamps.push({ x: gate.inner.x, y: gate.inner.y, r: 28 });
+    }
+    if (this.mapData.cityPostern) {
+      lamps.push({ x: this.mapData.cityPostern.x, y: this.mapData.cityPostern.y, r: 26 });
+    }
+    const tw = this.mapData.tileWidth;
+    let ramparts = 0;
+    for (let ty = 0; ty < this.mapData.height; ty++) {
+      for (let tx = 0; tx < this.mapData.width; tx++) {
+        const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
+        if (id >= 406 && id <= 457 && (id - 406) % 4 === 0) {
+          ramparts += 1;
+          if (ramparts % 7 === 0) lamps.push({ x: tx * tw + 8, y: ty * tw + 4, r: 22 });
+        }
+        const facade = id >= 66 && id <= 217;
+        if (facade && (id - 66) % 12 <= 2 && (tx + ty) % 5 === 0) {
+          lamps.push({ x: tx * tw + 8, y: ty * tw + 10, r: 16 });
+        }
+      }
+    }
+    this.lampPoints = lamps;
+  }
+
+  private syncNightLook(): void {
+    if (!this.nightWash || !this.nightLights || !this.nightGates || !this.cam) return;
+    syncCityNight(this.state, this.mapData);
+    const light = lightingAt(worldHour(this.state));
+    const view = this.cam.worldView;
+    this.nightWash.clear();
+    this.nightLights.clear();
+    this.nightGates.clear();
+    if (light.washAlpha > 0.01) {
+      this.nightWash.fillStyle(light.wash, light.washAlpha);
+      this.nightWash.fillRect(view.x - 8, view.y - 8, view.width + 16, view.height + 16);
+    }
+    if (light.lamps > 0.02) {
+      const flicker = reduceMotion() ? 1 : 0.92 + Math.sin(this.time.now / 180) * 0.08;
+      this.nightLights.setBlendMode(Phaser.BlendModes.ADD);
+      for (const lamp of this.lampPoints) {
+        if (lamp.x < view.x - 48 || lamp.y < view.y - 48 || lamp.x > view.right + 48 || lamp.y > view.bottom + 48) continue;
+        const radius = lamp.r * (0.75 + light.lamps * 0.35);
+        this.nightLights.fillStyle(0xffb45a, 0.16 * light.lamps * flicker);
+        this.nightLights.fillCircle(lamp.x, lamp.y, radius);
+        this.nightLights.fillStyle(0xffe0a0, 0.22 * light.lamps * flicker);
+        this.nightLights.fillCircle(lamp.x, lamp.y, radius * 0.38);
+      }
+    }
+    const closed = Boolean(this.mapData.nightClosed?.some((bit) => bit !== 0));
+    if (!closed) return;
+    const tw = this.mapData.tileWidth;
+    this.nightGates.fillStyle(0x2a2118, 0.92);
+    this.nightGates.lineStyle(2, 0x8a7040, 1);
+    for (const gate of this.mapData.cityGates ?? []) {
+      for (const mouth of gate.mouths) {
+        const x = mouth.tx * tw;
+        // Drop the bars onto the 3/4 wall face so the closed gate sits in the opening, not on the rampart walk.
+        const y = mouth.ty * tw + 14;
+        this.nightGates.fillRect(x + 1, y, tw - 2, tw + 6);
+        this.nightGates.strokeRect(x + 1, y, tw - 2, tw + 6);
+        this.nightGates.lineStyle(1, 0xc4b08a, 0.95);
+        for (let bar = 3; bar < tw - 2; bar += 3) {
+          this.nightGates.lineBetween(x + bar, y + 1, x + bar, y + tw + 4);
+        }
+        this.nightGates.lineBetween(x + 1, y + 6, x + tw - 2, y + 6);
+        this.nightGates.lineStyle(2, 0x8a7040, 1);
+      }
+    }
+    const postern = this.mapData.cityPostern;
+    if (postern) {
+      this.nightGates.fillStyle(0x5c3a26, 0.95);
+      this.nightGates.fillRect(postern.x - 6, postern.y - 10, 12, 14);
+      this.nightGates.lineStyle(1, 0xf0c56a, 1);
+      this.nightGates.strokeRect(postern.x - 6, postern.y - 10, 12, 14);
+    }
   }
 }

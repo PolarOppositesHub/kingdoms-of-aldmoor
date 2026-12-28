@@ -484,6 +484,15 @@ export interface GameState {
   rng: number;
   tick: number;
   timeMs: number;
+  /**
+   * Position in the 24-hour world clock, in cycle milliseconds.
+   * Older saves omit this and wake at noon. SAVE_VERSION stays 3.
+   */
+  clockMs: number;
+  /** Set by `?hour=` so screenshots stay on one hour. Not saved. */
+  clockFrozen?: boolean;
+  /** Last time a watch guard barked the shift. Not saved. */
+  shiftBarkAt?: number;
   nextId: number;
   zoneId: string;
   debug: boolean;
@@ -682,6 +691,8 @@ export type Intent =
   | { type: 'moveBag'; from: number; to: number }
   | { type: 'talkTo'; id: string }
   | { type: 'interact' }
+  | { type: 'gatePass' }
+  | { type: 'posternPass' }
   | { type: 'choice'; index: number }
   | { type: 'sail'; routeId: string }
   | { type: 'buy'; itemId: string; buyback?: boolean }
@@ -758,4 +769,9 @@ export interface MapData {
   zoneId: string;
   townName: string;
   wildsName: string;
+  /** Runtime city gates. Absent until a walled city is prepared. */
+  cityGates?: import('./cityGates').CityGate[];
+  cityPostern?: import('./cityGates').CityPostern | null;
+  /** 1 on main-gate mouth tiles while the night bars are down. */
+  nightClosed?: Uint8Array;
 }

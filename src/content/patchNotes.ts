@@ -17,9 +17,24 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.1.35';
+export const PATCH_NOTES_VERSION = '0.1.36';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'day-night-gates',
+    label: 'Day, Night, and City Gates',
+    version: 'v0.1.36',
+    date: '2026-12-28',
+    notes: [
+      'A 24-hour clock runs over the world, with Dawn, Day, Dusk, and Night on the HUD.',
+      'Older heroes wake at noon. The clock is saved with the rest of the hero.',
+      'Dusk and dawn wash the streets in warm amber. Night is a deep blue that still leaves walls, doors, and people readable.',
+      'City braziers, gate lamps, rampart torches, and house windows light after dusk.',
+      'Town guards keep the streets and open gates by day, then tighten the gatehouse and rampart watch after dark.',
+      'Main city gates close at night and open again at dawn. Barred gates stop hostile creatures from walking in.',
+      'A gatekeeper will let you through a closed gate, and every walled city has a marked postern so you are never locked out or trapped inside.',
+    ],
+  },
   {
     id: 'patch-notes',
     label: 'Patch Notes',

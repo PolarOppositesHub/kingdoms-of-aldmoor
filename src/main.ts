@@ -18,6 +18,7 @@ import { applyGmPowers, enableGm, readGmOn, readGmPowers } from './sim/gm';
 import { adoptCameraZoom } from './game/zoomStore';
 import { validateCharacterName } from './sim/names';
 import type { CharacterSave } from './sim/save';
+import { applyHourQuery } from './sim/worldClock';
 
 bindLabelFit();
 
@@ -131,6 +132,7 @@ onGameReady((api) => {
       const zoneId = save.gmSnapshot?.zoneId ?? save.zoneId;
       const dest = !save.relocated && api.zones[zoneId] ? api.zones[zoneId] : api.zones.hoffender ?? api.map;
       const note = restoreSave(api.getState(), api.content, dest, save);
+      applyHourQuery(api.getState(), window.location.search);
       if (readGmOn()) {
         enableGm(api.getState(), api.content);
         applyGmPowers(api.getState(), readGmPowers());
@@ -179,6 +181,7 @@ onGameReady((api) => {
       creator.save();
       beginNewSlot();
       api.push({ type: 'createHero', raceId: hero.raceId, classId: hero.classId, bonus: hero.bonus, sex: hero.sex, name: verdict.name });
+      applyHourQuery(api.getState(), window.location.search);
       if (readGmOn()) {
         const powers = readGmPowers();
         api.push({ type: 'gmOn' });

@@ -11,6 +11,7 @@ import { emptyPhone } from './phoneLoop';
 import { bodyBlocked, nearestStand } from './map';
 import { recordVisit } from './discovery';
 import { recordWalk } from './fog';
+import { defaultClockMs } from './worldClock';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -374,6 +375,9 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     rng: seed >>> 0,
     tick: 0,
     timeMs: 0,
+    clockMs: defaultClockMs(),
+    clockFrozen: false,
+    shiftBarkAt: 0,
     nextId: 1,
     zoneId: map.zoneId,
     debug,

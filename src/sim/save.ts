@@ -13,6 +13,7 @@ import { readMods } from './gear';
 import { emptyPhone, readPhone, type PhoneState } from './phoneLoop';
 import { hydrateVisited, knownVisited, recordVisit } from './discovery';
 import { hydrateWalked, readWalked, recordWalk } from './fog';
+import { defaultClockMs, readClockMs } from './worldClock';
 
 export const SAVE_VERSION = 3;
 
@@ -103,6 +104,11 @@ export interface CharacterSave {
   phone?: PhoneState;
   /** Street tile outside a town house. Absent on older saves. */
   houseReturn?: { zoneId: string; x: number; y: number };
+  /**
+   * World clock, in cycle milliseconds. Absent on older saves, which wake at noon.
+   * SAVE_VERSION stays 3.
+   */
+  clockMs?: number;
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -201,6 +207,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     ...(state.raid ? { raid: { ...state.raid } } : {}),
     phone: state.phone ? { ...state.phone, bounties: state.phone.bounties.map((row) => ({ ...row })), lots: state.phone.lots.map((row) => ({ ...row })), job: state.phone.job ? { ...state.phone.job } : null, run: state.phone.run ? { ...state.phone.run, mobIds: [...state.phone.run.mobIds] } : null, welcome: null } : emptyPhone(),
     ...(state.houseReturn ? { houseReturn: { ...state.houseReturn } } : {}),
+    clockMs: readClockMs(state.clockMs ?? defaultClockMs()),
   };
 }
 
@@ -326,6 +333,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     ...(row.houseReturn && typeof row.houseReturn.zoneId === 'string' && typeof row.houseReturn.x === 'number' && typeof row.houseReturn.y === 'number'
       ? { houseReturn: { zoneId: row.houseReturn.zoneId, x: row.houseReturn.x, y: row.houseReturn.y } }
       : {}),
+    clockMs: readClockMs(row.clockMs),
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -460,6 +468,8 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.worn = save.worn ? { ...save.worn } : {};
   state.phone = readPhone(save.phone);
   state.houseReturn = save.houseReturn ? { ...save.houseReturn } : null;
+  state.clockMs = readClockMs(save.clockMs);
+  state.clockFrozen = false;
   if (save.cameraZoom != null) state.cameraZoom = save.cameraZoom;
   state.dps = emptyDpsMeter();
   if (save.bindZone && typeof save.bindX === 'number' && typeof save.bindY === 'number') {

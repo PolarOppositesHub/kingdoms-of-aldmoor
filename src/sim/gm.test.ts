@@ -239,7 +239,7 @@ describe('game master', () => {
     if (!nearDoor) expect(tiles.some((tile) => tile.tx === quiet.tx && tile.ty === quiet.ty)).toBe(false);
   });
 
-  it('remembers the switch on this device and leaves the missing clocks as stubs', () => {
+  it('remembers the switch on this device and sets the world clock', () => {
     const store = memory();
     expect(readGmOn(store)).toBe(false);
     writeGmOn(true, store);
@@ -248,6 +248,8 @@ describe('game master', () => {
     expect(readGmOn(store)).toBe(false);
     const state = createWorld(content, hoffender, 1);
     expect(skipBoatTimer(state)).toBeUndefined();
-    expect(setTimeOfDay(state, 12)).toBeUndefined();
+    setTimeOfDay(state, 22);
+    expect(state.clockMs).toBeGreaterThan(0);
+    expect(Math.round((state.clockMs / (24 * 60 * 1000)) * 24)).toBe(22);
   });
 });

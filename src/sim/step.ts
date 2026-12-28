@@ -5,6 +5,9 @@ import { ai, civilians, combat, movement, pickups, portals, regen, respawnMobs, 
 import { tendStory } from './prologue';
 import { settleRampartLane, wallGuard } from './ramparts';
 import { getPlayer } from './state';
+import { advanceClock } from './worldClock';
+import { syncCityNight } from './cityGates';
+import { tendGuardShifts } from './guardShifts';
 
 /**
  * One fixed simulation tick.
@@ -17,9 +20,11 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
       if (state.itemLockMs > 0) state.itemLockMs = Math.max(0, state.itemLockMs - TICK_MS);
       return;
     }
+    syncCityNight(state, map);
     if (state.dead) {
       state.deathMs -= TICK_MS;
       if (state.deathMs <= 0) respawnPlayer(state, content, emit);
+      advanceClock(state, TICK_MS);
       state.timeMs += TICK_MS;
       state.tick += 1;
       return;
@@ -36,6 +41,7 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
     settleRampartLane(map, player, sideways);
     portals(state, content, map, emit);
     if (state.ui.panel !== 'none') {
+      advanceClock(state, TICK_MS);
       state.timeMs += TICK_MS;
       state.tick += 1;
       return;
@@ -49,7 +55,9 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
     pickups(state, content, emit);
     regen(state, content, map);
     tendStory(state, content, map, emit);
+    tendGuardShifts(state, map, emit);
     respawnMobs(state, content);
+    advanceClock(state, TICK_MS);
     state.timeMs += TICK_MS;
     state.tick += 1;
   });

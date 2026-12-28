@@ -17,6 +17,8 @@ import { defaultCharacterName, validateCharacterName } from './names';
 import { modsOfStack, rarityOf, rarityValue } from './gear';
 import { PROLOGUE_QUEST, chestInReach, directionLine, gateGuardSpeech, isGateGuard, nearestChest } from './prologue';
 import { climbLadder, ladderAt } from './ramparts';
+import { gateHailText, nearPostern, nearestCityGate, passThroughGate, passThroughPostern, posternText, prepareCityGates } from './cityGates';
+import { gatesClosedAt, worldHour } from './worldClock';
 import { buyLot, cancelJob, cancelListing, claimBounty, dismissWelcome, ensurePhone, leaveRun, listAuction, refreshGatherBounties, startJob, startRun } from './phoneLoop';
 
 function nearestSign(map: MapData, x: number, y: number, maxDist: number) {
@@ -302,6 +304,15 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           emit({ type: 'log', text: 'You climb the ladder.' });
           return;
         }
+        prepareCityGates(map);
+        if (nearPostern(map, player.x, player.y, 36)) {
+          state.ui = { panel: 'dialogue', npcId: null, nodeId: 'city-postern', title: 'Postern door', body: posternText() };
+          return;
+        }
+        if (gatesClosedAt(worldHour(state)) && nearestCityGate(map, player.x, player.y, 52)) {
+          state.ui = { panel: 'dialogue', npcId: null, nodeId: 'city-gate', title: 'Night gate', body: gateHailText(state, map) };
+          return;
+        }
         let nearLadder: { x: number; y: number; d: number } | null = null;
         for (const spawn of map.spawns) {
           if (spawn.kind !== 'ladder') continue;
@@ -310,6 +321,16 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         }
         if (nearLadder) {
           state.input.dest = { x: nearLadder.x, y: nearLadder.y };
+          state.input.pendingInteract = null;
+          state.input.pendingSign = null;
+          player.pathTx = -999;
+          return;
+        }
+        if (nearPostern(map, player.x, player.y, 160) && map.cityPostern) {
+          const inside = Math.hypot(player.x - map.cityPostern.inner.x, player.y - map.cityPostern.inner.y);
+          const outside = Math.hypot(player.x - map.cityPostern.outer.x, player.y - map.cityPostern.outer.y);
+          const dest = inside <= outside ? map.cityPostern.inner : map.cityPostern.outer;
+          state.input.dest = { x: dest.x, y: dest.y };
           state.input.pendingInteract = null;
           state.input.pendingSign = null;
           player.pathTx = -999;
@@ -862,6 +883,20 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
       case 'setUi':
         state.uiPrefs = normalizeUi(intent.prefs, state.raceId);
         return;
+      case 'gatePass': {
+        if (passThroughGate(state, map)) {
+          state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
+          emit({ type: 'log', text: 'The keeper lets you through the barred gate.' });
+        }
+        return;
+      }
+      case 'posternPass': {
+        if (passThroughPostern(state, map)) {
+          state.ui = { panel: 'none', npcId: null, nodeId: null, title: null, body: null };
+          emit({ type: 'log', text: 'You slip through the postern.' });
+        }
+        return;
+      }
       case 'close':
         if (state.ui.panel === 'voyage') {
           const shifted = stepOffBerth(map, player.x, player.y);

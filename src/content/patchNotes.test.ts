@@ -43,8 +43,9 @@ describe('patch notes chronicle', () => {
   it('puts the current update first and matches the package version', () => {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
     const latest = latestPatchNote();
-    expect(latest.id).toBe('patch-notes');
-    expect(latest.label).toBe('Patch Notes');
+    expect(latest.id).toBe('day-night-gates');
+    expect(latest.label).toBe('Day, Night, and City Gates');
+    expect(PATCH_NOTES.some((note) => note.id === 'patch-notes')).toBe(true);
     expect(PATCH_NOTES_VERSION).toBe(pkg.version);
     expect(latest.version).toBe(`v${pkg.version}`);
     expect(PATCH_NOTES.some((note) => note.id === 'rampart-watch')).toBe(true);

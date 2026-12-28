@@ -18,7 +18,8 @@ describe('patch notes markup', () => {
     expect(latest).toContain('Latest');
     expect(older).toContain('aria-expanded="false"');
     expect(older).toContain(' hidden');
-    expect(html).toContain(`${latestPatchNote().version} · Dec 24, 2026`);
+    expect(html).toContain(`${latestPatchNote().version} · Dec 28, 2026`);
+    expect(html.indexOf('Day, Night, and City Gates')).toBeLessThan(html.indexOf('Patch Notes'));
     expect(html).toContain('v0.1.0 · Oct 30, 2026');
   });
 

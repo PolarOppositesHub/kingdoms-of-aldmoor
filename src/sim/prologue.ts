@@ -11,6 +11,7 @@ import { bodyBlocked } from './map';
 import { forcedStack, type ItemMods } from './gear';
 import { prologuePlace, prologueZone, type ProloguePlace } from './prologuePlaces';
 import { raidAtGate } from './gateWatch';
+import { dayPhase, worldHour } from './worldClock';
 
 export const PROLOGUE_QUEST = 'whitepine_den';
 export const RAID_MOB = 'raid_goblin';
@@ -400,7 +401,11 @@ export function gateGuardSpeech(state: GameState, content: ContentDb): string {
     const name = content.mobs[place.raiderId]?.name ?? 'raiders';
     return `${place.raidAsk} ${raid.killed} of ${raid.total} ${pluralMob(name)} are down.`;
   }
-  return place.doneLine;
+  const phase = dayPhase(worldHour(state));
+  if (phase === 'night') return `${place.doneLine} The gates are barred for the night. Hail me and I will let you through, or use the marked postern.`;
+  if (phase === 'dusk') return `${place.doneLine} Lamps are going up. The gates close after dark.`;
+  if (phase === 'dawn') return `${place.doneLine} Dawn watch. The bars come up as the sky lightens.`;
+  return `${place.doneLine} Day watch. The gates stand open.`;
 }
 
 /** The guard keeps asking for help while the raid is up, and calls you back if you wander. */
