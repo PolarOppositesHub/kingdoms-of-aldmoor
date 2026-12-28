@@ -2,8 +2,10 @@ import './style.css';
 import { installErrorCapture } from './ui/bugReport';
 import { shouldOfferUpdate } from './game/swUpdate';
 import { syncBuildChip } from './ui/buildChip';
+import { installNoSelect } from './ui/noSelect';
 
 installErrorCapture();
+installNoSelect();
 import { bindLabelFit } from './ui/fitButtons';
 import { FILL_KEY, fillFromStored, isWideLayout, sideColumnWidth } from './ui/fill';
 import { createGame } from './game/createGame';

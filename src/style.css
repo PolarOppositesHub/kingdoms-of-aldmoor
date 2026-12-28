@@ -46,6 +46,46 @@ html, body {
   width: 100%;
   touch-action: none;
   overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Play chrome stays unselectable. Text boxes opt back in below. */
+#app,
+#app *,
+#gate,
+#gate *,
+#hud,
+#hud *,
+#panel,
+#panel *,
+#map-slot,
+#map-slot canvas,
+canvas,
+img,
+svg,
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-drag: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+[data-allow-select],
+[data-allow-select] *,
+#app input,
+#app textarea,
+#app [contenteditable="true"],
+#app [data-allow-select],
+#app [data-allow-select] * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  -webkit-user-drag: auto;
 }
 button, .pad { touch-action: none; }
 button {
