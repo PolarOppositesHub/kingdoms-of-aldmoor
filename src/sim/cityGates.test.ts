@@ -75,7 +75,11 @@ describe('city gates and guard shifts', () => {
       expect(bodyBlocked(map, unsafeMouth.tx * 16 + 8, unsafeMouth.ty * 16 + 8, 2, 2, true)).toBe(false);
     }
 
-    setWorldHour(state, 22);
+    setWorldHour(state, 20);
+    syncCityNight(state, map);
+    expect(bodyBlocked(map, x, y, 2, 2, false)).toBe(false);
+
+    setWorldHour(state, 21);
     syncCityNight(state, map);
     const rampart = (() => {
       for (let ty = 0; ty < map.height; ty++) {
@@ -121,7 +125,7 @@ describe('city gates and guard shifts', () => {
     const map = load('hoffender');
     const state = createWorld(content, map, 13, true);
     state.prologue = 'done';
-    setWorldHour(state, 22);
+    setWorldHour(state, 21);
     syncCityNight(state, map);
     const player = getPlayer(state);
     const gate = map.cityGates![0]!;
@@ -155,7 +159,7 @@ describe('city gates and guard shifts', () => {
     setWorldHour(state, 12);
     tendGuardShifts(state, map, () => undefined);
     const dayHome = { x: guard!.homeX, y: guard!.homeY };
-    setWorldHour(state, 22);
+    setWorldHour(state, 21);
     tendGuardShifts(state, map, () => undefined);
     expect(guard!.homeX !== dayHome.x || guard!.homeY !== dayHome.y).toBe(true);
     expect(gateGuardSpeech(state, content)).toMatch(/barred|postern|night/i);

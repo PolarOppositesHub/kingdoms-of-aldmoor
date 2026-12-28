@@ -17,9 +17,21 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.1.36';
+export const PATCH_NOTES_VERSION = '0.1.37';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'steady-hands',
+    label: 'Steady Hands',
+    version: 'v0.1.37',
+    date: '2026-12-28',
+    notes: [
+      'Playing no longer highlights HUD text, bags, gear, menus, or other game chrome by accident.',
+      'Taps on a phone no longer flash a selection or callout on buttons, slots, and panels.',
+      'Name fields, quantity boxes, search, bug reports, and other text boxes can still be selected and edited.',
+      'A full day now lasts 90 real minutes: about 1 hour of daylight, then 30 minutes of night. City gates close from 21:00 to 05:00.',
+    ],
+  },
   {
     id: 'day-night-gates',
     label: 'Day, Night, and City Gates',

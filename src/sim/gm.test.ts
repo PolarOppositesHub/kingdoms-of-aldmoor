@@ -9,6 +9,7 @@ import { blankActor, createWorld, getPlayer } from './state';
 import { step } from './step';
 import { resolveStrike } from './systems';
 import { EQUIP_SLOTS } from './types';
+import { DAY_CYCLE_MS } from './worldClock';
 import {
   GM_MAX_COPPER,
   GM_PASSWORD_SHA256,
@@ -250,6 +251,6 @@ describe('game master', () => {
     expect(skipBoatTimer(state)).toBeUndefined();
     setTimeOfDay(state, 22);
     expect(state.clockMs).toBeGreaterThan(0);
-    expect(Math.round((state.clockMs / (24 * 60 * 1000)) * 24)).toBe(22);
+    expect(Math.round((state.clockMs / DAY_CYCLE_MS) * 24)).toBe(22);
   });
 });
