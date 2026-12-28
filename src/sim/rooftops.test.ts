@@ -1,0 +1,208 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { loadContent } from './content';
+import { bodyBlocked, parseTiledMap, tryMove, type TiledJson } from './map';
+import { createWorld, getPlayer } from './state';
+import { step } from './step';
+import { applyIntent } from './intents';
+import { climbLadder, elevatedAt, ladderAt, meleeHeightBlocked } from './ramparts';
+import { SAVE_VERSION, captureSave, migrateSave } from './save';
+import { hasRooftops } from './rooftopAccess';
+import { isRoofWalkTile, isRooftopTile, placeRooftopCaches } from './rooftops';
+import { tileColor } from './mapColors';
+import type { MapData } from './types';
+
+const zoneDir = join(process.cwd(), 'src', 'assets', 'zones');
+const CITIES = ['hoffender', 'thornhaven', 'brightforge', 'eldenmoor', 'canipure', 'bramblebrook'];
+
+function load(name: string): MapData {
+  const file = name === 'hoffender' ? join(process.cwd(), 'src', 'assets', 'hoffender.tmj') : join(zoneDir, `${name}.tmj`);
+  return parseTiledMap(JSON.parse(readFileSync(file, 'utf8')) as TiledJson);
+}
+
+function walkable(map: MapData, tx: number, ty: number): boolean {
+  if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+  return map.collision[ty * map.width + tx] === 0;
+}
+
+function roofWalk(map: MapData, tx: number, ty: number): boolean {
+  if (!walkable(map, tx, ty)) return false;
+  return isRoofWalkTile(map.ground[ty * map.width + tx] ?? 0);
+}
+
+describe('city rooftops and shortcuts', () => {
+  it('opens walkable Hoffender roofs, ladders, caches, and a vantage sign', () => {
+    const map = load('hoffender');
+    expect(hasRooftops(map)).toBe(true);
+    let decks = 0;
+    let catwalks = 0;
+    for (const id of map.ground) {
+      if (isRoofWalkTile(id)) decks += 1;
+      if (isRooftopTile(id) && (id - 458) % 5 === 2) catwalks += 1;
+    }
+    expect(decks).toBeGreaterThan(20);
+    expect(catwalks).toBeGreaterThan(0);
+    expect(map.spawns.some((spawn) => spawn.kind === 'ladder' && spawn.name.includes('roof'))).toBe(true);
+    expect(map.spawns.filter((spawn) => spawn.kind === 'cache').length).toBeGreaterThan(0);
+    expect(map.spawns.some((spawn) => spawn.kind === 'sign' && /rooftop vantage/i.test(spawn.name))).toBe(true);
+    expect(tileColor(458)).not.toBe('#e6eef4');
+    expect(tileColor(460)).not.toBe('#e6eef4');
+  });
+
+  it('climbs a Hoffender roof ladder up and back down onto the street', () => {
+    const content = loadContent();
+    const map = load('hoffender');
+    const up = map.spawns.find((spawn) => spawn.kind === 'ladder' && spawn.name.includes('roof ladder') && !spawn.name.endsWith('down'));
+    expect(up).toBeTruthy();
+    const state = createWorld(content, map, 4, true);
+    const player = getPlayer(state);
+    player.x = up!.x;
+    player.y = up!.y;
+    state.portalLockMs = 0;
+    state.ladderHold = false;
+    step(state, content, map);
+    expect(elevatedAt(map, player.x, player.y)).toBe(true);
+    const topTx = Math.floor(player.x / map.tileWidth);
+    const topTy = Math.floor(player.y / map.tileWidth);
+    expect(walkable(map, topTx, topTy)).toBe(true);
+    expect(bodyBlocked(map, player.x, player.y, 5, 3, false)).toBe(false);
+    const down = ladderAt(map, player.x, player.y);
+    expect(down).toBeTruthy();
+    player.x = down!.x;
+    player.y = down!.y;
+    state.portalLockMs = 0;
+    state.ladderHold = false;
+    climbLadder(player, map, down!);
+    expect(elevatedAt(map, player.x, player.y)).toBe(false);
+    const landTx = Math.floor(player.x / map.tileWidth);
+    const landTy = Math.floor(player.y / map.tileWidth);
+    expect(walkable(map, landTx, landTy)).toBe(true);
+    const escaped = ([[0, 6], [0, -6], [6, 0], [-6, 0]] as const).some(([dx, dy]) => {
+      const moved = tryMove(map, player.x, player.y, dx, dy, 5, 3, false);
+      return moved.x !== player.x || moved.y !== player.y;
+    });
+    expect(escaped).toBe(true);
+  });
+
+  it('lets Interact climb a nearby roof ladder', () => {
+    const content = loadContent();
+    const map = load('hoffender');
+    const up = map.spawns.find((spawn) => spawn.kind === 'ladder' && spawn.name.includes('roof ladder') && !spawn.name.endsWith('down'))!;
+    const state = createWorld(content, map, 5, true);
+    const player = getPlayer(state);
+    player.x = up.x + 10;
+    player.y = up.y;
+    applyIntent(state, { type: 'interact' }, content, map);
+    expect(elevatedAt(map, player.x, player.y)).toBe(true);
+  });
+
+  it('keeps every opened roof reachable from a ladder', () => {
+    for (const zone of CITIES) {
+      const map = load(zone);
+      if (!hasRooftops(map)) continue;
+      const seen = new Set<string>();
+      const queue: Array<[number, number]> = [];
+      const elevated = (tx: number, ty: number) => {
+        if (!walkable(map, tx, ty)) return false;
+        const id = map.ground[ty * map.width + tx] ?? 0;
+        return isRoofWalkTile(id) || (id >= 406 && id <= 457) || (id >= 289 && id <= 405);
+      };
+      for (const spawn of map.spawns) {
+        if (spawn.kind !== 'ladder') continue;
+        for (const [px, py] of [[spawn.x, spawn.y], [spawn.toX ?? spawn.x, spawn.toY ?? spawn.y]] as const) {
+          const tx = Math.floor(px / map.tileWidth);
+          const ty = Math.floor(py / map.tileWidth);
+          if (!elevated(tx, ty)) continue;
+          const key = `${tx},${ty}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          queue.push([tx, ty]);
+        }
+      }
+      for (let i = 0; i < queue.length; i++) {
+        const [x, y] = queue[i]!;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+          const key = `${nx},${ny}`;
+          if (seen.has(key) || !elevated(nx, ny)) continue;
+          seen.add(key);
+          queue.push([nx, ny]);
+        }
+      }
+      for (let y = 0; y < map.height; y++) {
+        for (let x = 0; x < map.width; x++) {
+          if (!roofWalk(map, x, y)) continue;
+          expect(seen.has(`${x},${y}`), `${zone} trapped roof ${x},${y}`).toBe(true);
+        }
+      }
+    }
+  }, 20000);
+
+  it('keeps a ground wolf from biting a hero on a Hoffender roof', () => {
+    const content = loadContent();
+    const map = load('hoffender');
+    const state = createWorld(content, map, 11, true);
+    const player = getPlayer(state);
+    let roof: { x: number; y: number } | null = null;
+    for (let y = 0; y < map.height && !roof; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (!roofWalk(map, x, y)) continue;
+        roof = { x: x * 16 + 8, y: y * 16 + 14 };
+        break;
+      }
+    }
+    expect(roof).toBeTruthy();
+    player.x = roof!.x;
+    player.y = roof!.y;
+    const wolf = state.actors.find((actor) => actor.kind === 'mob' && !actor.ally && actor.defId.includes('wolf'));
+    expect(wolf).toBeTruthy();
+    let street: { x: number; y: number } | null = null;
+    for (let ty = Math.floor(player.y / 16) + 1; ty < map.height && !street; ty++) {
+      for (let tx = Math.floor(player.x / 16) - 2; tx <= Math.floor(player.x / 16) + 2; tx++) {
+        if (!walkable(map, tx, ty) || roofWalk(map, tx, ty) || elevatedAt(map, tx * 16 + 8, ty * 16 + 14)) continue;
+        street = { x: tx * 16 + 8, y: ty * 16 + 14 };
+        break;
+      }
+    }
+    expect(street).toBeTruthy();
+    wolf!.x = street!.x;
+    wolf!.y = street!.y;
+    wolf!.hate = [{ id: player.id, amount: 20 }];
+    expect(meleeHeightBlocked(map, wolf!.x, wolf!.y, player.x, player.y)).toBe(true);
+    const hp = player.hp;
+    for (let i = 0; i < 90; i++) step(state, content, map);
+    expect(player.hp).toBe(hp);
+  });
+
+  it('places rooftop caches, remembers opened ones, and keeps SAVE_VERSION 3', () => {
+    const content = loadContent();
+    const map = load('hoffender');
+    const state = createWorld(content, map, 8, true);
+    expect(state.ground.some((pile) => pile.cache)).toBe(true);
+    const cache = state.ground.find((pile) => pile.cache)!;
+    const player = getPlayer(state);
+    player.x = cache.x;
+    player.y = cache.y;
+    for (let i = 0; i < 20; i++) step(state, content, map);
+    expect(state.openedCaches.length).toBeGreaterThan(0);
+    expect(SAVE_VERSION).toBe(3);
+    const saved = captureSave(state);
+    expect(saved.version).toBe(3);
+    expect(saved.openedCaches?.length).toBeGreaterThan(0);
+    const older = { ...saved, openedCaches: undefined };
+    expect(migrateSave(older)?.openedCaches).toEqual([]);
+    const again = createWorld(content, map, 9, true);
+    again.openedCaches = [...(saved.openedCaches ?? [])];
+    again.ground = [];
+    placeRooftopCaches(again, map);
+    expect(again.ground.some((pile) => pile.cacheId && saved.openedCaches?.includes(pile.cacheId))).toBe(false);
+  });
+
+  it('opens rooftops in the other walled cities that have roofs by the walls', () => {
+    for (const zone of ['thornhaven', 'brightforge', 'eldenmoor', 'wyrmrest', 'bramblebrook']) {
+      const map = load(zone);
+      expect(hasRooftops(map), zone).toBe(true);
+      expect(map.spawns.some((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name)), `${zone} roof ladders`).toBe(true);
+    }
+  });
+});

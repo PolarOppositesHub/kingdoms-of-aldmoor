@@ -1,5 +1,6 @@
 import type { Actor, GameState, MapData, Spawn } from './types';
 import { bodyBlocked, tileOf } from './map';
+import { isElevatedRoofTile, isRoofWalkTile } from './rooftops';
 
 
 
@@ -24,9 +25,9 @@ export function isLadderTopTile(id: number): boolean {
   return id >= 406 && id <= 457 && (id - 406) % 4 === 3;
 }
 
-/** Rampart deck and ladder tops sit above the wall face. */
+/** Rampart deck, ladder tops, and rooftop walks sit above the street. */
 export function elevatedTile(id: number): boolean {
-  return isRampartTile(id) || isLadderTopTile(id) || (id >= 289 && id <= 405);
+  return isRampartTile(id) || isLadderTopTile(id) || (id >= 289 && id <= 405) || isElevatedRoofTile(id);
 }
 
 export function elevatedAt(map: MapData, x: number, y: number): boolean {
@@ -78,7 +79,7 @@ export function shotLine(map: MapData, x0: number, y0: number, x1: number, y1: n
 export function ladderAt(map: MapData, x: number, y: number): Spawn | null {
   const { tx, ty } = tileOf(map, x, y);
   const tile = tx >= 0 && ty >= 0 && tx < map.width && ty < map.height ? (map.ground[ty * map.width + tx] ?? 0) : 0;
-  const onWall = isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405);
+  const onWall = isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405) || isRoofWalkTile(tile);
   let best: Spawn | null = null;
   let bestGap = 28;
   for (const spawn of map.spawns) {
@@ -120,7 +121,7 @@ export function ladderLanding(map: MapData, ladder: Spawn): { x: number; y: numb
   const tryTile = (tx: number, ty: number) => {
     if (!walkableTile(map, tx, ty)) return null;
     const tile = map.ground[ty * map.width + tx] ?? 0;
-    if (goingDown && (isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405))) return null;
+    if (goingDown && (isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405) || isRoofWalkTile(tile))) return null;
     const x = tx * tw + 8;
     const y = ty * tw + 14;
     return { x, y };

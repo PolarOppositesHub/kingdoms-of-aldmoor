@@ -154,5 +154,13 @@ export function tileColor(id: number): string {
     if (part === 1) return '#5c4a38';
     return '#c4924a';
   }
+  if (id >= 458 && id <= 522) {
+    const part = (id - 458) % 5;
+    if (part === 2) return '#c4924a';
+    if (part === 3) return '#a87448';
+    if (part === 4) return '#f0c56a';
+    if (part === 1) return '#6a4a30';
+    return '#8a6a40';
+  }
   return COLORS[id] ?? facadeColor(id) ?? curtainColor(id) ?? GRASS;
 }

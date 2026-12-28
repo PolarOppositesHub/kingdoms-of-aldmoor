@@ -15,6 +15,7 @@ import { hydrateVisited, knownVisited, recordVisit } from './discovery';
 import { hydrateWalked, readWalked, recordWalk } from './fog';
 import { defaultClockMs, readClockMs } from './worldClock';
 import { ensureStarterTorches, readPlacedLights } from './placedLights';
+import { placeRooftopCaches } from './rooftops';
 
 export const SAVE_VERSION = 3;
 
@@ -115,6 +116,11 @@ export interface CharacterSave {
    * SAVE_VERSION stays 3.
    */
   placedLights?: import('./placedLights').PlacedLight[];
+  /**
+   * Rooftop caches already opened. Absent on older saves, which find every cache still shut.
+   * SAVE_VERSION stays 3.
+   */
+  openedCaches?: string[];
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -191,6 +197,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     bags: snap?.bags ?? state.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
     equipment: snap?.equipment ? { ...snap.equipment, light: snap.equipment.light ?? null } : { ...state.equipment, light: state.equipment.light ?? null },
     placedLights: (state.placedLights ?? []).map((light) => ({ ...light })),
+    openedCaches: [...(state.openedCaches ?? [])],
     quests: snap?.quests ?? Object.fromEntries(Object.entries(state.quests).map(([id, quest]) => [id, { ...quest }])),
     nodeReady: { ...state.nodeReady },
     learned: snap?.learned ? [...snap.learned] : [...state.learned],
@@ -342,6 +349,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
       : {}),
     clockMs: readClockMs(row.clockMs),
     placedLights: readPlacedLights(row.placedLights),
+    openedCaches: Array.isArray(row.openedCaches) ? row.openedCaches.filter((id): id is string => typeof id === 'string') : [],
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -422,6 +430,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.bags = normalizeBags(save.bags);
   state.equipment = { ...save.equipment, light: save.equipment.light ?? null };
   state.placedLights = readPlacedLights(save.placedLights);
+  state.openedCaches = Array.isArray(save.openedCaches) ? [...save.openedCaches] : [];
   state.quests = emptyQuests(content);
   for (const [id, quest] of Object.entries(save.quests)) state.quests[id] = { ...quest };
   state.nodeReady = { ...(save.nodeReady ?? {}) };
@@ -521,6 +530,7 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.sitting = false;
   recordVisit(state, map);
   recordWalk(state, map);
+  placeRooftopCaches(state, map);
   if (save.note) state.log.push(save.note);
   return save.note ?? '';
 }

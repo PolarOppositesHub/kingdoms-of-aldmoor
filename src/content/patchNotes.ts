@@ -17,9 +17,24 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.1.37';
+export const PATCH_NOTES_VERSION = '0.2.0';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'rooftop-shortcuts',
+    label: 'Rooftop Shortcuts',
+    version: 'v0.2.0',
+    date: '2026-12-28',
+    notes: [
+      'Walled cities now have walkable rooftops. Climb a ladder, follow the plank ridge, and cross a district above the street.',
+      'Wooden catwalks and short stair ramps join nearby roofs to the ramparts, so a wall walk can lead onto a roof and back again.',
+      'East and west roof ladders lean in the same 3/4 climb as the city walls, and every roof ladder works cleanly up and down.',
+      'A few roofs hide caches and vantage posts. Walk the high path for a quiet look over the yards, or a small stash if you find the crate.',
+      'After dark you can slip around a closed gate by the roofs and wall walks, including a ladder down outside the curtain.',
+      'Ground creatures cannot bite you while you stand on a roof or catwalk. Drop back to the street before you pick a fight.',
+      'Zone maps mark the new roof walks, ladders, and caches so the high paths stay readable.',
+    ],
+  },
   {
     id: 'steady-hands',
     label: 'Steady Hands',

@@ -1601,11 +1601,43 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
     pile.ageMs += TICK_MS;
     const near = dist(player, pile) <= tuning.pickupRange && pile.ageMs >= tuning.pickupDelayMs;
     if (!near) {
-      if (pile.ageMs < tuning.groundTtlMs) kept.push(pile);
+      if (pile.chest || pile.cache || pile.ageMs < tuning.groundTtlMs) kept.push(pile);
       continue;
     }
     if (pile.chest) {
       kept.push(pile);
+      continue;
+    }
+    if (pile.cache) {
+      if (!near) {
+        kept.push(pile);
+        continue;
+      }
+      if (pile.copper > 0) {
+        state.copper += pile.copper;
+        emit({ type: 'coin', copper: pile.copper, x: pile.x, y: pile.y });
+        pile.copper = 0;
+      }
+      if (pile.itemId && pile.qty > 0) {
+        const left = addItem(state, content, pile.itemId, pile.qty);
+        const gained = pile.qty - left;
+        if (gained > 0) {
+          const name = content.items[pile.itemId]?.name ?? 'something';
+          emit({ type: 'loot', itemId: pile.itemId, qty: gained });
+          emit({ type: 'log', text: gained === 1 ? `You open a rooftop cache and take a ${name}.` : `You open a rooftop cache and take ${gained} ${name}.` });
+        }
+        pile.qty = left;
+        if (left > 0) {
+          kept.push(pile);
+          continue;
+        }
+      } else {
+        emit({ type: 'log', text: 'You open a rooftop cache.' });
+      }
+      if (pile.cacheId) {
+        if (!state.openedCaches) state.openedCaches = [];
+        if (!state.openedCaches.includes(pile.cacheId)) state.openedCaches.push(pile.cacheId);
+      }
       continue;
     }
     if (pile.copper > 0) {

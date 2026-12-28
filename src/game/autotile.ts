@@ -50,6 +50,7 @@ export function terrainGroup(id: number): TerrainGroup {
   if (id === 23 || id === 24 || (id >= 250 && id <= 405)) return 'wall';
   if (id >= 406 && id <= 457 && (id - 406) % 4 !== 2) return 'wall';
   if (id >= 406 && id <= 457) return 'building';
+  if (id >= 458 && id <= 522) return 'building';
   if (BUILDING.has(id)) return 'building';
   return 'other';
 }
@@ -59,7 +60,12 @@ function isLadderId(id: number): boolean {
 }
 
 function isRampartDeck(id: number): boolean {
-  return id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3);
+  return (id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3))
+    || (id >= 458 && id <= 522);
+}
+
+function isRooftopWalk(id: number): boolean {
+  return id >= 458 && id <= 522;
 }
 
 /** `ew` is a sideways climb on a north-south wall. `ns` is a vertical climb on an east-west wall. */
@@ -710,6 +716,46 @@ export function paintAutotiledGround(
       }
     }
   };
+
+  // Rooftop walks keep a plank ridge and a dark lip so the high path reads apart from the roof face.
+  for (let y = tileY0; y <= tileY1; y++) {
+    for (let x = tileX0; x <= tileX1; x++) {
+      const id = idAt(x, y);
+      if (!isRooftopWalk(id)) continue;
+      const ox = x * TILE;
+      const oy = y * TILE;
+      const part = (id - 458) % 5;
+      const openN = !isRooftopWalk(idAt(x, y - 1)) && !isRampartDeck(idAt(x, y - 1));
+      const openS = !isRooftopWalk(idAt(x, y + 1)) && !isRampartDeck(idAt(x, y + 1));
+      const openE = !isRooftopWalk(idAt(x + 1, y)) && !isRampartDeck(idAt(x + 1, y));
+      const openW = !isRooftopWalk(idAt(x - 1, y)) && !isRampartDeck(idAt(x - 1, y));
+      if (part === 2) {
+        for (let ly = 0; ly < TILE; ly++) {
+          plot(ox + 1, oy + ly, [74, 44, 24]);
+          plot(ox + 2, oy + ly, [208, 160, 96]);
+          plot(ox + 13, oy + ly, [208, 160, 96]);
+          plot(ox + 14, oy + ly, [74, 44, 24]);
+        }
+      }
+      if (openS) {
+        for (let lx = 0; lx < TILE; lx++) {
+          plot(ox + lx, oy + TILE - 2, [58, 36, 24]);
+          plot(ox + lx, oy + TILE - 1, [42, 26, 16]);
+          dim(ox + lx, oy + TILE, 0.55);
+          dim(ox + lx, oy + TILE + 1, 0.72);
+        }
+      }
+      if (openN) {
+        for (let lx = 1; lx < TILE - 1; lx++) plot(ox + lx, oy, [232, 208, 160]);
+      }
+      if (openW) {
+        for (let ly = 0; ly < TILE; ly++) plot(ox, oy + ly, [58, 36, 24]);
+      }
+      if (openE) {
+        for (let ly = 0; ly < TILE; ly++) plot(ox + TILE - 1, oy + ly, [58, 36, 24]);
+      }
+    }
+  }
 
   // Ladders are painted after the wall faces so the inner climb stays readable.
   // East-west walls keep a vertical climb. North-south walls get one 3/4 ladder
