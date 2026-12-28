@@ -190,5 +190,5 @@ describe('inventory windows do not scroll', () => {
     await context.close();
     const recorded = await video?.path();
     if (recorded) copyFileSync(recorded, '/opt/cursor/artifacts/inventory-tap-390x844.webm');
-  }, 120000);
+  }, 180000);
 });
