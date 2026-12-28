@@ -263,5 +263,64 @@ describe('city rooftops and shortcuts', () => {
       expect(hasRooftops(map), zone).toBe(true);
       expect(map.spawns.some((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name)), `${zone} roof ladders`).toBe(true);
     }
-  });
+  }, 20000);
+
+  it('keeps one purposeful ladder on a building and thins stacked wall climbs', () => {
+    for (const zone of CITIES) {
+      const map = load(zone);
+      if (!hasRooftops(map)) continue;
+      const ups = map.spawns.filter((spawn) => spawn.kind === 'ladder' && !spawn.name.endsWith('down'));
+      const roofUps = ups.filter((spawn) => /roof|shortcut/.test(spawn.name));
+      const wallUps = ups.filter((spawn) => !/roof|shortcut/.test(spawn.name));
+      expect(roofUps.some((spawn) => /roof drop/.test(spawn.name)), `${zone} roof drops`).toBe(false);
+      expect(wallUps.length, `${zone} wall ladders`).toBeLessThanOrEqual(8);
+      expect(roofUps.length, `${zone} roof ladders`).toBeLessThanOrEqual(10);
+      expect(ups.length, `${zone} climbs`).toBeLessThan(16);
+      const roofSeen = new Uint8Array(map.width * map.height);
+      const roofRoot = new Int32Array(map.width * map.height).fill(-1);
+      let roofId = 0;
+      for (let y = 0; y < map.height; y++) {
+        for (let x = 0; x < map.width; x++) {
+          if (!roofWalk(map, x, y) || roofSeen[y * map.width + x]) continue;
+          const queue = [x, y];
+          roofSeen[y * map.width + x] = 1;
+          for (let i = 0; i < queue.length; i += 2) {
+            const cx = queue[i]!;
+            const cy = queue[i + 1]!;
+            roofRoot[cy * map.width + cx] = roofId;
+            for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]] as const) {
+              if (nx < 0 || ny < 0 || nx >= map.width || ny >= map.height || roofSeen[ny * map.width + nx] || !roofWalk(map, nx, ny)) continue;
+              roofSeen[ny * map.width + nx] = 1;
+              queue.push(nx, ny);
+            }
+          }
+          roofId += 1;
+        }
+      }
+      const claimed = new Map<number, string>();
+      for (const ladder of roofUps) {
+        const tx = Math.floor((ladder.toX ?? ladder.x) / map.tileWidth);
+        const ty = Math.floor((ladder.toY ?? ladder.y) / map.tileWidth);
+        let root = roofRoot[ty * map.width + tx] ?? -1;
+        if (root < 0) {
+          for (const [nx, ny] of [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]] as const) {
+            if (nx < 0 || ny < 0 || nx >= map.width || ny >= map.height) continue;
+            if ((roofRoot[ny * map.width + nx] ?? -1) >= 0) root = roofRoot[ny * map.width + nx]!;
+          }
+        }
+        if (root < 0) continue;
+        const prior = claimed.get(root);
+        expect(prior, `${zone} ${ladder.name} shares a roof with ${prior}`).toBeUndefined();
+        claimed.set(root, ladder.name);
+      }
+    }
+    const hoffender = load('hoffender');
+    const westOuter = hoffender.spawns.filter((spawn) => {
+      if (spawn.kind !== 'ladder' || spawn.name.endsWith('down') || /roof|shortcut/.test(spawn.name)) return false;
+      const tx = Math.floor((spawn.toX ?? spawn.x) / hoffender.tileWidth);
+      const ty = Math.floor((spawn.toY ?? spawn.y) / hoffender.tileWidth);
+      return tx <= 91 && ty >= 128 && ty <= 176;
+    });
+    expect(westOuter, 'Hoffender outer west ladders').toEqual([]);
+  }, 20000);
 });
