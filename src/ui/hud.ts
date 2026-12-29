@@ -32,6 +32,7 @@ import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
 import { syncBuildChip } from './buildChip';
 import { firstListable, itemSellPrice, runsForLevel } from '../sim/phoneLoop';
 import { mapsHtml, mapsSessionStamp, noteMapsClosed, paintMaps, resetMapsSession } from './mapsView';
+import { paintMinimap } from './minimap';
 import { recordVisit } from '../sim/discovery';
 import { recordWalk } from '../sim/fog';
 import { dayPhase, formatClock, phaseLabel, worldHour } from '../sim/worldClock';
@@ -434,6 +435,7 @@ export function mountHud(api: GameApi): void {
       <strong id="dps-recent">0</strong>
       <span id="dps-fight">—</span>
     </section>
+    <canvas id="minimap" class="minimap" width="72" height="72" aria-label="Minimap"></canvas>
     <div class="pad hud-widget" id="pad" data-hud="pad" data-scheme="stick" role="group" aria-label="Move">
       ${dragHandle('Move movement pad')}
       <span class="pad-arm up"></span>
@@ -1059,6 +1061,11 @@ export function mountHud(api: GameApi): void {
     const testWindow = window as Window & {
       __aldmoorTest?: {
         unlockGm: () => void;
+        standAtSiege: () => boolean;
+        peek: () => { debug: boolean; x: number; y: number; siege: boolean; bx: number; by: number };
+        standAtMob: () => void;
+        standOnSnow: () => void;
+        enterZone: (zoneId: string) => void;
         openPanel: (id: string) => void;
         openBarter: (filled?: boolean) => void;
         seedSide: () => void;
@@ -1110,6 +1117,79 @@ export function mountHud(api: GameApi): void {
           }
         }
         panelKey = '';
+      },
+      peek() {
+        const state = api.getState();
+        const player = state.actors.find((actor) => actor.id === state.playerId);
+        return {
+          debug: state.debug,
+          x: player?.x ?? 0,
+          y: player?.y ?? 0,
+          siege: Boolean(state.siege?.active),
+          bx: state.siege?.outerX ?? 0,
+          by: state.siege?.outerY ?? 0,
+          tiles: state.siege?.tiles ?? [],
+        };
+      },
+      standAtSiege() {
+        const state = api.getState();
+        if (!state.siege?.active) state.forceSiege = true;
+        const siege = state.siege;
+        const player = state.actors.find((actor) => actor.id === state.playerId);
+        if (!siege?.active || !player) return false;
+        const inX = siege.innerX - siege.breachX;
+        const inY = siege.innerY - siege.breachY;
+        const len = Math.hypot(inX, inY) || 1;
+        pushIntent({
+          type: 'debugTeleport',
+          x: siege.breachX + (inX / len) * 10,
+          y: siege.breachY + (inY / len) * 10 + 14,
+        });
+        pushIntent({ type: 'clearTarget' });
+        const banner = document.getElementById('siege-banner');
+        if (banner) {
+          banner.hidden = false;
+          banner.textContent = `Siege breach! Raiders split the wall at ${api.map.townName || 'Hoffender'}.`;
+        }
+        return true;
+      },
+      standAtMob() {
+        const state = api.getState();
+        const player = state.actors.find((actor) => actor.id === state.playerId);
+        const mobs = state.actors.filter((actor) => actor.kind === 'mob' && actor.alive && !actor.ally && !actor.pet);
+        const mob =
+          mobs.find((actor) => actor.defId === 'gate_rat' || actor.name === 'hedge rat') ??
+          mobs.find((actor) => actor.defId === 'snow_rat' || actor.defId === 'young_wolf') ??
+          mobs[0];
+        if (!player || !mob) return;
+        pushIntent({ type: 'debugTeleport', x: mob.x - 4, y: mob.y - 28 });
+        pushIntent({ type: 'target', id: mob.id });
+        state.autoAttack = true;
+      },
+      standOnSnow() {
+        const map = api.map;
+        const player = api.getState().actors.find((actor) => actor.id === api.getState().playerId);
+        if (!player) return;
+        const originTx = Math.floor(player.x / map.tileWidth);
+        const originTy = Math.floor(player.y / map.tileWidth);
+        let best: { x: number; y: number; d: number } | null = null;
+        for (let ty = 8; ty < map.height - 8; ty++) {
+          for (let tx = 8; tx < map.width - 8; tx++) {
+            const id = map.ground[ty * map.width + tx] ?? 0;
+            if (id !== 1 && id !== 2 && id !== 3) continue;
+            if (map.collision[ty * map.width + tx] !== 0) continue;
+            const d = Math.hypot(tx - originTx, ty - originTy);
+            if (d < 6 || d > 28) continue;
+            if (!best || d < best.d) best = { x: tx * map.tileWidth + 8, y: ty * map.tileWidth + 8, d };
+          }
+        }
+        if (best) pushIntent({ type: 'debugTeleport', x: best.x, y: best.y });
+      },
+      enterZone(zoneId: string) {
+        const dest = api.zones[zoneId];
+        if (!dest) return;
+        const spawn = dest.spawns.find((entry) => entry.kind === 'spawn') ?? dest.bind;
+        pushIntent({ type: 'debugZone', zoneId, x: spawn.x, y: spawn.y });
       },
       openPanel(id: string) {
         if (id === 'journal') pushIntent({ type: 'openJournal' });
@@ -1175,7 +1255,7 @@ export function mountHud(api: GameApi): void {
     levelUp.hidden = false;
     window.setTimeout(() => {
       if (span.isConnected) levelUp.hidden = true;
-    }, 4200);
+    }, 2800);
   };
   panel.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
@@ -1714,6 +1794,8 @@ function paintVitals(root: HTMLElement, state: GameState, api: GameApi): void {
   root.querySelectorAll<HTMLElement>('.xp-readout').forEach((node) => {
     node.textContent = xpText;
   });
+  const mini = root.querySelector<HTMLCanvasElement>('#minimap');
+  if (mini) paintMinimap(mini, state, api.map);
   root.querySelectorAll<HTMLElement>('.xp-fill').forEach((node) => {
     node.style.width = `${Math.round(progress.ratio * 100)}%`;
   });

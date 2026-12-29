@@ -279,6 +279,32 @@ function step(seed, body) {
   return finishSfx(out);
 }
 
+function loot() {
+  const out = make(0.22);
+  addNote(out, 0.0, 0.1, 520, 'triangle', 0.32);
+  addNote(out, 0.06, 0.12, 780, 'square', 0.22);
+  const rand = mulberry32(0x1a1e);
+  mix(out, decay(highpass(noiseBurst(0.08, rand), 1800), 28), 0.12);
+  return finishSfx(out, 13);
+}
+
+function chime() {
+  const out = make(0.42);
+  addNote(out, 0.0, 0.18, 880, 'sine', 0.28);
+  addNote(out, 0.08, 0.2, 1320, 'triangle', 0.2);
+  addNote(out, 0.16, 0.22, 1760, 'sine', 0.16);
+  return finishSfx(out, 13);
+}
+
+function burst() {
+  const rand = mulberry32(0x1a1f);
+  const out = make(0.28);
+  mix(out, decay(lowpass(noiseBurst(0.28, rand), 900), 9), 0.7);
+  mix(out, decay(renderOsc(0.18, 140, 'square'), 14), 0.28);
+  mix(out, decay(renderOsc(0.12, 420, 'triangle'), 18), 0.16);
+  return finishSfx(out);
+}
+
 function door() {
   const rand = mulberry32(0x1a1d);
   const out = make(0.46);
@@ -360,6 +386,9 @@ const sfx = {
   step: step(0x1a1a, 380),
   step2: step(0x1a1b, 260),
   door: door(),
+  loot: loot(),
+  chime: chime(),
+  burst: burst(),
 };
 
 for (const [name, samples] of Object.entries(sfx)) encode(samples, join(sfxDir, `${name}.m4a`), '48k');

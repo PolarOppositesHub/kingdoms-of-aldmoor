@@ -288,11 +288,43 @@ function paintZone(canvas: HTMLCanvasElement, state: GameState, api: GameApi): v
       oy = cssH / 2 - cy;
     }
   }
+  let cleared = 0;
+  const total = Math.max(1, map.width * map.height);
   for (let ty = 0; ty < map.height; ty++) {
     for (let tx = 0; tx < map.width; tx++) {
-      ctx.fillStyle = tileClear(state, map, tx, ty) ? tileColor(map.ground[ty * map.width + tx] ?? 0) : '#cbb892';
+      const clear = tileClear(state, map, tx, ty);
+      if (clear) cleared += 1;
+      ctx.fillStyle = clear ? tileColor(map.ground[ty * map.width + tx] ?? 0) : '#cbb892';
       ctx.fillRect(ox + tx * scale, oy + ty * scale, Math.ceil(scale), Math.ceil(scale));
     }
+  }
+  const uncharted = cleared / total < 0.18 && !(state.gm?.on && state.gm.reveal);
+  if (uncharted) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(92, 58, 32, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let ty = 1; ty < map.height - 1; ty++) {
+      for (let tx = 1; tx < map.width - 1; tx++) {
+        const blocked = map.collision[ty * map.width + tx] !== 0;
+        const edge = blocked && (
+          map.collision[ty * map.width + tx - 1] === 0 ||
+          map.collision[ty * map.width + tx + 1] === 0 ||
+          map.collision[(ty - 1) * map.width + tx] === 0 ||
+          map.collision[(ty + 1) * map.width + tx] === 0
+        );
+        if (!edge) continue;
+        ctx.strokeRect(ox + tx * scale, oy + ty * scale, Math.max(1, scale), Math.max(1, scale));
+      }
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(42, 28, 18, 0.72)';
+    ctx.fillRect(cssW * 0.12, cssH * 0.42, cssW * 0.76, 36);
+    ctx.fillStyle = '#f4efe6';
+    ctx.font = '13px Tinos, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Uncharted — buy a zone chart', cssW / 2, cssH * 0.42 + 23);
+    ctx.textAlign = 'start';
   }
   const revealed = state.gm?.on === true && state.gm.reveal;
   for (const id of revealed ? Object.keys(api.content.maps) : state.charts) {
@@ -366,6 +398,20 @@ function paintZone(canvas: HTMLCanvasElement, state: GameState, api: GameApi): v
       ctx.arc(ox + mark.tx * scale + scale / 2, oy + mark.ty * scale + scale / 2, Math.max(3, scale), 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  if (state.siege?.active && state.siege.zoneId === map.zoneId) {
+    const mark = tileOf(map, state.siege.breachX, state.siege.breachY);
+    const bx = ox + mark.tx * scale + scale / 2;
+    const by = oy + mark.ty * scale + scale / 2;
+    ctx.fillStyle = '#c43b2c';
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 7);
+    ctx.lineTo(bx + 6, by + 5);
+    ctx.lineTo(bx - 6, by + 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#f0c56a';
+    ctx.fillRect(bx - 1, by - 3, 2, 5);
   }
   const player = state.actors.find((actor) => actor.id === state.playerId);
   if (player && state.zoneId === map.zoneId) {

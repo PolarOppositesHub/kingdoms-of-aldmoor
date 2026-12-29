@@ -10,7 +10,7 @@ describe('patch notes markup', () => {
     expect(html).toContain('class="notes-entry is-latest"');
     expect(html).toContain('Past updates');
     expect(html.indexOf('Patch Notes')).toBeLessThan(html.indexOf('Rampart Watch'));
-    expect(html.indexOf('Rampart Watch')).toBeLessThan(html.indexOf('Hoffender'));
+    expect(html.indexOf('Rampart Watch')).toBeLessThan(html.indexOf('Hoffender Enlarged'));
     const latest = updateNoteMarkup(PATCH_NOTES[0]!, true);
     const older = updateNoteMarkup(PATCH_NOTES[1]!, false);
     expect(latest).toContain('aria-expanded="true"');
@@ -19,6 +19,7 @@ describe('patch notes markup', () => {
     expect(older).toContain('aria-expanded="false"');
     expect(older).toContain(' hidden');
     expect(html).toContain(`${latestPatchNote().version} · Dec 29, 2026`);
+    expect(html.indexOf('Siege Breaches')).toBeLessThan(html.indexOf('Clear Phone HUD'));
     expect(html.indexOf('Clear Phone HUD')).toBeLessThan(html.indexOf('Rooftop Shortcuts'));
     expect(html.indexOf('Rooftop Shortcuts')).toBeLessThan(html.indexOf('Steady Hands'));
     expect(html.indexOf('Steady Hands')).toBeLessThan(html.indexOf('Day, Night, and City Gates'));

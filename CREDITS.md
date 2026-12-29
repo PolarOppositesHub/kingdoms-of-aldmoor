@@ -72,6 +72,9 @@ License for every file below: original work for Kingdoms of Aldmoor.
 | `public/audio/sfx/door.m4a` | Door and zone change |
 | `public/audio/sfx/death.m4a` | Death |
 | `public/audio/sfx/aggro.m4a` | A creature notices you |
+| `public/audio/sfx/loot.m4a` | Picking up ordinary loot |
+| `public/audio/sfx/chime.m4a` | A rare drop |
+| `public/audio/sfx/burst.m4a` | A creature falls |
 
 ### Ambience
 

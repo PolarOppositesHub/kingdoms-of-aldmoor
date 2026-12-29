@@ -8,6 +8,7 @@ import { getPlayer } from './state';
 import { advanceClock } from './worldClock';
 import { syncCityNight } from './cityGates';
 import { tendGuardShifts } from './guardShifts';
+import { tendSiege } from './siege';
 
 /**
  * One fixed simulation tick.
@@ -55,6 +56,7 @@ export function step(state: GameState, content: ContentDb, map: MapData) {
     pickups(state, content, emit);
     regen(state, content, map);
     tendStory(state, content, map, emit);
+    tendSiege(state, content, map, emit);
     tendGuardShifts(state, map, emit);
     respawnMobs(state, content);
     advanceClock(state, TICK_MS);

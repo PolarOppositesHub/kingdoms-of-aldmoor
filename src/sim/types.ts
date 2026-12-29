@@ -459,6 +459,10 @@ export interface Actor {
   scripted?: boolean;
   /** This raid corpse has already been added to the saved kill count. */
   raidCounted?: boolean;
+  /** Spawned for a siege breach. Not written to the save. */
+  siegeRaider?: boolean;
+  /** The player or their pet dealt damage to this actor. Not written to the save. */
+  playerTouched?: boolean;
   /** Milliseconds until the next unprompted line. */
   barkMs: number;
 }
@@ -654,6 +658,13 @@ export interface GameState {
   gear: { crit: number; lifesteal: number; ac: number; uniques: string[]; bonus: ItemBonus };
   /** Camp runs, daily bounties, offline jobs, and the auction. Old saves receive an empty board. */
   phone: import('./phoneLoop').PhoneState;
+  /**
+   * Active or cooling-down siege breach. Older saves omit this and load with none.
+   * SAVE_VERSION stays 3.
+   */
+  siege: import('./siege').SiegeProgress | null;
+  /** `?siege=1` starts a breach on the next tick. Not saved. */
+  forceSiege?: boolean;
 }
 
 export interface RaidProgress {
@@ -685,7 +696,8 @@ export type SimEvent =
   | { type: 'zone'; zoneId: string; x: number; y: number; facing?: Dir }
   | { type: 'voyage'; zoneId: string; x: number; y: number; title: string; detail: string; ms: number }
   | { type: 'seam'; title: string }
-  | { type: 'bark'; actorId: string; text: string };
+  | { type: 'bark'; actorId: string; text: string }
+  | { type: 'siege'; text: string; tone: 'alert' | 'reward' };
 
 export type Intent =
   | { type: 'move'; x: number; y: number }
@@ -791,6 +803,8 @@ export interface MapData {
   cityPostern?: import('./cityGates').CityPostern | null;
   /** 1 on main-gate mouth tiles while the night bars are down. */
   nightClosed?: Uint8Array;
+  /** 1 on breach tiles and the fight corridor while a siege is open. */
+  siegeOpen?: Uint8Array;
 }
 
 /** A planted light. `campfire` is reserved for a later wood-gathering build. */

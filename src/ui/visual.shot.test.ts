@@ -45,12 +45,14 @@ async function settle(page: Page): Promise<void> {
     const level = document.getElementById('level-up');
     const offer = document.getElementById('reward-offer');
     const banner = document.getElementById('loot-banner');
+    const siege = document.getElementById('siege-banner');
     const later = document.getElementById('reward-later');
     if (toast) toast.hidden = true;
     if (level) level.hidden = true;
     if (later) later.click();
     if (offer) offer.hidden = true;
     if (banner) banner.hidden = true;
+    if (siege) siege.hidden = true;
     const hooks = (window as Window & { __aldmoorTest?: { refit: () => void } }).__aldmoorTest;
     hooks?.refit();
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));

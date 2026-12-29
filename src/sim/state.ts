@@ -14,6 +14,7 @@ import { recordWalk } from './fog';
 import { defaultClockMs } from './worldClock';
 import { ensureStarterTorches } from './placedLights';
 import { placeRooftopCaches } from './rooftops';
+import { applySiegeBreach } from './siege';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -455,6 +456,8 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     gm: freshGm(),
     prologue: 'done',
     raid: null,
+    siege: null,
+    forceSiege: false,
     raidBarkAt: 0,
     worn: {},
     gear: emptyGear(),
@@ -465,6 +468,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
   recordWalk(world, map);
   refreshMobActivity(world, map);
   placeRooftopCaches(world, map);
+  if (world.siege?.active) applySiegeBreach(map, world.siege);
   return world;
 }
 
@@ -540,6 +544,7 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
   recordWalk(state, map);
   refreshMobActivity(state, map);
   placeRooftopCaches(state, map);
+  if (state.siege?.active && state.siege.zoneId === map.zoneId) applySiegeBreach(map, state.siege);
 }
 
 export function nextEntityId(state: GameState, prefix: string): string {
