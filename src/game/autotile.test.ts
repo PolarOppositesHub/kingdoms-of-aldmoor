@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blendsTerrain, ladderAxis, ladderRise, roundedCut, terrainGroup } from './autotile';
+import { blendsTerrain, ladderAxis, ladderRise, roundedCut, terrainGroup, wallLook } from './autotile';
 
 describe('rounded autotile masks', () => {
   it('groups water, roads, snow, and curtain walls', () => {
@@ -37,6 +37,13 @@ describe('rounded autotile masks', () => {
     const east = (x: number, y: number) => (x === 5 && y === 6 ? 408 : x === 6 && y === 6 ? 409 : 0);
     expect(ladderRise(east, 5, 6)).toBe(1);
     expect(ladderRise(east, 6, 6)).toBe(1);
+  });
+
+  it('keeps Hoffender timber darker than the old pale ladder rails', () => {
+    const look = wallLook(406);
+    expect(look?.timber).toBe(true);
+    expect(look?.wall[0]).toBeLessThan(180);
+    expect(look?.hi[0]).toBeLessThan(220);
   });
 
   it('does not stamp a detached corner tab for an inner diagonal', () => {
