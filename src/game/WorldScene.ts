@@ -530,6 +530,7 @@ export class WorldScene extends Phaser.Scene {
     this.cam.setZoom(this.zoom);
     const inv = 1 / (this.zoom || 1);
     for (const label of this.placeLabels) label.setScale(inv);
+    for (const floater of this.floaters) floater.text.setScale(inv);
   }
 
   /** Remember a pinch or wheel zoom and keep it inside this screen's band. */
@@ -996,16 +997,18 @@ export class WorldScene extends Phaser.Scene {
     if (nearby && live.length >= 1) return;
     const lift = live.length * 22;
     const shift = live.length === 0 ? 0 : actor.x >= (live[0]?.text.x ?? actor.x) ? 28 : -28;
+    const zoom = this.cam.zoom || 1;
     const label = this.add.text(actor.x + shift, actor.y - 54 - lift, text, {
       fontFamily: 'ui-sans-serif, system-ui, sans-serif',
       fontSize: '11px',
       color: '#1c1418',
       backgroundColor: '#f4f0e6',
       padding: { x: 4, y: 3 },
-      wordWrap: { width: 140 },
+      wordWrap: { width: Math.round(140 * zoom) },
       align: 'center',
     });
     label.setOrigin(0.5, 1);
+    label.setScale(1 / zoom);
     label.setDepth(6100);
     this.floaters.push({ text: label, life: 2600, vy: 0 });
   }
@@ -1063,6 +1066,7 @@ export class WorldScene extends Phaser.Scene {
       resolution: 2,
     });
     label.setOrigin(0.5, 1);
+    label.setScale(1 / (this.cam.zoom || 1));
     label.setDepth(6000);
     this.floaters.push({ text: label, life: 700, vy: -18 });
   }
@@ -1094,6 +1098,13 @@ export class WorldScene extends Phaser.Scene {
       const floater = this.floaters[i];
       floater.life -= delta;
       floater.text.y += (floater.vy * delta) / 1000;
+      floater.text.setScale(1 / (this.cam.zoom || 1));
+      if (floater.vy === 0) {
+        const zoom = this.cam.zoom || 1;
+        const minScreenY = 248;
+        const screenY = (floater.text.y - this.cam.worldView.y) * zoom;
+        if (screenY < minScreenY) floater.text.y = this.cam.worldView.y + minScreenY / zoom;
+      }
       floater.text.setAlpha(Math.max(0, floater.life / 700));
       if (floater.life <= 0) {
         floater.text.destroy();
