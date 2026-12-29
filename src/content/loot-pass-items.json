@@ -1,0 +1,3185 @@
+[
+  {
+    "stack": 1,
+    "id": "ash_shortbow",
+    "name": "ash shortbow",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 8,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 1
+    },
+    "delayMs": 2100,
+    "value": 42,
+    "weight": 2.8,
+    "bonuses": {
+      "dex": 1
+    },
+    "blurb": "A short ash bow. Quicker than the Greenreach wood bow, and a little meaner.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "stack": 1,
+    "id": "greenreach_longbow",
+    "name": "Greenreach longbow",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 16,
+    "damage": {
+      "n": 1,
+      "sides": 7,
+      "bonus": 2
+    },
+    "delayMs": 2300,
+    "value": 96,
+    "weight": 3.4,
+    "bonuses": {
+      "dex": 1
+    },
+    "blurb": "A tall yew bow from the grove roads. The string sings when the draw is honest.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "stack": 1,
+    "id": "mistwood_recurve",
+    "name": "Mistwood recurve",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 26,
+    "damage": {
+      "n": 2,
+      "sides": 6,
+      "bonus": 2
+    },
+    "delayMs": 2000,
+    "value": 210,
+    "weight": 3.1,
+    "bonuses": {
+      "dex": 2
+    },
+    "blurb": "Horn and mistwood, bent twice. Rangers on the pine track favor the fast second shot.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "stack": 1,
+    "id": "ashfall_warbow",
+    "name": "Ashfall warbow",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 36,
+    "damage": {
+      "n": 2,
+      "sides": 7,
+      "bonus": 3
+    },
+    "delayMs": 2200,
+    "value": 420,
+    "weight": 3.8,
+    "bonuses": {
+      "dex": 2
+    },
+    "blurb": "A heavy bow from the cinder camps. Each shaft hits like a thrown axe.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "stack": 1,
+    "id": "elder_horn_bow",
+    "name": "elder horn bow",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 46,
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 4
+    },
+    "delayMs": 2100,
+    "value": 780,
+    "weight": 3.6,
+    "bonuses": {
+      "dex": 4
+    },
+    "blurb": "Layered horn from an old wyrm. The draw is long, and the shot does not wander.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "stack": 1,
+    "id": "corded_wraps",
+    "name": "corded wraps",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 8,
+    "damage": {
+      "n": 1,
+      "sides": 5,
+      "bonus": 1
+    },
+    "delayMs": 1350,
+    "value": 36,
+    "weight": 0.4,
+    "bonuses": {
+      "agi": 1,
+      "dex": 1
+    },
+    "blurb": "Hemp cord over the old linen. A warden can keep the beat of a fight.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "stack": 1,
+    "id": "iron_knuckles",
+    "name": "iron knuckles",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 16,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "delayMs": 1450,
+    "value": 88,
+    "weight": 1.1,
+    "bonuses": {
+      "agi": 1,
+      "dex": 1
+    },
+    "blurb": "Iron bands across the knuckles. Slow for fists, heavy for anyone who blocks.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "stack": 1,
+    "id": "bronze_cestus",
+    "name": "bronze cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 26,
+    "damage": {
+      "n": 2,
+      "sides": 5,
+      "bonus": 2
+    },
+    "delayMs": 1300,
+    "value": 198,
+    "weight": 1.2,
+    "bonuses": {
+      "agi": 2,
+      "dex": 1
+    },
+    "blurb": "Bronze cups laced to the wrist. Fast, and they ring when they land.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "stack": 1,
+    "id": "ash_cestus",
+    "name": "ash cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 36,
+    "damage": {
+      "n": 2,
+      "sides": 6,
+      "bonus": 3
+    },
+    "delayMs": 1350,
+    "value": 390,
+    "weight": 1.4,
+    "bonuses": {
+      "agi": 2,
+      "dex": 2
+    },
+    "blurb": "Ash-blackened bronze. The wraps underneath still smell of the forge.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "stack": 1,
+    "id": "elder_cestus",
+    "name": "elder cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 46,
+    "damage": {
+      "n": 2,
+      "sides": 7,
+      "bonus": 4
+    },
+    "delayMs": 1280,
+    "value": 740,
+    "weight": 1.5,
+    "bonuses": {
+      "agi": 2,
+      "dex": 2
+    },
+    "blurb": "Old scale-plate over the fist. A warden at the peak of the climb wears these.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "stack": 1,
+    "id": "brass_lantern",
+    "name": "brass lantern",
+    "kind": "light",
+    "slot": "light",
+    "reqLevel": 5,
+    "value": 28,
+    "weight": 0.9,
+    "bonuses": {
+      "sta": 1
+    },
+    "blurb": "A shuttered brass lamp. It throws a wider ring than a pitch torch.",
+    "effects": "Equip in the Torch slot to carry light."
+  },
+  {
+    "stack": 1,
+    "id": "hooded_lantern",
+    "name": "hooded lantern",
+    "kind": "light",
+    "slot": "light",
+    "reqLevel": 15,
+    "value": 64,
+    "weight": 1,
+    "bonuses": {
+      "sta": 1,
+      "hp": 6
+    },
+    "blurb": "A hooded lamp from the night roads. The flame stays put in a fen wind.",
+    "effects": "Equip in the Torch slot to carry light."
+  },
+  {
+    "stack": 1,
+    "id": "everburning_torch",
+    "name": "everburning torch",
+    "kind": "light",
+    "slot": "light",
+    "reqLevel": 20,
+    "value": 120,
+    "weight": 0.7,
+    "bonuses": {
+      "hp": 8
+    },
+    "blurb": "The pitch never quite burns down. Warm light, and a little stubborn life.",
+    "effects": "Equip in the Torch slot to carry light."
+  },
+  {
+    "stack": 1,
+    "id": "frost_runestone",
+    "name": "frost runestone",
+    "kind": "light",
+    "slot": "light",
+    "reqLevel": 25,
+    "value": 160,
+    "weight": 0.5,
+    "bonuses": {
+      "wis": 1,
+      "mana": 8
+    },
+    "blurb": "A cold stone that lights without flame. Casters keep one on the belt.",
+    "effects": "Equip in the Torch slot to carry light."
+  },
+  {
+    "stack": 1,
+    "id": "ember_runestone",
+    "name": "ember runestone",
+    "kind": "light",
+    "slot": "light",
+    "reqLevel": 35,
+    "value": 280,
+    "weight": 0.5,
+    "bonuses": {
+      "int": 2,
+      "mana": 10
+    },
+    "blurb": "A coal that never goes dark. The light is red and close.",
+    "effects": "Equip in the Torch slot to carry light."
+  },
+  {
+    "stack": 1,
+    "id": "wyrm_lantern",
+    "name": "wyrm-glass lantern",
+    "kind": "light",
+    "slot": "light",
+    "reqLevel": 45,
+    "value": 520,
+    "weight": 0.8,
+    "bonuses": {
+      "sta": 2,
+      "hp": 12,
+      "mana": 8
+    },
+    "blurb": "Glass blown from wyrm-sand. It lights a camp and steadies the hand that holds it.",
+    "effects": "Equip in the Torch slot to carry light."
+  },
+  {
+    "stack": 1,
+    "id": "scale_t1_secondary",
+    "name": "pitted scale buckler",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 1,
+    "slot": "secondary",
+    "ac": 4,
+    "weight": 4.5,
+    "value": 66,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "resists": {
+      "fire": 1,
+      "poison": 1
+    },
+    "bonuses": {
+      "sta": 1
+    },
+    "blurb": "pitted scale buckler. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "scale_t2_secondary",
+    "name": "riveted scale buckler",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 2,
+    "slot": "secondary",
+    "ac": 7,
+    "weight": 6.4,
+    "value": 186,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "resists": {
+      "fire": 2,
+      "poison": 2
+    },
+    "bonuses": {
+      "sta": 2
+    },
+    "blurb": "riveted scale buckler. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "scale_t3_secondary",
+    "name": "bronze scale shield",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 3,
+    "slot": "secondary",
+    "ac": 10,
+    "weight": 7.8,
+    "value": 402,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "resists": {
+      "fire": 3,
+      "poison": 3
+    },
+    "bonuses": {
+      "sta": 3
+    },
+    "blurb": "bronze scale shield. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "scale_t4_secondary",
+    "name": "ashforged scale shield",
+    "kind": "armor",
+    "armorType": "scale",
+    "tier": 4,
+    "slot": "secondary",
+    "ac": 12,
+    "weight": 8.4,
+    "value": 965,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "craftedBy": "zasarizian",
+    "resists": {
+      "fire": 4,
+      "poison": 4
+    },
+    "bonuses": {
+      "sta": 4
+    },
+    "blurb": "ashforged scale shield. Overlapping bronze scales, as thick as plate. Forged in Zasar.",
+    "effects": "Scale armor, worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t1_band",
+    "name": "copper band",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 1,
+    "value": 22,
+    "weight": 0.1,
+    "ac": 2,
+    "bonuses": {
+      "sta": 1
+    },
+    "blurb": "A plain band. It turns a little of what would have landed.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t1_might",
+    "name": "copper might ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 1,
+    "value": 22,
+    "weight": 0.1,
+    "bonuses": {
+      "str": 2,
+      "sta": 1
+    },
+    "blurb": "A heavy ring. The arm that wears it hits harder.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t1_hunt",
+    "name": "copper hunt ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 1,
+    "value": 22,
+    "weight": 0.1,
+    "bonuses": {
+      "dex": 2,
+      "agi": 1
+    },
+    "blurb": "A thin ring nicked by bowstrings. Shots and cuts come quicker.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t1_seer",
+    "name": "copper seer ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 1,
+    "value": 22,
+    "weight": 0.1,
+    "bonuses": {
+      "int": 2,
+      "mana": 4
+    },
+    "blurb": "A ring with a dull stone. Spells sit closer to the hand.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t1_heart",
+    "name": "cord heart charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 1,
+    "value": 26,
+    "weight": 0.2,
+    "bonuses": {
+      "sta": 2,
+      "hp": 6
+    },
+    "blurb": "A charm worn at the throat. Breath lasts longer in a fight.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t1_ward",
+    "name": "cord ward charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 1,
+    "value": 26,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 1
+    },
+    "resists": {
+      "magic": 2,
+      "cold": 1,
+      "fire": 1
+    },
+    "blurb": "A knotted charm. Old wards against fire, cold, and stray magic.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t1_focus",
+    "name": "cord focus charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 1,
+    "value": 26,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 2,
+      "int": 1,
+      "mana": 5
+    },
+    "blurb": "A carved charm. Hymns and bolts come back sooner.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t1_fang",
+    "name": "cord fang charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 1,
+    "value": 26,
+    "weight": 0.2,
+    "bonuses": {
+      "dex": 1,
+      "agi": 1,
+      "str": 1
+    },
+    "blurb": "A tooth on a cord. The wearer finds the gap in a guard.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t2_band",
+    "name": "iron band",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 11,
+    "value": 70,
+    "weight": 0.1,
+    "ac": 4,
+    "bonuses": {
+      "sta": 2
+    },
+    "blurb": "A plain band. It turns a little of what would have landed.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t2_might",
+    "name": "iron might ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 11,
+    "value": 70,
+    "weight": 0.1,
+    "bonuses": {
+      "str": 3,
+      "sta": 1
+    },
+    "blurb": "A heavy ring. The arm that wears it hits harder.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t2_hunt",
+    "name": "iron hunt ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 11,
+    "value": 70,
+    "weight": 0.1,
+    "bonuses": {
+      "dex": 3,
+      "agi": 2
+    },
+    "blurb": "A thin ring nicked by bowstrings. Shots and cuts come quicker.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t2_seer",
+    "name": "iron seer ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 11,
+    "value": 70,
+    "weight": 0.1,
+    "bonuses": {
+      "int": 3,
+      "mana": 8
+    },
+    "blurb": "A ring with a dull stone. Spells sit closer to the hand.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t2_heart",
+    "name": "bone heart charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 11,
+    "value": 74,
+    "weight": 0.2,
+    "bonuses": {
+      "sta": 3,
+      "hp": 12
+    },
+    "blurb": "A charm worn at the throat. Breath lasts longer in a fight.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t2_ward",
+    "name": "bone ward charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 11,
+    "value": 74,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 2
+    },
+    "resists": {
+      "magic": 3,
+      "cold": 2,
+      "fire": 2
+    },
+    "blurb": "A knotted charm. Old wards against fire, cold, and stray magic.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t2_focus",
+    "name": "bone focus charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 11,
+    "value": 74,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 3,
+      "int": 1,
+      "mana": 10
+    },
+    "blurb": "A carved charm. Hymns and bolts come back sooner.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t2_fang",
+    "name": "bone fang charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 11,
+    "value": 74,
+    "weight": 0.2,
+    "bonuses": {
+      "dex": 2,
+      "agi": 2,
+      "str": 1
+    },
+    "blurb": "A tooth on a cord. The wearer finds the gap in a guard.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t3_band",
+    "name": "bronze band",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 21,
+    "value": 160,
+    "weight": 0.1,
+    "ac": 6,
+    "bonuses": {
+      "sta": 3
+    },
+    "blurb": "A plain band. It turns a little of what would have landed.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t3_might",
+    "name": "bronze might ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 21,
+    "value": 160,
+    "weight": 0.1,
+    "bonuses": {
+      "str": 4,
+      "sta": 1
+    },
+    "blurb": "A heavy ring. The arm that wears it hits harder.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t3_hunt",
+    "name": "bronze hunt ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 21,
+    "value": 160,
+    "weight": 0.1,
+    "bonuses": {
+      "dex": 4,
+      "agi": 3
+    },
+    "blurb": "A thin ring nicked by bowstrings. Shots and cuts come quicker.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t3_seer",
+    "name": "bronze seer ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 21,
+    "value": 160,
+    "weight": 0.1,
+    "bonuses": {
+      "int": 4,
+      "mana": 12
+    },
+    "blurb": "A ring with a dull stone. Spells sit closer to the hand.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t3_heart",
+    "name": "bronze heart charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 21,
+    "value": 164,
+    "weight": 0.2,
+    "bonuses": {
+      "sta": 4,
+      "hp": 18
+    },
+    "blurb": "A charm worn at the throat. Breath lasts longer in a fight.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t3_ward",
+    "name": "bronze ward charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 21,
+    "value": 164,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 3
+    },
+    "resists": {
+      "magic": 4,
+      "cold": 3,
+      "fire": 3
+    },
+    "blurb": "A knotted charm. Old wards against fire, cold, and stray magic.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t3_focus",
+    "name": "bronze focus charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 21,
+    "value": 164,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 4,
+      "int": 1,
+      "mana": 15
+    },
+    "blurb": "A carved charm. Hymns and bolts come back sooner.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t3_fang",
+    "name": "bronze fang charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 21,
+    "value": 164,
+    "weight": 0.2,
+    "bonuses": {
+      "dex": 3,
+      "agi": 3,
+      "str": 1
+    },
+    "blurb": "A tooth on a cord. The wearer finds the gap in a guard.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t4_band",
+    "name": "ash band",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 31,
+    "value": 320,
+    "weight": 0.1,
+    "ac": 8,
+    "bonuses": {
+      "sta": 4
+    },
+    "blurb": "A plain band. It turns a little of what would have landed.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t4_might",
+    "name": "ash might ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 31,
+    "value": 320,
+    "weight": 0.1,
+    "bonuses": {
+      "str": 5,
+      "sta": 1
+    },
+    "blurb": "A heavy ring. The arm that wears it hits harder.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t4_hunt",
+    "name": "ash hunt ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 31,
+    "value": 320,
+    "weight": 0.1,
+    "bonuses": {
+      "dex": 5,
+      "agi": 4
+    },
+    "blurb": "A thin ring nicked by bowstrings. Shots and cuts come quicker.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t4_seer",
+    "name": "ash seer ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 31,
+    "value": 320,
+    "weight": 0.1,
+    "bonuses": {
+      "int": 5,
+      "mana": 16
+    },
+    "blurb": "A ring with a dull stone. Spells sit closer to the hand.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t4_heart",
+    "name": "ash heart charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 31,
+    "value": 324,
+    "weight": 0.2,
+    "bonuses": {
+      "sta": 5,
+      "hp": 24
+    },
+    "blurb": "A charm worn at the throat. Breath lasts longer in a fight.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t4_ward",
+    "name": "ash ward charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 31,
+    "value": 324,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 4
+    },
+    "resists": {
+      "magic": 5,
+      "cold": 4,
+      "fire": 4
+    },
+    "blurb": "A knotted charm. Old wards against fire, cold, and stray magic.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t4_focus",
+    "name": "ash focus charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 31,
+    "value": 324,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 5,
+      "int": 1,
+      "mana": 20
+    },
+    "blurb": "A carved charm. Hymns and bolts come back sooner.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t4_fang",
+    "name": "ash fang charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 31,
+    "value": 324,
+    "weight": 0.2,
+    "bonuses": {
+      "dex": 4,
+      "agi": 4,
+      "str": 1
+    },
+    "blurb": "A tooth on a cord. The wearer finds the gap in a guard.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t5_band",
+    "name": "elder band",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 41,
+    "value": 560,
+    "weight": 0.1,
+    "ac": 10,
+    "bonuses": {
+      "sta": 5
+    },
+    "blurb": "A plain band. It turns a little of what would have landed.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t5_might",
+    "name": "elder might ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 41,
+    "value": 560,
+    "weight": 0.1,
+    "bonuses": {
+      "str": 6,
+      "sta": 1
+    },
+    "blurb": "A heavy ring. The arm that wears it hits harder.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t5_hunt",
+    "name": "elder hunt ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 41,
+    "value": 560,
+    "weight": 0.1,
+    "bonuses": {
+      "dex": 6,
+      "agi": 5
+    },
+    "blurb": "A thin ring nicked by bowstrings. Shots and cuts come quicker.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "ring_t5_seer",
+    "name": "elder seer ring",
+    "kind": "armor",
+    "slot": "ring",
+    "reqLevel": 41,
+    "value": 560,
+    "weight": 0.1,
+    "bonuses": {
+      "int": 6,
+      "mana": 20
+    },
+    "blurb": "A ring with a dull stone. Spells sit closer to the hand.",
+    "effects": "Worn on the Ring slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t5_heart",
+    "name": "elder heart charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 41,
+    "value": 564,
+    "weight": 0.2,
+    "bonuses": {
+      "sta": 6,
+      "hp": 30
+    },
+    "blurb": "A charm worn at the throat. Breath lasts longer in a fight.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t5_ward",
+    "name": "elder ward charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 41,
+    "value": 564,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 5
+    },
+    "resists": {
+      "magic": 6,
+      "cold": 5,
+      "fire": 5
+    },
+    "blurb": "A knotted charm. Old wards against fire, cold, and stray magic.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t5_focus",
+    "name": "elder focus charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 41,
+    "value": 564,
+    "weight": 0.2,
+    "bonuses": {
+      "wis": 6,
+      "int": 1,
+      "mana": 25
+    },
+    "blurb": "A carved charm. Hymns and bolts come back sooner.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "charm_t5_fang",
+    "name": "elder fang charm",
+    "kind": "armor",
+    "slot": "charm",
+    "reqLevel": 41,
+    "value": 564,
+    "weight": 0.2,
+    "bonuses": {
+      "dex": 5,
+      "agi": 5,
+      "str": 1
+    },
+    "blurb": "A tooth on a cord. The wearer finds the gap in a guard.",
+    "effects": "Worn on the Charm slot."
+  },
+  {
+    "stack": 1,
+    "id": "named_t1_hands",
+    "name": "camp-worn grips",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "hands",
+    "tier": 1,
+    "reqLevel": 1,
+    "ac": 3,
+    "weight": 1.6,
+    "value": 40,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "dex": 1,
+      "agi": 1
+    },
+    "blurb": "camp-worn grips. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the hands."
+  },
+  {
+    "stack": 1,
+    "id": "named_t1_legs",
+    "name": "camp-worn leggings",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "legs",
+    "tier": 1,
+    "reqLevel": 1,
+    "ac": 3,
+    "weight": 1.6,
+    "value": 40,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "sta": 1,
+      "hp": 4
+    },
+    "blurb": "camp-worn leggings. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the legs."
+  },
+  {
+    "stack": 1,
+    "id": "named_t1_feet",
+    "name": "camp-worn boots",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "feet",
+    "tier": 1,
+    "reqLevel": 1,
+    "ac": 3,
+    "weight": 1.6,
+    "value": 40,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "agi": 1,
+      "dex": 1
+    },
+    "blurb": "camp-worn boots. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the feet."
+  },
+  {
+    "stack": 1,
+    "id": "named_t1_secondary",
+    "name": "camp buckler",
+    "kind": "armor",
+    "armorType": "chain",
+    "slot": "secondary",
+    "tier": 1,
+    "reqLevel": 1,
+    "ac": 4,
+    "weight": 3.2,
+    "value": 40,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "bonuses": {
+      "sta": 1,
+      "ac": 0
+    },
+    "blurb": "camp buckler. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "named_t2_hands",
+    "name": "roadward grips",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "hands",
+    "tier": 2,
+    "reqLevel": 11,
+    "ac": 5,
+    "weight": 1.6,
+    "value": 88,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "dex": 2,
+      "agi": 1
+    },
+    "blurb": "roadward grips. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the hands."
+  },
+  {
+    "stack": 1,
+    "id": "named_t2_legs",
+    "name": "roadward leggings",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "legs",
+    "tier": 2,
+    "reqLevel": 11,
+    "ac": 5,
+    "weight": 1.6,
+    "value": 88,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "sta": 2,
+      "hp": 8
+    },
+    "blurb": "roadward leggings. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the legs."
+  },
+  {
+    "stack": 1,
+    "id": "named_t2_feet",
+    "name": "roadward boots",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "feet",
+    "tier": 2,
+    "reqLevel": 11,
+    "ac": 5,
+    "weight": 1.6,
+    "value": 88,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "agi": 2,
+      "dex": 1
+    },
+    "blurb": "roadward boots. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the feet."
+  },
+  {
+    "stack": 1,
+    "id": "named_t2_secondary",
+    "name": "roadward guard",
+    "kind": "armor",
+    "armorType": "chain",
+    "slot": "secondary",
+    "tier": 2,
+    "reqLevel": 11,
+    "ac": 6,
+    "weight": 3.2,
+    "value": 88,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "bonuses": {
+      "sta": 2,
+      "ac": 0
+    },
+    "blurb": "roadward guard. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "named_t3_hands",
+    "name": "hollow grips",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "hands",
+    "tier": 3,
+    "reqLevel": 21,
+    "ac": 7,
+    "weight": 1.6,
+    "value": 178,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "dex": 3,
+      "agi": 1
+    },
+    "blurb": "hollow grips. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the hands."
+  },
+  {
+    "stack": 1,
+    "id": "named_t3_legs",
+    "name": "hollow greaves",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "legs",
+    "tier": 3,
+    "reqLevel": 21,
+    "ac": 7,
+    "weight": 1.6,
+    "value": 178,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "sta": 3,
+      "hp": 12
+    },
+    "blurb": "hollow greaves. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the legs."
+  },
+  {
+    "stack": 1,
+    "id": "named_t3_feet",
+    "name": "hollow treads",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "feet",
+    "tier": 3,
+    "reqLevel": 21,
+    "ac": 7,
+    "weight": 1.6,
+    "value": 178,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "agi": 3,
+      "dex": 1
+    },
+    "blurb": "hollow treads. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the feet."
+  },
+  {
+    "stack": 1,
+    "id": "named_t3_secondary",
+    "name": "hollow kite",
+    "kind": "armor",
+    "armorType": "chain",
+    "slot": "secondary",
+    "tier": 3,
+    "reqLevel": 21,
+    "ac": 8,
+    "weight": 3.2,
+    "value": 178,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "bonuses": {
+      "sta": 3,
+      "ac": 0
+    },
+    "blurb": "hollow kite. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "named_t4_hands",
+    "name": "cinder grips",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "hands",
+    "tier": 4,
+    "reqLevel": 31,
+    "ac": 9,
+    "weight": 1.6,
+    "value": 338,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "dex": 4,
+      "agi": 1
+    },
+    "blurb": "cinder grips. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the hands."
+  },
+  {
+    "stack": 1,
+    "id": "named_t4_legs",
+    "name": "cinder greaves",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "legs",
+    "tier": 4,
+    "reqLevel": 31,
+    "ac": 9,
+    "weight": 1.6,
+    "value": 338,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "sta": 4,
+      "hp": 16
+    },
+    "blurb": "cinder greaves. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the legs."
+  },
+  {
+    "stack": 1,
+    "id": "named_t4_feet",
+    "name": "cinder treads",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "feet",
+    "tier": 4,
+    "reqLevel": 31,
+    "ac": 9,
+    "weight": 1.6,
+    "value": 338,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "agi": 4,
+      "dex": 1
+    },
+    "blurb": "cinder treads. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the feet."
+  },
+  {
+    "stack": 1,
+    "id": "named_t4_secondary",
+    "name": "cinder wall",
+    "kind": "armor",
+    "armorType": "chain",
+    "slot": "secondary",
+    "tier": 4,
+    "reqLevel": 31,
+    "ac": 10,
+    "weight": 3.2,
+    "value": 338,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "bonuses": {
+      "sta": 4,
+      "ac": 0
+    },
+    "blurb": "cinder wall. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "named_t5_hands",
+    "name": "kingshold grips",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "hands",
+    "tier": 4,
+    "reqLevel": 41,
+    "ac": 11,
+    "weight": 1.6,
+    "value": 578,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "dex": 5,
+      "agi": 1
+    },
+    "blurb": "kingshold grips. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the hands."
+  },
+  {
+    "stack": 1,
+    "id": "named_t5_legs",
+    "name": "kingshold greaves",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "legs",
+    "tier": 4,
+    "reqLevel": 41,
+    "ac": 11,
+    "weight": 1.6,
+    "value": 578,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "sta": 5,
+      "hp": 20
+    },
+    "blurb": "kingshold greaves. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the legs."
+  },
+  {
+    "stack": 1,
+    "id": "named_t5_feet",
+    "name": "kingshold treads",
+    "kind": "armor",
+    "armorType": "leather",
+    "slot": "feet",
+    "tier": 4,
+    "reqLevel": 41,
+    "ac": 11,
+    "weight": 1.6,
+    "value": 578,
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "bonuses": {
+      "agi": 5,
+      "dex": 1
+    },
+    "blurb": "kingshold treads. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the feet."
+  },
+  {
+    "stack": 1,
+    "id": "named_t5_secondary",
+    "name": "kingshold aegis",
+    "kind": "armor",
+    "armorType": "chain",
+    "slot": "secondary",
+    "tier": 4,
+    "reqLevel": 41,
+    "ac": 12,
+    "weight": 3.2,
+    "value": 578,
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "bonuses": {
+      "sta": 5,
+      "ac": 0
+    },
+    "blurb": "kingshold aegis. Taken from a named camp, not a shop peg.",
+    "effects": "Worn on the off hand."
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_edge",
+    "name": "wolf-road cleaver",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 3,
+    "bonuses": {
+      "str": 2
+    },
+    "blurb": "wolf-road cleaver. A heavy edge. Slow, and it ends an argument.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 2
+    },
+    "delayMs": 2400
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_swift",
+    "name": "fox-tooth knife",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 3,
+    "bonuses": {
+      "dex": 2,
+      "agi": 1
+    },
+    "blurb": "fox-tooth knife. A light edge. The second cut comes before the first is forgotten.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "delayMs": 1700
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_hook",
+    "name": "briar hook",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 3,
+    "bonuses": {
+      "str": 1,
+      "sta": 1
+    },
+    "blurb": "briar hook. A hooked axe. It bites, and it does not slip the hand.",
+    "effects": "Worn in the hand.",
+    "grip": "axe",
+    "damage": {
+      "n": 1,
+      "sides": 7,
+      "bonus": 3
+    },
+    "delayMs": 2100
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_wall",
+    "name": "palisade jerkin",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 2,
+      "hp": 8
+    },
+    "blurb": "palisade jerkin. A thick chestpiece. Armor first, comfort later.",
+    "effects": "Worn on the chest.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 8,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_heart",
+    "name": "watch hauberk",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 3,
+      "hp": 14
+    },
+    "blurb": "watch hauberk. A lined chestpiece. Less iron, more breath.",
+    "effects": "Worn on the chest.",
+    "armorType": "chain",
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "ac": 6,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_bastion",
+    "name": "gate buckler",
+    "kind": "armor",
+    "slot": "secondary",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 2
+    },
+    "blurb": "gate buckler. A named guard. It covers the body the weapon leaves open.",
+    "effects": "Worn on the secondary.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 7,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_trail",
+    "name": "snare gloves",
+    "kind": "armor",
+    "slot": "hands",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "dex": 2,
+      "agi": 2
+    },
+    "blurb": "snare gloves. Trail gloves. The string and the fist both like them.",
+    "effects": "Worn on the hands.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 4,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_stride",
+    "name": "path shoes",
+    "kind": "armor",
+    "slot": "feet",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "agi": 3,
+      "dex": 1
+    },
+    "blurb": "path shoes. Light boots. Ground is covered, not planted.",
+    "effects": "Worn on the feet.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 4,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_well",
+    "name": "candle circlet",
+    "kind": "armor",
+    "slot": "head",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "int": 2,
+      "mana": 10
+    },
+    "blurb": "candle circlet. A circlet that holds a little extra mana.",
+    "effects": "Worn on the head.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 3,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_hymn",
+    "name": "hearth robe",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 2.4,
+    "bonuses": {
+      "wis": 2,
+      "mana": 8,
+      "hp": 6
+    },
+    "blurb": "hearth robe. A hymn robe. Healing sits closer to the cloth.",
+    "effects": "Worn on the chest.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 4,
+    "tier": 1
+  },
+  {
+    "stack": 1,
+    "id": "chase_t1_spark",
+    "name": "kindling staff",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 1,
+    "value": 52,
+    "weight": 3,
+    "bonuses": {
+      "int": 2,
+      "wis": 1,
+      "mana": 6
+    },
+    "blurb": "kindling staff. A focus staff. The bolt hits harder than the wood should allow.",
+    "effects": "Worn in the hand.",
+    "grip": "staff",
+    "damage": {
+      "n": 1,
+      "sides": 5,
+      "bonus": 2
+    },
+    "delayMs": 2800,
+    "look": "weapon_staff"
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_edge",
+    "name": "toll-road cleaver",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 3,
+    "bonuses": {
+      "str": 3
+    },
+    "blurb": "toll-road cleaver. A heavy edge. Slow, and it ends an argument.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 3
+    },
+    "delayMs": 2400
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_swift",
+    "name": "reeve knife",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 3,
+    "bonuses": {
+      "dex": 3,
+      "agi": 2
+    },
+    "blurb": "reeve knife. A light edge. The second cut comes before the first is forgotten.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 3
+    },
+    "delayMs": 1700
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_hook",
+    "name": "slate hook",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 3,
+    "bonuses": {
+      "str": 2,
+      "sta": 2
+    },
+    "blurb": "slate hook. A hooked axe. It bites, and it does not slip the hand.",
+    "effects": "Worn in the hand.",
+    "grip": "axe",
+    "damage": {
+      "n": 1,
+      "sides": 7,
+      "bonus": 4
+    },
+    "delayMs": 2100
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_wall",
+    "name": "tollhouse plate",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 3,
+      "hp": 9
+    },
+    "blurb": "tollhouse plate. A thick chestpiece. Armor first, comfort later.",
+    "effects": "Worn on the chest.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 10,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_heart",
+    "name": "ridge mail",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 4,
+      "hp": 15
+    },
+    "blurb": "ridge mail. A lined chestpiece. Less iron, more breath.",
+    "effects": "Worn on the chest.",
+    "armorType": "chain",
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "ac": 8,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_bastion",
+    "name": "ridge guard",
+    "kind": "armor",
+    "slot": "secondary",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 3
+    },
+    "blurb": "ridge guard. A named guard. It covers the body the weapon leaves open.",
+    "effects": "Worn on the secondary.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 9,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_trail",
+    "name": "ridge gloves",
+    "kind": "armor",
+    "slot": "hands",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "dex": 3,
+      "agi": 3
+    },
+    "blurb": "ridge gloves. Trail gloves. The string and the fist both like them.",
+    "effects": "Worn on the hands.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 6,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_stride",
+    "name": "ridge boots",
+    "kind": "armor",
+    "slot": "feet",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "agi": 4,
+      "dex": 2
+    },
+    "blurb": "ridge boots. Light boots. Ground is covered, not planted.",
+    "effects": "Worn on the feet.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 6,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_well",
+    "name": "rune circlet",
+    "kind": "armor",
+    "slot": "head",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "int": 3,
+      "mana": 11
+    },
+    "blurb": "rune circlet. A circlet that holds a little extra mana.",
+    "effects": "Worn on the head.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 5,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_hymn",
+    "name": "chapel robe",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 2.4,
+    "bonuses": {
+      "wis": 3,
+      "mana": 9,
+      "hp": 7
+    },
+    "blurb": "chapel robe. A hymn robe. Healing sits closer to the cloth.",
+    "effects": "Worn on the chest.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 6,
+    "tier": 2
+  },
+  {
+    "stack": 1,
+    "id": "chase_t2_spark",
+    "name": "ridge staff",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 11,
+    "value": 100,
+    "weight": 3,
+    "bonuses": {
+      "int": 3,
+      "wis": 2,
+      "mana": 7
+    },
+    "blurb": "ridge staff. A focus staff. The bolt hits harder than the wood should allow.",
+    "effects": "Worn in the hand.",
+    "grip": "staff",
+    "damage": {
+      "n": 1,
+      "sides": 5,
+      "bonus": 3
+    },
+    "delayMs": 2800,
+    "look": "weapon_staff"
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_edge",
+    "name": "hollow cleaver",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 3,
+    "bonuses": {
+      "str": 4
+    },
+    "blurb": "hollow cleaver. A heavy edge. Slow, and it ends an argument.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 1,
+      "sides": 8,
+      "bonus": 4
+    },
+    "delayMs": 2400
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_swift",
+    "name": "sable knife",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 3,
+    "bonuses": {
+      "dex": 4,
+      "agi": 3
+    },
+    "blurb": "sable knife. A light edge. The second cut comes before the first is forgotten.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 4
+    },
+    "delayMs": 1700
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_hook",
+    "name": "ash hook",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 3,
+    "bonuses": {
+      "str": 3,
+      "sta": 3
+    },
+    "blurb": "ash hook. A hooked axe. It bites, and it does not slip the hand.",
+    "effects": "Worn in the hand.",
+    "grip": "axe",
+    "damage": {
+      "n": 1,
+      "sides": 7,
+      "bonus": 5
+    },
+    "delayMs": 2100
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_wall",
+    "name": "keep plate",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 4,
+      "hp": 10
+    },
+    "blurb": "keep plate. A thick chestpiece. Armor first, comfort later.",
+    "effects": "Worn on the chest.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 12,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_heart",
+    "name": "keep mail",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 5,
+      "hp": 16
+    },
+    "blurb": "keep mail. A lined chestpiece. Less iron, more breath.",
+    "effects": "Worn on the chest.",
+    "armorType": "chain",
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "ac": 10,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_bastion",
+    "name": "keep guard",
+    "kind": "armor",
+    "slot": "secondary",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 4
+    },
+    "blurb": "keep guard. A named guard. It covers the body the weapon leaves open.",
+    "effects": "Worn on the secondary.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 11,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_trail",
+    "name": "keep gloves",
+    "kind": "armor",
+    "slot": "hands",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "dex": 4,
+      "agi": 4
+    },
+    "blurb": "keep gloves. Trail gloves. The string and the fist both like them.",
+    "effects": "Worn on the hands.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 8,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_stride",
+    "name": "keep boots",
+    "kind": "armor",
+    "slot": "feet",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "agi": 5,
+      "dex": 3
+    },
+    "blurb": "keep boots. Light boots. Ground is covered, not planted.",
+    "effects": "Worn on the feet.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 8,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_well",
+    "name": "keep circlet",
+    "kind": "armor",
+    "slot": "head",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "int": 4,
+      "mana": 12
+    },
+    "blurb": "keep circlet. A circlet that holds a little extra mana.",
+    "effects": "Worn on the head.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 7,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_hymn",
+    "name": "keep robe",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 2.4,
+    "bonuses": {
+      "wis": 4,
+      "mana": 10,
+      "hp": 8
+    },
+    "blurb": "keep robe. A hymn robe. Healing sits closer to the cloth.",
+    "effects": "Worn on the chest.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 8,
+    "tier": 3
+  },
+  {
+    "stack": 1,
+    "id": "chase_t3_spark",
+    "name": "keep staff",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 21,
+    "value": 190,
+    "weight": 3,
+    "bonuses": {
+      "int": 4,
+      "wis": 3,
+      "mana": 8
+    },
+    "blurb": "keep staff. A focus staff. The bolt hits harder than the wood should allow.",
+    "effects": "Worn in the hand.",
+    "grip": "staff",
+    "damage": {
+      "n": 1,
+      "sides": 5,
+      "bonus": 4
+    },
+    "delayMs": 2800,
+    "look": "weapon_staff"
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_edge",
+    "name": "cinder cleaver",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 3,
+    "bonuses": {
+      "str": 5
+    },
+    "blurb": "cinder cleaver. A heavy edge. Slow, and it ends an argument.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 5
+    },
+    "delayMs": 2400
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_swift",
+    "name": "cantor knife",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 3,
+    "bonuses": {
+      "dex": 5,
+      "agi": 4
+    },
+    "blurb": "cantor knife. A light edge. The second cut comes before the first is forgotten.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 2,
+      "sides": 6,
+      "bonus": 5
+    },
+    "delayMs": 1700
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_hook",
+    "name": "cinder hook",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 3,
+    "bonuses": {
+      "str": 4,
+      "sta": 4
+    },
+    "blurb": "cinder hook. A hooked axe. It bites, and it does not slip the hand.",
+    "effects": "Worn in the hand.",
+    "grip": "axe",
+    "damage": {
+      "n": 2,
+      "sides": 7,
+      "bonus": 6
+    },
+    "delayMs": 2100
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_wall",
+    "name": "cinder plate",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 5,
+      "hp": 11
+    },
+    "blurb": "cinder plate. A thick chestpiece. Armor first, comfort later.",
+    "effects": "Worn on the chest.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 14,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_heart",
+    "name": "cinder mail",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 6,
+      "hp": 17
+    },
+    "blurb": "cinder mail. A lined chestpiece. Less iron, more breath.",
+    "effects": "Worn on the chest.",
+    "armorType": "chain",
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "ac": 12,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_bastion",
+    "name": "cinder guard",
+    "kind": "armor",
+    "slot": "secondary",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 5
+    },
+    "blurb": "cinder guard. A named guard. It covers the body the weapon leaves open.",
+    "effects": "Worn on the secondary.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 13,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_trail",
+    "name": "cinder gloves",
+    "kind": "armor",
+    "slot": "hands",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "dex": 5,
+      "agi": 5
+    },
+    "blurb": "cinder gloves. Trail gloves. The string and the fist both like them.",
+    "effects": "Worn on the hands.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 10,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_stride",
+    "name": "cinder boots",
+    "kind": "armor",
+    "slot": "feet",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "agi": 6,
+      "dex": 4
+    },
+    "blurb": "cinder boots. Light boots. Ground is covered, not planted.",
+    "effects": "Worn on the feet.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 10,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_well",
+    "name": "cinder circlet",
+    "kind": "armor",
+    "slot": "head",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "int": 5,
+      "mana": 13
+    },
+    "blurb": "cinder circlet. A circlet that holds a little extra mana.",
+    "effects": "Worn on the head.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 9,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_hymn",
+    "name": "cinder robe",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 2.4,
+    "bonuses": {
+      "wis": 5,
+      "mana": 11,
+      "hp": 9
+    },
+    "blurb": "cinder robe. A hymn robe. Healing sits closer to the cloth.",
+    "effects": "Worn on the chest.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 10,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t4_spark",
+    "name": "cinder staff",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 31,
+    "value": 350,
+    "weight": 3,
+    "bonuses": {
+      "int": 5,
+      "wis": 4,
+      "mana": 9
+    },
+    "blurb": "cinder staff. A focus staff. The bolt hits harder than the wood should allow.",
+    "effects": "Worn in the hand.",
+    "grip": "staff",
+    "damage": {
+      "n": 2,
+      "sides": 5,
+      "bonus": 5
+    },
+    "delayMs": 2800,
+    "look": "weapon_staff"
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_edge",
+    "name": "undying cleaver",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 3,
+    "bonuses": {
+      "str": 6
+    },
+    "blurb": "undying cleaver. A heavy edge. Slow, and it ends an argument.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 2,
+      "sides": 8,
+      "bonus": 6
+    },
+    "delayMs": 2400
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_swift",
+    "name": "seal knife",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 3,
+    "bonuses": {
+      "dex": 6,
+      "agi": 5
+    },
+    "blurb": "seal knife. A light edge. The second cut comes before the first is forgotten.",
+    "effects": "Worn in the hand.",
+    "grip": "blade",
+    "damage": {
+      "n": 2,
+      "sides": 6,
+      "bonus": 6
+    },
+    "delayMs": 1700
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_hook",
+    "name": "stoneking hook",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 3,
+    "bonuses": {
+      "str": 5,
+      "sta": 5
+    },
+    "blurb": "stoneking hook. A hooked axe. It bites, and it does not slip the hand.",
+    "effects": "Worn in the hand.",
+    "grip": "axe",
+    "damage": {
+      "n": 2,
+      "sides": 7,
+      "bonus": 7
+    },
+    "delayMs": 2100
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_wall",
+    "name": "undying plate",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 6,
+      "hp": 12
+    },
+    "blurb": "undying plate. A thick chestpiece. Armor first, comfort later.",
+    "effects": "Worn on the chest.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 16,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_heart",
+    "name": "undying mail",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 7,
+      "hp": 18
+    },
+    "blurb": "undying mail. A lined chestpiece. Less iron, more breath.",
+    "effects": "Worn on the chest.",
+    "armorType": "chain",
+    "wearers": [
+      "warrior",
+      "berserker"
+    ],
+    "ac": 14,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_bastion",
+    "name": "undying guard",
+    "kind": "armor",
+    "slot": "secondary",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "sta": 6
+    },
+    "blurb": "undying guard. A named guard. It covers the body the weapon leaves open.",
+    "effects": "Worn on the secondary.",
+    "armorType": "plate",
+    "wearers": [
+      "warrior",
+      "cleric",
+      "paladin"
+    ],
+    "ac": 15,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_trail",
+    "name": "undying gloves",
+    "kind": "armor",
+    "slot": "hands",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "dex": 6,
+      "agi": 6
+    },
+    "blurb": "undying gloves. Trail gloves. The string and the fist both like them.",
+    "effects": "Worn on the hands.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 12,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_stride",
+    "name": "undying boots",
+    "kind": "armor",
+    "slot": "feet",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "agi": 7,
+      "dex": 5
+    },
+    "blurb": "undying boots. Light boots. Ground is covered, not planted.",
+    "effects": "Worn on the feet.",
+    "armorType": "leather",
+    "wearers": [
+      "warrior",
+      "berserker",
+      "rogue",
+      "shaman",
+      "warden",
+      "ranger"
+    ],
+    "ac": 12,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_well",
+    "name": "undying circlet",
+    "kind": "armor",
+    "slot": "head",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "int": 6,
+      "mana": 14
+    },
+    "blurb": "undying circlet. A circlet that holds a little extra mana.",
+    "effects": "Worn on the head.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 11,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_hymn",
+    "name": "undying robe",
+    "kind": "armor",
+    "slot": "chest",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 2.4,
+    "bonuses": {
+      "wis": 6,
+      "mana": 12,
+      "hp": 10
+    },
+    "blurb": "undying robe. A hymn robe. Healing sits closer to the cloth.",
+    "effects": "Worn on the chest.",
+    "armorType": "cloth",
+    "wearers": [
+      "shaman",
+      "rogue",
+      "warden",
+      "wizard",
+      "enchanter",
+      "magician",
+      "druid",
+      "cleric"
+    ],
+    "ac": 12,
+    "tier": 4
+  },
+  {
+    "stack": 1,
+    "id": "chase_t5_spark",
+    "name": "undying staff",
+    "kind": "weapon",
+    "slot": "primary",
+    "reqLevel": 41,
+    "value": 590,
+    "weight": 3,
+    "bonuses": {
+      "int": 6,
+      "wis": 5,
+      "mana": 10
+    },
+    "blurb": "undying staff. A focus staff. The bolt hits harder than the wood should allow.",
+    "effects": "Worn in the hand.",
+    "grip": "staff",
+    "damage": {
+      "n": 2,
+      "sides": 5,
+      "bonus": 6
+    },
+    "delayMs": 2800,
+    "look": "weapon_staff"
+  },
+  {
+    "id": "oak_knuckles",
+    "name": "oak knuckles",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 12,
+    "damage": {
+      "n": 1,
+      "sides": 5,
+      "bonus": 2
+    },
+    "delayMs": 1380,
+    "value": 58,
+    "weight": 0.8,
+    "stack": 1,
+    "bonuses": {
+      "agi": 1,
+      "dex": 1
+    },
+    "blurb": "Oak caps over corded wraps. A warden on the ridge roads wears these.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "id": "ridge_cestus",
+    "name": "ridge cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 18,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "delayMs": 1420,
+    "value": 110,
+    "weight": 1.1,
+    "stack": 1,
+    "bonuses": {
+      "agi": 2,
+      "dex": 1
+    },
+    "blurb": "Bronze ridges across the fist. Heavier than wraps, still a warden weapon.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "id": "hollow_cestus",
+    "name": "hollow cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 28,
+    "damage": {
+      "n": 2,
+      "sides": 5,
+      "bonus": 2
+    },
+    "delayMs": 1320,
+    "value": 230,
+    "weight": 1.2,
+    "stack": 1,
+    "bonuses": {
+      "agi": 2,
+      "dex": 2
+    },
+    "blurb": "A cestus taken from the hollow camps. The beat stays quick.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "id": "fen_cestus",
+    "name": "fen cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 33,
+    "damage": {
+      "n": 2,
+      "sides": 6,
+      "bonus": 2
+    },
+    "delayMs": 1340,
+    "value": 310,
+    "weight": 1.3,
+    "stack": 1,
+    "bonuses": {
+      "agi": 3,
+      "dex": 2
+    },
+    "blurb": "Fen-bronze over wrapped knuckles. It does not slip in the wet.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "id": "seal_cestus",
+    "name": "seal cestus",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "fist",
+    "reqLevel": 42,
+    "damage": {
+      "n": 2,
+      "sides": 6,
+      "bonus": 3
+    },
+    "delayMs": 1300,
+    "value": 560,
+    "weight": 1.4,
+    "stack": 1,
+    "bonuses": {
+      "agi": 3,
+      "dex": 2
+    },
+    "blurb": "A late cestus from the sealed holds. Fast, and it hits like a hammer.",
+    "effects": "Melee. Fists. Fast and light."
+  },
+  {
+    "id": "pine_shortbow",
+    "name": "pine shortbow",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 12,
+    "damage": {
+      "n": 1,
+      "sides": 6,
+      "bonus": 2
+    },
+    "delayMs": 2050,
+    "value": 64,
+    "weight": 2.9,
+    "stack": 1,
+    "bonuses": {
+      "dex": 1
+    },
+    "blurb": "A pine bow from the first long roads. Quicker than the ash shortbow.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "id": "dusk_recurve",
+    "name": "dusk recurve",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 22,
+    "damage": {
+      "n": 2,
+      "sides": 5,
+      "bonus": 2
+    },
+    "delayMs": 1980,
+    "value": 180,
+    "weight": 3.0,
+    "stack": 1,
+    "bonuses": {
+      "dex": 2
+    },
+    "blurb": "A dark recurve from the night roads. The second shot is already nocked.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  },
+  {
+    "id": "march_warbow",
+    "name": "march warbow",
+    "kind": "weapon",
+    "slot": "primary",
+    "grip": "bow",
+    "reqLevel": 42,
+    "damage": {
+      "n": 2,
+      "sides": 7,
+      "bonus": 3
+    },
+    "delayMs": 2150,
+    "value": 540,
+    "weight": 3.7,
+    "stack": 1,
+    "bonuses": {
+      "dex": 3
+    },
+    "blurb": "A warbow from the dread march. Heavy, and the shaft does not wander.",
+    "effects": "Ranged bow. Worn in the hand.",
+    "look": "weapon_bow"
+  }
+]

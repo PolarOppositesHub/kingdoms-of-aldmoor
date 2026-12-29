@@ -1230,7 +1230,7 @@ export function mountHud(api: GameApi): void {
   });
   const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   panel.addEventListener('pointerover', (event) => {
-    if (!finePointer()) return;
+    if (!finePointer() || event.buttons !== 0) return;
     const host = inspectHost(event.target);
     if (!host || !host.dataset.item) return;
     detail = readFocus(host);
@@ -2500,6 +2500,8 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => bool
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-drag]');
     if (!button || event.button !== 0) return;
     if (button.dataset.drag !== 'bag' && button.dataset.drag !== 'item') return;
+    const tip = panel.querySelector<HTMLElement>('#item-popover');
+    if (tip) tip.hidden = true;
     const kind = button.dataset.drag === 'bag' ? 'bag' : 'item';
     drag = {
       kind,
@@ -2516,6 +2518,8 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => bool
     if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
     drag.moved = true;
     onDrag();
+    const tip = panel.querySelector<HTMLElement>('#item-popover');
+    if (tip) tip.hidden = true;
     ghost.hidden = false;
     ghost.style.left = `${event.clientX + 8}px`;
     ghost.style.top = `${event.clientY + 8}px`;
@@ -2526,7 +2530,9 @@ function bindBagDrag(panel: HTMLElement, onDrag: () => void, blocked: () => bool
     drag = null;
     ghost.hidden = true;
     if (!current.moved || blocked()) return;
-    const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-drop]');
+    const hit = document.elementsFromPoint(event.clientX, event.clientY)
+      .map((node) => (node instanceof Element ? node.closest<HTMLElement>('[data-drop]') : null))
+      .find((node) => node && !node.closest('#item-popover'));
     if (!hit) return;
     if (current.kind === 'bag' && hit.dataset.drop === 'bag') {
       pushIntent({ type: 'moveBag', from: current.bag, to: Number(hit.dataset.holder) });

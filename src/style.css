@@ -1070,8 +1070,9 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   padding: 0;
 }
 #panel[hidden] { display: none; }
-#panel .sheet,
-#item-popover { pointer-events: auto; }
+#panel .sheet { pointer-events: auto; }
+#item-popover { pointer-events: none; }
+#item-popover button, #item-popover input, #item-popover .qty-ctl { pointer-events: auto; }
 #window-host { display: contents; }
 .sheet {
   position: relative;
@@ -1265,7 +1266,9 @@ button.sheet-backdrop:active { transform: none; }
   width: min(100%, 320px);
   margin: 0 auto;
 }
+.slot-ring { grid-column: 1; grid-row: 1; }
 .slot-head { grid-column: 2; grid-row: 1; }
+.slot-charm { grid-column: 3; grid-row: 1; }
 .slot-chest { grid-column: 1; grid-row: 2; }
 .slot-hands { grid-column: 3; grid-row: 2; }
 .slot-legs { grid-column: 1; grid-row: 3; }
@@ -2659,11 +2662,13 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   align-items: center;
   flex: none;
 }
-.sheet.gear .slot-head { grid-column: 1; grid-row: 1; }
-.sheet.gear .slot-chest { grid-column: 3; grid-row: 1; }
-.sheet.gear .slot-hands { grid-column: 1; grid-row: 2; }
-.sheet.gear .slot-legs { grid-column: 3; grid-row: 2; }
-.sheet.gear .slot-feet { grid-column: 1; grid-row: 3; }
+.sheet.gear .slot-ring { grid-column: 1; grid-row: 1; }
+.sheet.gear .slot-head { grid-column: 2; grid-row: 1; }
+.sheet.gear .slot-charm { grid-column: 3; grid-row: 1; }
+.sheet.gear .slot-chest { grid-column: 1; grid-row: 2; }
+.sheet.gear .slot-hands { grid-column: 3; grid-row: 2; }
+.sheet.gear .slot-legs { grid-column: 1; grid-row: 3; }
+.sheet.gear .slot-feet { grid-column: 3; grid-row: 3; }
 .sheet.gear .slot-primary { grid-column: 2; grid-row: 3; }
 .sheet.gear .slot-secondary { grid-column: 3; grid-row: 3; }
 .sheet.gear .slot-light { grid-column: 2; grid-row: 4; }
@@ -2966,7 +2971,9 @@ html[data-hotbar="arc"] #app[data-layout="portrait"] .util-row {
   grid-template-rows: repeat(4, var(--slot, 48px));
   gap: 4px;
 }
+.sheet.gear.char-sheet .slot-ring { grid-column: 1; grid-row: 1; }
 .sheet.gear.char-sheet .slot-head { grid-column: 2; grid-row: 1; }
+.sheet.gear.char-sheet .slot-charm { grid-column: 3; grid-row: 1; }
 .sheet.gear.char-sheet .slot-chest { grid-column: 1; grid-row: 2; }
 .sheet.gear.char-sheet .slot-hands { grid-column: 3; grid-row: 2; }
 .sheet.gear.char-sheet .slot-legs { grid-column: 1; grid-row: 3; }

@@ -65,6 +65,8 @@ import phase5Dialogue from '../content/phase5-dialogue.json';
 import phase5Maps from '../content/phase5-maps.json';
 import phase5Vendors from '../content/phase5-vendors.json';
 import phase5Items from '../content/phase5-items.json';
+import lootPassItems from '../content/loot-pass-items.json';
+import { applyLootPass, applyQuestGear } from './lootPass';
 import { TOWN_FOLK } from '../../tools/town-folk.mjs';
 import { applyServiceTopics, cloneDialogue, folkDialogue } from './dialogueTopics';
 
@@ -94,8 +96,8 @@ function indexById<T extends { id: string }>(rows: T[]): Record<string, T> {
 }
 
 export function loadContent(): ContentDb {
-  const items = indexById([...(itemsJson as ItemDef[]), ...(armorJson as ItemDef[]), ...(phase3Items as ItemDef[]), ...(phase4Items as ItemDef[]), ...(phase5Items as ItemDef[])]);
-  if (Object.keys(items).length !== (itemsJson as ItemDef[]).length + (armorJson as ItemDef[]).length + (phase3Items as ItemDef[]).length + (phase4Items as ItemDef[]).length + (phase5Items as ItemDef[]).length) {
+  const items = indexById([...(itemsJson as ItemDef[]), ...(armorJson as ItemDef[]), ...(phase3Items as ItemDef[]), ...(phase4Items as ItemDef[]), ...(phase5Items as ItemDef[]), ...(lootPassItems as ItemDef[])]);
+  if (Object.keys(items).length !== (itemsJson as ItemDef[]).length + (armorJson as ItemDef[]).length + (phase3Items as ItemDef[]).length + (phase4Items as ItemDef[]).length + (phase5Items as ItemDef[]).length + (lootPassItems as ItemDef[]).length) {
     throw new Error('armor ids collide with other items');
   }
   const rules = armorRules as {
@@ -112,8 +114,8 @@ export function loadContent(): ContentDb {
       throw new Error(`${item.id} wearers do not match the ${item.armorType} rule`);
     }
   }
-  const scalePieces = (phase5Items as ItemDef[]).filter((item) => item.armorType === 'scale');
-  if (scalePieces.length < 20) throw new Error('scale armor is not stocked');
+  const scalePieces = [...(phase5Items as ItemDef[]), ...(lootPassItems as ItemDef[])].filter((item) => item.armorType === 'scale');
+  if (scalePieces.length < 24) throw new Error('scale armor is not stocked');
   for (const item of scalePieces) {
     if (JSON.stringify(item.wearers) !== JSON.stringify(rules.wearers.scale)) {
       throw new Error(`${item.id} wearers do not match the scale rule`);
@@ -150,6 +152,7 @@ export function loadContent(): ContentDb {
   const mobRows = [...(mobsJson as MobDef[]), ...(southMobs as MobDef[]), ...(canonMobs as MobDef[]), ...(phase2Mobs as MobDef[]), ...(phase3Mobs as MobDef[]), ...(phase4Mobs as MobDef[]), ...(phase5Mobs as MobDef[])];
   const mobs = indexById(mobRows);
   if (Object.keys(mobs).length !== mobRows.length) throw new Error('mob ids collide');
+  applyLootPass({ items, mobs, merchant: { vendors }, maps, npcs: {}, dialogue: {}, abilities: {}, classes: {}, tuning: tuningJson as ContentDb['tuning'], economy: economyJson, player: playerJson, roster: rosterJson as Roster, quests: [] });
   const folkNpcs: NpcDef[] = TOWN_FOLK.map((folk) => ({
     id: folk.id,
     name: folk.name,
@@ -178,7 +181,7 @@ export function loadContent(): ContentDb {
       if (!items[loot.itemId]) throw new Error(`${mob.id} loot missing ${loot.itemId}`);
     }
   }
-  return {
+  const loaded: ContentDb = {
     items,
     mobs,
     npcs,
@@ -193,4 +196,6 @@ export function loadContent(): ContentDb {
     quests: [...(questsJson as QuestDef[]), ...(southQuests as QuestDef[]), ...(canonQuests as QuestDef[]), ...(phase2Quests as QuestDef[]), ...(phase3Quests as QuestDef[]), ...(phase4Quests as QuestDef[]), ...(phase5Quests as QuestDef[])],
     maps,
   };
+  applyQuestGear(loaded.quests, loaded.items);
+  return loaded;
 }

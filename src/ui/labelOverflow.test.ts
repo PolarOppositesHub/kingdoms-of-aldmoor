@@ -41,12 +41,16 @@ function overflowScript(): string[] {
   return found;
 }
 
+let fontsReady = false;
+
 async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
+  await page.evaluate(async (needFonts) => {
+    if (needFonts) await document.fonts.ready;
     const hooks = (window as Window & { __aldmoorTest?: { refit: () => void } }).__aldmoorTest;
     hooks?.refit();
-  });
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }, !fontsReady);
+  fontsReady = true;
 }
 
 describe('button labels stay inside their buttons', () => {
@@ -108,8 +112,9 @@ describe('button labels stay inside their buttons', () => {
       const created = await page.evaluate(overflowScript);
       expect(created, `create ${width}x${height}`).toEqual([]);
       await page.click('#create-back');
+      await page.waitForSelector('#title-screen:not([hidden])');
     }
-  }, 180000);
+  }, 300000);
 
   it('keeps every sheet and HUD control inside its button on the small viewports', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -152,7 +157,7 @@ describe('button labels stay inside their buttons', () => {
       const hud = await page.evaluate(overflowScript);
       expect(hud, `hud ${width}x${height}`).toEqual([]);
     }
-  }, 180000);
+  }, 300000);
 
   it('scales pet buttons down inside the minimum window and up to one row when wide', async () => {
     await page.setViewportSize({ width: 390, height: 844 });

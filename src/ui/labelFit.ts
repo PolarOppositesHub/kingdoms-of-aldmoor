@@ -83,6 +83,7 @@ export const LABEL_ABBREVIATIONS: Record<string, string> = {
   unequip: 'Off',
   secondary: 'Off',
   primary: 'Main',
+  charm: 'Chm',
   random: 'Roll',
   'no food': 'Food',
   'valdorian blue': 'Blue',
