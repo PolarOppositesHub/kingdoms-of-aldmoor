@@ -20,10 +20,10 @@ export interface RingActor {
 export function targetRingSize(actor: RingActor, bodyHeight = 24): TargetRingSize {
   const scale = actor.scale && actor.scale > 0 ? actor.scale : 1;
   const tall = actor.kind === 'npc' || actor.kind === 'player' || actor.ally === true || bodyHeight >= 32;
-  const glowW = (tall ? 34 : 26) * scale;
-  const glowH = (tall ? 14 : 11) * scale;
-  const ringW = (tall ? 24 : 18) * scale;
-  const ringH = (tall ? 10 : 8) * scale;
+  const glowW = (tall ? 34 : 28) * scale;
+  const glowH = (tall ? 14 : 12) * scale;
+  const ringW = (tall ? 24 : 20) * scale;
+  const ringH = (tall ? 10 : 9) * scale;
   return { glowW, glowH, ringW, ringH };
 }
 

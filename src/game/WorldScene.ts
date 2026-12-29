@@ -1428,8 +1428,8 @@ export class WorldScene extends Phaser.Scene {
       const color = gap <= -4 ? 0x9aa3ad : gap === -3 ? 0x6dba74 : gap === -2 ? 0x7ec8e3 : gap === -1 ? 0x6ea0e0 : gap === 0 ? 0xf4f0e6 : gap <= 2 ? 0xe6c15a : 0xe15d4c;
       const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 160);
       const size = targetRingSize(target, view?.sprite.displayHeight ?? 24);
-      this.strokeRingHalf(this.bracketBack, x, y - 2, size.glowW, size.glowH, 'back', 5, color, 0.16 * pulse);
-      this.strokeRingHalf(this.bracketBack, x, y - 2, size.ringW, size.ringH, 'back', 2, color, 0.42);
+      this.strokeRingHalf(this.bracketBack, x, y - 2, size.glowW, size.glowH, 'back', 5, color, 0.2 * pulse);
+      this.strokeRingHalf(this.bracketBack, x, y - 2, size.ringW, size.ringH, 'back', 2, color, 0.58);
       this.strokeRingHalf(this.bracket, x, y - 2, size.glowW, size.glowH, 'front', 5, color, 0.28 * pulse);
       this.strokeRingHalf(this.bracket, x, y - 2, size.ringW, size.ringH, 'front', 2, color, 0.95);
     }
