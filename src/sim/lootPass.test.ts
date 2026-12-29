@@ -12,9 +12,16 @@ import { wearRefusal } from './wear';
 import type { ItemDef, MapData } from './types';
 
 const content = loadContent();
+const HOFFENDER_RAW = JSON.parse(readFileSync(join(process.cwd(), 'src/assets/hoffender.tmj'), 'utf8')) as TiledJson;
+let hoffenderMap: MapData | null = null;
 
 function hoffender(): MapData {
-  return parseTiledMap(JSON.parse(readFileSync(join(process.cwd(), 'src/assets/hoffender.tmj'), 'utf8')) as TiledJson);
+  if (!hoffenderMap) hoffenderMap = parseTiledMap(HOFFENDER_RAW);
+  return hoffenderMap;
+}
+
+function freshHoffender(): MapData {
+  return parseTiledMap(HOFFENDER_RAW);
 }
 
 function gearLoot(mobId: string) {
@@ -100,9 +107,9 @@ describe('v0.4.0 loot pass', () => {
       { id: 'caster', classId: 'wizard', match: (item) => item.armorType === 'cloth' || item.grip === 'staff' || Boolean(item.bonuses?.int || item.bonuses?.mana) },
       { id: 'healer', classId: 'cleric', match: (item) => item.armorType === 'cloth' || item.armorType === 'plate' || Boolean(item.bonuses?.wis || item.bonuses?.mana) },
     ];
+    const state = createWorld(content, hoffender(), 7);
     for (const band of [1, 2, 3, 4, 5] as const) {
       for (const archetype of archetypes) {
-        const state = createWorld(content, hoffender(), 7);
         state.classId = archetype.classId;
         state.level = band * 10;
         const options = Object.values(content.items).filter((item) => {
@@ -130,7 +137,7 @@ describe('v0.4.0 loot pass', () => {
       expect(item.reqLevel ?? 1).toBeLessThanOrEqual(5);
       expect(item.id.startsWith('chase_t5') || item.id.startsWith('named_t5')).toBe(false);
     }
-    const map = hoffender();
+    const map = freshHoffender();
     applyTownFringe(map, content);
     for (const mob of Object.values(content.mobs)) {
       if (!mob.id.startsWith('fringe_')) continue;
