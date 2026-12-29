@@ -18,6 +18,7 @@ import { climbLadder, houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, s
 import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
 import { gateHailText, nearPostern, nearestCityGate, posternText } from './cityGates';
+import { combatLogNear, creditSiegeKill, holdsPeace, noteSiegeHit, playerHelped, siegeActive } from './siege';
 import { gatesClosedAt, worldHour } from './worldClock';
 
 export { addItem };
@@ -191,7 +192,7 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   const player = getPlayer(state);
   const kind = ability.kind ?? 'strike';
   const self = kind === 'heal' || kind === 'ward' || kind === 'summon' || kind === 'conjure';
-  if (!self && isSafe(map, player.x, player.y)) {
+  if (!self && holdsPeace(state, map, player.x, player.y)) {
     emit({ type: 'log', text: "You can't start a fight inside the palisade." });
     return;
   }
@@ -627,8 +628,8 @@ export function resolveStrike(
   flags?: { signature?: boolean },
 ): void {
   if (!target.alive || state.dead) return;
-  if (target.kind === 'player' && (state.invulnMs > 0 || (state.gm?.on && state.gm.invulnerable) || isSafe(map, target.x, target.y))) return;
-  if (source.kind === 'player' && isSafe(map, source.x, source.y)) return;
+  if (target.kind === 'player' && (state.invulnMs > 0 || (state.gm?.on && state.gm.invulnerable) || holdsPeace(state, map, target.x, target.y))) return;
+  if (source.kind === 'player' && holdsPeace(state, map, source.x, source.y)) return;
   emit({ type: 'swing', actorId: source.id });
   const chance = alwaysHit
     ? 1
@@ -647,7 +648,7 @@ export function resolveStrike(
       source.kind === 'player'
         ? `You miss ${objectName(target)}.`
         : `${cap(subject(source))} misses ${objectName(target)}.`;
-    emit({ type: 'log', text: line });
+    if (combatLogNear(state, source, target)) emit({ type: 'log', text: line });
     if (target.kind === 'player') frostTrail(state, source, emit);
     return;
   }
@@ -665,12 +666,14 @@ export function resolveStrike(
   if (source.kind === 'player') state.dps = notePlayerDamage(state.dps, state.timeMs, damage);
   if (target.kind === 'player') standUp(state, emit);
   emit({ type: 'damage', targetId: target.id, sourceId: source.id, amount: damage, crit });
+  if (source.kind === 'player' || source.pet) target.playerTouched = true;
+  noteSiegeHit(state, source, target);
   const how = crit ? ' hard' : '';
   const line =
     source.kind === 'player'
       ? `You ${verb} ${objectName(target)}${how} for ${damage}.`
       : `${cap(subject(source))} ${verb} ${objectName(target)}${how} for ${damage}.`;
-  emit({ type: 'log', text: line });
+  if (combatLogNear(state, source, target)) emit({ type: 'log', text: line });
   state.outOfCombatMs = 0;
   if (source.kind === 'player' && (state.gear?.lifesteal ?? 0) > 0 && target.kind === 'mob') {
     const leech = Math.floor(damage * state.gear.lifesteal);
@@ -761,11 +764,14 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   target.corpseMs = content.tuning.corpseFadeMs;
   target.respawnMs = target.pet ? 20000 : content.tuning.mobRespawnMs;
   creditRaidKill(state, target);
-  const raider = activeRaiderId(state);
-  const raidHelp = Boolean(raider) && source.ally && target.defId === raider;
-  if (source.kind === 'player' || source.pet || raidHelp) noteQuestKill(state, content, target.defId, emit);
-  if (source.kind === 'player' || source.pet || raidHelp) notePhoneKill(state, content, target.defId, emit);
-  emit({ type: 'log', text: `${cap(subject(target))} falls.` });
+  creditSiegeKill(state, target);
+  const helped = playerHelped(source, target);
+  if (helped) noteQuestKill(state, content, target.defId, emit);
+  if (helped) notePhoneKill(state, content, target.defId, emit);
+  const player = getPlayer(state);
+  if (helped || Math.hypot(target.x - player.x, target.y - player.y) <= 180) {
+    emit({ type: 'log', text: `${cap(subject(target))} falls.` });
+  }
   if (state.targetId === target.id) {
     state.targetId = null;
     if (state.autoAttackOffOnKill) state.autoAttack = false;
@@ -777,7 +783,7 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   for (const actor of state.actors) {
     if (actor.kind === 'mob') actor.hate = actor.hate.filter((hate) => hate.id !== target.id);
   }
-  if (source.kind !== 'player' && !raidHelp) return;
+  if (!helped) return;
   if (content.classes[state.classId]?.resource === 'rage') {
     const player = getPlayer(state);
     const healed = Math.min(4 + state.level, player.maxHp - player.hp);
@@ -997,7 +1003,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
     return;
   }
 
-  if (state.autoMoveTarget && state.autoAttack && !wet && state.targetId && !state.input.dest && !isSafe(map, player.x, player.y)) {
+  if (state.autoMoveTarget && state.autoAttack && !wet && state.targetId && !state.input.dest && !holdsPeace(state, map, player.x, player.y)) {
     const target = findActor(state, state.targetId);
     if (target?.alive && target.kind === 'mob') {
       const profile = weaponProfile(state, content);
@@ -1306,7 +1312,7 @@ function foeHates(actor: Actor, ids: string[]): boolean {
 /** Auto-attack is an engagement. A selected target, with no swing, is not. */
 function playerEngagedFoe(state: GameState, map: MapData): Actor | null {
   const player = getPlayer(state);
-  if (state.dead || !player.alive || isSafe(map, player.x, player.y) || isSwimming(map, player.x, player.y)) return null;
+  if (state.dead || !player.alive || holdsPeace(state, map, player.x, player.y) || isSwimming(map, player.x, player.y)) return null;
   if (!state.autoAttack) return null;
   const target = findActor(state, state.targetId);
   return liveFoe(target) ? target : null;
@@ -1421,7 +1427,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
   refreshMobActivity(state, map);
   const player = getPlayer(state);
   const tuning = content.tuning;
-  const playerHidden = state.dead || !player.alive || isSafe(map, player.x, player.y);
+  const playerHidden = state.dead || !player.alive || holdsPeace(state, map, player.x, player.y);
   // Crossing a gate hides the hero from new aggro, but a chase already underway
   // keeps going under the usual leash so the pack can be trained back to the guards.
   if (state.dead || !player.alive) {
@@ -1462,7 +1468,10 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     if (mob.ally) {
       const raider = activeRaiderId(state);
       const helpingRaid = Boolean(raider) && raidAtGate(state, state.zoneId);
-      if (helpingRaid) {
+      if (siegeActive(state, state.zoneId)) {
+        const foe = state.actors.filter((actor) => actor.siegeRaider && actor.alive).sort((a, b) => dist(a, mob) - dist(b, mob))[0];
+        if (foe && dist(mob, foe) < 320) mob.hate = [{ id: foe.id, amount: 10 }];
+      } else if (helpingRaid) {
         const foe = state.actors.filter((actor) => actor.defId === raider && actor.alive).sort((a, b) => dist(a, mob) - dist(b, mob))[0];
         if (foe && dist(mob, foe) < 280) mob.hate = [{ id: foe.id, amount: 8 }];
         else mob.hate = mob.hate.filter((hate) => hate.id !== player.id);
@@ -1483,6 +1492,9 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       if (guard && dist(mob, guard) <= def.aggroRange && !mob.hate.some((hate) => hate.id === guard.id)) {
         mob.hate.push({ id: guard.id, amount: 3 });
       }
+    } else if (mob.siegeRaider) {
+      const guard = state.actors.find((actor) => actor.ally && actor.alive && actor.defId === 'town_guard');
+      if (guard && !mob.hate.some((hate) => hate.id === guard.id)) mob.hate.push({ id: guard.id, amount: 5 });
     }
     if (state.gm?.on) mob.hate = [];
     if (mob.dormant) continue;
@@ -1496,8 +1508,14 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     const liveTarget = topHateTarget(state, mob);
     if (liveTarget && wallGuard(mob.defId)) {
-      mob.facing = facingOf(liveTarget.x - mob.x, liveTarget.y - mob.y, mob.facing);
-      mob.path = [];
+      const gap = dist(mob, liveTarget);
+      if (siegeActive(state, state.zoneId) && gap > (mob.defId === 'wall_archer' ? 72 : 26)) {
+        mob.ai = 'chase';
+        followPath(map, mob, liveTarget, def.speed * pace * (TICK_MS / 1000), true, tuning.footRx, tuning.footRy, 'wall');
+      } else {
+        mob.facing = facingOf(liveTarget.x - mob.x, liveTarget.y - mob.y, mob.facing);
+        mob.path = [];
+      }
       continue;
     }
     if (liveTarget) {
@@ -1558,7 +1576,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     const profile = weaponProfile(state, content);
     const los = !profile.ranged || lineOfSight(map, player.x, player.y, target?.x ?? 0, target?.y ?? 0);
     const heightOk = profile.ranged || !target || !meleeHeightBlocked(map, player.x, player.y, target.x, target.y);
-    if (target?.alive && target.kind === 'mob' && !target.ally && !isSafe(map, player.x, player.y) && dist(player, target) <= profile.reach && los && heightOk) {
+    if (target?.alive && target.kind === 'mob' && !target.ally && !holdsPeace(state, map, player.x, player.y) && dist(player, target) <= profile.reach && los && heightOk) {
       player.attackMs -= TICK_MS;
       if (player.attackMs <= 0) {
         player.facing = facingOf(target.x - player.x, target.y - player.y, player.facing);

@@ -156,7 +156,7 @@ function tileClosed(map: MapData, tx: number, ty: number, passage: Passage): boo
   if (passage === 'swim' && swimTile(map, tx, ty)) return false;
   if (solidTile(map, tx, ty)) return true;
   if (nightMouthClosed(map, tx, ty)) return true;
-  if (passage === 'mob' && safeTile(map, tx, ty)) return true;
+  if (passage === 'mob' && safeTile(map, tx, ty) && !(map.siegeOpen && map.siegeOpen[ty * map.width + tx])) return true;
   if (passage === 'mob') {
     const tile = map.ground[ty * map.width + tx] ?? 0;
     if (tile >= 406 && tile <= 457 && ((tile - 406) % 4 === 0 || (tile - 406) % 4 === 3)) return true;

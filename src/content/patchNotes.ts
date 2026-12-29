@@ -17,9 +17,30 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.2.1';
+export const PATCH_NOTES_VERSION = '0.3.0';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'siege-breaches',
+    label: 'Siege Breaches',
+    version: 'v0.3.0',
+    date: '2026-12-29',
+    notes: [
+      'Walled cities can suffer a siege breach. Raiders split a stretch of curtain wall, and the gap stays open until the wave is driven off.',
+      'Guards rally to the broken wall. You can fight in the gap from the street, shoot from the ramparts, or slip along the roofs to flank the raiders.',
+      'A short banner announces the breach without stopping your walk, and the minimap and zone map mark the broken wall.',
+      'When the wave is beaten, the watch seals the wall. Anyone standing in the gap is set on the nearest open ground.',
+      'Breach pay, kill experience, and quest credit go to a hero who actually fought, or whose pet did.',
+      'Distant guard fights stay out of the combat log, so the lines stay with you, your pet, and nearby steel.',
+      'The target ring sits on the ground: the far arc fades behind the foe, and the near arc wraps the feet.',
+      'Loot, rare-find, and fall sounds now play from packed effects, with no missing audio.',
+      'Experience text sits on a dark pill so it stays readable on Hoffender snow.',
+      'A round minimap sits clear of the D-pad on a phone held upright.',
+      'An uncharted map shows a short buy-a-chart hint and a faint outline instead of a blank tan sheet.',
+      'Townsfolk speech bubbles stagger so two nearby lines do not cover each other.',
+      'Level-up and reward notices stay in a slim banner and leave the hero and the walk controls free.',
+    ],
+  },
   {
     id: 'phone-hud-clear',
     label: 'Clear Phone HUD',

@@ -16,6 +16,7 @@ import { hydrateWalked, readWalked, recordWalk } from './fog';
 import { defaultClockMs, readClockMs } from './worldClock';
 import { ensureStarterTorches, readPlacedLights } from './placedLights';
 import { placeRooftopCaches } from './rooftops';
+import { applySiegeBreach, readSiege, type SiegeProgress } from './siege';
 
 export const SAVE_VERSION = 3;
 
@@ -121,6 +122,11 @@ export interface CharacterSave {
    * SAVE_VERSION stays 3.
    */
   openedCaches?: string[];
+  /**
+   * Siege breach progress. Absent on older saves, which load with no open breach.
+   * SAVE_VERSION stays 3.
+   */
+  siege?: SiegeProgress;
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -219,6 +225,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     prologue: state.prologue === 'due' ? 'due' : 'done',
     worn: snap?.worn ? { ...snap.worn } : { ...state.worn },
     ...(state.raid ? { raid: { ...state.raid } } : {}),
+    ...(state.siege ? { siege: { ...state.siege, tiles: state.siege.tiles.map((tile) => ({ ...tile })), corridor: state.siege.corridor.map((tile) => ({ ...tile })) } } : {}),
     phone: state.phone ? { ...state.phone, bounties: state.phone.bounties.map((row) => ({ ...row })), lots: state.phone.lots.map((row) => ({ ...row })), job: state.phone.job ? { ...state.phone.job } : null, run: state.phone.run ? { ...state.phone.run, mobIds: [...state.phone.run.mobIds] } : null, welcome: null } : emptyPhone(),
     ...(state.houseReturn ? { houseReturn: { ...state.houseReturn } } : {}),
     clockMs: readClockMs(state.clockMs ?? defaultClockMs()),
@@ -343,6 +350,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     prologue: row.prologue === 'due' ? 'due' : 'done',
     worn: readWorn(row.worn),
     ...(readRaid(row.raid) ? { raid: readRaid(row.raid) } : {}),
+    ...(readSiege(row.siege) ? { siege: readSiege(row.siege) } : {}),
     phone: readPhone(row.phone),
     ...(row.houseReturn && typeof row.houseReturn.zoneId === 'string' && typeof row.houseReturn.x === 'number' && typeof row.houseReturn.y === 'number'
       ? { houseReturn: { zoneId: row.houseReturn.zoneId, x: row.houseReturn.x, y: row.houseReturn.y } }
@@ -482,6 +490,9 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.autoAttackOffOnKill = save.autoAttackOffOnKill !== false;
   state.prologue = save.prologue === 'due' ? 'due' : 'done';
   state.raid = save.raid ? { ...save.raid } : null;
+  state.siege = save.siege ? { ...save.siege, tiles: save.siege.tiles.map((tile) => ({ ...tile })), corridor: save.siege.corridor.map((tile) => ({ ...tile })) } : null;
+  state.forceSiege = false;
+  if (state.siege?.active && state.siege.zoneId === map.zoneId) applySiegeBreach(map, state.siege);
   state.raidBarkAt = 0;
   state.worn = save.worn ? { ...save.worn } : {};
   state.phone = readPhone(save.phone);

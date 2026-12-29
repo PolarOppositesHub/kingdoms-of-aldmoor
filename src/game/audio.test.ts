@@ -231,7 +231,7 @@ describe('ambience placement', () => {
 });
 
 describe('shipped audio', () => {
-  const sfx = ['hit', 'hurt', 'miss', 'coin', 'level', 'aggro', 'death', 'ui', 'cast', 'snare', 'step', 'step2', 'door'];
+  const sfx = ['hit', 'hurt', 'miss', 'coin', 'level', 'aggro', 'death', 'ui', 'cast', 'snare', 'step', 'step2', 'door', 'loot', 'chime', 'burst'];
   const beds = ['town-square', 'wilds-forest', 'wilds-open', 'dungeon-cave', 'dungeon-grotto', 'sea-gentle', 'sea-surf', 'fire'];
   const scores = ['town-good', 'town-evil', 'wilds', 'combat', 'dungeon-drums', 'dungeon-dark', 'dungeon-ossuary', 'dungeon-temple', 'dungeon-catacombs'];
 

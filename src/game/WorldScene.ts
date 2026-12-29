@@ -39,6 +39,8 @@ import { playerVisuals } from '../sim/appearance';
 import { registerSeaZones } from '../sim/sea';
 import { paintAutotiledGround, wallLook } from './autotile';
 import { applyHourQuery, lightingAt, worldHour } from '../sim/worldClock';
+import { applySiegeQuery } from '../sim/siege';
+import { drawBreachOverlay } from './breachArt';
 import { prepareCityGates } from '../sim/cityGates';
 import { zoneTorchPosts } from '../sim/zoneLights';
 import { syncCityNight } from '../sim/cityGates';
@@ -158,6 +160,8 @@ export class WorldScene extends Phaser.Scene {
   private beams: { g: Phaser.GameObjects.Graphics; id: string }[] = [];
   private shakeMs = 0;
   private bracket!: Phaser.GameObjects.Graphics;
+  private bracketBack!: Phaser.GameObjects.Graphics;
+  private breachArt!: Phaser.GameObjects.Graphics;
   private snow!: Phaser.GameObjects.Graphics;
   private flakes: { x: number; y: number; s: number; v: number }[] = [];
   private water: Phaser.Tilemaps.Tile[] = [];
@@ -263,6 +267,7 @@ export class WorldScene extends Phaser.Scene {
     const debug = new URLSearchParams(window.location.search).has('debug');
     this.state = createWorld(this.content, this.mapData, (Date.now() ^ 0xa1d300) >>> 0 || 1, debug);
     applyHourQuery(this.state, window.location.search);
+    applySiegeQuery(this.state, window.location.search);
     this.state.tapToMove = readPlayToggle(TAP_MOVE_KEY);
     this.state.autoMoveTarget = readPlayToggle(AUTO_MOVE_KEY);
     const remembered = readCameraZoom();
@@ -284,7 +289,9 @@ export class WorldScene extends Phaser.Scene {
     this.followHero(player.x, player.y);
     this.mountMap('hoffender');
 
+    this.bracketBack = this.add.graphics().setDepth(1);
     this.bracket = this.add.graphics().setDepth(4000);
+    this.breachArt = this.add.graphics().setDepth(40);
     this.ensureGlowTexture();
     this.nightWash = this.add.graphics().setDepth(4600);
     this.nightLights = this.add.graphics().setDepth(4610);
@@ -523,6 +530,7 @@ export class WorldScene extends Phaser.Scene {
     this.cam.setZoom(this.zoom);
     const inv = 1 / (this.zoom || 1);
     for (const label of this.placeLabels) label.setScale(inv);
+    for (const floater of this.floaters) floater.text.setScale(inv);
   }
 
   /** Remember a pinch or wheel zoom and keep it inside this screen's band. */
@@ -948,7 +956,9 @@ export class WorldScene extends Phaser.Scene {
         this.time.delayedCall(200, () => this.fade.classList.remove('on'));
       } else if (event.type === 'bark') {
         this.bubble(event.text, event.actorId);
-        if (event.text === 'Hold the gate!') this.gateToast();
+        if (event.text === 'Hold the gate!' || event.text === 'Hold the breach!') this.gateToast(event.text);
+      } else if (event.type === 'siege') {
+        this.siegeBanner(event.text, event.tone);
       } else if (event.type === 'swing') {
         const view = this.views.get(event.actorId);
         if (view) view.lunge = 1;
@@ -956,31 +966,92 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private gateToast(): void {
-    const toast = document.getElementById('toast');
-    if (!toast) return;
-    toast.textContent = 'Hold the gate!';
-    toast.hidden = false;
+  private gateToast(text = 'Hold the gate!'): void {
+    const banner = document.getElementById('siege-banner');
+    if (banner && !banner.hidden && /siege breach|breach is held|seals the breach/i.test(banner.textContent ?? '')) return;
+    this.siegeBanner(text, 'alert');
+  }
+
+  private siegeBanner(text: string, tone: 'alert' | 'reward' = 'alert'): void {
+    let banner = document.getElementById('siege-banner');
+    if (!banner) {
+      banner = document.createElement('p');
+      banner.id = 'siege-banner';
+      banner.className = 'siege-banner';
+      document.getElementById('app')?.appendChild(banner);
+    }
+    banner.dataset.tone = tone;
+    banner.textContent = text;
+    banner.hidden = false;
     window.setTimeout(() => {
-      if (toast.textContent === 'Hold the gate!') toast.hidden = true;
-    }, 3200);
+      if (banner && banner.textContent === text) banner.hidden = true;
+    }, 4200);
   }
 
   private bubble(text: string, actorId: string): void {
     const actor = this.state.actors.find((entry) => entry.id === actorId);
     if (!actor || this.floaters.length > 8) return;
-    const label = this.add.text(actor.x, actor.y - 36, text, {
+    const live = this.floaters.filter((floater) => floater.vy === 0);
+    if (live.length >= 2) return;
+    const nearby = live.some((floater) => Math.hypot(floater.text.x - actor.x, floater.text.y - (actor.y - 54)) < 46);
+    if (nearby && live.length >= 1) return;
+    const lift = live.length * 22;
+    const shift = live.length === 0 ? 0 : actor.x >= (live[0]?.text.x ?? actor.x) ? 28 : -28;
+    const zoom = this.cam.zoom || 1;
+    const label = this.add.text(actor.x + shift, actor.y - 54 - lift, text, {
       fontFamily: 'ui-sans-serif, system-ui, sans-serif',
       fontSize: '11px',
       color: '#1c1418',
       backgroundColor: '#f4f0e6',
       padding: { x: 4, y: 3 },
-      wordWrap: { width: 140 },
+      wordWrap: { width: Math.round(140 * zoom) },
       align: 'center',
     });
     label.setOrigin(0.5, 1);
+    label.setScale(1 / zoom);
     label.setDepth(6100);
     this.floaters.push({ text: label, life: 2600, vy: 0 });
+  }
+
+  private syncBreachArt(): void {
+    this.breachArt.clear();
+    const siege = this.state.siege;
+    if (!siege?.active || siege.zoneId !== this.mapData.zoneId) return;
+    const tw = this.mapData.tileWidth;
+    const flicker = Math.floor(this.time.now / 140) % 2 === 0;
+    siege.tiles.forEach((tile, index) => {
+      const x = tile.tx * tw;
+      const y = tile.ty * tw;
+      this.breachArt.fillStyle(flicker ? 0xffe08a : 0xe8a24a, 0.9);
+      this.breachArt.fillRect(x + 6 + (index % 2), y + 3, 2, 2);
+      this.breachArt.fillStyle(0xfff4c8, flicker ? 0.7 : 0.35);
+      this.breachArt.fillRect(x + 10, y + 1, 1, 1);
+    });
+  }
+
+  private strokeRingArc(
+    g: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    start: number,
+    end: number,
+    color: number,
+    alpha: number,
+    width: number,
+  ): void {
+    g.lineStyle(width, color, alpha);
+    g.beginPath();
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const t = start + ((end - start) * i) / steps;
+      const px = x + Math.cos(t) * rx;
+      const py = y + Math.sin(t) * ry;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.strokePath();
   }
 
   private float(text: string, actorId: string, color: string, size = 8): void {
@@ -995,6 +1066,7 @@ export class WorldScene extends Phaser.Scene {
       resolution: 2,
     });
     label.setOrigin(0.5, 1);
+    label.setScale(1 / (this.cam.zoom || 1));
     label.setDepth(6000);
     this.floaters.push({ text: label, life: 700, vy: -18 });
   }
@@ -1026,6 +1098,13 @@ export class WorldScene extends Phaser.Scene {
       const floater = this.floaters[i];
       floater.life -= delta;
       floater.text.y += (floater.vy * delta) / 1000;
+      floater.text.setScale(1 / (this.cam.zoom || 1));
+      if (floater.vy === 0) {
+        const zoom = this.cam.zoom || 1;
+        const minScreenY = 248;
+        const screenY = (floater.text.y - this.cam.worldView.y) * zoom;
+        if (screenY < minScreenY) floater.text.y = this.cam.worldView.y + minScreenY / zoom;
+      }
       floater.text.setAlpha(Math.max(0, floater.life / 700));
       if (floater.life <= 0) {
         floater.text.destroy();
@@ -1116,12 +1195,16 @@ export class WorldScene extends Phaser.Scene {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     paintAutotiledGround(ctx, this.mapData.ground, this.mapData.width, this.mapData.height, tiles, waterFrame, { x: vx, y: vy, w: canvas.width, h: canvas.height });
+    if (this.state.siege?.active && this.state.siege.zoneId === this.mapData.zoneId) {
+      drawBreachOverlay(ctx, this.state.siege.tiles, { x: vx, y: vy }, this.mapData.tileWidth, this.mapData);
+    }
     this.groundCanvas = canvas;
     if (this.textures.exists(this.groundTextureKey)) this.textures.remove(this.groundTextureKey);
     this.textures.addCanvas(this.groundTextureKey, canvas);
     this.groundImage?.destroy();
     this.groundImage = this.add.image(vx, vy, this.groundTextureKey).setOrigin(0, 0).setDepth(0);
-    this.groundView = `${vx},${vy},${canvas.width},${canvas.height},${waterFrame}`;
+    const siegeKey = this.state.siege?.active ? `siege:${this.state.siege.startedAt}` : 'siege:off';
+    this.groundView = `${vx},${vy},${canvas.width},${canvas.height},${waterFrame},${siegeKey}`;
     this.waterFrame = waterFrame;
     this.groundLayer?.setVisible(false);
   }
@@ -1137,7 +1220,8 @@ export class WorldScene extends Phaser.Scene {
   private animateWater(_delta: number): void {
     const showA = Math.floor(this.time.now / 480) % 2 === 0;
     const next = showA ? 7 : 8;
-    if (this.waterFrame === next && this.groundCoversView()) return;
+    const siegeKey = this.state.siege?.active ? `siege:${this.state.siege.startedAt}` : 'siege:off';
+    if (this.waterFrame === next && this.groundCoversView() && this.groundView.endsWith(siegeKey)) return;
     this.bakeGround(next);
   }
 
@@ -1359,7 +1443,18 @@ export class WorldScene extends Phaser.Scene {
       view.label.setVisible(showLabel && view.sprite.visible);
       if (showLabel) {
         view.label.setScale(1 / (this.cam.zoom || 1));
-        view.label.setPosition(Math.round(x), Math.round(y - (actor.kind === 'mob' ? 20 : 28) * bodyScale));
+        let labelY = y - (actor.kind === 'mob' ? 20 : 28) * bodyScale;
+        let labelX = x;
+        if (actor.kind === 'npc') {
+          let stack = 0;
+          for (const other of state.actors) {
+            if (other.id === actor.id || other.kind !== 'npc' || !other.alive) continue;
+            if (Math.hypot(other.x - actor.x, other.y - actor.y) < 42 && (other.x < actor.x || (other.x === actor.x && other.y < actor.y))) stack += 1;
+          }
+          labelY -= stack * 13;
+          if (stack) labelX += stack % 2 === 0 ? -10 : 10;
+        }
+        view.label.setPosition(Math.round(labelX), Math.round(labelY));
         view.label.setDepth(y + lifted + 2);
         if (actor.kind === 'mob') {
           const gap = actor.level - state.level;
@@ -1371,8 +1466,10 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.syncEaves();
+    this.syncBreachArt();
 
     this.bracket.clear();
+    this.bracketBack.clear();
     const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);
     if (target) {
       const view = this.views.get(target.id);
@@ -1381,10 +1478,15 @@ export class WorldScene extends Phaser.Scene {
       const gap = target.kind === 'mob' ? target.level - state.level : 0;
       const color = gap <= -4 ? 0x9aa3ad : gap === -3 ? 0x6dba74 : gap === -2 ? 0x7ec8e3 : gap === -1 ? 0x6ea0e0 : gap === 0 ? 0xf4f0e6 : gap <= 2 ? 0xe6c15a : 0xe15d4c;
       const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 160);
-      this.bracket.lineStyle(5, color, 0.28 * pulse);
-      this.bracket.strokeEllipse(x, y - 2, 28, 12);
-      this.bracket.lineStyle(2, color, 0.95);
-      this.bracket.strokeEllipse(x, y - 2, 18, 8);
+      const tall = (target.scale ?? 1) > 1.05 || target.kind === 'npc' || target.kind === 'player';
+      const rx = tall ? 18 : 16;
+      const ry = tall ? 8 : 7;
+      this.bracketBack.setDepth(y - 4);
+      this.bracket.setDepth(y + 3);
+      this.strokeRingArc(this.bracketBack, x, y + 1, rx + 3, ry + 1, Math.PI, Math.PI * 2, 0x1c1418, 0.28 * pulse, 5);
+      this.strokeRingArc(this.bracketBack, x, y + 1, rx, ry, Math.PI, Math.PI * 2, color, 0.34 * pulse, 2);
+      this.strokeRingArc(this.bracket, x, y + 1, rx + 3, ry + 1, 0, Math.PI, 0x1c1418, 0.55, 6);
+      this.strokeRingArc(this.bracket, x, y + 1, rx, ry, 0, Math.PI, color, 1, 3);
     }
 
     const player = state.actors.find((actor) => actor.id === state.playerId);
