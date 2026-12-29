@@ -17,6 +17,7 @@ import { defaultCharacterName, validateCharacterName } from './names';
 import { modsOfStack, rarityOf, rarityValue } from './gear';
 import { PROLOGUE_QUEST, chestInReach, directionLine, gateGuardSpeech, isGateGuard, nearestChest } from './prologue';
 import { climbLadder, ladderAt } from './ramparts';
+import { actorHigh } from './underpass';
 import { gateHailText, nearPostern, nearestCityGate, passThroughGate, passThroughPostern, posternText, prepareCityGates } from './cityGates';
 import { gatesClosedAt, worldHour } from './worldClock';
 import { buyLot, cancelJob, cancelListing, claimBounty, dismissWelcome, ensurePhone, leaveRun, listAuction, refreshGatherBounties, startJob, startRun } from './phoneLoop';
@@ -269,7 +270,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           emit({ type: 'log', text: 'The chest opens. Coin, and a cap folded on top.' });
           return;
         }
-        const standingLadder = ladderAt(map, player.x, player.y);
+        const standingLadder = ladderAt(map, player.x, player.y, actorHigh(map, player));
         const ladderTile = standingLadder && Math.hypot(standingLadder.x - player.x, standingLadder.y - player.y) <= 12;
         if (ladderTile && standingLadder?.toX !== undefined && standingLadder.toY !== undefined) {
           climbLadder(player, map, standingLadder);
@@ -289,7 +290,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           openInspect(state, sign.name, sign.text ?? sign.name);
           return;
         }
-        const closeLadder = ladderAt(map, player.x, player.y);
+        const closeLadder = ladderAt(map, player.x, player.y, actorHigh(map, player));
         if (closeLadder && closeLadder.toX !== undefined && closeLadder.toY !== undefined) {
           climbLadder(player, map, closeLadder);
           state.input.dest = null;
@@ -321,7 +322,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           player.pathTx = -999;
           return;
         }
-        const ladder = ladderAt(map, player.x, player.y);
+        const ladder = ladderAt(map, player.x, player.y, actorHigh(map, player));
         if (ladder && ladder.toX !== undefined && ladder.toY !== undefined) {
           climbLadder(player, map, ladder);
           state.input.dest = null;

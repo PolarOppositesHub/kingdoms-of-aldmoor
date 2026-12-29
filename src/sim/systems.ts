@@ -15,6 +15,7 @@ import { hasUnique, rarityOf, rollDropStack } from './gear';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
 import { climbLadder, houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
+import { actorHigh, settleActorHeight } from './underpass';
 import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
 import { gateHailText, nearPostern, nearestCityGate, posternText } from './cityGates';
@@ -878,7 +879,7 @@ function dropLoot(state: GameState, content: ContentDb, map: MapData, mob: Actor
 function scatter(state: GameState, map: MapData, x: number, y: number): { x: number; y: number } {
   const angle = roll(state) * Math.PI * 2;
   const mag = 4 + roll(state) * 8;
-  return tryMove(map, x, y, Math.cos(angle) * mag, Math.sin(angle) * mag, 2, 2, false);
+  return tryMove(map, x, y, Math.cos(angle) * mag, Math.sin(angle) * mag, 2, 2, false, undefined, false);
 }
 
 
@@ -913,7 +914,7 @@ function followPath(
 ): void {
   const goalTile = tileOf(map, goal.x, goal.y);
   if (actor.pathTx !== goalTile.tx || actor.pathTy !== goalTile.ty) {
-    actor.path = findPath(map, actor.x, actor.y, goal.x, goal.y, forMob, passage);
+    actor.path = findPath(map, actor.x, actor.y, goal.x, goal.y, forMob, passage, actorHigh(map, actor));
     actor.pathTx = goalTile.tx;
     actor.pathTy = goalTile.ty;
     actor.stuck = 0;
@@ -933,10 +934,11 @@ function followPath(
   const step = Math.min(speed, distance);
   const beforeX = actor.x;
   const beforeY = actor.y;
-  const moved = tryMove(map, actor.x, actor.y, (dx / distance) * step, (dy / distance) * step, rx, ry, forMob, passage);
+  const moved = tryMove(map, actor.x, actor.y, (dx / distance) * step, (dy / distance) * step, rx, ry, forMob, passage, actorHigh(map, actor));
   actor.facing = facingOf(moved.x - actor.x, moved.y - actor.y, actor.facing);
   actor.x = moved.x;
   actor.y = moved.y;
+  settleActorHeight(map, actor);
   if (actor.x === beforeX && actor.y === beforeY) {
     actor.stuck += 1;
     if (actor.stuck > 8) {
@@ -996,10 +998,12 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
       tuning.footRy,
       false,
       'swim',
+      actorHigh(map, player),
     );
     player.facing = facingOf(moved.x - player.x, moved.y - player.y, player.facing);
     player.x = moved.x;
     player.y = moved.y;
+    settleActorHeight(map, player);
     return;
   }
 
@@ -1035,7 +1039,7 @@ export function movement(state: GameState, content: ContentDb, map: MapData, emi
     }
   }
   if (state.input.pendingInteract && !findActor(state, state.input.pendingInteract)) {
-    const ladder = ladderAt(map, player.x, player.y);
+    const ladder = ladderAt(map, player.x, player.y, actorHigh(map, player));
     if (ladder && ladder.toX !== undefined && ladder.toY !== undefined && Math.hypot(player.x - ladder.x, player.y - ladder.y) <= 28) {
       climbLadder(player, map, ladder);
       state.input.dest = null;
@@ -1551,7 +1555,7 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
       if (roll(state) < 0.55) {
         const tx = mob.homeX + (roll(state) - 0.5) * 64;
         const ty = mob.homeY + (roll(state) - 0.5) * 64;
-        const moved = tryMove(map, mob.homeX, mob.homeY, tx - mob.homeX, ty - mob.homeY, 4, 4, true);
+        const moved = tryMove(map, mob.homeX, mob.homeY, tx - mob.homeX, ty - mob.homeY, 4, 4, true, undefined, actorHigh(map, mob));
         if (moved.x !== mob.homeX || moved.y !== mob.homeY) mob.wander = moved;
       }
     }
@@ -1575,7 +1579,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     const target = findActor(state, state.targetId);
     const profile = weaponProfile(state, content);
     const los = !profile.ranged || lineOfSight(map, player.x, player.y, target?.x ?? 0, target?.y ?? 0);
-    const heightOk = profile.ranged || !target || !meleeHeightBlocked(map, player.x, player.y, target.x, target.y);
+    const heightOk = profile.ranged || !target || !meleeHeightBlocked(map, player.x, player.y, target.x, target.y, actorHigh(map, player), actorHigh(map, target));
     if (target?.alive && target.kind === 'mob' && !target.ally && !holdsPeace(state, map, player.x, player.y) && dist(player, target) <= profile.reach && los && heightOk) {
       player.attackMs -= TICK_MS;
       if (player.attackMs <= 0) {
@@ -1603,7 +1607,7 @@ export function combat(state: GameState, content: ContentDb, map: MapData, emit:
     const reach = mob.defId === 'wall_archer' ? 168 : tuning.meleeRange;
     if (dist(mob, target) > reach) continue;
     if (mob.defId === 'wall_archer' && !shotLine(map, mob.x, mob.y, target.x, target.y)) continue;
-    if (mob.defId !== 'wall_archer' && meleeHeightBlocked(map, mob.x, mob.y, target.x, target.y)) continue;
+    if (mob.defId !== 'wall_archer' && meleeHeightBlocked(map, mob.x, mob.y, target.x, target.y, actorHigh(map, mob), actorHigh(map, target))) continue;
     mob.attackMs -= TICK_MS;
     if (mob.attackMs <= 0) {
       mob.facing = facingOf(target.x - mob.x, target.y - mob.y, mob.facing);
@@ -1946,9 +1950,10 @@ export function civilians(state: GameState, content: ContentDb, map: MapData, em
   for (const npc of state.actors) {
     if (npc.kind !== 'npc' || !npc.ambient || !npc.alive) continue;
     if (doorAt(npc.x, npc.y)) {
-      const away = tryMove(map, npc.x, npc.y, 0, 12, 4, 3, false);
+      const away = tryMove(map, npc.x, npc.y, 0, 12, 4, 3, false, undefined, actorHigh(map, npc));
       npc.x = away.x;
       npc.y = away.y;
+      settleActorHeight(map, npc);
       npc.wander = null;
     }
     npc.wanderMs -= TICK_MS;
@@ -1968,12 +1973,13 @@ export function civilians(state: GameState, content: ContentDb, map: MapData, em
       const dy = npc.wander.y - npc.y;
       const gap = Math.hypot(dx, dy) || 1;
       const step = Math.min(speed, gap);
-      const moved = tryMove(map, npc.x, npc.y, (dx / gap) * step, (dy / gap) * step, 4, 3, false);
+      const moved = tryMove(map, npc.x, npc.y, (dx / gap) * step, (dy / gap) * step, 4, 3, false, undefined, actorHigh(map, npc));
       if (doorAt(moved.x, moved.y) || crowded(moved.x, moved.y)) npc.wander = null;
       else {
         npc.facing = facingOf(moved.x - npc.x, moved.y - npc.y, npc.facing);
         npc.x = moved.x;
         npc.y = moved.y;
+        settleActorHeight(map, npc);
       }
     }
     if (npc.barkMs > 0) npc.barkMs -= TICK_MS;
@@ -2003,7 +2009,7 @@ export function portals(state: GameState, content: ContentDb, map: MapData, emit
     state.input.y = 0;
     return;
   }
-  const standingLadder = ladderAt(map, player.x, player.y);
+  const standingLadder = ladderAt(map, player.x, player.y, actorHigh(map, player));
   if (state.ladderHold && (!standingLadder || Math.hypot(player.x - standingLadder.x, player.y - standingLadder.y) >= 14)) {
     state.ladderHold = false;
   }

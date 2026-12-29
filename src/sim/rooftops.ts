@@ -87,6 +87,17 @@ export function isHouseTile(id: number): boolean {
   return (id >= 10 && id <= 44) || (id >= 66 && id <= 217) || id === 9 || id === 45;
 }
 
+/** Door leaves and thresholds on houses, halls, and interior south exits. */
+export function isDoorTile(id: number): boolean {
+  if (id === 13 || id === 27 || id === 30) return true;
+  if (id >= 33 && id <= 44) return true;
+  if (id >= 66 && id <= 217) {
+    const part = (id - 66) % 12;
+    return part >= 6;
+  }
+  return false;
+}
+
 export function cultureFromRampart(id: number): string {
   if (id >= 406 && id <= 457) return ROOFTOP_CULTURES[Math.floor((id - 406) / 4)] ?? 'barb';
   return 'barb';

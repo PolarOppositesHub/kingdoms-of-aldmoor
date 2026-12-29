@@ -46,7 +46,8 @@ import { prepareCityGates } from '../sim/cityGates';
 import { zoneTorchPosts } from '../sim/zoneLights';
 import { syncCityNight } from '../sim/cityGates';
 import { elevatedAt } from '../sim/ramparts';
-import { isHouseTile, isRoofFaceTile, isRoofWalkTile } from '../sim/rooftops';
+import { actorHigh } from '../sim/underpass';
+import { eaveCoversTile } from './eaves';
 
 interface Atlas {
   actors: {
@@ -191,6 +192,8 @@ export class WorldScene extends Phaser.Scene {
   private torchMarks: { x: number; y: number }[] = [];
   private eaveCanvas?: HTMLCanvasElement;
   private eaveImage?: Phaser.GameObjects.Image;
+  private walkCanvas?: HTMLCanvasElement;
+  private walkImage?: Phaser.GameObjects.Image;
 
   constructor() {
     super('world');
@@ -1133,7 +1136,7 @@ export class WorldScene extends Phaser.Scene {
   /** Ground-level heroes slip behind roof eaves and house fronts; rooftop walks stay clear. */
   private syncEaves(): void {
     const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
-    if (!player || elevatedAt(this.mapData, player.x, player.y)) {
+    if (!player || elevatedAt(this.mapData, player.x, player.y, actorHigh(this.mapData, player))) {
       this.eaveImage?.setVisible(false);
       return;
     }
@@ -1163,10 +1166,8 @@ export class WorldScene extends Phaser.Scene {
     const spacing = 2;
     for (let ty = ty0; ty <= ty1; ty++) {
       for (let tx = tx0; tx <= tx1; tx++) {
+        if (!eaveCoversTile(this.mapData, tx, ty, player.x, player.y)) continue;
         const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
-        if (!isRoofFaceTile(id) && !isRoofWalkTile(id) && !(isHouseTile(id) && ty * tw + tw >= player.y - 2)) continue;
-        if ((ty + 1) * tw < player.y - 6) continue;
-        if (Math.abs(tx * tw + 8 - player.x) > 28) continue;
         const index = Math.max(0, id - 1);
         const sx = margin + (index % cols) * (tw + spacing);
         const sy = margin + Math.floor(index / cols) * (tw + spacing);
@@ -1179,6 +1180,72 @@ export class WorldScene extends Phaser.Scene {
     this.eaveImage?.destroy();
     this.eaveImage = this.add.image(vx, vy, 'eave-overlay').setOrigin(0, 0).setDepth(player.y + 6);
     this.eaveImage.setVisible(true);
+  }
+
+  /** Street-level actors pass under the deck; elevated actors stay above it. */
+  private syncWalkways(): void {
+    const under = this.mapData.under;
+    const groundActors = this.state.actors.filter((actor) => actor.alive && !actor.dormant && !actorHigh(this.mapData, actor));
+    const nearWalk = groundActors.some((actor) => {
+      const tx = Math.floor(actor.x / this.mapData.tileWidth);
+      const ty = Math.floor(actor.y / this.mapData.tileWidth);
+      for (let oy = -2; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          if (under?.[(ty + oy) * this.mapData.width + (tx + ox)]) return true;
+        }
+      }
+      return false;
+    });
+    if (!under || !nearWalk) {
+      this.walkImage?.setVisible(false);
+      return;
+    }
+    const view = this.cam.worldView;
+    const pad = 48;
+    const mapW = this.mapData.width * this.mapData.tileWidth;
+    const mapH = this.mapData.height * this.mapData.tileWidth;
+    const vx = Math.max(0, Math.floor(view.x - pad));
+    const vy = Math.max(0, Math.floor(view.y - pad));
+    const vw = Math.min(mapW - vx, Math.ceil(view.width + pad * 2));
+    const vh = Math.min(mapH - vy, Math.ceil(view.height + pad * 2));
+    const canvas = this.walkCanvas ?? document.createElement('canvas');
+    canvas.width = Math.max(2, vw);
+    canvas.height = Math.max(2, vh);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const tw = this.mapData.tileWidth;
+    let coverY = 0;
+    for (const actor of groundActors) {
+      const atx = Math.floor(actor.x / tw);
+      const aty = Math.floor(actor.y / tw);
+      let hit = false;
+      for (let ty = aty - 2; ty <= aty + 1; ty++) {
+        for (let tx = atx - 1; tx <= atx + 1; tx++) {
+          if (tx < 0 || ty < 0 || tx >= this.mapData.width || ty >= this.mapData.height) continue;
+          if (!under[ty * this.mapData.width + tx]) continue;
+          hit = true;
+          const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
+          const ox = tx * tw - vx;
+          const oy = ty * tw - vy;
+          const rampart = id >= 406 && id <= 457;
+          ctx.fillStyle = rampart ? '#8a7d72' : '#8d5a38';
+          ctx.fillRect(ox + 1, oy + 1, tw - 2, 11);
+          ctx.fillStyle = rampart ? '#d2c3b2' : '#c48e58';
+          for (let lx = 2; lx < tw - 2; lx += 4) ctx.fillRect(ox + lx, oy + 2, 1, 9);
+          ctx.fillStyle = '#2a1c12';
+          ctx.fillRect(ox, oy, 1, tw);
+          ctx.fillRect(ox + tw - 1, oy, 1, tw);
+        }
+      }
+      if (hit) coverY = Math.max(coverY, actor.y);
+    }
+    this.walkCanvas = canvas;
+    if (this.textures.exists('walk-overlay')) this.textures.remove('walk-overlay');
+    this.textures.addCanvas('walk-overlay', canvas);
+    this.walkImage?.destroy();
+    this.walkImage = this.add.image(vx, vy, 'walk-overlay').setOrigin(0, 0).setDepth(coverY + 6);
+    this.walkImage.setVisible(true);
   }
 
   private bakeGround(waterFrame = this.waterFrame || 7): void {
@@ -1196,7 +1263,7 @@ export class WorldScene extends Phaser.Scene {
     canvas.height = Math.max(2, vh);
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
-    paintAutotiledGround(ctx, this.mapData.ground, this.mapData.width, this.mapData.height, tiles, waterFrame, { x: vx, y: vy, w: canvas.width, h: canvas.height });
+    paintAutotiledGround(ctx, this.mapData.ground, this.mapData.width, this.mapData.height, tiles, waterFrame, { x: vx, y: vy, w: canvas.width, h: canvas.height }, this.mapData.under);
     if (this.state.siege?.active && this.state.siege.zoneId === this.mapData.zoneId) {
       drawBreachOverlay(ctx, this.state.siege.tiles, { x: vx, y: vy }, this.mapData.tileWidth, this.mapData);
     }
@@ -1368,7 +1435,7 @@ export class WorldScene extends Phaser.Scene {
       const petResting = actor.pet && state.petStance === 'sit' && state.petOrder !== 'attack' && !state.petFocus;
       view.sprite.setPosition(Math.round(x + ox), Math.round(y + oy + (petResting ? 3 : 0)));
       view.shadow.setPosition(Math.round(x), Math.round(y));
-      const lifted = elevatedAt(this.mapData, actor.x, actor.y) ? 28 : 0;
+      const lifted = elevatedAt(this.mapData, actor.x, actor.y, actorHigh(this.mapData, actor)) ? 28 : 0;
       view.sprite.setDepth(y + lifted);
       view.shadow.setDepth(y - 0.2 + lifted);
       const moving = Math.hypot(actor.x - view.prevX, actor.y - view.prevY) > 0.15;
@@ -1468,6 +1535,7 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.syncEaves();
+    this.syncWalkways();
     this.syncBreachArt();
 
     this.bracket.clear();

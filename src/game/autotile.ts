@@ -459,6 +459,7 @@ export function paintAutotiledGround(
   tiles: CanvasImageSource,
   waterFrame = 7,
   view?: GroundView,
+  under?: Uint16Array,
 ): void {
   const originX = view?.x ?? 0;
   const originY = view?.y ?? 0;
@@ -467,12 +468,17 @@ export function paintAutotiledGround(
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, width, height);
 
-  const idAt = (x: number, y: number): number => {
+  const deckAt = (x: number, y: number): number => {
     if (x < 0 || y < 0 || x >= mapW || y >= mapH) return 0;
     return ground[y * mapW + x] ?? 0;
   };
+  const underAt = (x: number, y: number): number => {
+    if (!under || x < 0 || y < 0 || x >= mapW || y >= mapH) return 0;
+    return under[y * mapW + x] ?? 0;
+  };
+  const idAt = (x: number, y: number): number => underAt(x, y) || deckAt(x, y);
   const rawGroups = new Array<TerrainGroup>(mapW * mapH);
-  for (let i = 0; i < rawGroups.length; i++) rawGroups[i] = terrainGroup(ground[i] ?? 0);
+  for (let i = 0; i < rawGroups.length; i++) rawGroups[i] = terrainGroup((under?.[i] || ground[i]) ?? 0);
   const rawGroup = (x: number, y: number): TerrainGroup => {
     if (x < 0 || y < 0 || x >= mapW || y >= mapH) return 'other';
     return rawGroups[y * mapW + x] ?? 'other';
@@ -982,7 +988,46 @@ export function paintAutotiledGround(
     }
   }
 
+  // Overhead decks sit on the street they span, so the road still reads underneath.
+  if (under) {
+    for (let y = tileY0; y <= tileY1; y++) {
+      for (let x = tileX0; x <= tileX1; x++) {
+        if (!underAt(x, y)) continue;
+        drawUnderpassDeck(plot, dim, deckAt, x, y);
+      }
+    }
+  }
+
   ctx.putImageData(image, 0, 0);
+}
+
+function drawUnderpassDeck(
+  plot: (x: number, y: number, rgb: [number, number, number]) => void,
+  dim: (x: number, y: number, amount: number) => void,
+  deckAt: (x: number, y: number) => number,
+  x: number,
+  y: number,
+): void {
+  const id = deckAt(x, y);
+  const ox = x * TILE;
+  const oy = y * TILE;
+  const rampart = id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3);
+  const look = rampart ? wallLook(id) : null;
+  const wood: [number, number, number] = look?.timber ? look.wall : look ? look.wall : [141, 90, 56];
+  const hi: [number, number, number] = look?.timber ? look.hi : look ? look.hi : [196, 142, 88];
+  const dk: [number, number, number] = look ? look.dk : [42, 26, 16];
+  for (let ly = 1; ly <= 11; ly++) {
+    for (let lx = 1; lx < TILE - 1; lx++) {
+      plot(ox + lx, oy + ly, ly === 1 || ly === 11 ? dk : lx % 4 === 0 ? hi : wood);
+    }
+  }
+  for (let ly = 0; ly < TILE; ly++) {
+    plot(ox, oy + ly, dk);
+    plot(ox + TILE - 1, oy + ly, dk);
+    dim(ox + 1, oy + ly, 0.72);
+    dim(ox + TILE - 2, oy + ly, 0.72);
+  }
+  for (let lx = 0; lx < TILE; lx++) dim(ox + lx, oy + 13, 0.45);
 }
 
 /** Repaint water tiles and their shore neighbors after a wave frame change. */

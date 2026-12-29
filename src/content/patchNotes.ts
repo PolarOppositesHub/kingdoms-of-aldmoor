@@ -17,9 +17,20 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.3.1';
+export const PATCH_NOTES_VERSION = '0.3.2';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'walkways-and-doors',
+    label: 'Walkways and Doors',
+    version: 'v0.3.2',
+    date: '2026-12-29',
+    notes: [
+      'You can walk under rooftop skybridges, catwalks, and gate ramparts. The street stays open, and the deck still carries anyone on the high path.',
+      'Ladders and roof stairs still take you up and down. A wall watch can cross a gate walk without dropping into the road.',
+      'Standing in a doorway no longer hides your body behind the door. Shop, hall, house, and street doors keep the hero in front of the frame.',
+    ],
+  },
   {
     id: 'town-walkthrough',
     label: 'Town Doors and HUD',

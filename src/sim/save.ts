@@ -17,6 +17,7 @@ import { defaultClockMs, readClockMs } from './worldClock';
 import { ensureStarterTorches, readPlacedLights } from './placedLights';
 import { placeRooftopCaches } from './rooftops';
 import { applySiegeBreach, readSiege, type SiegeProgress } from './siege';
+import { inferSavedHeight, settleActorHeight } from './underpass';
 
 export const SAVE_VERSION = 3;
 
@@ -127,6 +128,12 @@ export interface CharacterSave {
    * SAVE_VERSION stays 3.
    */
   siege?: SiegeProgress;
+  /**
+   * True when the hero is on a roof, rampart, or overhead deck.
+   * Absent on older saves, which infer height from the tile underfoot.
+   * SAVE_VERSION stays 3.
+   */
+  high?: boolean;
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -229,6 +236,7 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     phone: state.phone ? { ...state.phone, bounties: state.phone.bounties.map((row) => ({ ...row })), lots: state.phone.lots.map((row) => ({ ...row })), job: state.phone.job ? { ...state.phone.job } : null, run: state.phone.run ? { ...state.phone.run, mobIds: [...state.phone.run.mobIds] } : null, welcome: null } : emptyPhone(),
     ...(state.houseReturn ? { houseReturn: { ...state.houseReturn } } : {}),
     clockMs: readClockMs(state.clockMs ?? defaultClockMs()),
+    ...(player?.high !== undefined ? { high: player.high } : {}),
   };
 }
 
@@ -358,6 +366,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     clockMs: readClockMs(row.clockMs),
     placedLights: readPlacedLights(row.placedLights),
     openedCaches: Array.isArray(row.openedCaches) ? row.openedCaches.filter((id): id is string => typeof id === 'string') : [],
+    ...(typeof row.high === 'boolean' ? { high: row.high } : {}),
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -537,6 +546,8 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
     player.x = save.x;
     player.y = save.y;
   }
+  player.high = inferSavedHeight(map, player.x, player.y, save.high);
+  settleActorHeight(map, player);
   syncCompanion(state, content);
   state.sitting = false;
   recordVisit(state, map);
