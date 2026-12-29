@@ -113,7 +113,28 @@ export function parseTiledMap(raw: TiledJson): MapData {
   clearRoofCornerScraps(map);
   clearOrphanLadderTiles(map);
   relocateCrowdedWallClimbs(map);
+  openHouseDoorway(map);
   return map;
+}
+
+/**
+ * Shared town-house interiors draw a double door on the south wall. The upper
+ * door tiles were solid, so a hero who stepped in could not reach the exit.
+ */
+export function openHouseDoorway(map: MapData): void {
+  if (map.zoneId !== 'house') return;
+  const tiles: Array<[number, number]> = [
+    [6, 8],
+    [7, 8],
+    [6, 9],
+    [7, 9],
+    [6, 10],
+    [7, 10],
+  ];
+  for (const [tx, ty] of tiles) {
+    if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) continue;
+    map.collision[ty * map.width + tx] = 0;
+  }
 }
 
 /** "Hoffender - Frostmere Wilds". The chart under the hero names the place. */

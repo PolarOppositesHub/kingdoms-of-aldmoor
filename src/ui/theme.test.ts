@@ -16,6 +16,9 @@ describe('race themes', () => {
     expect(resolveTheme(defaultUi('dark_elf'), 'dark_elf').preset).toBe('dusk');
     expect(resolveTheme(defaultUi('troll'), 'troll').preset).toBe('fen');
     expect(resolveTheme(defaultUi('zasarizian'), 'zasarizian').preset).toBe('scale');
+    const pearl = resolveTheme(defaultUi('high_elf'), 'high_elf');
+    expect(luminance(pearl.window)).toBeGreaterThan(0.42);
+    expect(pearl.text).toBe('#1c1418');
   });
 
   it('keeps an old save on the race default and a custom accent', () => {

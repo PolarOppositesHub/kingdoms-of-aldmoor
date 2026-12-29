@@ -11,6 +11,8 @@
   --hp: #c44840;
   --xp: #d0a04a;
   --hud: 332px;
+  --hud-text: #f4f1ea;
+  --hud-muted: #e6dccb;
   --side: 0px;
   --menu-s: 1;
   --sat: env(safe-area-inset-top, 0px);
@@ -195,7 +197,7 @@ input, textarea {
   gap: 4px 8px;
   z-index: 2;
 }
-.vitals { grid-area: vitals; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vitals { grid-area: vitals; display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--hud-text); }
 .target-box { grid-area: target; min-width: 0; }
 #log {
   grid-area: log;
@@ -203,7 +205,7 @@ input, textarea {
   overflow: hidden;
   font-size: 13px;
   line-height: 1.25;
-  color: var(--muted);
+  color: var(--hud-muted);
 }
 .pad { grid-area: pad; justify-self: start; }
 .actions {
@@ -347,7 +349,7 @@ html[data-hud-density="compact"] .pet-panel { padding: 6px; gap: 3px; }
 .pet-commands button[aria-pressed="true"] { border-color: var(--gold); background: #3a3020; }
 .bar.pet-hp { height: 18px; }
 .bar.pet-hp > span { transition: width 0.25s linear; }
-.vitals-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; }
+.vitals-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--hud-text); }
 .gm-badge {
   flex: none;
   align-self: center;
@@ -465,7 +467,7 @@ html[data-hud-density="compact"] .pet-panel { padding: 6px; gap: 3px; }
   box-shadow: 2px 0 0 #8aa0c8, 0 2px 0 #c9d6f2, 2px 2px 0 #6a7ea8;
   border-radius: 6px 0 0 6px;
 }
-.vitals-top.tiny { font-size: 12px; font-weight: 500; color: var(--muted); }
+.vitals-top.tiny { font-size: 12px; font-weight: 500; color: var(--hud-muted); }
 #weapon { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar { height: 16px; background: #140e10; border: 2px solid #3a2424; position: relative; }
 .target-box {
@@ -987,6 +989,7 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   padding: 10px 12px;
   font-size: 15px;
   pointer-events: none;
+  color: var(--hud-text);
 }
 .build-chip {
   position: fixed;
@@ -2060,6 +2063,7 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
   background: rgba(20, 14, 16, 0.72);
   border: 2px solid var(--line);
   border-radius: 4px;
+  color: var(--hud-text);
 }
 #app[data-layout="portrait"] .pet-panel {
   top: calc(198px + var(--sat));
@@ -2109,6 +2113,29 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
   padding: 4px 8px;
   background: rgba(20, 14, 16, 0.78);
   border: 2px solid var(--line);
+  color: var(--hud-muted);
+}
+/* Play HUD panels stay dark. Light race windows still use dark ink on sheets. */
+html[data-ui-ink="dark"] .vitals,
+html[data-ui-ink="dark"] .target-box,
+html[data-ui-ink="dark"] .pet-panel,
+html[data-ui-ink="dark"] #log,
+html[data-ui-ink="dark"] #toast,
+html[data-ui-ink="dark"] .vitals-top,
+html[data-ui-ink="dark"] #who,
+html[data-ui-ink="dark"] #coin {
+  color: var(--hud-text);
+}
+html[data-ui-ink="dark"] #log,
+html[data-ui-ink="dark"] .log-line,
+html[data-ui-ink="dark"] .vitals-top.tiny {
+  color: var(--hud-muted);
+}
+html[data-ui-ink="dark"] .place,
+html[data-ui-ink="dark"] .target-kicker,
+html[data-ui-ink="dark"] #target-name,
+html[data-ui-ink="dark"] #target-meta {
+  color: #d7e4f0;
 }
 #app[data-layout="portrait"] .pad {
   position: absolute;
