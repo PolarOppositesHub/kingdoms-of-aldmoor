@@ -194,6 +194,7 @@ export class WorldScene extends Phaser.Scene {
   private eaveImage?: Phaser.GameObjects.Image;
   private walkCanvas?: HTMLCanvasElement;
   private walkImage?: Phaser.GameObjects.Image;
+  private walkStamp = '';
 
   constructor() {
     super('world');
@@ -1198,6 +1199,7 @@ export class WorldScene extends Phaser.Scene {
     });
     if (!under || !nearWalk) {
       this.walkImage?.setVisible(false);
+      this.walkStamp = '';
       return;
     }
     const view = this.cam.worldView;
@@ -1206,25 +1208,52 @@ export class WorldScene extends Phaser.Scene {
     const mapH = this.mapData.height * this.mapData.tileWidth;
     const vx = Math.max(0, Math.floor(view.x - pad));
     const vy = Math.max(0, Math.floor(view.y - pad));
-    const vw = Math.min(mapW - vx, Math.ceil(view.width + pad * 2));
-    const vh = Math.min(mapH - vy, Math.ceil(view.height + pad * 2));
-    const canvas = this.walkCanvas ?? document.createElement('canvas');
-    canvas.width = Math.max(2, vw);
-    canvas.height = Math.max(2, vh);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const vw = Math.max(2, Math.min(mapW - vx, Math.ceil(view.width + pad * 2)));
+    const vh = Math.max(2, Math.min(mapH - vy, Math.ceil(view.height + pad * 2)));
     const tw = this.mapData.tileWidth;
     let coverY = 0;
+    const nearKeys: string[] = [];
     for (const actor of groundActors) {
       const atx = Math.floor(actor.x / tw);
       const aty = Math.floor(actor.y / tw);
       let hit = false;
+      for (let oy = -2; oy <= 1 && !hit; oy++) {
+        for (let ox = -1; ox <= 1; ox++) {
+          const tx = atx + ox;
+          const ty = aty + oy;
+          if (tx < 0 || ty < 0 || tx >= this.mapData.width || ty >= this.mapData.height) continue;
+          if (under[ty * this.mapData.width + tx]) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (!hit) continue;
+      coverY = Math.max(coverY, actor.y);
+      nearKeys.push(`${actor.id}:${Math.round(actor.x)}:${Math.round(actor.y)}`);
+    }
+    const stamp = `${this.mapData.zoneId}:${vx},${vy},${vw}x${vh}:${nearKeys.join('|')}`;
+    if (stamp === this.walkStamp && this.walkImage) {
+      this.walkImage.setVisible(true);
+      this.walkImage.setDepth(coverY + 6);
+      return;
+    }
+    const canvas = this.walkCanvas ?? document.createElement('canvas');
+    const resized = canvas.width !== vw || canvas.height !== vh;
+    if (resized) {
+      canvas.width = vw;
+      canvas.height = vh;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const actor of groundActors) {
+      const atx = Math.floor(actor.x / tw);
+      const aty = Math.floor(actor.y / tw);
       for (let ty = aty - 2; ty <= aty + 1; ty++) {
         for (let tx = atx - 1; tx <= atx + 1; tx++) {
           if (tx < 0 || ty < 0 || tx >= this.mapData.width || ty >= this.mapData.height) continue;
           if (!under[ty * this.mapData.width + tx]) continue;
-          hit = true;
           const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
           const ox = tx * tw - vx;
           const oy = ty * tw - vy;
@@ -1238,14 +1267,22 @@ export class WorldScene extends Phaser.Scene {
           ctx.fillRect(ox + tw - 1, oy, 1, tw);
         }
       }
-      if (hit) coverY = Math.max(coverY, actor.y);
     }
     this.walkCanvas = canvas;
-    if (this.textures.exists('walk-overlay')) this.textures.remove('walk-overlay');
-    this.textures.addCanvas('walk-overlay', canvas);
-    this.walkImage?.destroy();
-    this.walkImage = this.add.image(vx, vy, 'walk-overlay').setOrigin(0, 0).setDepth(coverY + 6);
+    let texture = this.textures.exists('walk-overlay') ? (this.textures.get('walk-overlay') as Phaser.Textures.CanvasTexture) : null;
+    if (!texture || resized || texture.getCanvas() !== canvas) {
+      this.walkImage?.destroy();
+      this.walkImage = undefined;
+      if (this.textures.exists('walk-overlay')) this.textures.remove('walk-overlay');
+      texture = this.textures.addCanvas('walk-overlay', canvas);
+    } else {
+      texture.refresh();
+    }
+    if (!this.walkImage) this.walkImage = this.add.image(vx, vy, 'walk-overlay').setOrigin(0, 0);
+    else this.walkImage.setTexture('walk-overlay').setPosition(vx, vy);
+    this.walkImage.setDepth(coverY + 6);
     this.walkImage.setVisible(true);
+    this.walkStamp = stamp;
   }
 
   private bakeGround(waterFrame = this.waterFrame || 7): void {
