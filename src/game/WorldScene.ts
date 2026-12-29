@@ -44,6 +44,8 @@ import { zoneTorchPosts } from '../sim/zoneLights';
 import { syncCityNight } from '../sim/cityGates';
 import { elevatedAt } from '../sim/ramparts';
 import { isHouseTile, isRoofFaceTile, isRoofWalkTile } from '../sim/rooftops';
+import { halfEllipsePoints, ringDepths, targetRingSize } from './targetRing';
+import { placeSpeechBubble, type BubbleBox } from './speechBubbles';
 
 interface Atlas {
   actors: {
@@ -114,6 +116,7 @@ interface Floater {
   text: Phaser.GameObjects.Text;
   life: number;
   vy: number;
+  bark?: boolean;
 }
 
 let ready: ((api: GameApi) => void) | null = null;
@@ -158,6 +161,7 @@ export class WorldScene extends Phaser.Scene {
   private beams: { g: Phaser.GameObjects.Graphics; id: string }[] = [];
   private shakeMs = 0;
   private bracket!: Phaser.GameObjects.Graphics;
+  private bracketBack!: Phaser.GameObjects.Graphics;
   private snow!: Phaser.GameObjects.Graphics;
   private flakes: { x: number; y: number; s: number; v: number }[] = [];
   private water: Phaser.Tilemaps.Tile[] = [];
@@ -284,7 +288,8 @@ export class WorldScene extends Phaser.Scene {
     this.followHero(player.x, player.y);
     this.mountMap('hoffender');
 
-    this.bracket = this.add.graphics().setDepth(4000);
+    this.bracketBack = this.add.graphics();
+    this.bracket = this.add.graphics();
     this.ensureGlowTexture();
     this.nightWash = this.add.graphics().setDepth(4600);
     this.nightLights = this.add.graphics().setDepth(4610);
@@ -966,10 +971,30 @@ export class WorldScene extends Phaser.Scene {
     }, 3200);
   }
 
+  private strokeRingHalf(
+    graphics: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    half: 'back' | 'front',
+    lineWidth: number,
+    color: number,
+    alpha: number,
+  ): void {
+    const points = halfEllipsePoints(x, y, width, height, half);
+    if (points.length < 2) return;
+    graphics.lineStyle(lineWidth, color, alpha);
+    graphics.beginPath();
+    graphics.moveTo(points[0]!.x, points[0]!.y);
+    for (let i = 1; i < points.length; i += 1) graphics.lineTo(points[i]!.x, points[i]!.y);
+    graphics.strokePath();
+  }
+
   private bubble(text: string, actorId: string): void {
     const actor = this.state.actors.find((entry) => entry.id === actorId);
     if (!actor || this.floaters.length > 8) return;
-    const label = this.add.text(actor.x, actor.y - 36, text, {
+    const label = this.add.text(0, 0, text, {
       fontFamily: 'ui-sans-serif, system-ui, sans-serif',
       fontSize: '11px',
       color: '#1c1418',
@@ -978,9 +1003,24 @@ export class WorldScene extends Phaser.Scene {
       wordWrap: { width: 140 },
       align: 'center',
     });
+    const size = { w: Math.max(24, label.width), h: Math.max(16, label.height) };
+    const existing: BubbleBox[] = this.floaters
+      .filter((floater) => floater.bark)
+      .map((floater) => ({
+        x: floater.text.x - floater.text.width / 2,
+        y: floater.text.y - floater.text.height,
+        w: floater.text.width,
+        h: floater.text.height,
+      }));
+    const seat = placeSpeechBubble({ x: actor.x, y: actor.y }, size, existing);
+    if (!seat) {
+      label.destroy();
+      return;
+    }
     label.setOrigin(0.5, 1);
+    label.setPosition(seat.x + seat.w / 2, seat.y + seat.h);
     label.setDepth(6100);
-    this.floaters.push({ text: label, life: 2600, vy: 0 });
+    this.floaters.push({ text: label, life: 2600, vy: 0, bark: true });
   }
 
   private float(text: string, actorId: string, color: string, size = 8): void {
@@ -1026,7 +1066,7 @@ export class WorldScene extends Phaser.Scene {
       const floater = this.floaters[i];
       floater.life -= delta;
       floater.text.y += (floater.vy * delta) / 1000;
-      floater.text.setAlpha(Math.max(0, floater.life / 700));
+      floater.text.setAlpha(Math.max(0, floater.life / (floater.bark ? 2600 : 700)));
       if (floater.life <= 0) {
         floater.text.destroy();
         this.floaters.splice(i, 1);
@@ -1373,18 +1413,25 @@ export class WorldScene extends Phaser.Scene {
     this.syncEaves();
 
     this.bracket.clear();
+    this.bracketBack.clear();
     const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);
     if (target) {
       const view = this.views.get(target.id);
       const x = view ? view.sprite.x : target.x;
       const y = view ? view.sprite.y : target.y;
+      const lifted = elevatedAt(this.mapData, target.x, target.y) ? 28 : 0;
+      const spriteDepth = (view ? view.sprite.depth : y) || y + lifted;
+      const depths = ringDepths(spriteDepth);
+      this.bracketBack.setDepth(depths.back);
+      this.bracket.setDepth(depths.front);
       const gap = target.kind === 'mob' ? target.level - state.level : 0;
       const color = gap <= -4 ? 0x9aa3ad : gap === -3 ? 0x6dba74 : gap === -2 ? 0x7ec8e3 : gap === -1 ? 0x6ea0e0 : gap === 0 ? 0xf4f0e6 : gap <= 2 ? 0xe6c15a : 0xe15d4c;
       const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 160);
-      this.bracket.lineStyle(5, color, 0.28 * pulse);
-      this.bracket.strokeEllipse(x, y - 2, 28, 12);
-      this.bracket.lineStyle(2, color, 0.95);
-      this.bracket.strokeEllipse(x, y - 2, 18, 8);
+      const size = targetRingSize(target, view?.sprite.displayHeight ?? 24);
+      this.strokeRingHalf(this.bracketBack, x, y - 2, size.glowW, size.glowH, 'back', 5, color, 0.2 * pulse);
+      this.strokeRingHalf(this.bracketBack, x, y - 2, size.ringW, size.ringH, 'back', 2, color, 0.58);
+      this.strokeRingHalf(this.bracket, x, y - 2, size.glowW, size.glowH, 'front', 5, color, 0.28 * pulse);
+      this.strokeRingHalf(this.bracket, x, y - 2, size.ringW, size.ringH, 'front', 2, color, 0.95);
     }
 
     const player = state.actors.find((actor) => actor.id === state.playerId);

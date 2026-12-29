@@ -17,9 +17,26 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.2.1';
+export const PATCH_NOTES_VERSION = '0.2.2';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'target-ring-polish',
+    label: 'Target Ring and Phone Polish',
+    version: 'v0.2.2',
+    date: '2026-12-29',
+    notes: [
+      'A targeted foe wears a ground ring. The far arc sits behind the sprite, and the near arc wraps the feet.',
+      'Loot, rare-find, and kill sounds play from the shipped effects. Those cues no longer go missing.',
+      'The combat log keeps your fight, your pet, and nearby blows. Distant guard fights stay out of the log.',
+      'Experience and kill credit need a blow from you or your pet. A guard finishing a far fight does not level you.',
+      'A guard reward sits as a top banner, so you can keep walking.',
+      'The experience line sits on a dark pill, readable on snow and on dark ground.',
+      'On a phone, the D-pad stays clear of the map buttons.',
+      'An uncharted zone or room map shows a short hint and a faint outline instead of a blank sheet.',
+      'Townsfolk speech bubbles lift apart so nearby lines stay readable.',
+    ],
+  },
   {
     id: 'phone-hud-clear',
     label: 'Clear Phone HUD',

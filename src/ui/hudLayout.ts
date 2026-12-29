@@ -927,6 +927,12 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   ]);
   taken.push(maps);
 
+  const padMapsGap = 10;
+  const sameColumn = maps.x < pad.x + pad.w + padMapsGap && maps.x + maps.w + padMapsGap > pad.x;
+  if (sameColumn && maps.y < pad.y && maps.y + maps.h + padMapsGap > pad.y) {
+    maps.y = Math.max(frameTop, pad.y - padMapsGap - maps.h);
+  }
+
   const util = place('util', [
     within('util', right - utilW, active.y - g - utilH, utilW, utilH),
     within('util', menu.x - g - utilW, top, utilW, utilH),

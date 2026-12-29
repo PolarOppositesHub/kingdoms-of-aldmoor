@@ -730,6 +730,21 @@ describe('layout buckets and snapping', () => {
     expect(SNAP_PX).toBeGreaterThan(6);
   });
 
+  it('keeps the D-pad clear of the map buttons on phone portraits', () => {
+    for (const [width, height] of [
+      [390, 844],
+      [320, 700],
+    ] as const) {
+      const pad = defaultHudBox('pad', 'portrait', width, height);
+      const maps = defaultHudBox('maps', 'portrait', width, height);
+      expect(windowsOverlap(pad, maps), `${width}x${height} pad maps`).toBe(false);
+      const down = { x: pad.x + pad.w / 3, y: pad.y + (pad.h * 2) / 3, w: pad.w / 3, h: pad.h / 3 };
+      expect(windowsOverlap(down, maps), `${width}x${height} down arrow`).toBe(false);
+      expect(pad.y + pad.h, `${width}x${height} pad bottom`).toBeLessThanOrEqual(height);
+      expect(maps.x + maps.w, `${width}x${height} maps right`).toBeLessThanOrEqual(width);
+    }
+  });
+
   it('keeps the default quest tracker off the lock and help column on phones', () => {
     for (const [width, height] of [
       [320, 700],
