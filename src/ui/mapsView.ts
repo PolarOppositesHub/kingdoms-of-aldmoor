@@ -345,6 +345,16 @@ function paintZone(canvas: HTMLCanvasElement, state: GameState, api: GameApi): v
       ctx.fillRect(x - 3, y - 5, 6, 8);
       ctx.fillStyle = '#f0c56a';
       ctx.fillRect(x - 1, y - 2, 2, 3);
+    } else if (spawn.kind === 'ladder') {
+      ctx.fillStyle = '#c4924a';
+      ctx.fillRect(x - 1, y - 5, 2, 8);
+      ctx.fillRect(x - 3, y - 3, 6, 1);
+      ctx.fillRect(x - 3, y, 6, 1);
+    } else if (spawn.kind === 'cache') {
+      ctx.fillStyle = '#f0c56a';
+      ctx.fillRect(x - 3, y - 3, 6, 5);
+      ctx.fillStyle = '#6b4e3a';
+      ctx.fillRect(x - 2, y - 2, 4, 3);
     }
   }
   if (readPlayToggle(EASY_MODE_KEY)) {

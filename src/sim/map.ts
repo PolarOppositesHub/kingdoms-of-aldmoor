@@ -1,8 +1,11 @@
 import type { MapData, Spawn } from './types';
 import { deriveSwim } from './swim';
 import { locationLabel } from './places';
-import { repairCityRamparts } from './rampartRepair';
+import { clearOrphanLadderTiles, relocateCrowdedWallClimbs, repairCityRamparts } from './rampartRepair';
 import { nightMouthClosed, prepareCityGates } from './cityGates';
+import { applyCityRooftops, clearRoofCornerScraps, repairHouseWalls } from './rooftopAccess';
+import { elevatedTile, isLadderTile } from './ramparts';
+import { isRooftopTile } from './rooftops';
 
 export type { SwimSource } from './swim';
 export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
@@ -105,6 +108,11 @@ export function parseTiledMap(raw: TiledJson): MapData {
   };
   repairCityRamparts(map);
   prepareCityGates(map);
+  repairHouseWalls(map);
+  applyCityRooftops(map);
+  clearRoofCornerScraps(map);
+  clearOrphanLadderTiles(map);
+  relocateCrowdedWallClimbs(map);
   return map;
 }
 
@@ -152,8 +160,22 @@ function tileClosed(map: MapData, tx: number, ty: number, passage: Passage): boo
   if (passage === 'mob') {
     const tile = map.ground[ty * map.width + tx] ?? 0;
     if (tile >= 406 && tile <= 457 && ((tile - 406) % 4 === 0 || (tile - 406) % 4 === 3)) return true;
+    if (isRooftopTile(tile)) return true;
   }
   return false;
+}
+
+function tileElevated(map: MapData, tx: number, ty: number): boolean {
+  if (!inBounds(map, tx, ty)) return false;
+  return elevatedTile(map.ground[ty * map.width + tx] ?? 0);
+}
+
+function heightCrossBlocked(map: MapData, fromX: number, fromY: number, toX: number, toY: number): boolean {
+  const from = tileOf(map, fromX, fromY);
+  const to = tileOf(map, toX, toY);
+  if (tileElevated(map, from.tx, from.ty) === tileElevated(map, to.tx, to.ty)) return false;
+  const tile = inBounds(map, from.tx, from.ty) ? (map.ground[from.ty * map.width + from.tx] ?? 0) : 0;
+  return !isLadderTile(tile);
 }
 
 export function safeTile(map: MapData, tx: number, ty: number): boolean {
@@ -246,7 +268,7 @@ export function tryMove(
     useRx = Math.min(rx, 2);
     useRy = Math.min(ry, 1);
   }
-  const blocked = (px: number, py: number) => bodyBlocked(map, px, py, useRx, useRy, forMob, mode);
+  const blocked = (px: number, py: number) => bodyBlocked(map, px, py, useRx, useRy, forMob, mode) || heightCrossBlocked(map, x, y, px, py);
   if (!blocked(x + dx, y + dy)) return { x: x + dx, y: y + dy };
   if (!blocked(x + dx, y)) return { x: x + dx, y };
   if (!blocked(x, y + dy)) return { x, y: y + dy };
@@ -364,6 +386,10 @@ export function findPath(
       const nx = current.tx + dx;
       const ny = current.ty + dy;
       if (!openTile(nx, ny)) continue;
+      if (tileElevated(map, current.tx, current.ty) !== tileElevated(map, nx, ny)) continue;
+      const nextTile = map.ground[ny * map.width + nx] ?? 0;
+      const goalTile = map.ground[goal.ty * map.width + goal.tx] ?? 0;
+      if (isLadderTile(nextTile) && !isLadderTile(goalTile) && (nx !== goal.tx || ny !== goal.ty)) continue;
       if (dx !== 0 && dy !== 0 && (!openTile(current.tx + dx, current.ty) || !openTile(current.tx, current.ty + dy))) {
         continue;
       }

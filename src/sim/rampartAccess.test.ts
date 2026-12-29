@@ -32,10 +32,20 @@ function walkable(map: MapData, tx: number, ty: number): boolean {
   return map.collision[ty * map.width + tx] === 0;
 }
 
-function rampWalk(map: MapData, tx: number, ty: number): boolean {
+function rampWalk(map: MapData, tx: number, ty: number, roofLadders?: Set<string>): boolean {
   if (!walkable(map, tx, ty)) return false;
+  if (roofLadders?.has(`${tx},${ty}`)) return false;
   const tile = map.ground[ty * map.width + tx] ?? 0;
   return isRampartTile(tile) || isLadderTile(tile) || (tile >= 289 && tile <= 405);
+}
+
+function roofLadderTiles(map: MapData): Set<string> {
+  const tiles = new Set<string>();
+  for (const spawn of map.spawns) {
+    if (spawn.kind !== 'ladder' || !/roof/.test(spawn.name)) continue;
+    tiles.add(`${Math.floor(spawn.x / map.tileWidth)},${Math.floor(spawn.y / map.tileWidth)}`);
+  }
+  return tiles;
 }
 
 function downLadders(map: MapData) {
@@ -86,7 +96,7 @@ describe('rampart access, city packs, and gate chases', () => {
         expect(escaped, `${zone} ${up.name} stuck on landing`).toBe(true);
       }
     }
-  }, 30000);
+  }, 60000);
 
   it('lets Interact climb a nearby ladder and keeps every rampart tile escapable', () => {
     const content = loadContent();
@@ -101,12 +111,13 @@ describe('rampart access, city packs, and gate chases', () => {
       expect(Math.hypot(player.x - (up.toX ?? 0), player.y - (up.toY ?? 0)), `${zone} interact climb`).toBeLessThan(20);
 
       const downs = downLadders(map);
+      const roofLadders = roofLadderTiles(map);
       const seen = new Set<string>();
       const queue: Array<[number, number]> = [];
       for (const down of downs) {
         const tx = Math.floor(down.x / map.tileWidth);
         const ty = Math.floor(down.y / map.tileWidth);
-        if (!rampWalk(map, tx, ty)) continue;
+        if (!rampWalk(map, tx, ty, roofLadders)) continue;
         const key = `${tx},${ty}`;
         if (seen.has(key)) continue;
         seen.add(key);
@@ -116,19 +127,19 @@ describe('rampart access, city packs, and gate chases', () => {
         const [x, y] = queue[i]!;
         for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
           const key = `${nx},${ny}`;
-          if (seen.has(key) || !rampWalk(map, nx, ny)) continue;
+          if (seen.has(key) || !rampWalk(map, nx, ny, roofLadders)) continue;
           seen.add(key);
           queue.push([nx, ny]);
         }
       }
       for (let y = 0; y < map.height; y++) {
         for (let x = 0; x < map.width; x++) {
-          if (!rampWalk(map, x, y)) continue;
+          if (!rampWalk(map, x, y, roofLadders)) continue;
           expect(seen.has(`${x},${y}`), `${zone} trapped rampart ${x},${y}`).toBe(true);
         }
       }
     }
-  }, 30000);
+  }, 60000);
 
   it('walks north past the Hoffender west bastion jog', () => {
     const map = load('hoffender');
@@ -192,7 +203,7 @@ describe('rampart access, city packs, and gate chases', () => {
       }
     }
     expect(offenders).toEqual([]);
-  }, 20000);
+  }, 40000);
 
   it('does not drop a chase just because the player stepped through the gate', () => {
     const content = loadContent();

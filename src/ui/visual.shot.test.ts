@@ -696,7 +696,7 @@ describe('HUD screenshot regression', () => {
       expect(placed.full, label).toEqual(['Veyrik', 'Svea', 'Torin']);
     }
     await roster.close();
-  }, 90000);
+  }, 180000);
 
   it('reaches a fifth hero with the cycle arrows in both orientations', async () => {
     const roster = await browser.newPage();

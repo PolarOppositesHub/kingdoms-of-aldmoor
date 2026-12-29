@@ -50,6 +50,7 @@ export function terrainGroup(id: number): TerrainGroup {
   if (id === 23 || id === 24 || (id >= 250 && id <= 405)) return 'wall';
   if (id >= 406 && id <= 457 && (id - 406) % 4 !== 2) return 'wall';
   if (id >= 406 && id <= 457) return 'building';
+  if (id >= 458 && id <= 522) return 'building';
   if (BUILDING.has(id)) return 'building';
   return 'other';
 }
@@ -60,6 +61,143 @@ function isLadderId(id: number): boolean {
 
 function isRampartDeck(id: number): boolean {
   return id >= 406 && id <= 457 && ((id - 406) % 4 === 0 || (id - 406) % 4 === 3);
+}
+
+/** Ladder top on the same column, with a building wall between the street and the eave. */
+function frontLadderTop(idAt: (x: number, y: number) => number, x: number, y: number): number | null {
+  if (!isGroundLadderId(idAt(x, y))) return null;
+  for (let ty = y - 1; ty >= y - 6; ty--) {
+    const id = idAt(x, ty);
+    if (isLadderTopId(id)) return ty;
+    if (isGroundLadderId(id)) return null;
+    const group = terrainGroup(id);
+    if (group !== 'building' && group !== 'wall') return null;
+  }
+  return null;
+}
+
+interface ClimbLook {
+  outline: [number, number, number];
+  wood: [number, number, number];
+  hi: [number, number, number];
+  shade: [number, number, number];
+}
+
+const TIMBER_CLIMB: ClimbLook = {
+  outline: [42, 26, 16],
+  wood: [141, 90, 56],
+  hi: [196, 142, 88],
+  shade: [74, 46, 28],
+};
+
+function climbLook(idAt: (x: number, y: number) => number, x: number, y: number): ClimbLook {
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, -1]] as const) {
+    const look = wallLook(idAt(x + dx, y + dy));
+    if (!look) continue;
+    return { outline: look.dk, wood: look.wall, hi: look.hi, shade: look.dk };
+  }
+  return TIMBER_CLIMB;
+}
+
+function drawFrontLadder(
+  plot: (x: number, y: number, rgb: [number, number, number]) => void,
+  dim: (x: number, y: number, amount: number) => void,
+  x: number,
+  groundY: number,
+  topY: number,
+  look: ClimbLook,
+): void {
+  const left = x * TILE + 3;
+  const right = x * TILE + 12;
+  const yBottom = groundY * TILE + 14;
+  const yTop = topY * TILE + 2;
+  for (let py = yTop; py <= yBottom; py++) {
+    dim(left - 1, py, 0.62);
+    dim(right + 1, py, 0.7);
+    plot(left, py, look.outline);
+    plot(left + 1, py, look.wood);
+    plot(left + 2, py, look.hi);
+    plot(right - 2, py, look.hi);
+    plot(right - 1, py, look.wood);
+    plot(right, py, look.outline);
+  }
+  for (let py = yBottom - 2; py >= yTop + 2; py -= 4) {
+    for (let px = left + 2; px <= right - 2; px++) {
+      plot(px, py, look.wood);
+      plot(px, py + 1, look.shade);
+    }
+    plot(left + 1, py, look.outline);
+    plot(right - 1, py, look.outline);
+  }
+  for (let px = left - 1; px <= right + 2; px++) dim(px, yBottom + 1, 0.55);
+}
+
+function shortRampartStair(
+  idAt: (x: number, y: number) => number,
+  x: number,
+  y: number,
+): { gx: number; gy: number; tx: number; ty: number } | null {
+  const id = idAt(x, y);
+  if (!isGroundLadderId(id) && !isLadderTopId(id)) return null;
+  let gx = x;
+  let gy = y;
+  let tx = x;
+  let ty = y;
+  let paired = false;
+  if (isGroundLadderId(id)) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const next = idAt(x + dx, y + dy);
+      if (!isLadderTopId(next) && !isRampartDeck(next) && !(next >= 289 && next <= 405)) continue;
+      tx = x + dx;
+      ty = y + dy;
+      paired = true;
+      break;
+    }
+  } else {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      if (!isGroundLadderId(idAt(x + dx, y + dy))) continue;
+      gx = x + dx;
+      gy = y + dy;
+      paired = true;
+      break;
+    }
+  }
+  if (!paired || Math.abs(gx - tx) + Math.abs(gy - ty) !== 1) return null;
+  if (frontLadderTop(idAt, gx, gy) !== null) return null;
+  const top = idAt(tx, ty);
+  if (!isLadderTopId(top) && !isRampartDeck(top) && !(top >= 289 && top <= 405)) return null;
+  const foot = terrainGroup(idAt(gx, gy));
+  if (foot === 'wall') return null;
+  return { gx, gy, tx, ty };
+}
+
+function drawRampartStairs(
+  plot: (x: number, y: number, rgb: [number, number, number]) => void,
+  dim: (x: number, y: number, amount: number) => void,
+  stair: { gx: number; gy: number; tx: number; ty: number },
+  look: ClimbLook,
+): void {
+  const riseX = Math.sign(stair.tx - stair.gx);
+  const riseY = Math.sign(stair.ty - stair.gy);
+  const ox = stair.gx * TILE;
+  const oy = stair.gy * TILE;
+  for (let step = 0; step < 4; step++) {
+    const y0 = oy + 12 - step * 3;
+    const shift = riseX > 0 ? step * 2 : riseX < 0 ? -step * 2 : 0;
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 10; col++) {
+        const px = ox + 3 + shift + col;
+        const py = y0 + row;
+        const edge = row === 0 || row === 2 || col === 0 || col === 9;
+        plot(px, py, edge ? look.outline : row === 1 ? look.hi : look.wood);
+      }
+    }
+  }
+  for (let i = 2; i < 14; i++) dim(ox + i, oy + 14, 0.58);
+}
+
+function isRooftopWalk(id: number): boolean {
+  return id >= 458 && id <= 522;
 }
 
 /** `ew` is a sideways climb on a north-south wall. `ns` is a vertical climb on an east-west wall. */
@@ -711,6 +849,44 @@ export function paintAutotiledGround(
     }
   };
 
+  // Rooftop walks keep a plank ridge and a dark lip so the high path reads apart from the roof face.
+  for (let y = tileY0; y <= tileY1; y++) {
+    for (let x = tileX0; x <= tileX1; x++) {
+      const id = idAt(x, y);
+      if (!isRooftopWalk(id)) continue;
+      const ox = x * TILE;
+      const oy = y * TILE;
+      const part = (id - 458) % 5;
+      const openN = !isRooftopWalk(idAt(x, y - 1)) && !isRampartDeck(idAt(x, y - 1));
+      const openS = !isRooftopWalk(idAt(x, y + 1)) && !isRampartDeck(idAt(x, y + 1));
+      const openE = !isRooftopWalk(idAt(x + 1, y)) && !isRampartDeck(idAt(x + 1, y));
+      const openW = !isRooftopWalk(idAt(x - 1, y)) && !isRampartDeck(idAt(x - 1, y));
+      if (part === 2) {
+        for (let ly = 0; ly < TILE; ly++) {
+          plot(ox + 1, oy + ly, [74, 44, 24]);
+          plot(ox + 2, oy + ly, [208, 160, 96]);
+          plot(ox + 13, oy + ly, [208, 160, 96]);
+          plot(ox + 14, oy + ly, [74, 44, 24]);
+        }
+      }
+      if (openS) {
+        for (let lx = 0; lx < TILE; lx++) {
+          plot(ox + lx, oy + TILE - 2, [58, 36, 24]);
+          plot(ox + lx, oy + TILE - 1, [42, 26, 16]);
+        }
+      }
+      if (openN) {
+        for (let lx = 1; lx < TILE - 1; lx++) plot(ox + lx, oy, [232, 208, 160]);
+      }
+      if (openW) {
+        for (let ly = 0; ly < TILE; ly++) plot(ox, oy + ly, [58, 36, 24]);
+      }
+      if (openE) {
+        for (let ly = 0; ly < TILE; ly++) plot(ox + TILE - 1, oy + ly, [58, 36, 24]);
+      }
+    }
+  }
+
   // Ladders are painted after the wall faces so the inner climb stays readable.
   // East-west walls keep a vertical climb. North-south walls get one 3/4 ladder
   // rising from the city ground onto the rampart deck.
@@ -722,10 +898,18 @@ export function paintAutotiledGround(
       if (part !== 2 && part !== 3) continue;
       const ox = x * TILE;
       const oy = y * TILE;
-      const rail = [74, 44, 24] as [number, number, number];
-      const railHi = [232, 184, 112] as [number, number, number];
-      const rung = [244, 206, 132] as [number, number, number];
-      const rungDk = [42, 26, 16] as [number, number, number];
+      const look = climbLook(idAt, x, y);
+      const stair = shortRampartStair(idAt, x, y);
+      if (stair) {
+        if (part === 3) continue;
+        drawRampartStairs(plot, dim, stair, look);
+        continue;
+      }
+      const frontTop = frontLadderTop(idAt, x, y);
+      if (frontTop !== null) {
+        drawFrontLadder(plot, dim, x, y, frontTop, look);
+        continue;
+      }
       if (ladderAxis(idAt, x, y) === 'ew') {
         const rise = ladderRise(idAt, x, y);
         if (part === 3 && (isGroundLadderId(idAt(x + (rise < 0 ? 1 : -1), y)))) continue;
@@ -741,51 +925,41 @@ export function paintAutotiledGround(
             }
           }
         }
-        const gx = groundX * TILE;
-        const gy = y * TILE;
-        // The ladder tile sits on the inner walk. Start on the city snow beside it
-        // and lean up onto the rampart deck.
-        const xBottom = rise < 0 ? gx + TILE + 8 : gx - 8;
-        const xTop = rise < 0 ? gx - 6 : gx + TILE + 6;
-        const yBottom = gy + 23;
-        const yTop = gy + 2;
-        const gap = 7;
-        for (let step = 0; step <= 28; step++) {
-          const t = step / 28;
-          const px = Math.round(xBottom + (xTop - xBottom) * t);
-          const py = Math.round(yBottom + (yTop - yBottom) * t);
-          dim(px, py + 2, 0.55);
-          dim(px, py + 3, 0.7);
-          dim(px + (rise < 0 ? -1 : 1), py + 2, 0.68);
+        // Side-wall climbs stay on the inner tile so the ladder does not lean past the outer rampart.
+        const face = groundX * TILE;
+        const top = y * TILE - 10;
+        const bottom = y * TILE + 14;
+        for (let py = top; py <= bottom; py++) {
+          dim(face + 2, py, 0.64);
+          dim(face + 13, py, 0.72);
+          plot(face + 3, py, look.outline);
+          plot(face + 4, py, look.wood);
+          plot(face + 5, py, look.hi);
+          plot(face + 10, py, look.hi);
+          plot(face + 11, py, look.wood);
+          plot(face + 12, py, look.outline);
         }
-        stroke(xBottom, yBottom + 1, xTop, yTop + 1, rungDk);
-        stroke(xBottom, yBottom, xTop, yTop, rail);
-        stroke(xBottom, yBottom - 1, xTop, yTop - 1, railHi);
-        stroke(xBottom, yBottom - gap, xTop, yTop - gap, railHi);
-        stroke(xBottom, yBottom - gap + 1, xTop, yTop - gap + 1, rail);
-        stroke(xBottom, yBottom - gap - 1, xTop, yTop - gap - 1, rungDk);
-        for (const t of [0.1, 0.28, 0.46, 0.64, 0.82]) {
-          const px = Math.round(xBottom + (xTop - xBottom) * t);
-          const near = Math.round(yBottom + (yTop - yBottom) * t);
-          for (let py = near - gap + 2; py <= near - 2; py++) {
-            plot(px, py, rung);
-            plot(px + (rise < 0 ? -1 : 1), py, railHi);
+        for (let py = bottom - 2; py >= top + 2; py -= 4) {
+          for (let px = face + 5; px < face + 11; px++) {
+            plot(px, py, look.wood);
+            plot(px, py + 1, look.shade);
           }
-          plot(px, near - 2, rungDk);
         }
-        plot(xBottom, yBottom + 1, rail);
-        plot(xBottom + (rise < 0 ? 1 : -1), yBottom + 1, railHi);
-        plot(xTop, yTop - 1, railHi);
-        plot(xTop, yTop - gap, railHi);
+        for (let px = face + 2; px <= face + 13; px++) dim(px, bottom + 1, 0.55);
       } else {
         for (let ly = 0; ly < TILE; ly++) {
-          plot(ox + 4, oy + ly, rail);
-          plot(ox + 5, oy + ly, railHi);
-          plot(ox + 10, oy + ly, railHi);
-          plot(ox + 11, oy + ly, rail);
+          plot(ox + 3, oy + ly, look.outline);
+          plot(ox + 4, oy + ly, look.wood);
+          plot(ox + 5, oy + ly, look.hi);
+          plot(ox + 10, oy + ly, look.hi);
+          plot(ox + 11, oy + ly, look.wood);
+          plot(ox + 12, oy + ly, look.outline);
         }
         for (const ly of [2, 6, 10, 14]) {
-          for (let lx = 5; lx < 11; lx++) plot(ox + lx, oy + ly, rung);
+          for (let lx = 5; lx < 11; lx++) {
+            plot(ox + lx, oy + ly, look.wood);
+            if (ly + 1 < TILE) plot(ox + lx, oy + ly + 1, look.shade);
+          }
         }
       }
     }

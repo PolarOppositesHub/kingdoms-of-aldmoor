@@ -42,6 +42,8 @@ import { applyHourQuery, lightingAt, worldHour } from '../sim/worldClock';
 import { prepareCityGates } from '../sim/cityGates';
 import { zoneTorchPosts } from '../sim/zoneLights';
 import { syncCityNight } from '../sim/cityGates';
+import { elevatedAt } from '../sim/ramparts';
+import { isHouseTile, isRoofFaceTile, isRoofWalkTile } from '../sim/rooftops';
 
 interface Atlas {
   actors: {
@@ -182,6 +184,8 @@ export class WorldScene extends Phaser.Scene {
   private lampPoints: { x: number; y: number; r: number }[] = [];
   private lampSprites: Phaser.GameObjects.Image[] = [];
   private torchMarks: { x: number; y: number }[] = [];
+  private eaveCanvas?: HTMLCanvasElement;
+  private eaveImage?: Phaser.GameObjects.Image;
 
   constructor() {
     super('world');
@@ -1045,6 +1049,57 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Ground-level heroes slip behind roof eaves and house fronts; rooftop walks stay clear. */
+  private syncEaves(): void {
+    const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+    if (!player || elevatedAt(this.mapData, player.x, player.y)) {
+      this.eaveImage?.setVisible(false);
+      return;
+    }
+    const tiles = this.textures.get('tiles').getSourceImage() as CanvasImageSource;
+    const canvas = this.eaveCanvas ?? document.createElement('canvas');
+    const view = this.cam.worldView;
+    const pad = 48;
+    const mapW = this.mapData.width * this.mapData.tileWidth;
+    const mapH = this.mapData.height * this.mapData.tileWidth;
+    const vx = Math.max(0, Math.floor(view.x - pad));
+    const vy = Math.max(0, Math.floor(view.y - pad));
+    const vw = Math.min(mapW - vx, Math.ceil(view.width + pad * 2));
+    const vh = Math.min(mapH - vy, Math.ceil(view.height + pad * 2));
+    canvas.width = Math.max(2, vw);
+    canvas.height = Math.max(2, vh);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const tw = this.mapData.tileWidth;
+    const tx0 = Math.max(0, Math.floor(vx / tw) - 1);
+    const ty0 = Math.max(0, Math.floor(vy / tw) - 1);
+    const tx1 = Math.min(this.mapData.width - 1, Math.ceil((vx + vw) / tw) + 1);
+    const ty1 = Math.min(this.mapData.height - 1, Math.ceil((vy + vh) / tw) + 1);
+    const cols = 8;
+    const margin = 1;
+    const spacing = 2;
+    for (let ty = ty0; ty <= ty1; ty++) {
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const id = this.mapData.ground[ty * this.mapData.width + tx] ?? 0;
+        if (!isRoofFaceTile(id) && !isRoofWalkTile(id) && !(isHouseTile(id) && ty * tw + tw >= player.y - 2)) continue;
+        if ((ty + 1) * tw < player.y - 6) continue;
+        if (Math.abs(tx * tw + 8 - player.x) > 28) continue;
+        const index = Math.max(0, id - 1);
+        const sx = margin + (index % cols) * (tw + spacing);
+        const sy = margin + Math.floor(index / cols) * (tw + spacing);
+        ctx.drawImage(tiles, sx, sy, tw, tw, tx * tw - vx, ty * tw - vy, tw, tw);
+      }
+    }
+    this.eaveCanvas = canvas;
+    if (this.textures.exists('eave-overlay')) this.textures.remove('eave-overlay');
+    this.textures.addCanvas('eave-overlay', canvas);
+    this.eaveImage?.destroy();
+    this.eaveImage = this.add.image(vx, vy, 'eave-overlay').setOrigin(0, 0).setDepth(player.y + 6);
+    this.eaveImage.setVisible(true);
+  }
+
   private bakeGround(waterFrame = this.waterFrame || 7): void {
     const tiles = this.textures.get('tiles').getSourceImage() as CanvasImageSource;
     const canvas = this.groundCanvas ?? document.createElement('canvas');
@@ -1118,8 +1173,8 @@ export class WorldScene extends Phaser.Scene {
       const bob = pile.ageMs < 480 ? Math.sin((pile.ageMs / 480) * Math.PI) * (reduceMotion() ? 2 : 10) : 0;
       sprite.setPosition(pile.x, pile.y - bob);
       sprite.setDepth(pile.y);
-      sprite.setVisible(pile.ageMs > 40 || pile.chest === true);
-      if (pile.chest) {
+      sprite.setVisible(pile.ageMs > 40 || pile.chest === true || pile.cache === true);
+      if (pile.chest || pile.cache) {
         sprite.setFrame('pouch');
         sprite.setTint(0xf0c56a);
         sprite.setScale(1.35);
@@ -1227,8 +1282,9 @@ export class WorldScene extends Phaser.Scene {
       const petResting = actor.pet && state.petStance === 'sit' && state.petOrder !== 'attack' && !state.petFocus;
       view.sprite.setPosition(Math.round(x + ox), Math.round(y + oy + (petResting ? 3 : 0)));
       view.shadow.setPosition(Math.round(x), Math.round(y));
-      view.sprite.setDepth(y);
-      view.shadow.setDepth(y - 0.2);
+      const lifted = elevatedAt(this.mapData, actor.x, actor.y) ? 28 : 0;
+      view.sprite.setDepth(y + lifted);
+      view.shadow.setDepth(y - 0.2 + lifted);
       const moving = Math.hypot(actor.x - view.prevX, actor.y - view.prevY) > 0.15;
       const wet = actor.alive && isSwimming(this.mapData, actor.x, actor.y);
       const heroSheet = actor.kind === 'player' ? atlas.hero : undefined;
@@ -1295,7 +1351,7 @@ export class WorldScene extends Phaser.Scene {
         layer.setFrame(gearRow * gearCols + dirIndex * atlas.hero.framesPerDir + frame);
         layer.setPosition(view.sprite.x, view.sprite.y);
         layer.setScale(bodyScale);
-        layer.setDepth(y + 1 + index * 0.01);
+        layer.setDepth(y + lifted + 1 + index * 0.01);
       });
       const showLabel =
         actor.kind === 'npc' ||
@@ -1304,7 +1360,7 @@ export class WorldScene extends Phaser.Scene {
       if (showLabel) {
         view.label.setScale(1 / (this.cam.zoom || 1));
         view.label.setPosition(Math.round(x), Math.round(y - (actor.kind === 'mob' ? 20 : 28) * bodyScale));
-        view.label.setDepth(y + 2);
+        view.label.setDepth(y + lifted + 2);
         if (actor.kind === 'mob') {
           const gap = actor.level - state.level;
           const color = gap <= -4 ? '#9aa3ad' : gap === -3 ? '#6dba74' : gap === -2 ? '#7ec8e3' : gap === -1 ? '#6ea0e0' : gap === 0 ? '#f4f0e6' : gap <= 2 ? '#e6c15a' : '#e15d4c';
@@ -1313,6 +1369,8 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+
+    this.syncEaves();
 
     this.bracket.clear();
     const target = state.actors.find((actor) => actor.id === state.targetId && actor.alive);

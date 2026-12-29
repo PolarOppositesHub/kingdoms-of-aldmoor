@@ -13,6 +13,7 @@ import { recordVisit } from './discovery';
 import { recordWalk } from './fog';
 import { defaultClockMs } from './worldClock';
 import { ensureStarterTorches } from './placedLights';
+import { placeRooftopCaches } from './rooftops';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -441,6 +442,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     invulnMs: 0,
     houseReturn: null,
     placedLights: [],
+    openedCaches: [],
     input: { x: 0, y: 0, dest: null, pendingInteract: null, pendingSign: null },
     ui: { panel: 'none', npcId: null, nodeId: null, title: null, body: null },
     quests: emptyQuests(content),
@@ -462,6 +464,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
   recordVisit(world, map);
   recordWalk(world, map);
   refreshMobActivity(world, map);
+  placeRooftopCaches(world, map);
   return world;
 }
 
@@ -536,6 +539,7 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
   recordVisit(state, map);
   recordWalk(state, map);
   refreshMobActivity(state, map);
+  placeRooftopCaches(state, map);
 }
 
 export function nextEntityId(state: GameState, prefix: string): string {

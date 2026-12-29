@@ -269,6 +269,16 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
           emit({ type: 'log', text: 'The chest opens. Coin, and a cap folded on top.' });
           return;
         }
+        const standingLadder = ladderAt(map, player.x, player.y);
+        const ladderTile = standingLadder && Math.hypot(standingLadder.x - player.x, standingLadder.y - player.y) <= 12;
+        if (ladderTile && standingLadder?.toX !== undefined && standingLadder.toY !== undefined) {
+          climbLadder(player, map, standingLadder);
+          state.input.dest = null;
+          state.portalLockMs = 900;
+          state.ladderHold = true;
+          emit({ type: 'log', text: 'You climb the ladder.' });
+          return;
+        }
         const sign = nearestSign(map, player.x, player.y, 36);
         if (sign) {
           const berth = berthForSign(map.zoneId, sign.name);
@@ -277,6 +287,15 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
             return;
           }
           openInspect(state, sign.name, sign.text ?? sign.name);
+          return;
+        }
+        const closeLadder = ladderAt(map, player.x, player.y);
+        if (closeLadder && closeLadder.toX !== undefined && closeLadder.toY !== undefined) {
+          climbLadder(player, map, closeLadder);
+          state.input.dest = null;
+          state.portalLockMs = 900;
+          state.ladderHold = true;
+          emit({ type: 'log', text: 'You climb the ladder.' });
           return;
         }
         if (walk) {

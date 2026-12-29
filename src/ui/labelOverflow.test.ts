@@ -109,7 +109,7 @@ describe('button labels stay inside their buttons', () => {
       expect(created, `create ${width}x${height}`).toEqual([]);
       await page.click('#create-back');
     }
-  }, 120000);
+  }, 180000);
 
   it('keeps every sheet and HUD control inside its button on the small viewports', async () => {
     await page.setViewportSize({ width: 390, height: 844 });

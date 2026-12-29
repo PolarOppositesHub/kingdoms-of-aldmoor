@@ -478,6 +478,9 @@ export interface GroundItem {
   unique?: string;
   /** A strapped reward chest. It stays until the player opens it. */
   chest?: boolean;
+  /** A rooftop cache. It stays until the hero walks over it. */
+  cache?: boolean;
+  cacheId?: string;
 }
 
 export interface GameState {
@@ -600,6 +603,11 @@ export interface GameState {
    * SAVE_VERSION stays 3.
    */
   placedLights: PlacedLight[];
+  /**
+   * Rooftop caches already opened. Older saves omit this and find every cache still shut.
+   * SAVE_VERSION stays 3.
+   */
+  openedCaches: string[];
   /** Set after a ladder climb until the hero steps off the ladder. Not saved. */
   ladderHold?: boolean;
   input: {

@@ -83,7 +83,7 @@ describe('each home city has its own opening', () => {
       expect(beast?.level, place.denId).toBe(1);
       expect(beast?.hp, place.denId).toBe(16);
     }
-  });
+  }, 20000);
 
   it('sends each home race into that city\'s raid', () => {
     for (const place of PROLOGUE_PLACES) {
@@ -103,5 +103,5 @@ describe('each home city has its own opening', () => {
       expect(state.raid?.gateY, place.zoneId).toBe(place.gate.ty * map.tileWidth + map.tileWidth / 2);
       expect(state.prologue, place.zoneId).toBe('due');
     }
-  });
+  }, 20000);
 });

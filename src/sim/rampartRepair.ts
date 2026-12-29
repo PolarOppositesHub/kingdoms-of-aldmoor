@@ -436,6 +436,245 @@ function ensureLadders(map: MapData, ids: { rampart: number; ladder: number; lad
   }
 }
 
+function streetGround(map: MapData, x: number, y: number): boolean {
+  if (!walkable(map, x, y) || map.safe[idx(map, x, y)] === 0) return false;
+  const id = tileAt(map, x, y);
+  if (wallMass(id) || isHouse(id) || isLadderTile(id) || isRampartTile(id)) return false;
+  if (id >= 458 && id <= 522) return false;
+  return true;
+}
+
+function curtainBeside(map: MapData, x: number, y: number): boolean {
+  for (const [dx, dy] of DIRS) {
+    const id = tileAt(map, x + dx, y + dy);
+    if (isCurtainTile(id) || isDrum(id)) return true;
+  }
+  return false;
+}
+
+function wallLadder(spawn: Spawn): boolean {
+  return spawn.kind === 'ladder' && !spawn.name.endsWith('down') && !/roof|shortcut/.test(spawn.name);
+}
+
+function ladderEnds(map: MapData, up: Spawn): { gx: number; gy: number; tx: number; ty: number } {
+  return {
+    gx: Math.floor(up.x / map.tileWidth),
+    gy: Math.floor(up.y / map.tileWidth),
+    tx: Math.floor((up.toX ?? up.x) / map.tileWidth),
+    ty: Math.floor((up.toY ?? up.y) / map.tileWidth),
+  };
+}
+
+function footOnWall(map: MapData, gx: number, gy: number, tx: number, ty: number): boolean {
+  let wall = 0;
+  let street = 0;
+  for (const [dx, dy] of DIRS) {
+    const nx = gx + dx;
+    const ny = gy + dy;
+    if (nx === tx && ny === ty) continue;
+    const id = tileAt(map, nx, ny);
+    if (wallMass(id) || isRampartTile(id) || isLadderTile(id) || isDrum(id)) wall += 1;
+    else if (streetGround(map, nx, ny)) street += 1;
+  }
+  return wall >= 2 && street <= 1;
+}
+
+function outerOverhang(map: MapData, gx: number, gy: number, tx: number, ty: number): boolean {
+  return curtainBeside(map, tx, ty) && footOnWall(map, gx, gy, tx, ty);
+}
+
+function streetApproach(map: MapData, x: number, y: number): boolean {
+  if (streetGround(map, x, y)) return true;
+  return DIRS.some(([dx, dy]) => streetGround(map, x + dx, y + dy));
+}
+
+function componentOf(map: MapData, x: number, y: number): Array<[number, number]> | null {
+  if (!rampWalk(map, x, y)) {
+    for (const [dx, dy] of DIRS) {
+      if (rampWalk(map, x + dx, y + dy)) return componentOf(map, x + dx, y + dy);
+    }
+    return null;
+  }
+  const cells: Array<[number, number]> = [];
+  const seen = new Set<string>();
+  const queue = [x, y];
+  seen.add(`${x},${y}`);
+  for (let i = 0; i < queue.length; i += 2) {
+    const cx = queue[i]!;
+    const cy = queue[i + 1]!;
+    cells.push([cx, cy]);
+    for (const [dx, dy] of DIRS) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      const key = `${nx},${ny}`;
+      if (seen.has(key) || !rampWalk(map, nx, ny)) continue;
+      seen.add(key);
+      queue.push(nx, ny);
+    }
+  }
+  return cells;
+}
+
+function restoreWallTile(map: MapData, ids: { rampart: number; parapet: number }, x: number, y: number, preferRampart: boolean): void {
+  if (!inMap(map, x, y) || isDrum(tileAt(map, x, y))) return;
+  if (map.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === x && Math.floor(spawn.y / map.tileWidth) === y)) return;
+  let ramparts = 0;
+  let street: number | null = null;
+  for (const [dx, dy] of DIRS) {
+    const id = tileAt(map, x + dx, y + dy);
+    if (isRampartTile(id) || isLadderTopTile(id) || isDrum(id)) ramparts += 1;
+    if (street === null && streetGround(map, x + dx, y + dy)) street = id;
+  }
+  if (preferRampart || ramparts >= 2) {
+    map.ground[idx(map, x, y)] = ids.rampart;
+    map.collision[idx(map, x, y)] = 0;
+    map.safe[idx(map, x, y)] = 0;
+    return;
+  }
+  if (street !== null) {
+    map.ground[idx(map, x, y)] = street;
+    map.collision[idx(map, x, y)] = 0;
+    map.safe[idx(map, x, y)] = 1;
+    return;
+  }
+  map.ground[idx(map, x, y)] = ids.parapet;
+  map.collision[idx(map, x, y)] = 1;
+  map.safe[idx(map, x, y)] = 1;
+}
+
+function removeWallLadder(map: MapData, ids: { rampart: number; parapet: number }, up: Spawn): void {
+  const down = pairDown(map, up);
+  const { gx, gy, tx, ty } = ladderEnds(map, up);
+  map.spawns = map.spawns.filter((spawn) => spawn !== up && spawn !== down);
+  restoreWallTile(map, ids, tx, ty, true);
+  restoreWallTile(map, ids, gx, gy, false);
+}
+
+function placeInnerLadder(map: MapData, ids: { rampart: number; ladder: number; ladderTop: number }, cells: Array<[number, number]>): boolean {
+  const ranked = [...cells].sort((a, b) => {
+    const aInner = curtainBeside(map, a[0], a[1]) ? 1 : 0;
+    const bInner = curtainBeside(map, b[0], b[1]) ? 1 : 0;
+    return aInner - bInner;
+  });
+  for (const [x, y] of ranked) {
+    for (const [dx, dy] of DIRS) {
+      const lx = x + dx;
+      const ly = y + dy;
+      if (!streetGround(map, lx, ly) || isHouse(tileAt(map, lx, ly))) continue;
+      if (map.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === lx && Math.floor(spawn.y / map.tileWidth) === ly)) continue;
+      map.ground[idx(map, lx, ly)] = ids.ladder;
+      map.collision[idx(map, lx, ly)] = 0;
+      map.safe[idx(map, lx, ly)] = 1;
+      if (!isDrum(tileAt(map, x, y))) map.ground[idx(map, x, y)] = ids.ladderTop;
+      map.collision[idx(map, x, y)] = 0;
+      map.safe[idx(map, x, y)] = 0;
+      const ground = feet(map, lx, ly);
+      const top = feet(map, x, y);
+      const n = map.spawns.filter((spawn) => spawn.kind === 'ladder').length + 1;
+      map.spawns.push({
+        kind: 'ladder',
+        name: `${map.zoneId} ladder ${n}`,
+        defId: `${map.zoneId} ladder ${n}`,
+        sprite: 'signpost',
+        x: ground.x,
+        y: ground.y,
+        toX: top.x,
+        toY: top.y,
+      });
+      map.spawns.push({
+        kind: 'ladder',
+        name: `${map.zoneId} ladder ${n} down`,
+        defId: `${map.zoneId} ladder ${n} down`,
+        sprite: 'signpost',
+        x: top.x,
+        y: top.y,
+        toX: ground.x,
+        toY: ground.y,
+      });
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Keep one or two inner wall climbs per walk, and drop outer or stacked ladders. */
+function ladderSpawnAt(map: MapData, x: number, y: number): boolean {
+  return map.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === x && Math.floor(spawn.y / map.tileWidth) === y);
+}
+
+/** Clear ladder tiles that no climb uses, including authored leftovers on the outer wall. */
+export function clearOrphanLadderTiles(map: MapData): void {
+  if (!hasRamparts(map)) return;
+  const ids = cultureIds(map);
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const id = tileAt(map, x, y);
+      if (!isLadderTile(id) && !isLadderTopTile(id)) continue;
+      if (ladderSpawnAt(map, x, y)) continue;
+      restoreWallTile(map, ids, x, y, isLadderTopTile(id));
+    }
+  }
+}
+
+function thinRampartLadders(map: MapData, ids: { rampart: number; parapet: number; ladder: number; ladderTop: number }): void {
+  const ups = map.spawns.filter(wallLadder);
+  const drop = new Set<Spawn>();
+  const feetUsed = new Set<string>();
+  for (const up of ups) {
+    const { gx, gy, tx, ty } = ladderEnds(map, up);
+    const foot = `${gx},${gy}`;
+    if (feetUsed.has(foot) || !streetApproach(map, gx, gy) || outerOverhang(map, gx, gy, tx, ty)) drop.add(up);
+    else feetUsed.add(foot);
+  }
+  const kept = ups.filter((up) => !drop.has(up));
+  const groups = new Map<string, Spawn[]>();
+  for (const up of kept) {
+    const { tx, ty } = ladderEnds(map, up);
+    const cells = componentOf(map, tx, ty);
+    const key = cells?.length
+      ? cells.map(([cx, cy]) => `${cx},${cy}`).sort()[0]!
+      : `${tx},${ty}`;
+    const list = groups.get(key) ?? [];
+    list.push(up);
+    groups.set(key, list);
+  }
+  for (const list of groups.values()) {
+    const { tx, ty } = ladderEnds(map, list[0]!);
+    const size = componentOf(map, tx, ty)?.length ?? 0;
+    const ranked = [...list].sort((a, b) => {
+      const ae = ladderEnds(map, a);
+      const be = ladderEnds(map, b);
+      const aStreet = streetGround(map, ae.gx, ae.gy) ? 0 : 1;
+      const bStreet = streetGround(map, be.gx, be.gy) ? 0 : 1;
+      if (aStreet !== bStreet) return aStreet - bStreet;
+      return (ae.gx + ae.gy) - (be.gx + be.gy);
+    });
+    const chosen: Spawn[] = [];
+    for (const up of ranked) {
+      if (chosen.length >= (size >= 180 ? 2 : 1)) break;
+      const here = ladderEnds(map, up);
+      if (chosen.some((other) => {
+        const there = ladderEnds(map, other);
+        return Math.abs(here.gx - there.gx) + Math.abs(here.gy - there.gy) < 18;
+      })) continue;
+      chosen.push(up);
+    }
+    if (!chosen.length && ranked[0]) chosen.push(ranked[0]);
+    for (const up of list) {
+      if (!chosen.includes(up)) drop.add(up);
+    }
+  }
+  for (const up of drop) removeWallLadder(map, ids, up);
+
+  for (const cells of components(map)) {
+    if (cells.length < 4) continue;
+    const hasLadder = cells.some(([x, y]) =>
+      map.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / map.tileWidth) === x && Math.floor(spawn.y / map.tileWidth) === y),
+    );
+    if (!hasLadder) placeInnerLadder(map, ids, cells);
+  }
+}
+
 function openSnags(map: MapData, ids: { rampart: number }): void {
   for (let y = 1; y < map.height - 1; y++) {
     for (let x = 1; x < map.width - 1; x++) {
@@ -451,6 +690,68 @@ function openSnags(map: MapData, ids: { rampart: number }): void {
         break;
       }
     }
+  }
+}
+
+function houseBeside(map: MapData, x: number, y: number): boolean {
+  return DIRS.some(([dx, dy]) => isHouse(tileAt(map, x + dx, y + dy)));
+}
+
+function rampartBeside(map: MapData, x: number, y: number): Array<[number, number]> {
+  const found: Array<[number, number]> = [];
+  for (const [dx, dy] of DIRS) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (!rampWalk(map, nx, ny)) continue;
+    const id = tileAt(map, nx, ny);
+    if (isRampartTile(id) || isDrum(id) || isLadderTopTile(id)) found.push([nx, ny]);
+  }
+  return found;
+}
+
+/** Move a short wall climb off a house wall or window onto open ground against the rampart. */
+export function relocateCrowdedWallClimbs(map: MapData): void {
+  if (!hasRamparts(map)) return;
+  const ids = cultureIds(map);
+  const ups = map.spawns.filter(wallLadder);
+  for (const up of ups) {
+    const { gx, gy, tx, ty } = ladderEnds(map, up);
+    if (Math.abs(gx - tx) + Math.abs(gy - ty) !== 1) continue;
+    if (!houseBeside(map, gx, gy)) continue;
+    let best: { gx: number; gy: number; tx: number; ty: number; score: number } | null = null;
+    for (let y = gy - 6; y <= gy + 6; y++) {
+      for (let x = gx - 6; x <= gx + 6; x++) {
+        if (!streetGround(map, x, y) || houseBeside(map, x, y)) continue;
+        if (map.spawns.some((spawn) => spawn.kind === 'ladder' && spawn !== up && Math.floor(spawn.x / map.tileWidth) === x && Math.floor(spawn.y / map.tileWidth) === y)) continue;
+        const tops = rampartBeside(map, x, y);
+        if (!tops.length) continue;
+        const [nx, ny] = tops[0]!;
+        const score = Math.abs(x - gx) + Math.abs(y - gy) + (houseBeside(map, x, y) ? 20 : 0);
+        if (!best || score < best.score) best = { gx: x, gy: y, tx: nx, ty: ny, score };
+      }
+    }
+    if (!best || (best.gx === gx && best.gy === gy)) continue;
+    const down = pairDown(map, up);
+    const ground = feet(map, best.gx, best.gy);
+    const top = feet(map, best.tx, best.ty);
+    up.x = ground.x;
+    up.y = ground.y;
+    up.toX = top.x;
+    up.toY = top.y;
+    if (down) {
+      down.x = top.x;
+      down.y = top.y;
+      down.toX = ground.x;
+      down.toY = ground.y;
+    }
+    restoreWallTile(map, ids, gx, gy, false);
+    restoreWallTile(map, ids, tx, ty, true);
+    map.ground[idx(map, best.gx, best.gy)] = ids.ladder;
+    map.collision[idx(map, best.gx, best.gy)] = 0;
+    map.safe[idx(map, best.gx, best.gy)] = 1;
+    if (!isDrum(tileAt(map, best.tx, best.ty))) map.ground[idx(map, best.tx, best.ty)] = ids.ladderTop;
+    map.collision[idx(map, best.tx, best.ty)] = 0;
+    map.safe[idx(map, best.tx, best.ty)] = 0;
   }
 }
 
@@ -477,4 +778,7 @@ export function repairCityRamparts(map: MapData): void {
   repairLadders(map, ids);
   ensureLadders(map, ids);
   repairLadders(map, ids);
+  thinRampartLadders(map, ids);
+  repairLadders(map, ids);
+  clearOrphanLadderTiles(map);
 }

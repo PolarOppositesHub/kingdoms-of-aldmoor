@@ -5,6 +5,10 @@ import { settleCrossings } from './crossings';
 import { isSeaDoor } from './sea';
 import { edgeCross, inBorderPass, nearestEdge, openBorderRoads, passHop, PASS_ALONG } from './edges';
 import { parseTiledMap, type TiledJson } from './map';
+import { loadContent } from './content';
+import { createWorld, getPlayer } from './state';
+import { applyIntent } from './intents';
+import { step } from './step';
 import type { MapData, Spawn } from './types';
 
 const PATH = new Set([4, 5, 9]);
@@ -247,6 +251,65 @@ describe('zone borders', () => {
       crossed(shire, west.tx + 5, west.ty - 2),
     ];
     expect(hops.map((hop) => hop?.zoneId)).toEqual(['bramblebrook', 'bramblebrook', 'bramblebrook', 'ashdeep', 'ashdeep']);
+  });
+
+  it('does not zone a city street just because a building door sits near the map edge', () => {
+    const problems: string[] = [];
+    for (const map of maps.values()) {
+      if (!outdoor(map)) continue;
+      for (const spawn of map.spawns) {
+        if (spawn.kind !== 'door' || !spawn.toZone) continue;
+        const dest = maps.get(spawn.toZone);
+        if (outdoor(dest)) continue;
+        const tx = Math.floor(spawn.x / map.tileWidth);
+        const ty = Math.floor(spawn.y / map.tileWidth);
+        for (let dy = -2; dy <= 8; dy += 1) {
+          for (let dx = -3; dx <= 3; dx += 1) {
+            const px = tx + dx;
+            const py = ty + dy;
+            if (px < 0 || py < 0 || px >= map.width || py >= map.height) continue;
+            if (inBorderPass(map, spawn, px, py)) {
+              problems.push(`${map.zoneId} ${spawn.name} treats ${px},${py} as a border pass`);
+            }
+            const hop = passHop(map, px * map.tileWidth + 8, py * map.tileWidth + 14);
+            if (hop && !outdoor(maps.get(hop.zoneId))) {
+              problems.push(`${map.zoneId} ${px},${py} passHop -> ${hop.zoneId}`);
+            }
+          }
+        }
+      }
+    }
+    expect(problems).toEqual([]);
+
+    const elden = maps.get('eldenmoor')!;
+    const shop = elden.spawns.find((spawn) => spawn.name === 'Linden Goods')!;
+    expect(passHop(elden, shop.x, shop.y + 48)).toBeNull();
+    expect(passHop(elden, 1640, 3934)).toBeNull();
+
+    const content = loadContent();
+    const state = createWorld(content, elden, 4, true);
+    const player = getPlayer(state);
+    player.x = shop.x;
+    player.y = shop.y + 20;
+    state.portalLockMs = 0;
+    state.zoneId = 'eldenmoor';
+    for (let i = 0; i < 24; i += 1) {
+      applyIntent(state, { type: 'move', x: 0, y: 1 }, content, elden);
+      const events = step(state, content, elden);
+      expect(events.some((event) => event.type === 'zone'), `south step ${i} at ${player.y.toFixed(1)}`).toBe(false);
+    }
+    expect(player.y).toBeGreaterThan(shop.y + 20);
+
+    player.x = shop.x;
+    player.y = shop.y + 20;
+    state.portalLockMs = 0;
+    let entered = false;
+    for (let i = 0; i < 16; i += 1) {
+      applyIntent(state, { type: 'move', x: 0, y: -1 }, content, elden);
+      const events = step(state, content, elden);
+      if (events.some((event) => event.type === 'zone' && event.zoneId === 'elden_shop')) entered = true;
+    }
+    expect(entered).toBe(true);
   });
 
   it('leaves a stone cliff shut when that border is not a road', () => {
