@@ -121,7 +121,9 @@ export function characterHtml(state: GameState, api: GameApi, layout: GearLayout
   const stat = (label: string, value: string) => `<div class="stat-box"><span>${label}</span><b>${escapeHtml(value)}</b></div>`;
   const body = `<div class="char-body">
     <div class="paper-doll">
+      ${slot('ring')}
       ${slot('head')}
+      ${slot('charm')}
       ${slot('chest')}
       ${dollFigure(state, api, layout)}
       ${slot('hands')}

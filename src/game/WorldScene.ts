@@ -28,6 +28,7 @@ import { openBorderRoads } from '../sim/edges';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
 import { zoneLineTiles } from '../sim/gm';
 import { applyTownFringe } from '../sim/townFringe';
+import { lightRadius } from '../sim/lootPass';
 import { pushCityMobs } from '../sim/cityMobs';
 import { playerCombatShake } from './combatShake';
 import { atmosphereFor } from './ambience';
@@ -1756,7 +1757,7 @@ export class WorldScene extends Phaser.Scene {
         visible.push(lamp);
       }
       const hero = this.state.actors.find((actor) => actor.id === this.state.playerId);
-      if (hero && this.state.equipment.light === 'torch') visible.push({ x: hero.x, y: hero.y - 8, r: 36 });
+      if (hero && this.state.equipment.light) visible.push({ x: hero.x, y: hero.y - 8, r: lightRadius(this.state.equipment.light) });
       for (const planted of this.state.placedLights ?? []) {
         if (planted.zoneId !== this.state.zoneId) continue;
         if (planted.x < view.x - 48 || planted.y < view.y - 48 || planted.x > view.right + 48 || planted.y > view.bottom + 48) continue;
@@ -1812,7 +1813,7 @@ export class WorldScene extends Phaser.Scene {
       paint(planted.x, planted.y, true);
     }
     const hero = this.state.actors.find((actor) => actor.id === this.state.playerId);
-    if (hero && this.state.equipment.light === 'torch') paint(hero.x + 8, hero.y - 6, false);
+    if (hero && this.state.equipment.light) paint(hero.x + 8, hero.y - 6, false);
   }
 
   private drawCityDoors(view: Phaser.Geom.Rectangle): void {

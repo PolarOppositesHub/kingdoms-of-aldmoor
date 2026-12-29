@@ -26,9 +26,9 @@ export type PetOrder = PetStance | 'attack';
 export type PetCommand = PetOrder | 'backoff' | 'dismiss' | 'call' | 'taunt';
 export type PeltReward = 'helm' | 'jerkin';
 
-export type EquipSlot = 'head' | 'chest' | 'hands' | 'legs' | 'feet' | 'primary' | 'secondary' | 'light';
+export type EquipSlot = 'head' | 'chest' | 'hands' | 'legs' | 'feet' | 'primary' | 'secondary' | 'light' | 'ring' | 'charm';
 
-export const EQUIP_SLOTS: EquipSlot[] = ['head', 'chest', 'hands', 'legs', 'feet', 'primary', 'secondary', 'light'];
+export const EQUIP_SLOTS: EquipSlot[] = ['head', 'chest', 'hands', 'legs', 'feet', 'primary', 'secondary', 'light', 'ring', 'charm'];
 
 export interface Equipment {
   head: string | null;
@@ -40,6 +40,10 @@ export interface Equipment {
   secondary: string | null;
   /** Torch slot. Older saves omit it and load empty. */
   light?: string | null;
+  /** Ring slot. Older saves omit it and load empty. */
+  ring?: string | null;
+  /** Charm / trinket slot. Older saves omit it and load empty. */
+  charm?: string | null;
 }
 
 export interface ItemBonus {
@@ -659,6 +663,12 @@ export interface GameState {
   raidHelpAt?: number;
   /** Affixes on the piece currently worn in each slot. Old saves leave this empty. */
   worn: Partial<Record<EquipSlot, { rarity: 'gray' | 'white' | 'green' | 'blue' | 'purple' | 'orange'; affixes: NonNullable<ItemStack['affixes']>; unique?: string }>>;
+  /**
+   * Dry named/rare kills since the last gear drop from that boss.
+   * Older saves omit this and start with no pity.
+   * SAVE_VERSION stays 3.
+   */
+  bossPity?: Record<string, number>;
   /** Recomputed from worn gear. Not written to the save. */
   gear: { crit: number; lifesteal: number; ac: number; uniques: string[]; bonus: ItemBonus };
   /** Camp runs, daily bounties, offline jobs, and the auction. Old saves receive an empty board. */

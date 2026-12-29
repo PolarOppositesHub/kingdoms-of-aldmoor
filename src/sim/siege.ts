@@ -15,6 +15,7 @@ import { addItem } from './bags';
 import { worldHour } from './worldClock';
 import { xpToNext, xpYield } from './formulas';
 import { refreshGear, syncCompanion } from './state';
+import { rollSiegeGear } from './lootPass';
 
 export interface SiegeTile {
   tx: number;
@@ -416,9 +417,10 @@ function grantSiegeReward(state: GameState, content: ContentDb, emit: Emit): voi
   grantSiegeXp(state, content, xp, emit);
   const lootId = content.items.trail_ration ? 'trail_ration' : content.items.bandage ? 'bandage' : null;
   if (lootId) addItem(state, content, lootId, 1);
+  const gearId = rollSiegeGear(state, content, emit);
   emit({ type: 'coin', copper });
   emit({ type: 'siege', text: `The breach is held. ${copper} copper and ${xp} experience.`, tone: 'reward' });
-  emit({ type: 'log', text: `You helped hold the breach. The watch pays ${copper} copper.` });
+  emit({ type: 'log', text: gearId ? `You helped hold the breach. The watch pays ${copper} copper and a piece of gear.` : `You helped hold the breach. The watch pays ${copper} copper.` });
 }
 
 export function noteSiegeHit(state: GameState, source: Actor, target: Actor): void {

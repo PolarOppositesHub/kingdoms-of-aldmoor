@@ -134,6 +134,37 @@ export interface CharacterSave {
    * SAVE_VERSION stays 3.
    */
   high?: boolean;
+  /**
+   * Dry named/rare kills since the last gear drop from that boss.
+   * Absent on older saves, which start with no pity.
+   * SAVE_VERSION stays 3.
+   */
+  bossPity?: Record<string, number>;
+}
+
+function normalizeEquipment(raw: Equipment | undefined): Equipment {
+  return {
+    head: raw?.head ?? null,
+    chest: raw?.chest ?? null,
+    hands: raw?.hands ?? null,
+    legs: raw?.legs ?? null,
+    feet: raw?.feet ?? null,
+    primary: raw?.primary ?? null,
+    secondary: raw?.secondary ?? null,
+    light: raw?.light ?? null,
+    ring: raw?.ring ?? null,
+    charm: raw?.charm ?? null,
+  };
+}
+
+function readBossPity(raw: unknown): Record<string, number> {
+  const pity: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return pity;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!id || typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+    pity[id] = Math.min(20, Math.floor(value));
+  }
+  return pity;
 }
 
 function readRaid(raw: unknown): RaidProgress | undefined {
@@ -173,7 +204,7 @@ function cloneSnapshot(snap: GmSnapshot): GmSnapshot {
     mana: snap.mana,
     focus: snap.focus,
     copper: snap.copper,
-    equipment: { ...snap.equipment, light: snap.equipment.light ?? null },
+    equipment: normalizeEquipment(snap.equipment),
     bags: snap.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
     learned: [...snap.learned],
     loadout: [...snap.loadout],
@@ -208,7 +239,8 @@ export function captureSave(state: GameState, savedAt = 0): CharacterSave {
     copper: snap?.copper ?? state.copper,
     baseStats: { ...state.baseStats },
     bags: snap?.bags ?? state.bags.map((bag) => (bag ? { itemId: bag.itemId, slots: bag.slots.map((slot) => (slot ? { ...slot } : null)) } : null)),
-    equipment: snap?.equipment ? { ...snap.equipment, light: snap.equipment.light ?? null } : { ...state.equipment, light: state.equipment.light ?? null },
+    equipment: normalizeEquipment(snap?.equipment ?? state.equipment),
+    bossPity: { ...(state.bossPity ?? {}) },
     placedLights: (state.placedLights ?? []).map((light) => ({ ...light })),
     openedCaches: [...(state.openedCaches ?? [])],
     quests: snap?.quests ?? Object.fromEntries(Object.entries(state.quests).map(([id, quest]) => [id, { ...quest }])),
@@ -286,7 +318,7 @@ function readGmSnapshot(raw: unknown): GmSnapshot | undefined {
     mana: typeof row.mana === 'number' && Number.isFinite(row.mana) ? row.mana : 0,
     focus: typeof row.focus === 'number' && Number.isFinite(row.focus) ? row.focus : 0,
     copper: typeof row.copper === 'number' && Number.isFinite(row.copper) ? row.copper : 0,
-    equipment: { ...row.equipment, light: row.equipment.light ?? null },
+    equipment: normalizeEquipment(row.equipment),
     bags: normalizeBags(row.bags),
     learned: Array.isArray(row.learned) ? row.learned.filter((id): id is string => typeof id === 'string') : [],
     loadout: Array.isArray(row.loadout) ? row.loadout.filter((id): id is string => typeof id === 'string') : [],
@@ -336,7 +368,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     copper: row.copper ?? 0,
     baseStats: { ...row.baseStats },
     bags: row.bags ? normalizeBags(row.bags) : bagsFromLegacy(row.inventory ?? []),
-    equipment: { ...row.equipment, light: row.equipment.light ?? null },
+    equipment: normalizeEquipment(row.equipment),
     quests: migrateQuests(row.quests),
     nodeReady: { ...(row.nodeReady ?? {}) },
     relocated: (row.version ?? 1) < SAVE_VERSION,
@@ -367,6 +399,7 @@ export function migrateSave(raw: unknown): CharacterSave | null {
     placedLights: readPlacedLights(row.placedLights),
     openedCaches: Array.isArray(row.openedCaches) ? row.openedCaches.filter((id): id is string => typeof id === 'string') : [],
     ...(typeof row.high === 'boolean' ? { high: row.high } : {}),
+    bossPity: readBossPity(row.bossPity),
   };
   const gmSnapshot = readGmSnapshot(row.gmSnapshot);
   if (gmSnapshot) save.gmSnapshot = gmSnapshot;
@@ -445,7 +478,8 @@ export function applySave(state: GameState, content: ContentDb, map: MapData, ra
   state.copper = save.copper;
   state.baseStats = { ...save.baseStats };
   state.bags = normalizeBags(save.bags);
-  state.equipment = { ...save.equipment, light: save.equipment.light ?? null };
+  state.equipment = normalizeEquipment(save.equipment);
+  state.bossPity = readBossPity(save.bossPity);
   state.placedLights = readPlacedLights(save.placedLights);
   state.openedCaches = Array.isArray(save.openedCaches) ? [...save.openedCaches] : [];
   state.quests = emptyQuests(content);

@@ -19,6 +19,7 @@ describe('patch notes markup', () => {
     expect(older).toContain('aria-expanded="false"');
     expect(older).toContain(' hidden');
     expect(html).toContain(`${latestPatchNote().version} · Dec 29, 2026`);
+    expect(html.indexOf('Loot and Itemization')).toBeLessThan(html.indexOf('Walkways and Doors'));
     expect(html.indexOf('Walkways and Doors')).toBeLessThan(html.indexOf('Town Doors and HUD'));
     expect(html.indexOf('Town Doors and HUD')).toBeLessThan(html.indexOf('Siege Breaches'));
     expect(html.indexOf('Siege Breaches')).toBeLessThan(html.indexOf('Clear Phone HUD'));

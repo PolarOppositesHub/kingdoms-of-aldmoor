@@ -345,7 +345,7 @@ function affixCount(rarity: Rarity): number {
 export function rollDropStack(state: GameState, content: ContentDb, itemId: string, qty: number, mob?: MobDef): ItemStack {
   const def = content.items[itemId];
   const plain = { itemId, qty };
-  if (!def || (def.kind !== 'weapon' && def.kind !== 'armor')) return plain;
+  if (!def || (def.kind !== 'weapon' && def.kind !== 'armor' && def.kind !== 'light')) return plain;
   const rarity = rollRarity(state, mob);
   if (rarity === 'white') return plain;
   const used = new Set<string>();

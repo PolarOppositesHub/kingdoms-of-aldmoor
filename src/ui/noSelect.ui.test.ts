@@ -51,10 +51,10 @@ describe('play chrome stays unhighlighted', () => {
 
     await page.click('#title-notes-btn');
     await page.waitForSelector('#notes-screen:not([hidden])');
-    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.3\.2/);
-    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/skybridges|doorway/i);
-    expect((await page.locator('#notes-build').textContent()) ?? '').toMatch(/v0\.3\.2/);
-    await page.screenshot({ path: '/opt/cursor/artifacts/patch-notes-v0.3.2-cycle-390x844.png' });
+    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.4\.0/);
+    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/gear|named|Ring/i);
+    expect((await page.locator('#notes-build').textContent()) ?? '').toMatch(/v0\.4\.0/);
+    await page.screenshot({ path: '/opt/cursor/artifacts/patch-notes-v0.4.0-cycle-390x844.png' });
     await page.click('#notes-back');
     await page.waitForSelector('#title-screen:not([hidden])');
 

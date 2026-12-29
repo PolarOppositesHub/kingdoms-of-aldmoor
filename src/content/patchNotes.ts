@@ -17,9 +17,29 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.3.2';
+export const PATCH_NOTES_VERSION = '0.4.0';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'loot-and-itemization',
+    label: 'Loot and Itemization',
+    version: 'v0.4.0',
+    date: '2026-12-29',
+    notes: [
+      'Common creatures now sometimes drop gear that fits their level, so colored finds and class procs show up on ordinary hunts.',
+      'Named and rare foes carry two or three gear pieces, with a common drop, a less common drop, and a rarer chase piece.',
+      'Holding a siege breach can pay a piece of gear on top of copper, experience, and a trail ration.',
+      'Town-edge copies of tougher creatures keep starter loot, so high-level named gear does not leak beside the gate.',
+      'Bows, fist weapons, lanterns, rings, and charms now climb with you from the first camps to the late holds.',
+      'Hands, legs, feet, and off-hand pieces drop from named camps, including a scale guard sold in Zasar.',
+      'Eldenmoor, Grokthul Hold, Bramblebrook, Illindral, and Rotmaw sell starter and mid-tier arms that fit each city.',
+      'Charts for The Mist Peak, The Waystation, Eldenmoor Outskirts, Mistwood Road, The Ashen Fields, The Broken Hold, and Cinder Rest can be bought.',
+      'The character sheet has Ring and Charm slots. Older heroes load with those slots empty.',
+      'Plate, chain, leather, cloth, and scale each carry their own modest stats, not armor class alone.',
+      'A named foe that withholds gear five times in a row yields a piece on the next kill.',
+      'Named foes return in about eight to twelve minutes, and rare foes in about fifteen to twenty-five. Common creatures still take five to eight.',
+    ],
+  },
   {
     id: 'walkways-and-doors',
     label: 'Walkways and Doors',

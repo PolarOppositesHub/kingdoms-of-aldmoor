@@ -201,6 +201,8 @@ export function emptyEquipment(primary: string | null): Equipment {
     primary,
     secondary: null,
     light: null,
+    ring: null,
+    charm: null,
   };
 }
 
@@ -462,6 +464,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     forceSiege: false,
     raidBarkAt: 0,
     worn: {},
+    bossPity: {},
     gear: emptyGear(),
     phone: emptyPhone(),
   };

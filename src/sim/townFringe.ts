@@ -6,6 +6,7 @@
 import type { ContentDb, MapData, MobDef, Spawn } from './types';
 import { bodyBlocked } from './map';
 import { isHarmlessWildlife } from './wildlife';
+import { rewriteFringeLoot } from './lootPass';
 
 /** Tiles of open ground outside the walls that should stay level 1–5. */
 export const TOWN_FRINGE_RADIUS = 22;
@@ -146,6 +147,7 @@ function ensureStandIn(content: ContentDb, def: MobDef): MobDef {
   const existing = content.mobs[id];
   if (existing) return existing;
   const stand = fringeStandIn(def);
+  rewriteFringeLoot(stand, content.items);
   content.mobs[id] = stand;
   return stand;
 }

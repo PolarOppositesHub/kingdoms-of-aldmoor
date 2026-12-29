@@ -12,6 +12,7 @@ import { findActor, getPlayer, nextEntityId, refreshGear, refreshMobActivity, sy
 import { addItem, countItem, takeItems } from './bags';
 import { EQUIP_SLOTS, TICK_MS, type PeltReward } from './types';
 import { hasUnique, rarityOf, rollDropStack } from './gear';
+import { isGearItem, noteBossPity, pityBonus, pityForcesGear } from './lootPass';
 import { countsAsDenKill, prologuePlace } from './prologuePlaces';
 import { gateCenter, gateWatchFoe, raidAtGate } from './gateWatch';
 import { climbLadder, houseDoor, ladderAt, meleeHeightBlocked, nearestRampart, shotLine, wallFoe, wallGuard } from './ramparts';
@@ -832,19 +833,18 @@ export function grantXp(state: GameState, content: ContentDb, amount: number, em
 function dropLoot(state: GameState, content: ContentDb, map: MapData, mob: Actor, emit: Emit): void {
   const def = content.mobs[mob.defId];
   if (!def) return;
-  for (const entry of def.loot) {
-    if (roll(state) > entry.chance) continue;
-    const span = entry.max - entry.min + 1;
-    const qty = entry.min + Math.floor(roll(state) * span);
-    if (qty <= 0) continue;
+  let droppedGear = false;
+  const bonus = pityBonus(state, def.id);
+  const forceGear = pityForcesGear(state, def);
+  const pushDrop = (itemId: string, qty: number) => {
     const spot = scatter(state, map, mob.x, mob.y);
-    const dropped = rollDropStack(state, content, entry.itemId, qty, def);
-    const rarity = rarityOf(content.items[entry.itemId], dropped.rarity);
+    const dropped = rollDropStack(state, content, itemId, qty, def);
+    const rarity = rarityOf(content.items[itemId], dropped.rarity);
     state.ground.push({
       id: nextEntityId(state, 'ground'),
       x: spot.x,
       y: spot.y,
-      itemId: entry.itemId,
+      itemId,
       qty,
       copper: 0,
       ageMs: 0,
@@ -853,9 +853,24 @@ function dropLoot(state: GameState, content: ContentDb, map: MapData, mob: Actor
       affixes: dropped.affixes,
       unique: dropped.unique,
     });
-    const name = content.items[entry.itemId]?.name ?? entry.itemId;
-    emit({ type: 'drop', x: spot.x, y: spot.y, rarity, itemId: entry.itemId, name });
+    const name = content.items[itemId]?.name ?? itemId;
+    emit({ type: 'drop', x: spot.x, y: spot.y, rarity, itemId, name });
+    if (isGearItem(content.items[itemId])) droppedGear = true;
+  };
+  for (const entry of def.loot) {
+    const gear = isGearItem(content.items[entry.itemId]);
+    const chance = gear && (def.named || def.rare) ? Math.min(1, entry.chance + bonus) : entry.chance;
+    if (roll(state) > chance) continue;
+    const span = entry.max - entry.min + 1;
+    const qty = entry.min + Math.floor(roll(state) * span);
+    if (qty <= 0) continue;
+    pushDrop(entry.itemId, qty);
   }
+  if (forceGear && !droppedGear) {
+    const gear = def.loot.find((entry) => isGearItem(content.items[entry.itemId]));
+    if (gear) pushDrop(gear.itemId, 1);
+  }
+  noteBossPity(state, def, droppedGear);
   if (def.coinMax > 0) {
     const span = def.coinMax - def.coinMin + 1;
     const copper = def.coinMin + Math.floor(roll(state) * span);

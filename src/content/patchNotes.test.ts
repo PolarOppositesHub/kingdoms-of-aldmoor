@@ -43,8 +43,9 @@ describe('patch notes chronicle', () => {
   it('puts the current update first and matches the package version', () => {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
     const latest = latestPatchNote();
-    expect(latest.id).toBe('walkways-and-doors');
-    expect(latest.label).toBe('Walkways and Doors');
+    expect(latest.id).toBe('loot-and-itemization');
+    expect(latest.label).toBe('Loot and Itemization');
+    expect(PATCH_NOTES.some((note) => note.id === 'walkways-and-doors')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'town-walkthrough')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'siege-breaches')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'phone-hud-clear')).toBe(true);

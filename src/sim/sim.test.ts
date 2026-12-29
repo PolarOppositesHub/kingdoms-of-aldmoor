@@ -306,7 +306,7 @@ describe('wizard and the pelt quest', () => {
     const player = getPlayer(state);
     expect(player.sprite).toBe('body_m');
     expect(state.maxMana).toBeGreaterThan(20);
-    expect(state.stats.int).toBe(content.classes.wizard.stats.int + content.roster.races[0].mods.int + 2 + (content.items.ash_staff.bonuses?.int ?? 0));
+    expect(state.stats.int).toBe(content.classes.wizard.stats.int + content.roster.races[0].mods.int + 2 + (content.items.ash_staff.bonuses?.int ?? 0) + (content.items.tattered_robe.bonuses?.int ?? 0));
     const mana = state.mana;
     const near = state.actors.filter((actor) => actor.kind === 'mob' && actor.x > 100);
     player.x = 14 * 16 + 8;
@@ -385,7 +385,7 @@ describe('armor shops', () => {
     for (const item of scale) expect(item.wearers).toEqual(['warrior', 'berserker']);
     for (const type of ['plate', 'chain', 'leather', 'cloth'] as const) {
       for (const slot of slots) {
-        const line = armor.filter((item) => item.armorType === type && item.slot === slot).sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0));
+        const line = armor.filter((item) => item.armorType === type && item.slot === slot && !item.id.startsWith('chase_') && !item.id.startsWith('named_')).sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0));
         expect(line.map((item) => item.tier)).toEqual([1, 2, 3, 4]);
         for (let i = 1; i < line.length; i++) {
           expect(line[i].ac ?? 0).toBeGreaterThanOrEqual(line[i - 1].ac ?? 0);
@@ -587,6 +587,12 @@ describe('bags, charts, pets, and respawn', () => {
     expect(common).toBeGreaterThanOrEqual(5 * 60 * 1000);
     expect(named).toBeGreaterThan(common - content.tuning.mobRespawnJitterMs);
     expect(content.tuning.namedRespawnMs).toBeGreaterThan(content.tuning.mobRespawnMs);
+    expect(content.tuning.mobRespawnMs).toBe(5 * 60 * 1000);
+    expect(content.tuning.mobRespawnMs + content.tuning.mobRespawnJitterMs).toBe(8 * 60 * 1000);
+    expect(content.tuning.namedRespawnMs).toBeGreaterThanOrEqual(8 * 60 * 1000);
+    expect(content.tuning.namedRespawnMs + content.tuning.namedRespawnJitterMs).toBeLessThanOrEqual(12 * 60 * 1000);
+    expect(content.tuning.rareRespawnMs).toBeGreaterThanOrEqual(15 * 60 * 1000);
+    expect(content.tuning.rareRespawnMs + content.tuning.rareRespawnJitterMs).toBeLessThanOrEqual(25 * 60 * 1000);
   });
 
   it('puts guild folk indoors, the smith at the forge, and named wolves in the wilds', () => {
