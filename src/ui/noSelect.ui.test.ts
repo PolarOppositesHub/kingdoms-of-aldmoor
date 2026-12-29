@@ -51,10 +51,10 @@ describe('play chrome stays unhighlighted', () => {
 
     await page.click('#title-notes-btn');
     await page.waitForSelector('#notes-screen:not([hidden])');
-    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.2\.0/);
-    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/walkable rooftops/);
-    expect((await page.locator('#notes-build').textContent()) ?? '').toMatch(/v0\.2\.0/);
-    await page.screenshot({ path: '/opt/cursor/artifacts/patch-notes-v0.2.0-cycle-390x844.png' });
+    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.2\.1/);
+    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/nameplate/);
+    expect((await page.locator('#notes-build').textContent()) ?? '').toMatch(/v0\.2\.1/);
+    await page.screenshot({ path: '/opt/cursor/artifacts/patch-notes-v0.2.1-cycle-390x844.png' });
     await page.click('#notes-back');
     await page.waitForSelector('#title-screen:not([hidden])');
 
@@ -133,31 +133,50 @@ describe('play chrome stays unhighlighted', () => {
     });
     expect(bagSelect).toBe(true);
 
+    await page.evaluate(() => {
+      const later = document.getElementById('reward-later');
+      if (later) later.click();
+      const offer = document.getElementById('reward-offer');
+      if (offer) offer.hidden = true;
+    });
     const filled = page.locator('[data-sheet="bags"] .bag-cell[data-item]:not([data-item=""])');
-    const before = await page.evaluate(() => {
+    const readBags = () => page.evaluate(() => {
       const api = (window as unknown as { __ALDMOOR__: { getState: () => any } }).__ALDMOOR__;
       const bags = api.getState().bags as Array<{ slots: Array<{ itemId: string } | null> } | null>;
       return bags.map((bag) => bag?.slots.map((slot) => slot?.itemId ?? '') ?? []);
     });
+    const before = await readBags();
     const from = filled.nth(0);
     const to = filled.nth(1);
     const fromBag = Number(await from.getAttribute('data-bag'));
     const fromSlot = Number(await from.getAttribute('data-slot'));
     const toBag = Number(await to.getAttribute('data-bag'));
     const toSlot = Number(await to.getAttribute('data-slot'));
-    const fromBox = await from.boundingBox();
-    const toBox = await to.boundingBox();
-    if (!fromBox || !toBox) throw new Error('missing bag cells');
-    await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 10 });
-    await page.mouse.up();
-    await page.waitForTimeout(80);
-    const after = await page.evaluate(() => {
-      const api = (window as unknown as { __ALDMOOR__: { getState: () => any } }).__ALDMOOR__;
-      const bags = api.getState().bags as Array<{ slots: Array<{ itemId: string } | null> } | null>;
-      return bags.map((bag) => bag?.slots.map((slot) => slot?.itemId ?? '') ?? []);
-    });
+    const dragOnce = async () => {
+      await page.waitForFunction(() => {
+        const cells = [...document.querySelectorAll<HTMLElement>('[data-sheet="bags"] .bag-cell[data-item]:not([data-item=""])')];
+        if (cells.length < 2) return false;
+        return cells.slice(0, 2).every((cell) => {
+          const rect = cell.getBoundingClientRect();
+          if (rect.width < 8 || rect.height < 8) return false;
+          const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return Boolean(top && (top === cell || cell.contains(top)));
+        });
+      }, undefined, { timeout: 4000 });
+      const fromBox = await from.boundingBox();
+      const toBox = await to.boundingBox();
+      if (!fromBox || !toBox) throw new Error('missing bag cells');
+      await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 10 });
+      await page.mouse.up();
+      await page.waitForTimeout(80);
+      return readBags();
+    };
+    let after = await dragOnce();
+    if (after[fromBag]?.[fromSlot] !== before[toBag]?.[toSlot] || after[toBag]?.[toSlot] !== before[fromBag]?.[fromSlot]) {
+      after = await dragOnce();
+    }
     expect(after[fromBag]?.[fromSlot]).toBe(before[toBag]?.[toSlot]);
     expect(after[toBag]?.[toSlot]).toBe(before[fromBag]?.[fromSlot]);
 

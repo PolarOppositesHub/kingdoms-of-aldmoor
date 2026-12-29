@@ -38,6 +38,12 @@ export function isRangedGrip(grip: string | undefined): boolean {
   return grip === 'bow' || grip === 'thrown' || grip === 'sling';
 }
 
+/** "trail ration" stays singular; a stack of two reads "trail rations". */
+export function pluralItem(name: string): string {
+  if (!name || name.endsWith('s')) return name;
+  return `${name}s`;
+}
+
 export function weaponProfile(state: GameState, content: ContentDb): { dice: Dice; delayMs: number; attack: number; ranged: boolean; reach: number } {
   const item = state.equipment.primary ? content.items[state.equipment.primary] : undefined;
   const dice = item?.damage ?? { n: 1, sides: 4, bonus: 0 };
@@ -1624,7 +1630,7 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
         if (gained > 0) {
           const name = content.items[pile.itemId]?.name ?? 'something';
           emit({ type: 'loot', itemId: pile.itemId, qty: gained });
-          emit({ type: 'log', text: gained === 1 ? `You open a rooftop cache and take a ${name}.` : `You open a rooftop cache and take ${gained} ${name}.` });
+          emit({ type: 'log', text: gained === 1 ? `You open a rooftop cache and take a ${name}.` : `You open a rooftop cache and take ${gained} ${pluralItem(name)}.` });
         }
         pile.qty = left;
         if (left > 0) {

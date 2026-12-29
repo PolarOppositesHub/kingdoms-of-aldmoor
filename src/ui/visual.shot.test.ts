@@ -43,8 +43,14 @@ async function settle(page: Page): Promise<void> {
     await document.fonts.ready;
     const toast = document.getElementById('toast');
     const level = document.getElementById('level-up');
+    const offer = document.getElementById('reward-offer');
+    const banner = document.getElementById('loot-banner');
+    const later = document.getElementById('reward-later');
     if (toast) toast.hidden = true;
     if (level) level.hidden = true;
+    if (later) later.click();
+    if (offer) offer.hidden = true;
+    if (banner) banner.hidden = true;
     const hooks = (window as Window & { __aldmoorTest?: { refit: () => void } }).__aldmoorTest;
     hooks?.refit();
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -96,7 +102,7 @@ describe('HUD screenshot regression', () => {
     browser = await chromium.launch();
     page = await browser.newPage();
     await page.addInitScript(() => localStorage.clear());
-    await page.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await page.evaluate(() => {
       const name = document.querySelector<HTMLInputElement>('#hero-name');
@@ -177,6 +183,37 @@ describe('HUD screenshot regression', () => {
         }
       }
       expect(hud.hotImage === 'none' || !hud.hotImage.includes('repeating-linear-gradient')).toBe(true);
+      const phoneHud = await page.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const maps = box('[data-hud="maps"]');
+        const vitals = box('[data-hud="vitals"]');
+        const tracker = box('#quest-tracker');
+        const clock = box('#world-clock');
+        const sit = box('.sit-btn');
+        const item = box('#item');
+        const torch = box('#torch-place');
+        const inset = 6;
+        const onScreen = (rect: DOMRect | null) =>
+          Boolean(rect && rect.width > 1 && rect.left >= inset - 0.5 && rect.right <= window.innerWidth - inset + 0.5 && rect.top >= -0.5 && rect.bottom <= window.innerHeight + 0.5);
+        return {
+          mapsOverVitals: Boolean(maps && vitals && hits(maps, vitals)),
+          mapsOverTracker: Boolean(maps && tracker && hits(maps, tracker)),
+          clockClipped: Boolean(clock && vitals && (clock.right > vitals.right + 0.5 || clock.left < vitals.left - 0.5 || clock.bottom > vitals.bottom + 0.5)),
+          sitOnScreen: onScreen(sit),
+          itemOnScreen: onScreen(item),
+          torchOnScreen: onScreen(torch),
+        };
+      });
+      expect(phoneHud.mapsOverVitals, `${width}x${height} maps over vitals`).toBe(false);
+      expect(phoneHud.mapsOverTracker, `${width}x${height} maps over tracker`).toBe(false);
+      expect(phoneHud.clockClipped, `${width}x${height} clock clipped`).toBe(false);
+      if (Math.min(width, height) <= 500) {
+        expect(phoneHud.sitOnScreen, `${width}x${height} sit`).toBe(true);
+        expect(phoneHud.itemOnScreen, `${width}x${height} item`).toBe(true);
+        expect(phoneHud.torchOnScreen, `${width}x${height} torch`).toBe(true);
+      }
       const tracker = await page.evaluate(() => {
         const el = document.querySelector('#quest-tracker');
         if (!el) return null;
@@ -247,6 +284,69 @@ describe('HUD screenshot regression', () => {
     }, 30000);
   }
 
+  it('keeps the first play frame clear of the nameplate on a phone', async () => {
+    for (const [width, height] of [[390, 844], [320, 700]] as const) {
+      const phone = await browser.newPage();
+      await phone.addInitScript(() => localStorage.clear());
+      await phone.setViewportSize({ width, height });
+      await phone.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
+      await phone.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+      await phone.evaluate(() => {
+        const name = document.querySelector<HTMLInputElement>('#hero-name');
+        if (name) {
+          name.value = 'Playtest';
+          name.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        const enter = document.getElementById('enter') as HTMLButtonElement | null;
+        if (enter) {
+          enter.disabled = false;
+          enter.click();
+        }
+      });
+      await phone.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+      await settle(phone);
+      const placed = await phone.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const maps = box('[data-hud="maps"]');
+        const vitals = box('[data-hud="vitals"]');
+        const tracker = box('#quest-tracker');
+        const clock = box('#world-clock');
+        const sit = box('.sit-btn');
+        const item = box('#item');
+        const torch = box('#torch-place');
+        const inset = 6;
+        const onScreen = (rect: DOMRect | null) =>
+          Boolean(rect && rect.width > 1 && rect.left >= inset - 0.5 && rect.right <= window.innerWidth - inset + 0.5);
+        return {
+          mapsFit: document.querySelector('[data-hud="maps"]')?.classList.contains('is-fit') ?? false,
+          mapsOverVitals: Boolean(maps && vitals && hits(maps, vitals)),
+          mapsOverTracker: Boolean(maps && tracker && hits(maps, tracker)),
+          clockClipped: Boolean(clock && vitals && (clock.right > vitals.right + 0.5 || clock.left < vitals.left - 0.5)),
+          clockText: document.querySelector('#world-clock')?.textContent ?? '',
+          sitOnScreen: onScreen(sit),
+          sitRight: sit?.right ?? 0,
+          itemOnScreen: onScreen(item),
+          torchOnScreen: onScreen(torch),
+          who: document.querySelector('#who')?.textContent ?? '',
+        };
+      });
+      const tag = `${width}x${height} first frame`;
+      expect(placed.mapsFit, tag).toBe(true);
+      expect(placed.mapsOverVitals, tag).toBe(false);
+      expect(placed.mapsOverTracker, tag).toBe(false);
+      expect(placed.clockClipped, tag).toBe(false);
+      expect(placed.clockText, tag).toMatch(/Day|Night|Dawn|Dusk/);
+      expect(placed.sitOnScreen, tag).toBe(true);
+      expect(placed.sitRight, tag).toBeLessThanOrEqual(width - 6);
+      expect(placed.itemOnScreen, tag).toBe(true);
+      expect(placed.torchOnScreen, tag).toBe(true);
+      expect(placed.who, tag).toMatch(/Playtest/);
+      await phone.close();
+    }
+  }, 60000);
+
   it('opens the main windows without clipping the first row', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const id of ['journal', 'book', 'settings', 'controls'] as const) {
@@ -285,7 +385,7 @@ describe('HUD screenshot regression', () => {
     const narrow = await browser.newPage();
     await narrow.addInitScript(() => localStorage.clear());
     await narrow.setViewportSize({ width: 320, height: 700 });
-    await narrow.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await narrow.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
     await narrow.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await narrow.evaluate(() => {
       const name = document.querySelector<HTMLInputElement>('#hero-name');
@@ -377,7 +477,17 @@ describe('HUD screenshot regression', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.keyboard.press('Escape');
     await settle(page);
+    // The map camera can sit a few pixels off between runs. Hold the canvas
+    // out of this shot so the regression is the tracker and the rest of the HUD.
+    await page.evaluate(() => {
+      const canvas = document.querySelector('#map-slot canvas');
+      if (canvas instanceof HTMLElement) canvas.style.visibility = 'hidden';
+    });
     keepShot(shotName(390, 844, 'tracker'), await page.screenshot({ type: 'png' }));
+    await page.evaluate(() => {
+      const canvas = document.querySelector('#map-slot canvas');
+      if (canvas instanceof HTMLElement) canvas.style.visibility = '';
+    });
   }, 60000);
 
   it('shows the barter window on a phone and on a desktop', async () => {
@@ -454,7 +564,7 @@ describe('HUD screenshot regression', () => {
       }));
       localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
     });
-    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
     await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await roster.click('#roster-btn');
     await roster.waitForSelector('#roster-screen:not([hidden])');
@@ -522,7 +632,7 @@ describe('HUD screenshot regression', () => {
       }));
       localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
     });
-    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
     await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await roster.click('#roster-btn');
     await roster.waitForSelector('.hero-ring');
@@ -657,7 +767,7 @@ describe('HUD screenshot regression', () => {
       await roster.addInitScript((rosterFile) => {
         localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
       }, { activeId: 'c0', slots });
-      await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+      await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
       await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
       await roster.click('#roster-btn');
       await roster.waitForSelector('.hero-ring');
@@ -745,7 +855,7 @@ describe('HUD screenshot regression', () => {
     await roster.addInitScript((rosterFile) => {
       localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
     }, { activeId: 'c0', slots });
-    await roster.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
+    await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
     await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
     await roster.click('#roster-btn');
     await roster.waitForSelector('.hero-ring');

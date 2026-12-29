@@ -17,9 +17,21 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.2.0';
+export const PATCH_NOTES_VERSION = '0.2.1';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'phone-hud-clear',
+    label: 'Clear Phone HUD',
+    version: 'v0.2.1',
+    date: '2026-12-29',
+    notes: [
+      'On a phone, the maps, bags, and abilities buttons stay off the nameplate, health bar, and quest tracker.',
+      'The Day and Night clock sits fully inside the nameplate, with the phase and hour readable.',
+      'Sit, food, and torch stay inset from the right edge of a narrow phone screen.',
+      'A rooftop cache that holds more than one trail ration now says trail rations.',
+    ],
+  },
   {
     id: 'rooftop-shortcuts',
     label: 'Rooftop Shortcuts',

@@ -1309,7 +1309,7 @@ function ensureHudScale(el: HTMLElement): HTMLElement {
  * so it fits the resized box. Growing and shrinking both stay proportional,
  * and nothing is clipped by the window edge.
  */
-function fitHudScale(el: HTMLElement, id: HudId): void {
+function fitHudScale(el: HTMLElement, id: HudId, tries = 0): void {
   const design = HUD_DESIGN[id];
   const scaleEl = ensureHudScale(el);
   if (id === 'log' || id === 'menu' || id === 'tracker' || REFLOW_HUD.has(id)) {
@@ -1330,14 +1330,23 @@ function fitHudScale(el: HTMLElement, id: HudId): void {
     document.documentElement.style.setProperty('--menu-s', overlay.toFixed(4));
     return;
   }
+  const innerW = el.clientWidth;
+  const innerH = el.clientHeight;
+  // The title screen hides the HUD, so the first measure can be 0. Leave the
+  // contents filling the box until a real size exists, then scale to fit.
+  if (innerW < 2 || innerH < 2) {
+    scaleEl.style.transform = 'none';
+    scaleEl.style.width = '100%';
+    scaleEl.style.height = '100%';
+    if (tries < 8) requestAnimationFrame(() => fitHudScale(el, id, tries + 1));
+    return;
+  }
   scaleEl.style.transform = 'none';
   scaleEl.style.width = `${design.w}px`;
   scaleEl.style.height = `${design.h}px`;
   const contentW = Math.max(design.w, scaleEl.scrollWidth);
   const contentH = Math.max(design.h, scaleEl.scrollHeight);
-  const innerW = el.clientWidth;
-  const innerH = el.clientHeight;
-  if (innerW < 2 || innerH < 2 || contentW < 1 || contentH < 1) return;
+  if (contentW < 1 || contentH < 1) return;
   const s = Math.min(innerW / contentW, innerH / contentH);
   scaleEl.style.width = `${contentW}px`;
   scaleEl.style.height = `${contentH}px`;
@@ -1371,7 +1380,13 @@ function clearWidget(el: HTMLElement): void {
 }
 
 function hidden(el: HTMLElement): boolean {
-  return el.hidden || getComputedStyle(el).display === 'none';
+  if (el.hidden) return true;
+  if (getComputedStyle(el).display !== 'none') return false;
+  // The title screen hides the map buttons. Place them anyway so the first
+  // play frame does not leave that column on top of the nameplate.
+  const gate = document.getElementById('gate');
+  if (gate && !gate.hidden && el.dataset.hud === 'maps') return false;
+  return true;
 }
 
 function viewSize(): { width: number; height: number } {
@@ -1759,6 +1774,17 @@ export function bindHudLayout(): HudLayoutCtl {
       if (!gesture) applyFile(store());
     });
   });
+  // Entering the world hides the title screen and reveals the map buttons.
+  // That does not fire resize, so lay the HUD out again on the first play frame.
+  const gate = document.getElementById('gate');
+  if (gate) {
+    const syncPlayLayout = () => {
+      if (gate.hidden && !gesture) applyFile(store());
+    };
+    const observer = new MutationObserver(syncPlayLayout);
+    observer.observe(gate, { attributes: true, attributeFilter: ['hidden'] });
+    syncPlayLayout();
+  }
 
   return {
     isLocked: () => store().locked,
