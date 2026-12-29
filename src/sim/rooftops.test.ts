@@ -10,6 +10,7 @@ import { climbLadder, elevatedAt, ladderAt, meleeHeightBlocked } from './rampart
 import { SAVE_VERSION, captureSave, migrateSave } from './save';
 import { hasRooftops } from './rooftopAccess';
 import { isCatwalkTile, isRoofWalkTile, isRooftopTile, placeRooftopCaches } from './rooftops';
+import { pluralItem } from './systems';
 import { tileColor } from './mapColors';
 import type { MapData } from './types';
 
@@ -244,6 +245,8 @@ describe('city rooftops and shortcuts', () => {
     player.y = cache.y;
     for (let i = 0; i < 20; i++) step(state, content, map);
     expect(state.openedCaches.length).toBeGreaterThan(0);
+    expect(pluralItem('trail ration')).toBe('trail rations');
+    expect(pluralItem('wool bandage')).toBe('wool bandages');
     expect(SAVE_VERSION).toBe(3);
     const saved = captureSave(state);
     expect(saved.version).toBe(3);

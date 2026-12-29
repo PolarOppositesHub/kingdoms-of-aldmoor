@@ -53,6 +53,7 @@ function dragHandle(label: string): string {
 }
 
 let layoutCtl: HudLayoutCtl | null = null;
+let hudWasPlaying = false;
 
 let trackerDrop = freshTrackerDrop();
 let trackerTap = false;
@@ -1266,6 +1267,8 @@ export function mountHud(api: GameApi): void {
     }
     const gear = layoutCtl?.gearWindows().join(',') ?? '';
     const playing = document.getElementById('gate')?.hidden === true;
+    if (playing && !hudWasPlaying) layoutCtl?.refresh();
+    hudWasPlaying = playing;
     if (playing && gear && state.ui.panel === 'none' && !state.dead) {
       if (!reopenQueued) {
         reopenQueued = true;
