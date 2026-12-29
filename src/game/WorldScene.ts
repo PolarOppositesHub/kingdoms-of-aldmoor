@@ -23,6 +23,7 @@ import { createAudio } from './audio';
 import { loadContent } from '../sim/content';
 import { applyIntent } from '../sim/intents';
 import { settleCrossings } from '../sim/crossings';
+import { alignNamedBuildingExits } from '../sim/buildingExits';
 import { openBorderRoads } from '../sim/edges';
 import { isSafe, isSwimming, parseTiledMap, type TiledJson } from '../sim/map';
 import { zoneLineTiles } from '../sim/gm';
@@ -245,6 +246,7 @@ export class WorldScene extends Phaser.Scene {
     }
     settleCrossings(this.zones);
     openBorderRoads(this.zones);
+    alignNamedBuildingExits(this.zones);
     for (const map of Object.values(this.zones)) {
       applyTownFringe(map, this.content);
       pushCityMobs(map, this.content);

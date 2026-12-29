@@ -28,6 +28,7 @@ import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
 import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, SHOW_BUILD_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion, writePlayToggle } from '../game/playSettings';
 import { BUILD_LABEL } from '../game/buildId';
+import { peltSaleTip } from './peltTip';
 import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
 import { syncBuildChip } from './buildChip';
 import { firstListable, itemSellPrice, runsForLevel } from '../sim/phoneLoop';
@@ -1066,6 +1067,7 @@ export function mountHud(api: GameApi): void {
         standAtMob: () => void;
         standOnSnow: () => void;
         enterZone: (zoneId: string) => void;
+        standAt: (x: number, y: number) => void;
         openPanel: (id: string) => void;
         openBarter: (filled?: boolean) => void;
         seedSide: () => void;
@@ -1190,6 +1192,9 @@ export function mountHud(api: GameApi): void {
         if (!dest) return;
         const spawn = dest.spawns.find((entry) => entry.kind === 'spawn') ?? dest.bind;
         pushIntent({ type: 'debugZone', zoneId, x: spawn.x, y: spawn.y });
+      },
+      standAt(x: number, y: number) {
+        pushIntent({ type: 'debugTeleport', x, y });
       },
       openPanel(id: string) {
         if (id === 'journal') pushIntent({ type: 'openJournal' });
@@ -1377,7 +1382,9 @@ export function mountHud(api: GameApi): void {
     const items = countQty(state);
     if (!hintedSell && items > startItems) {
       hintedSell = true;
-      showToast("Pelts sell at Brenna's — the stall with the red awning.");
+      const here = api.zones[state.zoneId] ?? api.map;
+      const exitZone = here.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone)?.toZone;
+      showToast(peltSaleTip(state.zoneId, state.bindZone, exitZone));
     }
     if (state.level > lastLevel) {
       lastLevel = state.level;
@@ -2307,20 +2314,22 @@ function paintTracker(root: HTMLElement, state: GameState, api: GameApi): void {
       y: player?.y ?? 0,
     });
     trackerTap = false;
-    widget.classList.toggle('is-open', trackerDrop.open);
+    const extra = goals.sides.filter(Boolean);
+    const showDrop = trackerDrop.open && extra.length > 0;
+    widget.classList.toggle('is-open', showDrop);
     widget.classList.remove('is-collapsed');
-    const badge = goals.sides.length ? `<span class="tracker-more">+${goals.sides.length}</span>` : '';
+    const badge = extra.length ? `<span class="tracker-more">+${extra.length}</span>` : '';
     const label = goals.main || 'No task yet';
-    const rows = [goals.main, ...goals.sides].filter(Boolean).map((line) => `<p>${escapeHtml(line)}</p>`).join('');
-    const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="false"><span class="tracker-main">${arrow}${escapeHtml(label)}</span>${badge}</button><div class="tracker-drop" hidden>${rows || '<p>No task yet.</p>'}</div>`;
-    if (host.dataset.key !== `${label}|${goals.sides.join('|')}|${easy ? 1 : 0}`) {
-      host.dataset.key = `${label}|${goals.sides.join('|')}|${easy ? 1 : 0}`;
+    const rows = extra.map((line) => `<p>${escapeHtml(line)}</p>`).join('');
+    const html = `<button type="button" class="tracker-toggle" data-action="tracker-toggle" aria-expanded="false"><span class="tracker-main">${arrow}${escapeHtml(label)}</span>${badge}</button><div class="tracker-drop" hidden>${rows}</div>`;
+    if (host.dataset.key !== `${label}|${extra.join('|')}|${easy ? 1 : 0}`) {
+      host.dataset.key = `${label}|${extra.join('|')}|${easy ? 1 : 0}`;
       host.innerHTML = html;
     }
     const toggle = host.querySelector<HTMLButtonElement>('.tracker-toggle');
-    if (toggle) toggle.setAttribute('aria-expanded', trackerDrop.open ? 'true' : 'false');
+    if (toggle) toggle.setAttribute('aria-expanded', showDrop ? 'true' : 'false');
     const drop = host.querySelector<HTMLElement>('.tracker-drop');
-    if (drop) drop.hidden = !trackerDrop.open;
+    if (drop) drop.hidden = !showDrop;
     const compass = host.querySelector<HTMLElement>('.quest-compass');
     if (compass) compass.style.transform = `rotate(${angle}deg)`;
     return;

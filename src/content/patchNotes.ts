@@ -17,9 +17,22 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.3.0';
+export const PATCH_NOTES_VERSION = '0.3.1';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'town-walkthrough',
+    label: 'Town Doors and HUD',
+    version: 'v0.3.1',
+    date: '2026-12-29',
+    notes: [
+      'Town house doors open from the inside, so you can walk back out to the street you entered from.',
+      'Named halls in Brightforge, Eldenmoor, Grokthul Hold, and Bramblebrook set you down in front of their own doors.',
+      'High-elf windows keep dark ink on pale sheets, and the play HUD keeps light letters on its dark panels.',
+      'The quest tracker shows the current objective once. Extra tasks still open in the list under the bar.',
+      'The first pelt sale hint names the local shop, not Brenna, when you are outside Hoffender.',
+    ],
+  },
   {
     id: 'siege-breaches',
     label: 'Siege Breaches',
