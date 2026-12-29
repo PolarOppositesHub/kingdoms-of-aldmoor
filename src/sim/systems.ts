@@ -19,6 +19,7 @@ import { activeClassIds, trainerRefusal } from './classTrainer';
 import { notePhoneGather, notePhoneKill } from './phoneLoop';
 import { gateHailText, nearPostern, nearestCityGate, posternText } from './cityGates';
 import { gatesClosedAt, worldHour } from './worldClock';
+import { combatLogVisible, killLogVisible, playerParticipated } from './combatFocus';
 
 export { addItem };
 
@@ -647,7 +648,7 @@ export function resolveStrike(
       source.kind === 'player'
         ? `You miss ${objectName(target)}.`
         : `${cap(subject(source))} misses ${objectName(target)}.`;
-    emit({ type: 'log', text: line });
+    if (combatLogVisible(state, source, target)) emit({ type: 'log', text: line });
     if (target.kind === 'player') frostTrail(state, source, emit);
     return;
   }
@@ -670,7 +671,7 @@ export function resolveStrike(
     source.kind === 'player'
       ? `You ${verb} ${objectName(target)}${how} for ${damage}.`
       : `${cap(subject(source))} ${verb} ${objectName(target)}${how} for ${damage}.`;
-  emit({ type: 'log', text: line });
+  if (combatLogVisible(state, source, target)) emit({ type: 'log', text: line });
   state.outOfCombatMs = 0;
   if (source.kind === 'player' && (state.gear?.lifesteal ?? 0) > 0 && target.kind === 'mob') {
     const leech = Math.floor(damage * state.gear.lifesteal);
@@ -729,6 +730,7 @@ function cap(text: string): string {
 }
 
 function finishKill(state: GameState, content: ContentDb, map: MapData, source: Actor, target: Actor, emit: Emit): void {
+  const involved = target.kind !== 'player' && playerParticipated(state, source, target);
   target.hp = 0;
   target.alive = false;
   target.hate = [];
@@ -761,11 +763,9 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   target.corpseMs = content.tuning.corpseFadeMs;
   target.respawnMs = target.pet ? 20000 : content.tuning.mobRespawnMs;
   creditRaidKill(state, target);
-  const raider = activeRaiderId(state);
-  const raidHelp = Boolean(raider) && source.ally && target.defId === raider;
-  if (source.kind === 'player' || source.pet || raidHelp) noteQuestKill(state, content, target.defId, emit);
-  if (source.kind === 'player' || source.pet || raidHelp) notePhoneKill(state, content, target.defId, emit);
-  emit({ type: 'log', text: `${cap(subject(target))} falls.` });
+  if (involved) noteQuestKill(state, content, target.defId, emit);
+  if (involved) notePhoneKill(state, content, target.defId, emit);
+  if (killLogVisible(state, target)) emit({ type: 'log', text: `${cap(subject(target))} falls.` });
   if (state.targetId === target.id) {
     state.targetId = null;
     if (state.autoAttackOffOnKill) state.autoAttack = false;
@@ -777,7 +777,7 @@ function finishKill(state: GameState, content: ContentDb, map: MapData, source: 
   for (const actor of state.actors) {
     if (actor.kind === 'mob') actor.hate = actor.hate.filter((hate) => hate.id !== target.id);
   }
-  if (source.kind !== 'player' && !raidHelp) return;
+  if (!involved) return;
   if (content.classes[state.classId]?.resource === 'rage') {
     const player = getPlayer(state);
     const healed = Math.min(4 + state.level, player.maxHp - player.hp);

@@ -279,6 +279,33 @@ function step(seed, body) {
   return finishSfx(out);
 }
 
+function loot() {
+  const out = make(0.22);
+  addNote(out, 0.0, 0.1, 520, 'square', 0.32);
+  addNote(out, 0.0, 0.1, 780, 'triangle', 0.14);
+  addNote(out, 0.07, 0.12, 780, 'square', 0.28);
+  addNote(out, 0.07, 0.12, 1040, 'triangle', 0.1);
+  return finishSfx(out, 13);
+}
+
+function chime() {
+  const out = make(0.42);
+  addNote(out, 0.0, 0.18, 880, 'sine', 0.34);
+  addNote(out, 0.08, 0.22, 1320, 'sine', 0.26);
+  addNote(out, 0.16, 0.24, 1760, 'sine', 0.18);
+  addNote(out, 0.16, 0.2, 660, 'triangle', 0.1);
+  return finishSfx(out, 13);
+}
+
+function burst() {
+  const rand = mulberry32(0x1a1e);
+  const out = make(0.2);
+  mix(out, decay(lowpass(noiseBurst(0.2, rand), 700), 14), 0.9);
+  mix(out, decay(renderOsc(0.16, 180, 'square'), 18), 0.28);
+  mix(out, decay(renderOsc(0.12, 90, 'sine'), 12), 0.4);
+  return finishSfx(out);
+}
+
 function door() {
   const rand = mulberry32(0x1a1d);
   const out = make(0.46);
@@ -360,8 +387,18 @@ const sfx = {
   step: step(0x1a1a, 380),
   step2: step(0x1a1b, 260),
   door: door(),
+  loot: loot(),
+  chime: chime(),
+  burst: burst(),
 };
 
-for (const [name, samples] of Object.entries(sfx)) encode(samples, join(sfxDir, `${name}.m4a`), '48k');
+const only = (process.env.SFX_ONLY ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter(Boolean);
+for (const [name, samples] of Object.entries(sfx)) {
+  if (only.length && !only.includes(name)) continue;
+  encode(samples, join(sfxDir, `${name}.m4a`), '48k');
+}
 
 console.log('wrote original AAC effects');

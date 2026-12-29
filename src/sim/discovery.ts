@@ -142,6 +142,18 @@ export function isInteriorZone(zoneId: string): boolean {
   return !ZONE_CHARTS.has(zoneId);
 }
 
+/** True when this map has no bought chart covering it. Walking can still reveal tiles. */
+export function zoneMapUncharted(state: GameState, zoneId: string): boolean {
+  if (state.gm?.on && state.gm.reveal) return false;
+  if (isInteriorZone(zoneId)) {
+    const parent = parentZoneOf(zoneId);
+    return !state.charts.some((id) => chartBox(id)?.zone === parent);
+  }
+  return !state.charts.some((id) => chartBox(id)?.zone === zoneId);
+}
+
+export const UNCHARTED_MAP_HINT = 'Uncharted — buy a zone chart from a cartographer/merchant';
+
 export function parentZoneOf(zoneId: string): string {
   if (ZONE_CHARTS.has(zoneId)) return zoneId;
   if (INTERIOR_PARENT_ZONE[zoneId]) return INTERIOR_PARENT_ZONE[zoneId];

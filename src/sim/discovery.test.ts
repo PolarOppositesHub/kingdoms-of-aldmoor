@@ -11,8 +11,10 @@ import {
   parentBreadcrumb,
   parentChartId,
   recordVisit,
+  UNCHARTED_MAP_HINT,
   visitPlace,
   worldMarkerPlace,
+  zoneMapUncharted,
 } from './discovery';
 import { nodeLook, selectorCharts, visibleLandLinks, visibleSeaLinks, worldNodes } from './worldMap';
 import { chunkWalked, recordWalk, tileClear } from './fog';
@@ -185,5 +187,17 @@ describe('map discovery and save compatibility', () => {
     const state = createWorld(content, map, 4);
     visitPlace(state, 'not-a-place');
     expect(state.visited.includes('not-a-place')).toBe(false);
+  });
+
+  it('marks a zone uncharted until a chart for that ground is owned', () => {
+    const content = loadContent();
+    const map = hoffenderMap();
+    const state = createWorld(content, map, 5);
+    expect(zoneMapUncharted(state, 'hoffender')).toBe(true);
+    expect(zoneMapUncharted(state, 'inn')).toBe(true);
+    expect(UNCHARTED_MAP_HINT).toMatch(/cartographer\/merchant/);
+    state.charts = ['hoffender'];
+    expect(zoneMapUncharted(state, 'hoffender')).toBe(false);
+    expect(zoneMapUncharted(state, 'inn')).toBe(false);
   });
 });

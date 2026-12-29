@@ -16,6 +16,8 @@ import {
   chartsInZone,
   discoveredIds,
   isInteriorZone,
+  UNCHARTED_MAP_HINT,
+  zoneMapUncharted,
   liveHeader,
   parentBreadcrumb,
   parentChartId,
@@ -208,6 +210,9 @@ export function mapsHtml(state: GameState, api: GameApi): string {
   const zero = !state.charts.length && !(state.gm?.on && state.gm.reveal)
     ? '<p class="maps-foot">Sefa Chart, Nils Reed, and Kara Holm sell charts. None of them sells every map.</p>'
     : '';
+  const uncharted = session.view === 'zone' && zoneMapUncharted(state, session.zoneId || state.zoneId)
+    ? `<p class="maps-uncharted">${UNCHARTED_MAP_HINT}</p>`
+    : '';
   const chooser = session.chooser?.length
     ? `<div class="maps-chooser">${session.chooser.map((id) => `<button type="button" class="maps-row" data-maps-place="${id}">${escapeHtml(placeZoneLabel(id))}</button>`).join('')}<button type="button" class="maps-chip" data-maps="chooser-close">Close</button></div>`
     : '';
@@ -219,6 +224,7 @@ export function mapsHtml(state: GameState, api: GameApi): string {
         <canvas class="maps-canvas" data-maps-canvas width="320" height="240" aria-label="${escapeAttr(head.title)}"></canvas>
         <div class="maps-nodes" data-maps-nodes></div>
         ${zoom}
+        ${uncharted}
       </div>
       ${chooser}
       ${zero}
@@ -293,6 +299,17 @@ function paintZone(canvas: HTMLCanvasElement, state: GameState, api: GameApi): v
       ctx.fillStyle = tileClear(state, map, tx, ty) ? tileColor(map.ground[ty * map.width + tx] ?? 0) : '#cbb892';
       ctx.fillRect(ox + tx * scale, oy + ty * scale, Math.ceil(scale), Math.ceil(scale));
     }
+  }
+  if (zoneMapUncharted(state, map.zoneId)) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(92, 58, 32, 0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ox + 0.5, oy + 0.5, Math.max(2, map.width * scale - 1), Math.max(2, map.height * scale - 1));
+    ctx.strokeStyle = 'rgba(92, 58, 32, 0.28)';
+    ctx.lineWidth = 1;
+    const inset = Math.max(4, scale);
+    ctx.strokeRect(ox + inset, oy + inset, Math.max(2, map.width * scale - inset * 2), Math.max(2, map.height * scale - inset * 2));
+    ctx.restore();
   }
   const revealed = state.gm?.on === true && state.gm.reveal;
   for (const id of revealed ? Object.keys(api.content.maps) : state.charts) {
