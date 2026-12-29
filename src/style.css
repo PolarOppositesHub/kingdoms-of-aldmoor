@@ -1070,8 +1070,9 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   padding: 0;
 }
 #panel[hidden] { display: none; }
-#panel .sheet,
-#item-popover { pointer-events: auto; }
+#panel .sheet { pointer-events: auto; }
+#item-popover { pointer-events: none; }
+#item-popover button, #item-popover input, #item-popover .qty-ctl { pointer-events: auto; }
 #window-host { display: contents; }
 .sheet {
   position: relative;

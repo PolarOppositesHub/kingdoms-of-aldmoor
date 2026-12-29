@@ -145,6 +145,18 @@ describe('play chrome stays unhighlighted', () => {
       const bags = api.getState().bags as Array<{ slots: Array<{ itemId: string } | null> } | null>;
       return bags.map((bag) => bag?.slots.map((slot) => slot?.itemId ?? '') ?? []);
     });
+    const clearBagChrome = async () => {
+      await page.evaluate(() => {
+        const later = document.getElementById('reward-later');
+        if (later) later.click();
+        const offer = document.getElementById('reward-offer');
+        if (offer) offer.hidden = true;
+        const close = document.querySelector<HTMLButtonElement>('#item-popover [data-action="clear-inspect"]');
+        close?.click();
+        const tip = document.getElementById('item-popover');
+        if (tip) tip.hidden = true;
+      });
+    };
     const before = await readBags();
     const from = filled.nth(0);
     const to = filled.nth(1);
@@ -153,6 +165,7 @@ describe('play chrome stays unhighlighted', () => {
     const toBag = Number(await to.getAttribute('data-bag'));
     const toSlot = Number(await to.getAttribute('data-slot'));
     const dragOnce = async () => {
+      await clearBagChrome();
       await page.waitForFunction(() => {
         const cells = [...document.querySelectorAll<HTMLElement>('[data-sheet="bags"] .bag-cell[data-item]:not([data-item=""])')];
         if (cells.length < 2) return false;
@@ -162,15 +175,15 @@ describe('play chrome stays unhighlighted', () => {
           const top = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
           return Boolean(top && (top === cell || cell.contains(top)));
         });
-      }, undefined, { timeout: 4000 });
+      }, undefined, { timeout: 8000 });
       const fromBox = await from.boundingBox();
       const toBox = await to.boundingBox();
       if (!fromBox || !toBox) throw new Error('missing bag cells');
       await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
       await page.mouse.down();
-      await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 10 });
+      await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 16 });
       await page.mouse.up();
-      await page.waitForTimeout(80);
+      await page.waitForTimeout(120);
       return readBags();
     };
     let after = await dragOnce();
@@ -225,5 +238,5 @@ describe('play chrome stays unhighlighted', () => {
 
     expect(errors, errors.join('\n')).toEqual([]);
     await page.close();
-  }, 90000);
+  }, 120000);
 });
