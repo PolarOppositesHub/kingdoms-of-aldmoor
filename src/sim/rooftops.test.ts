@@ -261,7 +261,22 @@ describe('city rooftops and shortcuts', () => {
     for (const zone of ['thornhaven', 'brightforge', 'eldenmoor', 'wyrmrest', 'bramblebrook']) {
       const map = load(zone);
       expect(hasRooftops(map), zone).toBe(true);
-      expect(map.spawns.some((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name)), `${zone} roof ladders`).toBe(true);
+      const roofLadder = map.spawns.some((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name));
+      let rampToRoof = false;
+      for (let y = 1; y < map.height - 1 && !rampToRoof; y++) {
+        for (let x = 1; x < map.width - 1; x++) {
+          if (!isRoofWalkTile(map.ground[y * map.width + x] ?? 0) && !isCatwalkTile(map.ground[y * map.width + x] ?? 0)) continue;
+          const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+            const id = map.ground[(y + dy) * map.width + x + dx] ?? 0;
+            return map.collision[(y + dy) * map.width + x + dx] === 0 && ((id >= 406 && id <= 457 && (id - 406) % 4 === 0) || (id >= 289 && id <= 405));
+          });
+          if (beside) {
+            rampToRoof = true;
+            break;
+          }
+        }
+      }
+      expect(roofLadder || rampToRoof, `${zone} roof access`).toBe(true);
     }
   }, 20000);
 
@@ -322,5 +337,47 @@ describe('city rooftops and shortcuts', () => {
       return tx <= 91 && ty >= 128 && ty <= 176;
     });
     expect(westOuter, 'Hoffender outer west ladders').toEqual([]);
+    expect(hoffender.ground[126 * hoffender.width + 90], 'outer west ladder tile').not.toBe(408);
+    for (let y = 0; y < hoffender.height; y++) {
+      for (let x = 0; x < hoffender.width; x++) {
+        const id = hoffender.ground[y * hoffender.width + x] ?? 0;
+        if (id < 406 || id > 457) continue;
+        const part = (id - 406) % 4;
+        if (part !== 2 && part !== 3) continue;
+        const used = hoffender.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / hoffender.tileWidth) === x && Math.floor(spawn.y / hoffender.tileWidth) === y);
+        expect(used, `orphan ladder ${x},${y}`).toBe(true);
+      }
+    }
+    const left = [128, 129, 130].map((y) => {
+      for (let x = 120; x <= 132; x++) {
+        if (isRoofWalkTile(hoffender.ground[y * hoffender.width + x] ?? 0)) return x;
+      }
+      return -1;
+    });
+    expect(left[0], 'Hoffender center roof left edge').toBe(left[1]);
+    expect(left[1], 'Hoffender center roof left edge').toBe(left[2]);
+    expect(hoffender.ground[128 * hoffender.width + 124], 'center roof covers the wall line').toBeGreaterThanOrEqual(458);
   }, 20000);
+
+  it('closes standalone city roofs that do not join a rampart, catwalk, cache, or vantage', () => {
+    const eldenmoor = load('eldenmoor');
+    expect(isRoofWalkTile(eldenmoor.ground[163 * eldenmoor.width + 91] ?? 0), 'Eldenmoor blue house roof').toBe(false);
+    expect(eldenmoor.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / eldenmoor.tileWidth) === 91 && Math.floor(spawn.y / eldenmoor.tileWidth) === 167)).toBe(false);
+    const hoff = load('hoffender');
+    const cacheClimb = hoff.spawns.find((spawn) => {
+      if (spawn.kind !== 'ladder' || spawn.name.endsWith('down') || /roof|shortcut/.test(spawn.name)) return false;
+      const gx = Math.floor(spawn.x / hoff.tileWidth);
+      const gy = Math.floor(spawn.y / hoff.tileWidth);
+      return gx >= 146 && gx <= 154 && gy >= 180 && gy <= 186;
+    });
+    expect(cacheClimb, 'Hoffender night-cache rampart climb').toBeTruthy();
+    const climbX = Math.floor(cacheClimb!.x / hoff.tileWidth);
+    const climbY = Math.floor(cacheClimb!.y / hoff.tileWidth);
+    const besideHouse = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+      const id = hoff.ground[(climbY + dy) * hoff.width + climbX + dx] ?? 0;
+      return (id >= 10 && id <= 44) || (id >= 66 && id <= 217);
+    });
+    expect(besideHouse, `night-cache climb ${climbX},${climbY} beside a house`).toBe(false);
+    expect(hoff.spawns.some((spawn) => spawn.kind === 'cache' && Math.floor(spawn.x / hoff.tileWidth) === 147 && Math.floor(spawn.y / hoff.tileWidth) === 176)).toBe(true);
+  });
 });

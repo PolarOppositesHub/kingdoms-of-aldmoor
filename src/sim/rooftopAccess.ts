@@ -629,8 +629,24 @@ function placeRoofLadders(map: MapData, culture: { ladder: number; ladderTop: nu
   }
 }
 
+function connectedRoofDecks(map: MapData, walks: Array<Array<[number, number]>>): Array<[number, number]> {
+  const decks = walks.flat().filter(([x, y]) => roofWalk(map, x, y));
+  const kept: Array<[number, number]> = [];
+  const seen = new Set<string>();
+  for (const start of decks) {
+    const key = `${start[0]},${start[1]}`;
+    if (seen.has(key)) continue;
+    const network = elevatedNetwork(map, [start]);
+    for (const [x, y] of network) seen.add(`${x},${y}`);
+    const roofs = network.filter(([x, y]) => roofWalk(map, x, y));
+    const linked = network.some(([x, y]) => isCatwalkTile(tileAt(map, x, y))) || roofTouchesRampart(map, roofs);
+    if (linked) kept.push(...roofs);
+  }
+  return kept.length ? kept : decks;
+}
+
 function placeCachesAndViews(map: MapData, ids: ReturnType<typeof rooftopIds>, walks: Array<Array<[number, number]>>): void {
-  const decks = walks.flat();
+  const decks = connectedRoofDecks(map, walks);
   if (!decks.length) return;
   const used = new Set<string>();
   const pick = (prefer: (x: number, y: number) => number): [number, number] | null => {
@@ -812,6 +828,165 @@ function pruneRedundantRoofLadders(map: MapData, ids: ReturnType<typeof rooftopI
   }
 }
 
+interface TileSnap {
+  ground: Uint16Array;
+  collision: Uint8Array;
+  safe: Uint8Array;
+}
+
+function snapshotTiles(map: MapData): TileSnap {
+  return {
+    ground: map.ground.slice(),
+    collision: map.collision.slice(),
+    safe: map.safe.slice(),
+  };
+}
+
+function restoreTile(map: MapData, snap: TileSnap, x: number, y: number): void {
+  if (!inMap(map, x, y)) return;
+  const i = idx(map, x, y);
+  map.ground[i] = snap.ground[i] ?? 0;
+  map.collision[i] = snap.collision[i] ?? 0;
+  map.safe[i] = snap.safe[i] ?? 0;
+}
+
+function streetish(id: number): boolean {
+  return id === 1 || id === 2 || id === 3 || id === 4 || id === 5 || id === 46 || id === 47 || id === 48 || id === 50 || id === 127 || id === 142 || id === 143;
+}
+
+function wallSpanBelow(map: MapData, x: number, y: number): { minX: number; maxX: number } | null {
+  for (let dist = 1; dist <= 6; dist++) {
+    const wy = y + dist;
+    if (!inMap(map, x, wy)) return null;
+    if (!solidWallFace(map, x, wy) && !isDoorTile(tileAt(map, x, wy))) continue;
+    let minX = x;
+    let maxX = x;
+    while (minX > 0 && (solidWallFace(map, minX - 1, wy) || isDoorTile(tileAt(map, minX - 1, wy)))) minX -= 1;
+    while (maxX < map.width - 1 && (solidWallFace(map, maxX + 1, wy) || isDoorTile(tileAt(map, maxX + 1, wy)))) maxX += 1;
+    return { minX, maxX };
+  }
+  return null;
+}
+
+/** Square opened roof rows to the wall span so eaves do not jag over the street. */
+function alignRoofEdges(map: MapData, ids: ReturnType<typeof rooftopIds>, snap: TileSnap): void {
+  const roofs: Array<[number, number]> = [];
+  for (let y = 1; y < map.height - 1; y++) {
+    for (let x = 1; x < map.width - 1; x++) {
+      if (roofWalk(map, x, y) && !isCatwalkTile(tileAt(map, x, y))) roofs.push([x, y]);
+    }
+  }
+  for (const [x, y] of roofs) {
+    const span = wallSpanBelow(map, x, y);
+    if (!span) continue;
+    if (x < span.minX || x > span.maxX) {
+      const besideRoad = streetish(tileAt(map, x - 1, y)) || streetish(tileAt(map, x + 1, y));
+      if (besideRoad && !isCatwalkTile(tileAt(map, x, y))) restoreTile(map, snap, x, y);
+    }
+  }
+  for (const [x, y] of roofs) {
+    if (!roofWalk(map, x, y)) continue;
+    const span = wallSpanBelow(map, x, y);
+    if (!span) continue;
+    for (const nx of [span.minX, span.maxX]) {
+      if (nx === x || Math.abs(nx - x) > 2) continue;
+      if (!inMap(map, nx, y) || roofWalk(map, nx, y) || nearDoor(map, nx, y) || occupied(map, nx, y)) continue;
+      if (!streetish(tileAt(map, nx, y)) || !walkable(map, nx, y)) continue;
+      if (!wallSpanBelow(map, nx, y)) continue;
+      const southLip = !roofWalk(map, nx, y + 1) && (solidWallFace(map, nx, y + 1) || isWallFaceTile(tileAt(map, nx, y + 1)) || streetish(tileAt(map, nx, y + 1)));
+      openDeck(map, ids, nx, y, southLip && y >= 0);
+    }
+  }
+}
+
+function roofTouchesRampart(map: MapData, cells: Array<[number, number]>): boolean {
+  return cells.some(([x, y]) => DIRS.some(([dx, dy]) => {
+    const id = tileAt(map, x + dx, y + dy);
+    if (!walkable(map, x + dx, y + dy)) return false;
+    return isRampartTile(id) || isDrum(id);
+  }));
+}
+
+function roofHasMark(map: MapData, cells: Array<[number, number]>): boolean {
+  return cells.some(([x, y]) => map.spawns.some((spawn) => {
+    if (spawn.kind !== 'cache' && !(spawn.kind === 'sign' && /vantage/i.test(spawn.name))) return false;
+    return Math.floor(spawn.x / map.tileWidth) === x && Math.floor(spawn.y / map.tileWidth) === y;
+  }));
+}
+
+function nearClosedRoof(keys: Set<string>, x: number, y: number): boolean {
+  if (keys.has(`${x},${y}`)) return true;
+  return DIRS.some(([dx, dy]) => keys.has(`${x + dx},${y + dy}`));
+}
+
+function closeRoofComponent(map: MapData, snap: TileSnap, cells: Array<[number, number]>): void {
+  const keys = new Set(cells.map(([x, y]) => `${x},${y}`));
+  const drop = map.spawns.filter((spawn) => {
+    if (spawn.kind !== 'ladder' && spawn.kind !== 'cache' && !(spawn.kind === 'sign' && /vantage/i.test(spawn.name))) return false;
+    const sx = Math.floor(spawn.x / map.tileWidth);
+    const sy = Math.floor(spawn.y / map.tileWidth);
+    const tx = Math.floor((spawn.toX ?? spawn.x) / map.tileWidth);
+    const ty = Math.floor((spawn.toY ?? spawn.y) / map.tileWidth);
+    if (spawn.kind === 'ladder' && !/roof|shortcut/.test(spawn.name)) return false;
+    return nearClosedRoof(keys, sx, sy) || nearClosedRoof(keys, tx, ty);
+  });
+  const dropNames = new Set(drop.map((spawn) => spawn.name.endsWith(' down') ? spawn.name.slice(0, -5) : spawn.name));
+  map.spawns = map.spawns.filter((spawn) => {
+    if (spawn.kind !== 'ladder') return !drop.includes(spawn);
+    const base = spawn.name.endsWith(' down') ? spawn.name.slice(0, -5) : spawn.name;
+    return !dropNames.has(base);
+  });
+  for (const spawn of drop) {
+    restoreTile(map, snap, Math.floor(spawn.x / map.tileWidth), Math.floor(spawn.y / map.tileWidth));
+    if (spawn.toX !== undefined && spawn.toY !== undefined) {
+      restoreTile(map, snap, Math.floor(spawn.toX / map.tileWidth), Math.floor(spawn.toY / map.tileWidth));
+    }
+  }
+  for (const [x, y] of cells) restoreTile(map, snap, x, y);
+}
+
+/** Close walkable roofs that never join a rampart, catwalk, cache, or vantage. */
+function closeUnpurposedRoofs(map: MapData, snap: TileSnap): void {
+  const seen = new Uint8Array(map.width * map.height);
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      if (seen[idx(map, x, y)] || !walkable(map, x, y)) continue;
+      if (!roofWalk(map, x, y) && !isCatwalkTile(tileAt(map, x, y))) continue;
+      const cells: Array<[number, number]> = [];
+      const queue = [x, y];
+      seen[idx(map, x, y)] = 1;
+      let catwalk = false;
+      for (let i = 0; i < queue.length; i += 2) {
+        const cx = queue[i]!;
+        const cy = queue[i + 1]!;
+        cells.push([cx, cy]);
+        if (isCatwalkTile(tileAt(map, cx, cy))) catwalk = true;
+        for (const [dx, dy] of DIRS) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (!inMap(map, nx, ny) || seen[idx(map, nx, ny)] || !walkable(map, nx, ny)) continue;
+          if (!roofWalk(map, nx, ny) && !isCatwalkTile(tileAt(map, nx, ny))) continue;
+          seen[idx(map, nx, ny)] = 1;
+          queue.push(nx, ny);
+        }
+      }
+      if (catwalk || roofTouchesRampart(map, cells) || roofHasMark(map, cells)) continue;
+      closeRoofComponent(map, snap, cells);
+    }
+  }
+  const leftover = map.spawns.filter((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name) && !spawn.name.endsWith('down'));
+  for (const up of leftover) {
+    const tx = Math.floor((up.toX ?? up.x) / map.tileWidth);
+    const ty = Math.floor((up.toY ?? up.y) / map.tileWidth);
+    const reachesRoof = roofWalk(map, tx, ty) || DIRS.some(([dx, dy]) => roofWalk(map, tx + dx, ty + dy) || isCatwalkTile(tileAt(map, tx + dx, ty + dy)));
+    if (reachesRoof) continue;
+    const down = map.spawns.find((spawn) => spawn.kind === 'ladder' && spawn.name === `${up.name} down`);
+    map.spawns = map.spawns.filter((spawn) => spawn !== up && spawn !== down);
+    restoreTile(map, snap, Math.floor(up.x / map.tileWidth), Math.floor(up.y / map.tileWidth));
+    restoreTile(map, snap, tx, ty);
+  }
+}
+
 function cultureLadders(map: MapData): { ladder: number; ladderTop: number } {
   const counts = new Map<number, number>();
   for (const id of map.ground) {
@@ -882,16 +1057,22 @@ export function applyCityRooftops(map: MapData): void {
     if (index < 4) return true;
     return nearestRampart(map, cluster.cells, 7).length > 0;
   }).slice(0, 10);
+  const snap = snapshotTiles(map);
   const walks = chosen.map((cluster) => openCluster(map, ids, cluster));
   connectRoofs(map, ids, walks);
+  alignRoofEdges(map, ids, snap);
   placeCachesAndViews(map, ids, walks);
   placeRoofLadders(map, ladders, walks);
   ensureRoofEscapes(map, ladders);
   sealRoofDecks(map, ids);
+  alignRoofEdges(map, ids, snap);
   ensureRoofEscapes(map, ladders);
   pruneRedundantRoofLadders(map, ids);
   sealRoofDecks(map, ids);
+  alignRoofEdges(map, ids, snap);
   pruneRedundantRoofLadders(map, ids);
   ensureRoofEscapes(map, ladders);
+  closeUnpurposedRoofs(map, snap);
+  alignRoofEdges(map, ids, snap);
   clearRoofCornerScraps(map);
 }
