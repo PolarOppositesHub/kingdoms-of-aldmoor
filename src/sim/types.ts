@@ -459,6 +459,11 @@ export interface Actor {
   scripted?: boolean;
   /** This raid corpse has already been added to the saved kill count. */
   raidCounted?: boolean;
+  /**
+   * True on a roof, rampart, or overhead deck. Underpass tiles can be walked
+   * at street level or on the deck, so height cannot be read from the tile alone.
+   */
+  high?: boolean;
   /** Spawned for a siege breach. Not written to the save. */
   siegeRaider?: boolean;
   /** The player or their pet dealt damage to this actor. Not written to the save. */
@@ -791,6 +796,11 @@ export interface MapData {
   safe: Uint8Array;
   /** Ground tile ids, row-major. Used to draw purchased charts. */
   ground: Uint16Array;
+  /**
+   * Street tile under an overhead walkway, rampart gate deck, or skybridge.
+   * 0 means the ground tile is the only surface.
+   */
+  under?: Uint16Array;
   /** Standing scenery ids, row-major. 0 is empty. Trunks and rocks also set collision. */
   scenery: Uint8Array;
   spawns: Spawn[];

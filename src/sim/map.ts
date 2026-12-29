@@ -6,6 +6,7 @@ import { nightMouthClosed, prepareCityGates } from './cityGates';
 import { applyCityRooftops, clearRoofCornerScraps, repairHouseWalls } from './rooftopAccess';
 import { elevatedTile, isLadderTile } from './ramparts';
 import { isRooftopTile } from './rooftops';
+import { markUnderpasses, underpassAt, walkerHigh } from './underpass';
 
 export type { SwimSource } from './swim';
 export { SHOAL, SWIM_SPEED, WATER_IDS, deriveSwim } from './swim';
@@ -60,6 +61,8 @@ export function parseTiledMap(raw: TiledJson): MapData {
     safe[i] = safeLayer.data[i] ? 1 : 0;
     ground[i] = groundLayer.data[i] ?? 0;
   }
+  const rawGround = ground.slice();
+  const rawCollision = collision.slice();
   const swim = deriveSwim({ width: raw.width, height: raw.height, collision, ground });
   const sceneryLayer = raw.layers.find((layer) => layer.name === 'scenery');
   const scenery = new Uint8Array(cells);
@@ -114,6 +117,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
   clearOrphanLadderTiles(map);
   relocateCrowdedWallClimbs(map);
   openHouseDoorway(map);
+  markUnderpasses(map, rawGround, rawCollision);
   return map;
 }
 
@@ -180,21 +184,31 @@ function tileClosed(map: MapData, tx: number, ty: number, passage: Passage): boo
   if (passage === 'mob' && safeTile(map, tx, ty) && !(map.siegeOpen && map.siegeOpen[ty * map.width + tx])) return true;
   if (passage === 'mob') {
     const tile = map.ground[ty * map.width + tx] ?? 0;
+    if (underpassAt(map, tx, ty)) return false;
     if (tile >= 406 && tile <= 457 && ((tile - 406) % 4 === 0 || (tile - 406) % 4 === 3)) return true;
     if (isRooftopTile(tile)) return true;
   }
   return false;
 }
 
-function tileElevated(map: MapData, tx: number, ty: number): boolean {
+function tileElevated(map: MapData, tx: number, ty: number, high: boolean): boolean {
   if (!inBounds(map, tx, ty)) return false;
+  if (underpassAt(map, tx, ty)) return high;
   return elevatedTile(map.ground[ty * map.width + tx] ?? 0);
 }
 
-function heightCrossBlocked(map: MapData, fromX: number, fromY: number, toX: number, toY: number): boolean {
+function destHigh(map: MapData, tx: number, ty: number, high: boolean): boolean {
+  if (!inBounds(map, tx, ty)) return high;
+  if (underpassAt(map, tx, ty)) return high;
+  return elevatedTile(map.ground[ty * map.width + tx] ?? 0);
+}
+
+function heightCrossBlocked(map: MapData, fromX: number, fromY: number, toX: number, toY: number, high: boolean): boolean {
   const from = tileOf(map, fromX, fromY);
   const to = tileOf(map, toX, toY);
-  if (tileElevated(map, from.tx, from.ty) === tileElevated(map, to.tx, to.ty)) return false;
+  if (tileElevated(map, from.tx, from.ty, high) === destHigh(map, to.tx, to.ty, high)) return false;
+  // Overhead ladder tops still span a street. Walking off them is a climb, not a step.
+  if (underpassAt(map, from.tx, from.ty)) return true;
   const tile = inBounds(map, from.tx, from.ty) ? (map.ground[from.ty * map.width + from.tx] ?? 0) : 0;
   return !isLadderTile(tile);
 }
@@ -279,8 +293,10 @@ export function tryMove(
   ry: number,
   forMob: boolean,
   passage?: Passage,
+  high?: boolean,
 ): { x: number; y: number } {
   const mode = passageOf(forMob, passage);
+  const level = walkerHigh(map, x, y, high);
   // A wide body catches the cliff beside a shore and cannot step back out.
   // In the water the feet only care about the tile under them.
   let useRx = rx;
@@ -289,7 +305,7 @@ export function tryMove(
     useRx = Math.min(rx, 2);
     useRy = Math.min(ry, 1);
   }
-  const blocked = (px: number, py: number) => bodyBlocked(map, px, py, useRx, useRy, forMob, mode) || heightCrossBlocked(map, x, y, px, py);
+  const blocked = (px: number, py: number) => bodyBlocked(map, px, py, useRx, useRy, forMob, mode) || heightCrossBlocked(map, x, y, px, py, level);
   if (!blocked(x + dx, y + dy)) return { x: x + dx, y: y + dy };
   if (!blocked(x + dx, y)) return { x: x + dx, y };
   if (!blocked(x, y + dy)) return { x, y: y + dy };
@@ -337,8 +353,10 @@ export function findPath(
   toY: number,
   forMob: boolean,
   passage?: Passage,
+  high?: boolean,
 ): { x: number; y: number }[] {
   const mode = passageOf(forMob, passage);
+  const level = walkerHigh(map, fromX, fromY, high);
   const start = tileOf(map, fromX, fromY);
   let goal = tileOf(map, toX, toY);
   const openTile = (tx: number, ty: number) => !tileClosed(map, tx, ty, mode);
@@ -407,7 +425,7 @@ export function findPath(
       const nx = current.tx + dx;
       const ny = current.ty + dy;
       if (!openTile(nx, ny)) continue;
-      if (tileElevated(map, current.tx, current.ty) !== tileElevated(map, nx, ny)) continue;
+      if (tileElevated(map, current.tx, current.ty, level) !== destHigh(map, nx, ny, level)) continue;
       const nextTile = map.ground[ny * map.width + nx] ?? 0;
       const goalTile = map.ground[goal.ty * map.width + goal.tx] ?? 0;
       if (isLadderTile(nextTile) && !isLadderTile(goalTile) && (nx !== goal.tx || ny !== goal.ty)) continue;

@@ -15,6 +15,7 @@ import { defaultClockMs } from './worldClock';
 import { ensureStarterTorches } from './placedLights';
 import { placeRooftopCaches } from './rooftops';
 import { applySiegeBreach } from './siege';
+import { inferSavedHeight, settleActorHeight } from './underpass';
 
 function classesOf(ability: AbilityDef): string[] {
   if (ability.classes?.length) return ability.classes;
@@ -315,8 +316,7 @@ export function actorsFromMap(content: ContentDb, map: MapData): Actor[] {
         npcId = `npc_${def.id}_${suffix}`;
         suffix += 1;
       }
-      actors.push(
-        blankActor({
+      const npc = blankActor({
           id: npcId,
           kind: 'npc',
           defId: def.id,
@@ -327,14 +327,14 @@ export function actorsFromMap(content: ContentDb, map: MapData): Actor[] {
           scale: raceScale(content, def.race ?? 'barbarian'),
           ambient: spawn.ambient === true,
           barkMs: spawn.ambient ? 600 + actors.length * 280 : 0,
-        }),
-      );
+        });
+      settleActorHeight(map, npc);
+      actors.push(npc);
     } else if (spawn.kind === 'mob') {
       const def = content.mobs[spawn.defId];
       if (!def) throw new Error(`map mob ${spawn.defId} has no definition`);
       mobIndex += 1;
-      actors.push(
-        blankActor({
+      const mob = blankActor({
           id: `mob_${map.zoneId}_${mobIndex}`,
           kind: 'mob',
           defId: def.id,
@@ -350,8 +350,9 @@ export function actorsFromMap(content: ContentDb, map: MapData): Actor[] {
           attackMs: def.delayMs,
           wanderMs: 400 + mobIndex * 180,
           ally: spawn.defId === 'wall_guard' || spawn.defId === 'wall_archer',
-        }),
-      );
+        });
+      settleActorHeight(map, mob);
+      actors.push(mob);
     }
   }
   return actors;
@@ -371,6 +372,7 @@ export function createWorld(content: ContentDb, map: MapData, seed: number, debu
     x: origin.x,
     y: origin.y,
   });
+  settleActorHeight(map, player);
 
   const actors: Actor[] = [player, ...actorsFromMap(content, map)];
 
@@ -514,6 +516,8 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
   const stand = bodyBlocked(map, x, y, 5, 3, false) ? nearestStand(map, x, y) : null;
   player.x = stand?.x ?? x;
   player.y = stand?.y ?? y;
+  player.high = inferSavedHeight(map, player.x, player.y);
+  settleActorHeight(map, player);
   if (facing) player.facing = facing;
   player.path = [];
   player.pathTx = -999;
@@ -523,6 +527,8 @@ export function commitZone(state: GameState, content: ContentDb, map: MapData, x
     pet.y = y + 10;
     pet.homeX = pet.x;
     pet.homeY = pet.y;
+    pet.high = false;
+    settleActorHeight(map, pet);
     pet.path = [];
     pet.pathTx = -999;
     pet.dormant = false;

@@ -8,6 +8,7 @@ import { hasRamparts } from './rampartRepair';
 import {
   isCatwalkTile,
   isElevatedRoofTile,
+  isDoorTile,
   isHouseTile,
   isRoofFaceTile,
   isRoofWalkTile,
@@ -108,16 +109,6 @@ function nearDoor(_map: MapData, x: number, y: number): boolean {
 
 function waterish(id: number): boolean {
   return id === 6 || id === 7 || id === 8 || id === 54 || id === 53;
-}
-
-function isDoorTile(id: number): boolean {
-  if (id === 13 || id === 27 || id === 30) return true;
-  if (id >= 33 && id <= 44) return true;
-  if (id >= 66 && id <= 217) {
-    const part = (id - 66) % 12;
-    return part >= 6;
-  }
-  return false;
 }
 
 function isWallFaceTile(id: number): boolean {

@@ -30,15 +30,17 @@ export function elevatedTile(id: number): boolean {
   return isRampartTile(id) || isLadderTopTile(id) || (id >= 289 && id <= 405) || isElevatedRoofTile(id);
 }
 
-export function elevatedAt(map: MapData, x: number, y: number): boolean {
+export function elevatedAt(map: MapData, x: number, y: number, high?: boolean): boolean {
+  if (high !== undefined) return high;
   const { tx, ty } = tileOf(map, x, y);
   if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return false;
+  if (map.under && (map.under[ty * map.width + tx] ?? 0) !== 0) return true;
   return elevatedTile(map.ground[ty * map.width + tx] ?? 0);
 }
 
 /** Melee cannot cross between the wall walk and the ground. */
-export function meleeHeightBlocked(map: MapData, ax: number, ay: number, bx: number, by: number): boolean {
-  return elevatedAt(map, ax, ay) !== elevatedAt(map, bx, by);
+export function meleeHeightBlocked(map: MapData, ax: number, ay: number, bx: number, by: number, aHigh?: boolean, bHigh?: boolean): boolean {
+  return elevatedAt(map, ax, ay, aHigh) !== elevatedAt(map, bx, by, bHigh);
 }
 
 export function isWallMass(id: number): boolean {
@@ -76,10 +78,14 @@ export function shotLine(map: MapData, x0: number, y0: number, x1: number, y1: n
   return true;
 }
 
-export function ladderAt(map: MapData, x: number, y: number): Spawn | null {
+export function ladderAt(map: MapData, x: number, y: number, high?: boolean): Spawn | null {
   const { tx, ty } = tileOf(map, x, y);
   const tile = tx >= 0 && ty >= 0 && tx < map.width && ty < map.height ? (map.ground[ty * map.width + tx] ?? 0) : 0;
-  const onWall = isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405) || isRoofWalkTile(tile);
+  const onWall = high !== undefined
+    ? high
+    : (map.under && (map.under[ty * map.width + tx] ?? 0) !== 0)
+      ? true
+      : isRampartTile(tile) || isLadderTopTile(tile) || (tile >= 289 && tile <= 405) || isRoofWalkTile(tile);
   let best: Spawn | null = null;
   let bestGap = 28;
   for (const spawn of map.spawns) {
@@ -148,11 +154,12 @@ export function ladderLanding(map: MapData, ladder: Spawn): { x: number; y: numb
   return { x: destX, y: destY };
 }
 
-export function climbLadder(player: { x: number; y: number; path: Array<{ x: number; y: number }> }, map: MapData, ladder: Spawn): void {
+export function climbLadder(player: { x: number; y: number; path: Array<{ x: number; y: number }>; high?: boolean; defId?: string }, map: MapData, ladder: Spawn): void {
   const land = ladderLanding(map, ladder);
   player.x = land.x;
   player.y = land.y;
   player.path = [];
+  player.high = !ladder.name.endsWith('down');
 }
 
 export function houseDoor(spawn: Spawn): boolean {
