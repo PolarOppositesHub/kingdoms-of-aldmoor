@@ -2761,10 +2761,10 @@ function helpHtml(state: GameState, api: GameApi): string {
     </ul>`,
   };
   const body = `<div class="help-tabs" role="tablist">${tabs}</div>
-    <div class="help-card">${cards[helpTab]}</div>
-    <button type="button" data-action="reload">Return to the title</button>`;
+    <div class="help-card">${cards[helpTab]}</div>`;
+  const foot = `<button type="button" data-action="reload">Return to the title</button>`;
   void api;
-  return windowHtml('help', 'Help', 'Four short cards. Pick a tab.', body);
+  return windowHtml('help', 'Help', 'Four short cards. Pick a tab.', body, '', '', foot);
 }
 
 function zoomSlider(state: GameState): string {

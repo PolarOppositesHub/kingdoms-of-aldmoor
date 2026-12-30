@@ -1134,11 +1134,13 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
     : kind === 'maps' ? 0.96
     : kind === 'voyage' || kind === 'book' ? (compact ? 0.92 : 0.8)
     : kind === 'dialogue' && wideShort ? 0.94
-    : kind === 'settings' || kind === 'controls' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
+    : kind === 'settings' || kind === 'controls' ? (compact ? 0.94 : 0.74)
+    : kind === 'help' ? (compact ? 0.82 : 0.74)
+    : compact ? 0.56 : 0.68;
   const preferH = Math.round(frame.height * heightRatio);
   const roomW = Math.max(32, frame.width - margin * 2);
   const roomH = Math.max(32, frame.height - margin * 2);
-  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps' || (kind === 'dialogue' && wideShort)
+  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps' || kind === 'help' || (kind === 'dialogue' && wideShort)
     ? Math.round(frame.height * 0.96)
     : compact ? 440 : 700;
   const w = Math.min(preferW, limits.maxW, roomW);

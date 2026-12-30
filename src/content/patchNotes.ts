@@ -32,6 +32,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
       'Wizards recover mana faster between fights, and berserker rage costs match the numbers on the ability list.',
       'Hoffender south guild doors, the Graymoor smith annex exit, and Eldenmoor gate 2 stay clear to walk.',
       'Help lives in the Menu as four short cards. The ? mark stays off the HUD until Settings asks for it, and then that mark can be moved with the other windows.',
+      'The Help cards scroll above Return to the title, and the first-walk hint stays off Menu and the action buttons on a short landscape phone.',
     ],
   },
   {
