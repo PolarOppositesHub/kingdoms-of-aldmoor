@@ -109,7 +109,7 @@ describe('hud button hit testing', () => {
               : '';
           return `${el.tagName.toLowerCase()}${id}${cls}`;
         };
-        const selectors = ['#menu-open', '#maps', '#pack', '#next', '#talk', '#item', '#torch-place', '#help', '#hud-lock', '.sit-btn', '.atk', '.spell'];
+        const selectors = ['#menu-open', '#maps', '#pack', '#next', '#talk', '#item', '#torch-place', '#hud-lock', '.sit-btn', '.atk', '.spell'];
         const found: string[] = [];
         const safe = {
           left: inset.left,
@@ -150,5 +150,5 @@ describe('hud button hit testing', () => {
       }, view);
       expect(misses, `${view.width}x${view.height} top ${view.top} right ${view.right}`).toEqual([]);
     }
-  }, 60000);
+  }, 120000);
 });

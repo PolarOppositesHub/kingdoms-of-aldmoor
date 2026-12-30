@@ -322,7 +322,7 @@
     "classId": "rogue",
     "signature": true,
     "flourish": "arc",
-    "blurb": "From behind only, deals 1d10+6 damage at melee (range 26). Costs 16 guile. Cooldown 6s. Level 1."
+    "blurb": "Solo from the front, or +25% from behind, sneak, evade, or a stun. Deals 1d10+6 damage at melee (range 26). Costs 16 guile. Cooldown 6s. Level 1."
   },
   {
     "id": "evade",
@@ -400,9 +400,9 @@
     "hate": 8,
     "kind": "strike",
     "verb": "frenzy",
-    "mana": 20,
+    "mana": 16,
     "classId": "berserker",
-    "blurb": "Deals 1d12+4 with a blow at melee (range 28). Costs 20 rage. Cooldown 5s. Level 1."
+    "blurb": "Deals 1d12+4 with a blow at melee (range 28). Costs 16 rage. Cooldown 5s. Level 1."
   },
   {
     "id": "cleave",
@@ -440,9 +440,9 @@
     "hate": 10,
     "kind": "strike",
     "verb": "execute",
-    "mana": 35,
+    "mana": 28,
     "classId": "berserker",
-    "blurb": "Deals 2d8+6 with a blow at melee (range 28). Costs 35 rage. Cooldown 10s. Level 6."
+    "blurb": "Deals 2d8+6 with a blow at melee (range 28). Costs 28 rage. Cooldown 10s. Level 6."
   },
   {
     "id": "blood_feast",
@@ -737,7 +737,7 @@
     "verb": "pierce",
     "mana": 28,
     "classId": "rogue",
-    "blurb": "From behind only, deals 2d10+8 damage at melee (range 26). Costs 28 guile. Cooldown 12s. Level 24."
+    "blurb": "Solo from the front, or +25% from behind, sneak, evade, or a stun. Deals 2d10+8 damage at melee (range 26). Costs 28 guile. Cooldown 12s. Level 24."
   },
   {
     "id": "red_sweep",
@@ -792,9 +792,9 @@
     "hate": 12,
     "kind": "strike",
     "verb": "howl",
-    "mana": 40,
+    "mana": 31,
     "classId": "berserker",
-    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs 40 rage. Cooldown 16s. Level 24."
+    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs 31 rage. Cooldown 16s. Level 24."
   },
   {
     "id": "pack_call",
@@ -1029,7 +1029,7 @@
     "hate": 12,
     "kind": "backstab",
     "classId": "rogue",
-    "blurb": "From behind only, deals 3d10+8 damage at melee (range 26). Costs 32 guile. Cooldown 14s. Level 30.",
+    "blurb": "Solo from the front, or +25% from behind, sneak, evade, or a stun. Deals 3d10+8 damage at melee (range 26). Costs 32 guile. Cooldown 14s. Level 30.",
     "verb": "end",
     "mana": 32
   },
@@ -1067,9 +1067,9 @@
     "hate": 14,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "Deals 3d10+10 with a blow at melee (range 28). Costs 48 rage. Cooldown 18s. Level 30.",
+    "blurb": "Deals 3d10+10 with a blow at melee (range 28). Costs 32 rage. Cooldown 18s. Level 30.",
     "verb": "howl",
-    "mana": 48
+    "mana": 32
   },
   {
     "id": "pack_mend",
@@ -2103,7 +2103,7 @@
     "hate": 12,
     "kind": "backstab",
     "classId": "rogue",
-    "blurb": "From behind only, deals 3d10+10 damage at melee (range 28). Costs 28 guile. Cooldown 12s. Level 42.",
+    "blurb": "Solo from the front, or +25% from behind, sneak, evade, or a stun. Deals 3d10+10 damage at melee (range 28). Costs 28 guile. Cooldown 12s. Level 42.",
     "mana": 28,
     "verb": "cut"
   },
@@ -2142,7 +2142,7 @@
     "hate": 12,
     "kind": "backstab",
     "classId": "rogue",
-    "blurb": "From behind only, deals 4d10+12 damage at melee (range 28). Costs 36 guile. Cooldown 12s. Level 50.",
+    "blurb": "Solo from the front, or +25% from behind, sneak, evade, or a stun. Deals 4d10+12 damage at melee (range 28). Costs 36 guile. Cooldown 12s. Level 50.",
     "mana": 36,
     "verb": "end"
   },
@@ -2161,8 +2161,8 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "Deals 3d8+7 with a blow at melee (range 28). Costs 24 rage. Cooldown 9s. Level 34.",
-    "mana": 24,
+    "blurb": "Deals 3d8+7 with a blow at melee (range 28). Costs 19 rage. Cooldown 9s. Level 34.",
+    "mana": 19,
     "verb": "cut"
   },
   {
@@ -2180,8 +2180,8 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs 30 rage. Cooldown 9s. Level 38.",
-    "mana": 30,
+    "blurb": "Deals 3d8+8 with a blow at melee (range 28). Costs 26 rage. Cooldown 9s. Level 38.",
+    "mana": 26,
     "verb": "howl"
   },
   {
@@ -2237,8 +2237,8 @@
     "hate": 12,
     "kind": "strike",
     "classId": "berserker",
-    "blurb": "Deals 4d10+12 with a blow at melee (range 28). Costs 50 rage. Cooldown 9s. Level 50.",
-    "mana": 50,
+    "blurb": "Deals 4d10+12 with a blow at melee (range 28). Costs 34 rage. Cooldown 9s. Level 50.",
+    "mana": 34,
     "verb": "end"
   },
   {

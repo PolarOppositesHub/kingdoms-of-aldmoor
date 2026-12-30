@@ -26,7 +26,7 @@ import iconMeta from '../assets/icons.json';
 import { UI_PRESETS, applyTheme, defaultUi, racePresetId, type UiPrefs } from './theme';
 import { FILL_KEY, fillFromStored } from './fill';
 import { JOURNAL_FOLD_KEY, parseJournalFolds, serializeJournalFolds, type JournalFolds } from './journalFolds';
-import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, SHOW_BUILD_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion, writePlayToggle } from '../game/playSettings';
+import { AUTO_MOVE_KEY, EASY_MODE_KEY, REDUCE_MOTION_KEY, SHOW_BUILD_KEY, SHOW_HELP_KEY, TAP_MOVE_KEY, readPlayToggle, reduceMotion, writePlayToggle } from '../game/playSettings';
 import { BUILD_LABEL } from '../game/buildId';
 import { peltSaleTip } from './peltTip';
 import { rememberLabel, refitLabelsNow, setButtonLabel } from './fitButtons';
@@ -496,7 +496,10 @@ export function mountHud(api: GameApi): void {
         <span class="sit-label">SIT</span>
       </button>
     </div>
-    <button type="button" id="help" class="help-btn" aria-label="Help">?</button>
+    <div class="help-dock hud-widget" id="help-dock" data-hud="help"${readPlayToggle(SHOW_HELP_KEY) ? '' : ' hidden'}>
+      ${dragHandle('Move help')}
+      <button type="button" id="help" class="help-btn" aria-label="Help">?</button>
+    </div>
     <div class="menu-row hud-widget" data-hud="menu">
       ${dragHandle('Move menu')}
       <button type="button" id="menu-open" aria-expanded="false" aria-haspopup="menu" aria-label="Menu"><span class="hamburger" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-word">Menu</span></button>
@@ -508,6 +511,7 @@ export function mountHud(api: GameApi): void {
         <button type="button" id="controls">Controls</button>
         <button type="button" id="book">Spells</button>
         <button type="button" id="settings">Settings</button>
+        <button type="button" id="menu-help">Help</button>
         <button type="button" id="menu-characters">Character Select</button>
         <button type="button" id="menu-logout">Log Out</button>
         <p id="menu-confirm" hidden></p>
@@ -653,6 +657,10 @@ export function mountHud(api: GameApi): void {
     closeGameMenu();
     pushIntent({ type: 'openSettings' });
   });
+  root.querySelector('#menu-help')!.addEventListener('click', () => {
+    closeGameMenu();
+    pushIntent({ type: 'openHelp' });
+  });
   const menuOpen = root.querySelector<HTMLButtonElement>('#menu-open')!;
   const gameMenu = root.querySelector<HTMLElement>('#game-menu')!;
   const menuConfirm = root.querySelector<HTMLElement>('#menu-confirm')!;
@@ -707,7 +715,7 @@ export function mountHud(api: GameApi): void {
     const loc = firstConsumable(api.getState(), api.content);
     if (loc) pushIntent({ type: 'use', bag: loc.bag, slot: loc.slot });
   });
-  root.querySelector('#help')!.addEventListener('click', () => pushIntent({ type: 'openHelp' }));
+  root.querySelector('#help')?.addEventListener('click', () => pushIntent({ type: 'openHelp' }));
   let detail: PanelFocus = null;
   let moreStats = false;
   let merchantNpc: string | null = null;
@@ -928,7 +936,18 @@ export function mountHud(api: GameApi): void {
       button.setAttribute('aria-pressed', muted ? 'true' : 'false');
       setButtonLabel(button, muted ? 'Sound off' : 'Sound on');
     }
-    else if (action === 'toggle-dps') {
+    else if (action === 'help-tab') {
+      const tab = button.dataset.tab;
+      if (tab === 'controls' || tab === 'combat' || tab === 'world' || tab === 'saves') helpTab = tab;
+      panelKey = '';
+    } else if (action === 'toggle-help-hud') {
+      const on = !readPlayToggle(SHOW_HELP_KEY);
+      writePlayToggle(SHOW_HELP_KEY, on);
+      const dock = document.getElementById('help-dock');
+      if (dock) dock.hidden = !on;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      layoutCtl?.refresh();
+    } else if (action === 'toggle-dps') {
       const next = !dpsEnabled();
       try {
         localStorage.setItem(DPS_KEY, next ? '1' : '0');
@@ -2697,24 +2716,55 @@ function controlsHtml(): string {
   return windowHtml('controls', 'Controls', 'How to walk, fight, and find the windows.', body);
 }
 
+const HELP_TABS = [
+  { id: 'controls', label: 'Controls & Movement' },
+  { id: 'combat', label: 'Combat & Abilities' },
+  { id: 'world', label: 'World & Cities' },
+  { id: 'saves', label: 'Saves & Tips' },
+] as const;
+
+let helpTab: (typeof HELP_TABS)[number]['id'] = 'controls';
+
 function helpHtml(state: GameState, api: GameApi): string {
   const caster = state.maxMana > 0;
-  const spells = (api.content.classes[state.classId]?.abilities ?? [])
-    .map((id) => api.content.abilities[id])
-    .filter((ability) => ability?.blurb)
-    .map((ability) => `<li>${escapeHtml(ability!.name)}. ${escapeHtml(ability!.blurb!)}</li>`)
-    .join('');
-  const body = `<ul class="help-list">
-      <li>Stick or D-pad walks. Tap the ground walks only when Tap to move is on. Rivers, lakes, and the shallows can be swum, slower than walking. You cannot sit or fight there. Deep water and the edge of the map stay closed, so a ferry is still the way across the sea. Settings swaps Stick and D-pad, and holds Tap to move, Auto-move to target, and the layout lock. Audio has a mute switch and sliders for master, effects, ambience, and music. Those stay on this device. WASD works on a keyboard. Pinch the map, or use the mouse wheel, to zoom. The zoom you choose stays when you go indoors, change zones, or reopen the app.</li>
-      <li>Tap a wolf to mark it, then ATK. The target window sits under your health. Swings land on their own timer. Sit rests you. A companion mends out of a fight, and faster while you sit. Walking, swinging, casting, or being hit stands you up.</li>
-      ${caster ? spells : '<li>Kick is immediate, then it needs a breath.</li>'}
-      <li>Interact talks to a person. On a sign it opens the writing. The pack icon opens bags and worn gear. The globe opens maps you have bought. The journal keeps the quests you are on and the ones you have finished. Abandon drops an active quest, and the one who gave it will offer it again.</li>
-      <li>The action bar holds five abilities. You start with your level 1 spells and drills already learned. Anything past level 1 is bought from your guild trainer. Hold a slot to read it. Spells, or Abilities for a melee hero, lists everything you know. Tap one, then a slot, to place it. On a larger screen you can drag. Clear empties a slot. The bar is saved with the hero. A bow shows SHOT instead of ATK and looses an arrow. A wolf, an ember, or a charmed foe uses one window: Attack, Back Off, Follow, Guard, Sit, and Hold. Attack sends it at your target once. It stops when that foe falls, or when you press Back Off, and it does not pick the next one. Follow and Guard step in only when you attack, or when something attacks you or the pet. Hold will not. Sit rests it. Dismiss sends a wolf or ember away, and Call brings it back.</li>
-      <li>Settings holds the hotbar style, ability names, the layout lock, and Fill the screen. Phones start on the thumb arc until you pick Stone &amp; iron or Thumb arc. Fill is on until you turn it off, so a wide screen has no black side bars. Turning it off brings the letterbox back. On a larger screen Fill also enters full screen when the browser allows it. The layout lock is on while you play, so nothing slides under your thumb. The padlock starts at the top corner and can be dragged when the layout is unlocked. It stays above the other windows so you can lock them again. If something still covers it, Settings can lock or unlock the layout. Reset sits under that padlock while the layout is unlocked. Unlock it and the windows grow an outline, a handle, and a corner. Drag to move, right up to the screen edge. Windows snap when you set them side by side. Drag the corner to resize. Every window has a close mark in the top corner, kept clear of the camera corner. Tap the dimmed ground outside a window to close it. Escape does the same on a keyboard. Settings also has Done along the bottom. The choice is remembered on this device, separately for each screen shape.</li>
-      <li>You wake where your people start. The road from there climbs, zone by zone, to level 50. Saltmere and Eldenmoor each keep a ferry to Sunder Landing, on Vescara. Harbor masters, dock hands, and the pier signs charter other coastal boats for coin. A crossing plays for a few seconds, and a tap brings you ashore. The Dread March and Morzul are walked, not sailed. Zasar is the Zasarizian circle. Fall in combat and you wake at your bind. Spells and drills are bought, and they say the level they ask.</li>
-    </ul>
+  const tabs = HELP_TABS.map(
+    (tab) => `<button type="button" class="help-tab" data-action="help-tab" data-tab="${tab.id}" aria-pressed="${helpTab === tab.id ? 'true' : 'false'}">${tab.label}</button>`,
+  ).join('');
+  const cards: Record<(typeof HELP_TABS)[number]['id'], string> = {
+    controls: `<ul class="help-list">
+      <li>Walk with the stick or the D-pad. WASD and the arrow keys do the same. Tap the ground only when Tap to move is on.</li>
+      <li>Rivers, lakes, and shallows can be swum, slower than walking. You cannot sit or fight in the water. Deep water stays closed, so a ferry is still the way across the sea.</li>
+      <li>Pinch the map, use the mouse wheel, or drag Zoom in Settings. The zoom you choose stays indoors, across zones, and after you reopen the app.</li>
+      <li>Settings swaps Stick and D-pad, and holds Tap to move, Auto-move to target, and the layout lock.</li>
+    </ul>`,
+    combat: `<ul class="help-list">
+      <li>Tap a foe to mark it, then ATK. Swings land on their own timer. Sit rests you. Walking, swinging, casting, or being hit stands you up.</li>
+      <li>The action bar holds five abilities. Level 1 arts are already learned. Later arts are bought from your guild trainer. Hold a slot to read it.</li>
+      <li>A rogue can cut from the front when fighting alone. Behind, sneak, evade, or a stun adds a flank bonus.</li>
+      <li>Charm holds a regular foe at or below your level. Named foes and bosses will not take it. A warning comes when the hold is about to break.</li>
+      <li>${caster ? 'Casters spend mana. Sit to recover it faster between fights.' : 'Melee arts spend rage or guile, then come back as you fight or rest.'}</li>
+      <li>A wolf, an ember, or a charmed foe uses Attack, Back Off, Follow, Guard, Sit, and Hold.</li>
+    </ul>`,
+    world: `<ul class="help-list">
+      <li>You wake where your people start. The road climbs, zone by zone, to level 50.</li>
+      <li>Town doors open halls, shops, and houses. Walk out the same door to return to the street.</li>
+      <li>City gates stay open by day. After dark the watch bars them, and a postern still lets townsfolk through.</li>
+      <li>Saltmere and Eldenmoor keep a ferry to Sunder Landing. Harbor masters charter other coastal boats for coin.</li>
+      <li>The globe opens maps you have bought. Indoor maps stay on the town you entered from.</li>
+    </ul>`,
+    saves: `<ul class="help-list">
+      <li>The hero is saved as you play. Older heroes still load.</li>
+      <li>Fall in combat and you wake at your bind. Interact with a binder to set a new one.</li>
+      <li>Menu holds Journal, Camp, Controls, Spells, Help, and Settings.</li>
+      <li>The padlock unlocks the HUD so you can move windows. Reset puts them back.</li>
+      <li>Show Help button on HUD is off until you turn it on in Settings. Then the ? mark can be moved like the other windows.</li>
+    </ul>`,
+  };
+  const body = `<div class="help-tabs" role="tablist">${tabs}</div>
+    <div class="help-card">${cards[helpTab]}</div>
     <button type="button" data-action="reload">Return to the title</button>`;
-  return windowHtml('help', 'How to move', '', body);
+  void api;
+  return windowHtml('help', 'Help', 'Four short cards. Pick a tab.', body);
 }
 
 function zoomSlider(state: GameState): string {
@@ -2790,6 +2840,7 @@ function settingsHtml(state: GameState, api: GameApi): string {
         <button type="button" data-action="reset-layout">Reset layout</button>
         <button type="button" data-action="set-fill" aria-pressed="${fill ? 'true' : 'false'}">Fill the screen</button>
         <button type="button" data-action="toggle-dps" aria-pressed="${dpsOn ? 'true' : 'false'}">DPS meter</button>
+        <button type="button" data-action="toggle-help-hud" aria-pressed="${readPlayToggle(SHOW_HELP_KEY) ? 'true' : 'false'}">Show Help button on HUD</button>
       </div>
     </section>
     <section class="settings-group">

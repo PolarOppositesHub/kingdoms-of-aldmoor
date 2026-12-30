@@ -17,9 +17,23 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.4.1';
+export const PATCH_NOTES_VERSION = '0.4.2';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'class-identity-and-help',
+    label: 'Class Identity and Help',
+    version: 'v0.4.2',
+    date: '2026-12-30',
+    notes: [
+      'Pure damage classes still finish a same-level common fight quickly. Healers and hybrids hit harder when they fill the bar with damage arts, and a defensive bar still ends the fight in a readable time.',
+      'A rogue fighting alone can cut from the front for the full knife, and later knives keep their level weight. Behind, sneak, evade, or a stun adds a flank bonus.',
+      'Charm holds a regular foe at or below your level. Named foes and bosses refuse it, and a warning comes when the hold is about to break.',
+      'Wizards recover mana faster between fights, and berserker rage costs match the numbers on the ability list.',
+      'Hoffender south guild doors, the Graymoor smith annex exit, and Eldenmoor gate 2 stay clear to walk.',
+      'Help lives in the Menu as four short cards. The ? mark stays off the HUD until Settings asks for it, and then that mark can be moved with the other windows.',
+    ],
+  },
   {
     id: 'balance-and-bridges',
     label: 'Steel, Spells, and Streets',

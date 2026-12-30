@@ -7,6 +7,8 @@ export const EASY_MODE_KEY = 'aldmoor-easy-mode';
 export const SHOW_BUILD_KEY = 'aldmoor-show-build';
 /** Screen shake and heavy hit motion. Missing follows the operating system. */
 export const REDUCE_MOTION_KEY = 'aldmoor-reduce-motion';
+/** Optional HUD Help button. Missing means off, so the default HUD stays clear. */
+export const SHOW_HELP_KEY = 'aldmoor-show-help';
 
 export function reduceMotion(): boolean {
   try {

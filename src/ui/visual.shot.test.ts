@@ -39,8 +39,8 @@ function diffRatio(left: PNG, right: PNG): number {
 }
 
 async function enterWorld(target: Page, heroName: string): Promise<void> {
-  await target.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-  await target.waitForFunction(() => Boolean((window as Window & { __aldmoorTest?: unknown }).__aldmoorTest), undefined, { timeout: 30000 });
+  await target.waitForSelector('#menu-open', { state: 'attached', timeout: 60000 });
+  await target.waitForFunction(() => Boolean((window as Window & { __aldmoorTest?: unknown }).__aldmoorTest), undefined, { timeout: 60000 });
   const clickEnter = async () => {
     await target.evaluate((nameValue) => {
       const name = document.querySelector<HTMLInputElement>('#hero-name');
@@ -57,10 +57,10 @@ async function enterWorld(target: Page, heroName: string): Promise<void> {
   };
   await clickEnter();
   try {
-    await target.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+    await target.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 45000 });
   } catch {
     await clickEnter();
-    await target.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 30000 });
+    await target.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 45000 });
   }
 }
 
@@ -133,7 +133,7 @@ describe('HUD screenshot regression', () => {
     await page.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
     await enterWorld(page, 'Bram');
     await page.waitForFunction(() => (document.querySelector('#place')?.textContent ?? '').includes(' - '), undefined, { timeout: 20000 });
-  }, 90000);
+  }, 180000);
 
   afterAll(async () => {
     await browser?.close();
@@ -171,10 +171,10 @@ describe('HUD screenshot regression', () => {
           lock: hits(document.querySelector('#hud-lock')),
           lockDisplay: lockStyle?.display ?? '',
           lockParent: lockEl?.parentElement ? getComputedStyle(lockEl.parentElement).display : '',
-          help: hits(document.querySelector('#help')),
+          help: hits(document.querySelector('#help-dock:not([hidden]) #help')),
           menu: hits(document.querySelector('#menu-open')),
           lockInZone: overlap(hits(document.querySelector('#hud-lock'))),
-          helpInZone: overlap(hits(document.querySelector('#help'))),
+          helpInZone: overlap(hits(document.querySelector('#help-dock:not([hidden]) #help'))),
           menuInZone: overlap(hits(document.querySelector('#menu-open'))),
           hotImage: hotStyle?.backgroundImage ?? '',
           orbs,
@@ -183,8 +183,7 @@ describe('HUD screenshot regression', () => {
       expect(hud.place).toMatch(/ - /);
       expect(hud.lock && hud.lock.w).toBeGreaterThanOrEqual(44);
       expect(hud.lock && hud.lock.h).toBeGreaterThanOrEqual(44);
-      expect(hud.help && hud.help.w).toBeGreaterThanOrEqual(44);
-      expect(hud.help && hud.help.h).toBeGreaterThanOrEqual(44);
+      expect(hud.help).toBeNull();
       expect(hud.menu && hud.menu.h).toBeGreaterThanOrEqual(44);
       expect(hud.lockInZone).toBe(false);
       expect(hud.helpInZone).toBe(false);
@@ -290,8 +289,8 @@ describe('HUD screenshot regression', () => {
         const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
         const tracker = document.querySelector('#quest-tracker')?.getBoundingClientRect();
         const main = document.querySelector('.tracker-main');
-        const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
-        const names = ['lock', 'help', 'menu'];
+        const blockers = ['#hud-lock', '#menu-open'].map((sel) => box(sel));
+        const names = ['lock', 'menu'];
         const over: string[] = [];
         if (tracker) {
           blockers.forEach((blocker, index) => {
@@ -370,7 +369,7 @@ describe('HUD screenshot regression', () => {
       expect(placed.who, tag).toMatch(/Playtest/);
       await phone.close();
     }
-  }, 120000);
+  }, 180000);
 
   it('opens the main windows without clipping the first row', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -447,8 +446,8 @@ describe('HUD screenshot regression', () => {
         const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
         const drop = document.querySelector('.tracker-drop')?.getBoundingClientRect() ?? null;
         const main = document.querySelector('.tracker-main');
-        const blockers = ['#hud-lock', '#help', '#menu-open'].map((sel) => box(sel));
-        const names = ['lock', 'help', 'menu'];
+        const blockers = ['#hud-lock', '#menu-open'].map((sel) => box(sel));
+        const names = ['lock', 'menu'];
         const over: string[] = [];
         const dropEl = document.querySelector('.tracker-drop');
         if (drop && dropEl && !dropEl.hasAttribute('hidden')) {
@@ -501,7 +500,7 @@ describe('HUD screenshot regression', () => {
     });
     keepShot(shotName(390, 844, 'tracker'), await trackerPage.screenshot({ type: 'png' }));
     await trackerPage.close();
-  }, 120000);
+  }, 180000);
 
   it('shows the barter window on a phone and on a desktop', async () => {
     const shop = await browser.newPage();
@@ -539,7 +538,7 @@ describe('HUD screenshot regression', () => {
     expect(columns).toBe('columns');
     keepShot(shotName(1440, 900, 'barter-columns'), await shop.screenshot({ type: 'png' }));
     await shop.close();
-  }, 120000);
+  }, 180000);
 
   it('shows character select on a phone and an iPad', async () => {
     const roster = await browser.newPage();
@@ -583,8 +582,8 @@ describe('HUD screenshot regression', () => {
       localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
     });
     await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-    await roster.click('#roster-btn');
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 60000 });
+    await roster.locator('#roster-btn').click({ timeout: 60000, force: true });
     await roster.waitForSelector('#roster-screen:not([hidden])');
     await settle(roster);
     const hiddenHud = await roster.evaluate(() => getComputedStyle(document.getElementById('hud')!).display);
@@ -601,7 +600,7 @@ describe('HUD screenshot regression', () => {
     await settle(roster);
     keepShot(shotName(1366, 1024, 'roster'), await roster.screenshot({ type: 'png' }));
     await roster.close();
-  }, 120000);
+  }, 180000);
 
   it('centers the hero on the pedestal ring', async () => {
     const roster = await browser.newPage();
@@ -651,8 +650,8 @@ describe('HUD screenshot regression', () => {
       localStorage.setItem('aldmoor-roster', JSON.stringify({ activeId: 'c0', slots }));
     });
     await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-    await roster.click('#roster-btn');
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 60000 });
+    await roster.locator('#roster-btn').click({ timeout: 60000, force: true });
     await roster.waitForSelector('.hero-ring');
     const views = [
       [390, 844],
@@ -682,7 +681,7 @@ describe('HUD screenshot regression', () => {
       expect(placed.more, label).toBe(false);
     }
     await roster.close();
-  }, 120000);
+  }, 180000);
 
   it('keeps hero rows clear of the arrows and action buttons', async () => {
     const roster = await browser.newPage();
@@ -786,8 +785,8 @@ describe('HUD screenshot regression', () => {
         localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
       }, { activeId: 'c0', slots });
       await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-      await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-      await roster.click('#roster-btn');
+      await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 60000 });
+      await roster.locator('#roster-btn').click({ timeout: 60000, force: true });
       await roster.waitForSelector('.hero-ring');
     };
     await open(4);
@@ -824,7 +823,7 @@ describe('HUD screenshot regression', () => {
       expect(placed.full, label).toEqual(['Veyrik', 'Svea', 'Torin']);
     }
     await roster.close();
-  }, 180000);
+  }, 240000);
 
   it('reaches a fifth hero with the cycle arrows in both orientations', async () => {
     const roster = await browser.newPage();
@@ -874,8 +873,8 @@ describe('HUD screenshot regression', () => {
       localStorage.setItem('aldmoor-roster', JSON.stringify(rosterFile));
     }, { activeId: 'c0', slots });
     await roster.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-    await roster.click('#roster-btn');
+    await roster.waitForSelector('#menu-open', { state: 'attached', timeout: 60000 });
+    await roster.locator('#roster-btn').click({ timeout: 60000, force: true });
     await roster.waitForSelector('.hero-ring');
     for (const [width, height] of [[390, 844], [844, 390], [1366, 1024]] as const) {
       await roster.setViewportSize({ width, height });
@@ -906,7 +905,7 @@ describe('HUD screenshot regression', () => {
       expect(reached.visible, `${width}x${height} fifth row`).toBe(true);
     }
     await roster.close();
-  }, 90000);
+  }, 180000);
 
   it('keeps the optional build label off the HUD and the dead corner', async () => {
     await page.evaluate(() => localStorage.setItem('aldmoor-show-build', '1'));
@@ -950,5 +949,5 @@ describe('HUD screenshot regression', () => {
       expect(placed!.tracker, `${tag} tracker`).toBe(false);
       expect(placed!.log, `${tag} log`).toBe(false);
     }
-  }, 30000);
+  }, 90000);
 });

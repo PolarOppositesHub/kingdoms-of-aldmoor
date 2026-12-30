@@ -25,7 +25,7 @@ export {
 
 export const HUD_LAYOUT_KEY = 'aldmoor-hud-layout';
 
-export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps', 'tracker'] as const;
+export const HUD_IDS = ['vitals', 'target', 'pet', 'hotbar-a', 'hotbar-b', 'pad', 'sit', 'maps', 'log', 'util', 'menu', 'dps', 'tracker', 'help'] as const;
 
 export const SHEET_IDS = ['dialogue', 'merchant', 'pack', 'help', 'controls', 'inspect', 'journal', 'book', 'maps', 'settings', 'voyage', 'gm', 'character', 'bags', 'gear', 'camp', 'welcome', 'runend'] as const;
 
@@ -81,6 +81,7 @@ export const HUD_LIMITS: Record<HudId, HudLimits> = {
   menu: { minW: 44, minH: 44, maxW: 240, maxH: 200 },
   dps: { minW: 88, minH: 36, maxW: 280, maxH: 140 },
   tracker: { minW: 88, minH: 44, maxW: 280, maxH: 168 },
+  help: { minW: 44, minH: 44, maxW: 64, maxH: 64, square: true },
 };
 
 /**
@@ -102,6 +103,7 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   menu: { w: 88, h: 52 },
   dps: { w: 148, h: 64 },
   tracker: { w: 188, h: 96 },
+  help: { w: 44, h: 44 },
 };
 
 /**
@@ -138,6 +140,7 @@ const RESIZE_LABEL: Record<HudId, string> = {
   menu: 'Resize menu',
   dps: 'Resize DPS meter',
   tracker: 'Resize quest tracker',
+  help: 'Resize help button',
 };
 
 export function defaultHudLayout(): HudLayoutFile {
@@ -761,7 +764,8 @@ function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, Hud
     Math.round(frame.right),
     Math.round(frame.bottom),
   );
-  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, tracker, 'hotbar-a': { ...arc }, 'hotbar-b': arc };
+  const help: HudBox = { x: Math.max(left, reserve.x - g - 44), y: top + 52, w: 44, h: 44 };
+  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, tracker, help, 'hotbar-a': { ...arc }, 'hotbar-b': arc };
 }
 
 function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
@@ -970,8 +974,14 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   ]);
 
   const dps = placeDps([...taken, sit, hotA, hotB], frameLeft, frameTop, frameRight, frameBottom);
-  const tracker = placeTracker([...taken, sit, hotA, hotB, dps], frameLeft, frameTop, frameRight, frameBottom);
-  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, tracker, 'hotbar-a': hotA, 'hotbar-b': hotB };
+  const help = place('help', [
+    within('help', reserve.x - g - 44, top + 52, 44, 44),
+    within('help', menu.x - g - 44, top, 44, 44),
+    within('help', right - 44, reserve.y + reserve.h + g, 44, 44),
+    within('help', left, top, 44, 44),
+  ]);
+  const tracker = placeTracker([...taken, sit, hotA, hotB, dps, help], frameLeft, frameTop, frameRight, frameBottom);
+  return { vitals, target, pet, pad, sit, maps, log, util, menu, dps, tracker, help, 'hotbar-a': hotA, 'hotbar-b': hotB };
 }
 
 /**
@@ -1001,7 +1011,7 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
   const mode = viewWidth / Math.max(1, viewHeight) > 0.92 ? 'wide' : 'portrait';
   // Pet and the damage meter stay hidden until the player has one. A fresh
   // screen should not save them a hole the quest line cannot use.
-  const idle = new Set<HudId>(['pet', 'dps']);
+  const idle = new Set<HudId>(['pet', 'dps', 'help']);
   const occupied = HUD_IDS.filter((id) => id !== 'tracker' && id !== hidden && !idle.has(id)).map((id) => defaultHudBox(id, mode, viewWidth, viewHeight, inset, fit));
   return placeTracker(occupied, inset.left, inset.top, viewWidth - inset.right, viewHeight - inset.bottom);
 }

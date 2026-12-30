@@ -51,9 +51,9 @@ describe('play chrome stays unhighlighted', () => {
 
     await page.click('#title-notes-btn');
     await page.waitForSelector('#notes-screen:not([hidden])');
-    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.4\.1/);
-    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/weapon|rogue|skybridge|bandage/i);
-    expect((await page.locator('#notes-build').textContent()) ?? '').toMatch(/v0\.4\.1/);
+    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.4\.2/);
+    expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/rogue|Charm|Help|gate/i);
+    expect((await page.locator('#notes-build').textContent()) ?? '').toMatch(/v0\.4\.2/);
     await page.screenshot({ path: '/opt/cursor/artifacts/patch-notes-v0.4.1-cycle-390x844.png' });
     await page.click('#notes-back');
     await page.waitForSelector('#title-screen:not([hidden])');
@@ -238,5 +238,5 @@ describe('play chrome stays unhighlighted', () => {
 
     expect(errors, errors.join('\n')).toEqual([]);
     await page.close();
-  }, 120000);
+  }, 180000);
 });

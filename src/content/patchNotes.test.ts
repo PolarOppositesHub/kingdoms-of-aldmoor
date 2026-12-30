@@ -43,8 +43,9 @@ describe('patch notes chronicle', () => {
   it('puts the current update first and matches the package version', () => {
     const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
     const latest = latestPatchNote();
-    expect(latest.id).toBe('balance-and-bridges');
-    expect(latest.label).toBe('Steel, Spells, and Streets');
+    expect(latest.id).toBe('class-identity-and-help');
+    expect(latest.label).toBe('Class Identity and Help');
+    expect(PATCH_NOTES.some((note) => note.id === 'balance-and-bridges')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'loot-and-itemization')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'walkways-and-doors')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'town-walkthrough')).toBe(true);

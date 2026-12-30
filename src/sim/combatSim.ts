@@ -1,5 +1,5 @@
 /**
- * Headless geared solo fights for the v0.4.1 TTK check.
+ * Headless geared solo fights for the v0.4.2 TTK check.
  * Uses the live sim tick, auto-attack, and the hero's trained loadout.
  */
 import { addItem } from './bags';
@@ -85,7 +85,9 @@ function weaponFor(classId: string, content: ContentDb, level: number): string {
   return content.classes[classId]?.weapon ?? 'worn_axe';
 }
 
-function setLevel(state: GameState, content: ContentDb, classId: string, level: number): void {
+export type LoadoutMode = 'dps' | 'defend';
+
+function setLevel(state: GameState, content: ContentDb, classId: string, level: number, mode: LoadoutMode = 'dps'): void {
   configurePlayer(state, content, classId);
   state.level = level;
   const player = getPlayer(state);
@@ -110,12 +112,27 @@ function setLevel(state: GameState, content: ContentDb, classId: string, level: 
       return score(b) - score(a);
     });
   const loadout: string[] = [];
+  if (mode === 'defend') {
+    const support = knownAbilities(state, content)
+      .map((id) => content.abilities[id])
+      .filter((ability) => ability && ability.level <= level)
+      .filter((ability) => {
+        const kind = ability.kind ?? 'strike';
+        return kind === 'heal' || kind === 'ward';
+      })
+      .sort((a, b) => b.level - a.level);
+    for (const ability of support) {
+      if (loadout.length >= 3) break;
+      loadout.push(ability.id);
+    }
+  }
   for (const ability of offense) {
     if (loadout.length >= 5) break;
     const kind = ability.kind ?? 'strike';
     if (kind === 'heal' || kind === 'ward' || kind === 'summon' || kind === 'conjure' || kind === 'charm') continue;
     const avg = ability.damage.n * (ability.damage.sides + 1) / 2 + ability.damage.bonus;
     if (avg <= 0 && ability.buff !== 'sneak' && ability.buff !== 'evade') continue;
+    if (loadout.includes(ability.id)) continue;
     loadout.push(ability.id);
   }
   while (loadout.length < 5) loadout.push('');
@@ -145,11 +162,11 @@ export function pickRegularMob(content: ContentDb, level: number): MobDef {
   return near[0]!;
 }
 
-function castReady(state: GameState, content: ContentDb, map: MapData): void {
+function castReady(state: GameState, content: ContentDb, map: MapData, sneak = true): void {
   const player = getPlayer(state);
   const target = state.actors.find((actor) => actor.id === state.targetId);
   if (!target?.alive) return;
-  if (state.classId === 'rogue') {
+  if (state.classId === 'rogue' && sneak) {
     if (state.sneakMs <= 0 && (state.cooldowns.sneak ?? 0) <= 0 && state.loadout.includes('sneak')) {
       applyIntent(state, { type: 'ability', id: 'sneak' }, content, map);
     }
@@ -168,11 +185,19 @@ function castReady(state: GameState, content: ContentDb, map: MapData): void {
   }
 }
 
-export function simulateSoloFight(content: ContentDb, classId: string, level: number, mob: MobDef, seed = 7, limitSec = 45): FightResult {
+export function simulateSoloFight(
+  content: ContentDb,
+  classId: string,
+  level: number,
+  mob: MobDef,
+  seed = 7,
+  limitSec = 45,
+  opts: { mode?: LoadoutMode; sneak?: boolean } = {},
+): FightResult {
   const map = arena();
   const state = createWorld(content, map, seed, true);
   state.prologue = 'done';
-  setLevel(state, content, classId, level);
+  setLevel(state, content, classId, level, opts.mode ?? 'dps');
   const player = getPlayer(state);
   player.x = 120;
   player.y = 120;
@@ -206,7 +231,7 @@ export function simulateSoloFight(content: ContentDb, classId: string, level: nu
   let ticks = 0;
   const maxTicks = Math.ceil((limitSec * 1000) / TICK_MS);
   while (ticks < maxTicks && foe.alive && player.alive && !state.dead) {
-    if (ticks % 4 === 0) castReady(state, content, map);
+    if (ticks % 4 === 0) castReady(state, content, map, opts.sneak !== false);
     foe.x = foe.homeX;
     foe.y = foe.homeY;
     step(state, content, map);
@@ -228,4 +253,84 @@ export function simulateSoloFight(content: ContentDb, classId: string, level: nu
 
 export function weaponById(content: ContentDb, id: string): ItemDef | undefined {
   return content.items[id];
+}
+
+export function simulateCharmFight(content: ContentDb, level: number, seed = 11, limitSec = 45): FightResult {
+  const map = arena();
+  const state = createWorld(content, map, seed, true);
+  state.prologue = 'done';
+  setLevel(state, content, 'enchanter', level, 'dps');
+  const charm = knownAbilities(state, content).find((id) => content.abilities[id]?.kind === 'charm');
+  if (charm) {
+    state.loadout = [charm, ...state.loadout.filter((id) => id && id !== charm)].slice(0, 5);
+    while (state.loadout.length < 5) state.loadout.push('');
+  }
+  const player = getPlayer(state);
+  player.x = 120;
+  player.y = 120;
+  const mob = pickRegularMob(content, level);
+  const makeFoe = (id: string, x: number, y: number) => {
+    const foe = blankActor({
+      id,
+      kind: 'mob',
+      defId: mob.id,
+      name: mob.name,
+      sprite: 'wolf',
+      x,
+      y,
+      hp: mob.hp,
+      maxHp: mob.hp,
+      level: mob.level,
+      social: mob.social,
+      attackMs: mob.delayMs,
+    });
+    foe.facing = 's';
+    foe.homeX = foe.x;
+    foe.homeY = foe.y;
+    state.actors.push(foe);
+    return foe;
+  };
+  const held = makeFoe('held', 148, 120);
+  const prey = makeFoe('prey', 176, 120);
+  state.targetId = held.id;
+  state.autoAttack = true;
+  addItem(state, content, 'wool_bandage', 4);
+  let ticks = 0;
+  const maxTicks = Math.ceil((limitSec * 1000) / TICK_MS);
+  let charmed = false;
+  while (ticks < maxTicks && prey.alive && player.alive && !state.dead) {
+    if (!charmed && charm && (state.cooldowns[charm] ?? 0) <= 0) {
+      applyIntent(state, { type: 'ability', id: charm }, content, map);
+      charmed = held.pet && held.charmMs > 0;
+      state.petOrder = 'attack';
+      state.petStance = 'guard';
+      state.petFocus = prey.id;
+      state.targetId = prey.id;
+    }
+    if (ticks % 4 === 0) {
+      if (held.charmMs > 0 && held.charmMs <= 5000 && charm && (state.cooldowns[charm] ?? 0) <= 0) {
+        state.targetId = held.id;
+        applyIntent(state, { type: 'ability', id: charm }, content, map);
+        state.petOrder = 'attack';
+        state.petFocus = prey.id;
+        state.targetId = prey.id;
+      }
+      castReady(state, content, map, false);
+    }
+    prey.x = prey.homeX;
+    prey.y = prey.homeY;
+    step(state, content, map);
+    ticks += 1;
+  }
+  const seconds = (ticks * TICK_MS) / 1000;
+  return {
+    classId: 'enchanter',
+    level,
+    mobId: mob.id,
+    won: !prey.alive && player.alive && !state.dead,
+    seconds,
+    playerHp: player.hp,
+    mobHp: Math.max(0, prey.hp),
+    oom: state.mana <= 0 && prey.alive,
+  };
 }

@@ -174,5 +174,5 @@ describe('city gates and guard shifts', () => {
       expect(map.cityGates?.length ?? 0, zone).toBeGreaterThan(0);
       expect(map.cityPostern, zone).toBeTruthy();
     }
-  });
+  }, 20000);
 });

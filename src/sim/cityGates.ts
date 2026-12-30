@@ -353,14 +353,24 @@ function openGateRoads(map: MapData, gates: CityGate[]): void {
         const ty = Math.floor(y / tw);
         if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) continue;
         const id = map.ground[ty * map.width + tx] ?? 0;
-        if (isCurtainTile(id) || isRampartTile(id) || isParapetTile(id) || isLadderTile(id) || elevatedTile(id)) continue;
+        if (isRampartTile(id) || isParapetTile(id) || isLadderTile(id) || (id >= 289 && id <= 405)) continue;
+        if ((id >= 250 && id <= 288) || id === 23 || id === 24) {
+          map.ground[ty * map.width + tx] = 4;
+          map.collision[ty * map.width + tx] = 0;
+          continue;
+        }
         if (map.collision[ty * map.width + tx]) map.collision[ty * map.width + tx] = 0;
       }
     }
     for (const tile of [...gate.road, ...gate.mouths]) {
       if (tile.tx < 0 || tile.ty < 0 || tile.tx >= map.width || tile.ty >= map.height) continue;
       const id = map.ground[tile.ty * map.width + tile.tx] ?? 0;
-      if (isCurtainTile(id) || isRampartTile(id) || isParapetTile(id) || isLadderTile(id) || elevatedTile(id)) continue;
+      if (isRampartTile(id) || isParapetTile(id) || isLadderTile(id) || (id >= 289 && id <= 405)) continue;
+      if ((id >= 250 && id <= 288) || id === 23 || id === 24) {
+        map.ground[tile.ty * map.width + tile.tx] = 4;
+        map.collision[tile.ty * map.width + tile.tx] = 0;
+        continue;
+      }
       map.collision[tile.ty * map.width + tile.tx] = 0;
     }
   }
