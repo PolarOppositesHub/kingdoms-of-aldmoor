@@ -937,8 +937,13 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   min-width: var(--action-size, 44px);
   min-height: var(--action-size, 44px);
   height: var(--action-size, 44px);
-  padding: 2px 4px;
-  white-space: normal;
+  padding: 2px 5px;
+  white-space: nowrap;
+}
+#talk {
+  min-width: 58px;
+  padding-left: 6px;
+  padding-right: 6px;
 }
 .actions[data-spells="5"] .util-row button { min-height: var(--action-size, 44px); height: var(--action-size, 44px); font-size: 11px; }
 .trade button { white-space: normal; min-width: 44px; min-height: 44px; flex: 1 1 44px; }
@@ -1059,7 +1064,13 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
     0 1px 0 #4a3010,
     0 0 8px rgba(255, 196, 80, 0.7);
 }
-#app[data-layout="wide"] #toast { left: calc(var(--side) + 12px); right: calc(var(--side) + 12px); }
+#app[data-layout="wide"] #toast {
+  left: 50%;
+  right: auto;
+  width: min(420px, calc(100vw - 280px));
+  transform: translateX(-50%);
+  top: calc(118px + env(safe-area-inset-top));
+}
 
 #panel {
   position: fixed;
@@ -1152,6 +1163,15 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   min-height: 44px;
 }
 .book-row span { flex: 1; min-width: 0; }
+.book-row .icon,
+.book-row .icon-missing {
+  flex: none;
+  flex-shrink: 0;
+  overflow: hidden;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+}
 .book-row small { display: block; margin-top: 2px; }
 .book-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .slot-clear { min-height: 44px; min-width: 44px; padding: 2px 6px; font-size: 12px; }
@@ -1408,6 +1428,8 @@ button.sheet-backdrop:active { transform: none; }
   height: 32px;
   image-rendering: pixelated;
   background-repeat: no-repeat;
+  overflow: hidden;
+  flex-shrink: 0;
 }
 .icon-lg { width: 48px; height: 48px; }
 .item-card, .quest-card {
@@ -1605,6 +1627,7 @@ button.slot-frame {
 .trade li > span { min-width: 0; flex: 1 1 140px; }
 .sheet h2, .sheet h3, .item-card h3, .quest-card h3, .speech { overflow-wrap: break-word; }
 .trade small, .help-list { color: var(--muted); }
+.voyage-list small { display: block; }
 .trade strong { display: block; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; width: 100%; }
 .row-actions > button { flex: 1 1 44px; min-width: 44px; min-height: 44px; }
@@ -3809,6 +3832,39 @@ html[data-reduce-motion='1'] .quest-tracker.is-one .tracker-drop {
   .stage-caption p { font-size: 12px; line-height: 1.15; }
   .stage-caption .cap-level::before,
   .stage-caption .cap-place::before { content: "·"; margin: 0 0.35em; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #panel .sheet,
+  #panel .barter-sheet {
+    max-height: calc(100dvh - 8px);
+    max-width: calc(100vw - 8px);
+  }
+  #panel .sheet[data-sheet="dialogue"],
+  #panel .sheet[data-sheet="merchant"],
+  #panel .barter-sheet {
+    overflow: hidden;
+  }
+  .sheet[data-sheet="dialogue"] .sheet-body,
+  .sheet[data-sheet="merchant"] .sheet-body,
+  .barter-sheet .sheet-body,
+  .sheet[data-sheet="book"] .sheet-body {
+    overflow: auto;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  #log {
+    top: max(8px, env(safe-area-inset-top));
+    max-height: 78px;
+  }
+}
+@media (max-width: 340px) {
+  .sheet[data-sheet="book"] {
+    max-height: calc(100dvh - 8px);
+  }
+  .sheet[data-sheet="book"] .sheet-body {
+    overflow: auto;
+    min-height: 0;
+  }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   #gate:has(#roster-screen:not([hidden])) { padding: 4px; }

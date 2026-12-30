@@ -124,7 +124,7 @@ describe('interior walkthroughs', () => {
       expect(city, cityId).toBeTruthy();
       for (const door of city!.spawns) {
         if (door.kind !== 'door' || !door.toZone) continue;
-        if (door.toZone === 'house' || door.toZone.startsWith('room_')) continue;
+        if (door.toZone === 'house') continue;
         const hall = maps.get(door.toZone);
         if (!hall || hall.width >= 80) continue;
         const exit = hall.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone === cityId);
@@ -144,5 +144,25 @@ describe('interior walkthroughs', () => {
       }
     }
     expect(checked).toBeGreaterThan(40);
+  }, 40000);
+
+  it('lands the three clipped rented-room and tavern exits on open ground', () => {
+    const maps = loadMaps();
+    const spots = [
+      { city: 'thornhaven', x: 1496, y: 686 },
+      { city: 'thornhaven', x: 1080, y: 1902 },
+      { city: 'gloomreach', x: 1384, y: 2462 },
+    ];
+    for (const spot of spots) {
+      const city = maps.get(spot.city)!;
+      const door = city.spawns.find((spawn) => spawn.kind === 'door' && Math.hypot(spawn.x - spot.x, spawn.y - spot.y) < 8);
+      expect(door, `${spot.city} ${spot.x},${spot.y}`).toBeTruthy();
+      const room = maps.get(door!.toZone!);
+      expect(room, door!.toZone).toBeTruthy();
+      const exit = room!.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone === spot.city);
+      expect(exit?.toX).toBeTypeOf('number');
+      expect(exit?.toY).toBeTypeOf('number');
+      expect(bodyBlocked(city, exit!.toX!, exit!.toY!, 5, 3, false), `${spot.city} ${door!.name}`).toBe(false);
+    }
   }, 40000);
 });

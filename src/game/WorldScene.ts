@@ -1269,6 +1269,15 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+    for (const actor of groundActors) {
+      const atx = Math.floor(actor.x / tw);
+      const aty = Math.floor(actor.y / tw);
+      if (under[aty * this.mapData.width + atx]) continue;
+      const scale = actor.scale || 1;
+      const w = Math.round(22 * scale);
+      const h = Math.round(28 * scale);
+      ctx.clearRect(Math.round(actor.x - vx - w / 2), Math.round(actor.y - vy - h + 4), w, h + 10);
+    }
     this.walkCanvas = canvas;
     let texture = this.textures.exists('walk-overlay') ? (this.textures.get('walk-overlay') as Phaser.Textures.CanvasTexture) : null;
     if (!texture || resized || texture.getCanvas() !== canvas) {

@@ -328,6 +328,44 @@ function growRoad(map: MapData, seed: Array<{ tx: number; ty: number }>): Array<
   return road;
 }
 
+function dedupeGates(gates: CityGate[]): CityGate[] {
+  const kept: CityGate[] = [];
+  for (const gate of gates) {
+    const dup = kept.find((other) => Math.hypot(other.cx - gate.cx, other.cy - gate.cy) < 48 || (Math.hypot(other.inner.x - gate.inner.x, other.inner.y - gate.inner.y) < 24 && Math.hypot(other.outer.x - gate.outer.x, other.outer.y - gate.outer.y) < 24));
+    if (dup) continue;
+    kept.push(gate);
+  }
+  return kept.map((gate, index) => ({ ...gate, id: gate.id.replace(/-gate-\d+$/, `-gate-${index + 1}`) }));
+}
+
+function openGateRoads(map: MapData, gates: CityGate[]): void {
+  const tw = map.tileWidth || 16;
+  for (const gate of gates) {
+    const points = [gate.outer, { x: gate.cx, y: gate.cy }, gate.inner];
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i]!;
+      const b = points[i + 1]!;
+      const steps = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8));
+      for (let s = 0; s <= steps; s++) {
+        const x = a.x + ((b.x - a.x) * s) / steps;
+        const y = a.y + ((b.y - a.y) * s) / steps;
+        const tx = Math.floor(x / tw);
+        const ty = Math.floor(y / tw);
+        if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) continue;
+        const id = map.ground[ty * map.width + tx] ?? 0;
+        if (isCurtainTile(id) || isRampartTile(id) || isParapetTile(id) || isLadderTile(id) || elevatedTile(id)) continue;
+        if (map.collision[ty * map.width + tx]) map.collision[ty * map.width + tx] = 0;
+      }
+    }
+    for (const tile of [...gate.road, ...gate.mouths]) {
+      if (tile.tx < 0 || tile.ty < 0 || tile.tx >= map.width || tile.ty >= map.height) continue;
+      const id = map.ground[tile.ty * map.width + tile.tx] ?? 0;
+      if (isCurtainTile(id) || isRampartTile(id) || isParapetTile(id) || isLadderTile(id) || elevatedTile(id)) continue;
+      map.collision[tile.ty * map.width + tile.tx] = 0;
+    }
+  }
+}
+
 function detectGates(map: MapData): CityGate[] {
   if (!isWalledCity(map)) return [];
   const roads: Array<{ tx: number; ty: number; axis: 'ns' | 'ew' }> = [];
@@ -423,6 +461,12 @@ function fallbackPostern(map: MapData, gates: CityGate[]): CityPostern | null {
   return { x: inner.x, y: inner.y, inner, outer };
 }
 
+/** Re-open a gate road if a later roof or wall repair sealed a tile. */
+export function openCityGateRoads(map: MapData): void {
+  if (!map.cityGates?.length) return;
+  openGateRoads(map, map.cityGates);
+}
+
 export function prepareCityGates(map: MapData): void {
   if (PREPARED.has(map)) return;
   PREPARED.add(map);
@@ -431,7 +475,8 @@ export function prepareCityGates(map: MapData): void {
     map.cityPostern = null;
     return;
   }
-  const gates = detectGates(map);
+  const gates = dedupeGates(detectGates(map));
+  openGateRoads(map, gates);
   map.cityGates = gates;
   map.cityPostern = detectPostern(map, gates);
   map.nightClosed = new Uint8Array(map.width * map.height);

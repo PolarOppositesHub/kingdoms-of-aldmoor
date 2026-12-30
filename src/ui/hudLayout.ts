@@ -744,7 +744,14 @@ function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, Hud
   const pad: HudBox = { x: left, y: bottom - 80, w: 80, h: 80 };
   const maps: HudBox = { x: pad.x + pad.w + g, y: bottom - 56, w: 120, h: 56 };
   const sit: HudBox = { x: Math.min(maps.x + maps.w + g, arc.x - g - 48), y: bottom - 48, w: 48, h: 48 };
-  const util: HudBox = { x: menu.x, y: menu.y + menu.h + g, w: 88, h: 52 };
+  const utilY = menu.y + menu.h + g;
+  let utilW = 168;
+  let utilX = Math.max(left, Math.min(menu.x + menu.w - utilW, arc.x - g - utilW));
+  const utilHitsLog = utilX < log.x + log.w && utilX + utilW > log.x && utilY < log.y + log.h && utilY + 52 > log.y;
+  if (utilHitsLog) utilX = log.x + log.w + g;
+  if (utilX + utilW > arc.x - g) utilW = Math.max(120, arc.x - g - utilX);
+  if (utilX + utilW > right) utilX = Math.max(left, right - utilW);
+  const util: HudBox = { x: utilX, y: utilY, w: utilW, h: 52 };
   const dps: HudBox = { x: left, y: target.y + target.h + g, w: Math.min(120, vitalsW), h: 36 };
   void hotbar;
   const tracker = placeTracker(
@@ -1098,12 +1105,13 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
   const heightRatio = gearSheet
     ? short ? 0.92 : compact ? 0.68 : 0.76
     : kind === 'maps' ? 0.96
-    : kind === 'voyage' || kind === 'book' ? (compact ? 0.86 : 0.8)
+    : kind === 'voyage' || kind === 'book' ? (compact ? 0.92 : 0.8)
+    : kind === 'dialogue' && wideShort ? 0.94
     : kind === 'settings' || kind === 'controls' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
   const preferH = Math.round(frame.height * heightRatio);
   const roomW = Math.max(32, frame.width - margin * 2);
   const roomH = Math.max(32, frame.height - margin * 2);
-  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps'
+  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps' || (kind === 'dialogue' && wideShort)
     ? Math.round(frame.height * 0.96)
     : compact ? 440 : 700;
   const w = Math.min(preferW, limits.maxW, roomW);

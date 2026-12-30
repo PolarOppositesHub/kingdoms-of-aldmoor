@@ -10,6 +10,8 @@ const VIEWS = [
   [844, 390],
   [669, 902],
   [1024, 1366],
+  [768, 1024],
+  [1024, 768],
   [1280, 800],
 ] as const;
 
@@ -114,7 +116,7 @@ describe('button labels stay inside their buttons', () => {
       await page.click('#create-back');
       await page.waitForSelector('#title-screen:not([hidden])');
     }
-  }, 300000);
+  }, 480000);
 
   it('keeps every sheet and HUD control inside its button on the small viewports', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -157,7 +159,7 @@ describe('button labels stay inside their buttons', () => {
       const hud = await page.evaluate(overflowScript);
       expect(hud, `hud ${width}x${height}`).toEqual([]);
     }
-  }, 300000);
+  }, 420000);
 
   it('scales pet buttons down inside the minimum window and up to one row when wide', async () => {
     await page.setViewportSize({ width: 390, height: 844 });

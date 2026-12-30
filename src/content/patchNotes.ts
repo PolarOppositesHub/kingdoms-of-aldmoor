@@ -17,9 +17,25 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.4.0';
+export const PATCH_NOTES_VERSION = '0.4.1';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'balance-and-bridges',
+    label: 'Steel, Spells, and Streets',
+    version: 'v0.4.1',
+    date: '2026-12-29',
+    notes: [
+      'Mid and late weapons hit harder, and trained abilities from the middle levels onward land with real weight and shorter waits.',
+      'Common creatures above the early camps carry less health, so a geared solo fight stays short. Named and rare foes still take a real stand.',
+      'A rogue can cut from the front when the angle is poor, and sneak, sap, evade, or a stun still open a full backstab.',
+      'Enchanters, druids, and shamans spend less mana on their damage spells, and berserker rage costs match the numbers on the ability list.',
+      'Hoffender, Thornhaven, Brightforge, and Grokthul Hold keep their rampart and watch walks. Other towns lose the extra wooden skybridges and roof ladders.',
+      'Hall, house, and rented-room doors set you down on clear ground. Eldenmoor and Zasar gates stay walkable, and Syla in Zasar sells a full shelf.',
+      'A wool bandage restores health and spends a wrap, even if the last cloth is still settling.',
+      'The ability book shows one icon per row. Dialogue, shops, and the onboarding hint stay clear of the vitals, help mark, and short landscape edges.',
+    ],
+  },
   {
     id: 'loot-and-itemization',
     label: 'Loot and Itemization',

@@ -12,6 +12,7 @@ import {
   isHouseTile,
   isRoofFaceTile,
   isRoofWalkTile,
+  isRooftopTile,
   rooftopCultureOf,
   rooftopIds,
 } from './rooftops';
@@ -1020,10 +1021,18 @@ function sealRoofDecks(map: MapData, ids: ReturnType<typeof rooftopIds>): void {
   }
 }
 
+/** Cities whose lore actually wants roof decks, watch walks, or castle catwalks. */
+export const ROOF_CITIES = new Set(['hoffender', 'thornhaven', 'brightforge', 'grokthul']);
+
+export function cityKeepsRooftops(zoneId: string): boolean {
+  return ROOF_CITIES.has(zoneId);
+}
+
 export function applyCityRooftops(map: MapData): void {
   repairHouseWalls(map);
   if (APPLIED.has(map) || hasRooftops(map)) return;
   if (!hasRamparts(map)) return;
+  if (!cityKeepsRooftops(map.zoneId)) return;
   APPLIED.add(map);
   indexCity(map);
   const ids = rooftopIds(rooftopCultureOf(map));
