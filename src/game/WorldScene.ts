@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { clampZoomForView, clearRect, followScroll, screenOf, zoomForPlace, type Rect } from './camera';
+import { clampZoomForView, followScroll, screenOf, viewRect, zoomForPlace } from './camera';
 import { currentZoomSlot, readCameraZoom, writeCameraZoom } from './zoomStore';
 import atlasJson from '../assets/atlas.json';
 import actorsUrl from '../assets/actors.png?url';
@@ -553,29 +553,6 @@ export class WorldScene extends Phaser.Scene {
     this.applyZoom();
   }
 
-  /** HUD windows that cover the map canvas, in camera pixels. Side columns sit outside the canvas. */
-  private hudBlocks(): Rect[] {
-    const canvas = this.game.canvas?.getBoundingClientRect();
-    if (!canvas || canvas.width < 2 || canvas.height < 2) return [];
-    const sx = this.scale.width / canvas.width;
-    const sy = this.scale.height / canvas.height;
-    const blocks: Rect[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>('[data-hud]')) {
-      if (el.hidden) continue;
-      const style = getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden') continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.width < 8 || rect.height < 8) continue;
-      const x = (rect.left - canvas.left) * sx;
-      const y = (rect.top - canvas.top) * sy;
-      const w = rect.width * sx;
-      const h = rect.height * sy;
-      if (x + w < 0 || y + h < 0 || x > this.scale.width || y > this.scale.height) continue;
-      blocks.push({ x, y, w, h });
-    }
-    return blocks;
-  }
-
   private drawCollision(): void {
     const g = this.debugGraphics;
     if (!g) return;
@@ -655,6 +632,8 @@ export class WorldScene extends Phaser.Scene {
         this.mapData = map;
         this.api.map = map;
         this.mountMap(map.zoneId);
+        const player = this.state.actors.find((actor) => actor.id === this.state.playerId);
+        if (player) this.followHero(player.x, player.y);
       }
     }
     if (this.swap) {
@@ -1649,7 +1628,7 @@ export class WorldScene extends Phaser.Scene {
     const mapH = this.mapData.height * this.mapData.tileWidth;
     const viewW = this.scale.width;
     const viewH = this.scale.height;
-    const clear = clearRect(viewW, viewH, this.hudBlocks());
+    const clear = viewRect(viewW, viewH);
     this.zoom = zoomForPlace(this.state.cameraZoom, { mapW, mapH, viewW, viewH, clear });
     const scroll = followScroll({
       heroX: px,

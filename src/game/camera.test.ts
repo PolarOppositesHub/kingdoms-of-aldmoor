@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, preferStoredZoom, screenOf, zoomBand, zoomForPlace, type Rect } from './camera';
+import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, preferStoredZoom, screenOf, viewRect, zoomBand, zoomForPlace, type Rect } from './camera';
 import { parseZoomRecord, readCameraZoom, serializeZoomRecord, writeCameraZoom, type ZoomStore } from './zoomStore';
-
-function overlaps(a: Rect, b: Rect): boolean {
-  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-}
 
 /** HUD stacks used at the four sizes the owner plays. Portrait windows overlay the map. */
 function hudBlocks(viewW: number, viewH: number): Rect[] {
@@ -40,72 +36,73 @@ function hudBlocks(viewW: number, viewH: number): Rect[] {
   ];
 }
 
+const FRAME_VIEWS = [
+  { name: 'narrow phone', w: 320, h: 700 },
+  { name: 'phone portrait', w: 390, h: 844 },
+  { name: 'phone landscape', w: 844, h: 390 },
+  { name: 'ipad portrait', w: 1024, h: 1366 },
+  { name: 'ipad landscape', w: 1366, h: 1024 },
+  { name: 'desktop', w: 1280, h: 800 },
+] as const;
+
+function frameOf(mapW: number, mapH: number, viewW: number, viewH: number, zoom: number, heroX: number, heroY: number) {
+  const clear = viewRect(viewW, viewH);
+  const scroll = followScroll({ heroX, heroY, mapW, mapH, viewW, viewH, zoom, clear });
+  return {
+    scroll,
+    left: screenOf(0, scroll.scrollX, viewW, zoom),
+    right: screenOf(mapW, scroll.scrollX, viewW, zoom),
+    top: screenOf(0, scroll.scrollY, viewH, zoom),
+    bottom: screenOf(mapH, scroll.scrollY, viewH, zoom),
+    heroX: screenOf(heroX, scroll.scrollX, viewW, zoom),
+    heroY: screenOf(heroY, scroll.scrollY, viewH, zoom),
+    midX: screenOf(mapW / 2, scroll.scrollX, viewW, zoom),
+    midY: screenOf(mapH / 2, scroll.scrollY, viewH, zoom),
+  };
+}
+
+function expectNoVoidClip(label: string, start: number, end: number, view: number, map: number, display: number) {
+  if (map <= display + 0.5) {
+    expect(start, `${label} fitted start`).toBeGreaterThan(-2);
+    expect(end, `${label} fitted end`).toBeLessThan(view + 2);
+    expect(Math.abs((start + end) / 2 - view / 2), `${label} fitted center`).toBeLessThan(3);
+    return;
+  }
+  expect(start, `${label} covers start`).toBeLessThanOrEqual(3);
+  expect(end, `${label} covers end`).toBeGreaterThanOrEqual(view - 3);
+}
+
 describe('interior camera', () => {
   const roomW = 224;
-  const roomH = 176;
+  const roomH = 192;
+  const houseH = 176;
   const corners = [
     [32, 32],
     [roomW - 32, 32],
     [32, roomH - 32],
     [roomW - 32, roomH - 32],
   ];
-  const views = [
-    { name: 'ipad portrait', w: 1024, h: 1366 },
-    { name: 'ipad landscape map', w: 926, h: 1024 },
-    { name: 'phone', w: 390, h: 844 },
-    { name: 'small phone', w: 375, h: 667 },
-  ];
 
-  it('centers a tight room in the open play area at every owner size', () => {
-    for (const view of views) {
-      const blocks = hudBlocks(view.w, view.h);
-      const clear = clearRect(view.w, view.h, blocks);
-      const zoom = interiorZoom(roomW, roomH, clear);
+  it('centers a tight room in the view at every play size', () => {
+    for (const view of FRAME_VIEWS) {
+      const zoom = interiorZoom(roomW, roomH, viewRect(view.w, view.h));
       for (const [heroX, heroY] of corners) {
-        const scroll = followScroll({
-          heroX,
-          heroY,
-          mapW: roomW,
-          mapH: roomH,
-          viewW: view.w,
-          viewH: view.h,
-          zoom,
-          clear,
-        });
-        const hero = {
-          x: screenOf(heroX, scroll.scrollX, view.w, zoom) - 14,
-          y: screenOf(heroY, scroll.scrollY, view.h, zoom) - 42,
-          w: 28,
-          h: 44,
-        };
-        for (const block of blocks) {
-          expect(overlaps(hero, block), `${view.name} hero under hud at ${heroX},${heroY}`).toBe(false);
-        }
-        expect(hero.x).toBeGreaterThan(-2);
-        expect(hero.y).toBeGreaterThan(-2);
-        expect(hero.x + hero.w).toBeLessThan(view.w + 2);
-        expect(hero.y + hero.h).toBeLessThan(view.h + 2);
+        const frame = frameOf(roomW, roomH, view.w, view.h, zoom, heroX, heroY);
+        expect(frame.heroX, `${view.name} hero x`).toBeGreaterThan(-2);
+        expect(frame.heroY, `${view.name} hero y`).toBeGreaterThan(-2);
+        expect(frame.heroX, `${view.name} hero x`).toBeLessThan(view.w + 2);
+        expect(frame.heroY, `${view.name} hero y`).toBeLessThan(view.h + 2);
       }
-      const scroll = followScroll({
-        heroX: 40,
-        heroY: 40,
-        mapW: roomW,
-        mapH: roomH,
-        viewW: view.w,
-        viewH: view.h,
-        zoom,
-        clear,
-      });
-      const midX = screenOf(roomW / 2, scroll.scrollX, view.w, zoom);
-      const midY = screenOf(roomH / 2, scroll.scrollY, view.h, zoom);
-      expect(Math.abs(midX - (clear.x + clear.w / 2)), view.name).toBeLessThan(10);
-      expect(Math.abs(midY - (clear.y + clear.h / 2)), view.name).toBeLessThan(10);
+      const frame = frameOf(roomW, roomH, view.w, view.h, zoom, 120, 158);
+      expect(Math.abs(frame.midX - view.w / 2), view.name).toBeLessThan(3);
+      expect(Math.abs(frame.midY - view.h / 2), view.name).toBeLessThan(3);
+      expect(Math.abs(frame.left - (view.w - frame.right)), `${view.name} side void`).toBeLessThan(3);
     }
   });
 
   it('follows the hero inside a map larger than the view', () => {
     const zoom = 4;
-    const clear = { x: 0, y: 80, w: 390, h: 360 };
+    const clear = viewRect(390, 512);
     const scroll = followScroll({ heroX: 200, heroY: 240, mapW: 4000, mapH: 4000, viewW: 390, viewH: 512, zoom, clear });
     const left = screenOf(0, scroll.scrollX, 390, zoom);
     const heroX = screenOf(200, scroll.scrollX, 390, zoom);
@@ -115,8 +112,63 @@ describe('interior camera', () => {
     expect(heroX).toBeLessThan(390);
     expect(heroY).toBeGreaterThan(0);
     expect(heroY).toBeLessThan(512);
+    expect(Math.abs(heroX - 195), 'hero stays centered outdoors').toBeLessThan(3);
+    expect(Math.abs(heroY - 256), 'hero stays centered outdoors').toBeLessThan(3);
     expect(isTightRoom(4000, 4000)).toBe(false);
     expect(isTightRoom(224, 176)).toBe(true);
+  });
+
+  it('follows and clamps The Needle Shop on each axis that overflows the view', () => {
+    const spots = [
+      [120, 158],
+      [32, 32],
+      [192, 32],
+      [32, 160],
+      [192, 160],
+    ] as const;
+    for (const view of FRAME_VIEWS) {
+      for (const zoom of [defaultZoom(view.w, view.h), 5, 1.75, zoomForPlace(null, { mapW: roomW, mapH: roomH, viewW: view.w, viewH: view.h, clear: viewRect(view.w, view.h) })]) {
+        for (const [heroX, heroY] of spots) {
+          const frame = frameOf(roomW, roomH, view.w, view.h, zoom, heroX, heroY);
+          const displayW = view.w / zoom;
+          const displayH = view.h / zoom;
+          const label = `${view.name} z${zoom} ${heroX},${heroY}`;
+          expectNoVoidClip(`${label} x`, frame.left, frame.right, view.w, roomW, displayW);
+          expectNoVoidClip(`${label} y`, frame.top, frame.bottom, view.h, roomH, displayH);
+          expect(frame.heroX, `${label} hero on screen`).toBeGreaterThan(-8);
+          expect(frame.heroY, `${label} hero on screen`).toBeGreaterThan(-8);
+          expect(frame.heroX, `${label} hero on screen`).toBeLessThan(view.w + 8);
+          expect(frame.heroY, `${label} hero on screen`).toBeLessThan(view.h + 8);
+          if (roomW > displayW + 0.5) {
+            const roomPad = Math.min(heroX, roomW - heroX) * zoom;
+            if (roomPad > view.w / 2 + 2) expect(Math.abs(frame.heroX - view.w / 2), `${label} follow x`).toBeLessThan(3);
+          } else {
+            expect(Math.abs(frame.midX - view.w / 2), `${label} room x`).toBeLessThan(3);
+          }
+          if (roomH > displayH + 0.5) {
+            const roomPad = Math.min(heroY, roomH - heroY) * zoom;
+            if (roomPad > view.h / 2 + 2) expect(Math.abs(frame.heroY - view.h / 2), `${label} follow y`).toBeLessThan(3);
+          } else {
+            expect(Math.abs(frame.midY - view.h / 2), `${label} room y`).toBeLessThan(3);
+          }
+        }
+      }
+    }
+  });
+
+  it('snaps a zone change to the new map instead of keeping the old scroll', () => {
+    const viewW = 390;
+    const viewH = 844;
+    const zoom = 3.5;
+    const outdoor = followScroll({ heroX: 1592, heroY: 2190, mapW: 4096, mapH: 4096, viewW, viewH, zoom, clear: viewRect(viewW, viewH) });
+    const indoor = followScroll({ heroX: 120, heroY: 158, mapW: roomW, mapH: roomH, viewW, viewH, zoom, clear: viewRect(viewW, viewH) });
+    expect(outdoor.scrollX).toBeGreaterThan(1000);
+    expect(indoor.scrollX).toBeLessThan(0);
+    const again = followScroll({ heroX: 120, heroY: 158, mapW: roomW, mapH: roomH, viewW, viewH, zoom, clear: viewRect(viewW, viewH) });
+    expect(again).toEqual(indoor);
+    const house = frameOf(224, houseH, viewW, viewH, zoom, 120, 126);
+    expectNoVoidClip('house x', house.left, house.right, viewW, 224, viewW / zoom);
+    expectNoVoidClip('house y', house.top, house.bottom, viewH, houseH, viewH / zoom);
   });
 
   it('starts halfway between the minimum and maximum zoom', () => {
@@ -232,7 +284,7 @@ describe('camera zoom persistence', () => {
     expect(parseZoomRecord('{"zoom":4.2,"slotId":"c1"}')).toEqual({ zoom: 4.25, slotId: 'c1' });
   });
 
-  it('centers the hero in an interior at a zoom saved on a wider screen', () => {
+  it('centers the room or the hero in an interior at a zoom saved on a wider screen', () => {
     const savedOnDesktop = 5;
     const views = [
       [320, 700],
@@ -242,48 +294,39 @@ describe('camera zoom persistence', () => {
       [844, 390],
       [1024, 1366],
       [1366, 1024],
+      [1280, 800],
       [1440, 900],
     ];
     const heroX = 40;
     const heroY = 130;
     for (const [viewW, viewH] of views) {
-      const clear = clearRect(viewW, viewH, hudBlocks(viewW, viewH));
+      const clear = viewRect(viewW, viewH);
       const zoom = zoomForPlace(savedOnDesktop, { mapW: room.mapW, mapH: room.mapH, viewW, viewH, clear });
-      const scroll = followScroll({
-        heroX,
-        heroY,
-        mapW: room.mapW,
-        mapH: room.mapH,
-        viewW,
-        viewH,
-        zoom,
-        clear,
-      });
-      const sx = screenOf(heroX, scroll.scrollX, viewW, zoom);
-      const sy = screenOf(heroY, scroll.scrollY, viewH, zoom);
+      const frame = frameOf(room.mapW, room.mapH, viewW, viewH, zoom, heroX, heroY);
       const displayW = viewW / zoom;
       const displayH = viewH / zoom;
-      const fits = room.mapW <= displayW + 0.5 && room.mapH <= displayH + 0.5;
       const label = `${viewW}x${viewH}`;
-      if (!fits) {
-        expect(Math.abs(sx - (clear.x + clear.w / 2)), label).toBeLessThan(12);
-        expect(Math.abs(sy - (clear.y + clear.h / 2)), label).toBeLessThan(12);
-      } else {
-        const midX = screenOf(room.mapW / 2, scroll.scrollX, viewW, zoom);
-        const midY = screenOf(room.mapH / 2, scroll.scrollY, viewH, zoom);
-        expect(Math.abs(midX - (clear.x + clear.w / 2)), label).toBeLessThan(12);
-        expect(Math.abs(midY - (clear.y + clear.h / 2)), label).toBeLessThan(12);
-      }
-      expect(sx, label).toBeGreaterThan(-8);
-      expect(sy, label).toBeGreaterThan(-8);
-      expect(sx, label).toBeLessThan(viewW + 8);
-      expect(sy, label).toBeLessThan(viewH + 8);
+      expectNoVoidClip(`${label} x`, frame.left, frame.right, viewW, room.mapW, displayW);
+      expectNoVoidClip(`${label} y`, frame.top, frame.bottom, viewH, room.mapH, displayH);
+      expect(frame.heroX, label).toBeGreaterThan(-8);
+      expect(frame.heroY, label).toBeGreaterThan(-8);
+      expect(frame.heroX, label).toBeLessThan(viewW + 8);
+      expect(frame.heroY, label).toBeLessThan(viewH + 8);
+    }
+  });
+
+  it('keeps the outdoor hero in the middle of every play size', () => {
+    for (const view of FRAME_VIEWS) {
+      const zoom = defaultZoom(view.w, view.h);
+      const frame = frameOf(4096, 4096, view.w, view.h, zoom, 1592, 2190);
+      expect(Math.abs(frame.heroX - view.w / 2), `${view.name} outdoor x`).toBeLessThan(3);
+      expect(Math.abs(frame.heroY - view.h / 2), `${view.name} outdoor y`).toBeLessThan(3);
     }
   });
 
   it('uses the room fit and the outdoor default until the player chooses a zoom', () => {
     const clear = clearRect(phone.viewW, phone.viewH, hudBlocks(phone.viewW, phone.viewH));
-    expect(zoomForPlace(null, { ...phone, ...room, clear })).toBe(interiorZoom(room.mapW, room.mapH, clear));
+    expect(zoomForPlace(null, { ...phone, ...room, clear })).toBe(interiorZoom(room.mapW, room.mapH, viewRect(phone.viewW, phone.viewH)));
     expect(zoomForPlace(null, { ...phone, ...town, clear })).toBe(defaultZoom(phone.viewW, phone.viewH));
   });
 });
