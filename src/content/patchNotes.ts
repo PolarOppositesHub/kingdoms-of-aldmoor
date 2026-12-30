@@ -17,9 +17,19 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.4.2';
+export const PATCH_NOTES_VERSION = '0.4.3';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'interior-camera',
+    label: 'Interior Camera',
+    version: 'v0.4.3',
+    date: '2026-12-30',
+    notes: [
+      'Inside a building the camera stays with you. A room that fits sits in the middle of the screen, and a closer zoom follows you without sliding the room off one side.',
+      'Walking into or out of a shop snaps the view to that map, so a phone, a tablet, and a desktop all keep the room and the hero framed.',
+    ],
+  },
   {
     id: 'class-identity-and-help',
     label: 'Class Identity and Help',

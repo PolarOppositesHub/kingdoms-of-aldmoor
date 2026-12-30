@@ -1,4 +1,4 @@
-/** Camera follow. A small room is framed in the open play area. A large map follows the hero. */
+/** Camera follow. A small room is centered in the view. A larger map follows the hero and stays inside the map. */
 
 export interface Rect {
   x: number;
@@ -45,13 +45,18 @@ export interface ZoomPlace {
   clear: Rect;
 }
 
+/** Full camera view. Interior framing uses this so a room stays in the middle of the screen. */
+export function viewRect(viewW: number, viewH: number): Rect {
+  return { x: 0, y: 0, w: viewW, h: viewH };
+}
+
 /**
  * Zoom to draw. A chosen zoom is kept indoors and outdoors, then clamped
- * for this screen. With no choice, a tight room still frames itself.
+ * for this screen. With no choice, a tight room still frames itself in the view.
  */
 export function zoomForPlace(chosen: number | null, place: ZoomPlace): number {
   if (chosen == null || !Number.isFinite(chosen)) {
-    return isTightRoom(place.mapW, place.mapH) ? interiorZoom(place.mapW, place.mapH, place.clear) : defaultZoom(place.viewW, place.viewH);
+    return isTightRoom(place.mapW, place.mapH) ? interiorZoom(place.mapW, place.mapH, viewRect(place.viewW, place.viewH)) : defaultZoom(place.viewW, place.viewH);
   }
   return clampZoomForView(chosen, place.viewW, place.viewH);
 }
@@ -133,7 +138,7 @@ export function clearRect(viewW: number, viewH: number, blocks: Rect[]): Rect {
   };
 }
 
-/** Fit a tight room into the open play area, a little inside the edges. */
+/** Fit a tight room into the given frame, a little inside the edges. */
 export function interiorZoom(mapW: number, mapH: number, clear: Rect): number {
   const availW = Math.max(64, clear.w - 12);
   const availH = Math.max(64, clear.h - 12);
@@ -156,9 +161,10 @@ export interface FollowInput {
 /**
  * Phaser's world point at the middle of the camera is scroll + cameraSize / 2.
  * Screen position of a world point is (world - viewOrigin) * zoom.
- * A room smaller than the zoomed view is centered in `clear`.
- * A tight room that does not fit keeps the hero at the center of `clear`.
- * A larger map puts the hero at the center of `clear` and clamps to the map.
+ * Each axis is framed on its own against the camera view:
+ * a map that fits is centered, and a larger map follows the hero and clamps
+ * so the view never shows void past one edge while the other edge is clipped.
+ * `clear` stays on the input for callers; framing uses the camera view.
  */
 export function followScroll(input: FollowInput): { scrollX: number; scrollY: number } {
   const zoom = input.zoom > 0 ? input.zoom : 1;
@@ -166,15 +172,11 @@ export function followScroll(input: FollowInput): { scrollX: number; scrollY: nu
   const camH = input.viewH;
   const displayW = camW / zoom;
   const displayH = camH / zoom;
-  const fits = input.mapW <= displayW + 0.5 && input.mapH <= displayH + 0.5;
-  const focusX = fits ? input.mapW / 2 : input.heroX;
-  const focusY = fits ? input.mapH / 2 : input.heroY;
-  const screenX = input.clear.x + input.clear.w / 2;
-  const screenY = input.clear.y + input.clear.h / 2;
-  const tight = isTightRoom(input.mapW, input.mapH);
-  const axis = (focus: number, screen: number, map: number, cam: number, display: number) => {
-    let scroll = focus - cam / 2 + display / 2 - screen / zoom;
-    if (!fits && !tight && map > display) {
+  const axis = (hero: number, map: number, cam: number, display: number) => {
+    const fits = map <= display + 0.5;
+    const focus = fits ? map / 2 : hero;
+    let scroll = focus - cam / 2;
+    if (!fits) {
       const min = display / 2 - cam / 2;
       const max = map - display / 2 - cam / 2;
       scroll = Math.min(max, Math.max(min, scroll));
@@ -182,8 +184,8 @@ export function followScroll(input: FollowInput): { scrollX: number; scrollY: nu
     return Math.round(scroll);
   };
   return {
-    scrollX: axis(focusX, screenX, input.mapW, camW, displayW),
-    scrollY: axis(focusY, screenY, input.mapH, camH, displayH),
+    scrollX: axis(input.heroX, input.mapW, camW, displayW),
+    scrollY: axis(input.heroY, input.mapH, camH, displayH),
   };
 }
 
