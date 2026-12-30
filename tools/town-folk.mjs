@@ -226,7 +226,7 @@ export const TOWN_FOLK = [
   ]),
   ...pack('morzul', 'zasarizian', [
     ['mor_guard', 'Korr', 'camp guard', 100, 220, 'Korr. The camp is safe. The throne road is not. Vaelen sits the north, and he is a long time returning.', 'The lamps stay lit.', 'Read the stones.'],
-    ['mor_folk', 'Sill', 'townsfolk', 150, 218, 'Sill. I sleep in the camp because the city above does not sleep. The seal to the east of the road is not a door.', 'Ash on the bread.', 'Vel can read it. I cannot.'],
+    ['mor_folk', 'Sill', 'townsfolk', 152, 220, 'Sill. I sleep in the camp because the city above does not sleep. The seal to the east of the road is not a door.', 'Ash on the bread.', 'Vel can read it. I cannot.'],
     ['mor_merch', 'Pekk', 'water carrier', 124, 228, 'Pekk. Nim has the counter. I carry water and do not carry anyone to the throne.', 'The well is south.', 'Knights on the climb.'],
     ['mor_elder', 'Old Vess', 'elder', 160, 226, 'Old Vess. I came to see if the Kharn were right. They were. Something older than the gods is under the seal. Vaelen is only the king on top of it.', 'The chasm stays shut.', 'Sit if a fall should bring you here.'],
   ]),
