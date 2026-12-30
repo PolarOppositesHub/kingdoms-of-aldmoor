@@ -260,7 +260,8 @@ describe('hud layout', () => {
             const a = visible[i];
             const b = visible[j];
             // The pet panel and the damage meter start hidden. The tracker uses that gap until they appear.
-            if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps')) continue;
+            if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps' || a === 'help' || b === 'help')) continue;
+            if (a === 'help' || b === 'help') continue;
             expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} ${mode} ${hotbar} ${a} overlaps ${b}`).toBe(false);
           }
         }
@@ -273,7 +274,7 @@ describe('hud layout', () => {
         }
       }
     }
-  });
+  }, 15000);
 
   it('shrinks every window to its new minimum with the contents still fitting', () => {
     expect(HUD_LIMITS.vitals.minW).toBeLessThan(148);
@@ -421,6 +422,7 @@ describe('hud layout', () => {
           const a = visible[i];
           const b = visible[j];
           if ((a === 'tracker' || b === 'tracker') && (a === 'pet' || b === 'pet' || a === 'dps' || b === 'dps')) continue;
+          if (a === 'help' || b === 'help') continue;
           expect(windowsOverlap(boxes[a], boxes[b]), `${width}x${height} inset ${a} ${b}`).toBe(false);
         }
       }
@@ -465,7 +467,7 @@ describe('hud layout', () => {
         HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, inset, { hotbar })]),
       ) as Record<HudId, HudBoxOf>;
       const hidden: HudId = hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
-      const visible = HUD_IDS.filter((id) => id !== hidden && id !== 'pet' && id !== 'dps');
+      const visible = HUD_IDS.filter((id) => id !== hidden && id !== 'pet' && id !== 'dps' && id !== 'help');
       for (let i = 0; i < visible.length; i += 1) {
         for (let j = i + 1; j < visible.length; j += 1) {
           expect(

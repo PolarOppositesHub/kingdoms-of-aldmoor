@@ -1,5 +1,5 @@
 /**
- * v0.4.1 combat overlay. Applied when content loads so authored JSON stays readable.
+ * v0.4.2 combat overlay. Applied when content loads so authored JSON stays readable.
  * Weapon DPS, mid/high abilities, regular mob HP, and a few class kits move together
  * so a geared same-level solo fight lands in a short, readable window.
  */
@@ -91,7 +91,13 @@ function cooldownText(ms: number): string {
 function rewriteAbilityBlurb(ability: AbilityDef): void {
   if (!ability.blurb) return;
   let blurb = ability.blurb;
-  blurb = blurb.replace(/Deals \d+d\d+(?:\+\d+)?/, `Deals ${diceText(ability.damage)}`);
+  blurb = blurb.replace(/[Dd]eals \d+d\d+(?:\+\d+)?/, `Deals ${diceText(ability.damage)}`);
+  if (ability.kind === 'backstab') {
+    blurb = blurb.replace(/From behind only, [Dd]eals/, 'From the front when alone, or from a flank, Deals');
+    if (!/flank/i.test(blurb)) {
+      blurb = `Solo from the front, or +25% from behind, sneak, evade, or a stun. ${blurb}`;
+    }
+  }
   if (ability.mana) blurb = blurb.replace(/Costs \d+ (mana|rage|guile)/, `Costs ${ability.mana} $1`);
   blurb = blurb.replace(/Cooldown [\d.]+s/, `Cooldown ${cooldownText(ability.cooldownMs)}`);
   ability.blurb = blurb;
@@ -164,7 +170,7 @@ function scaleAbility(ability: AbilityDef): void {
     ability.damage = scaleDice(ability.damage, 1.22);
   }
   if (ability.classId === 'cleric' && offensive(ability)) {
-    ability.damage = scaleDice(ability.damage, ability.level < 46 ? 2.15 : 1.4);
+    ability.damage = scaleDice(ability.damage, ability.level < 46 ? 2.35 : 1.55);
   }
   if (ability.classId === 'paladin' && offensive(ability)) {
     ability.damage = scaleDice(ability.damage, ability.level < 34 ? 1.55 : 1.22);
@@ -173,13 +179,19 @@ function scaleAbility(ability: AbilityDef): void {
     ability.damage = scaleDice(ability.damage, ability.classId === 'ranger' ? 1.55 : ability.classId === 'berserker' ? 1.42 : 1.28);
   }
   if (ability.classId === 'shaman' && offensive(ability) && ability.level < 46) {
-    ability.damage = scaleDice(ability.damage, 1.22);
+    ability.damage = scaleDice(ability.damage, 1.38);
   }
   if (ability.classId === 'enchanter' && offensive(ability) && ability.level >= 24 && ability.level < 42) {
-    ability.damage = scaleDice(ability.damage, 1.48);
+    ability.damage = scaleDice(ability.damage, 1.62);
+  }
+  if (ability.classId === 'druid' && offensive(ability)) {
+    ability.damage = scaleDice(ability.damage, ability.level < 34 ? 1.28 : 1.18);
   }
   if ((ability.classId === 'druid' || ability.classId === 'magician' || ability.classId === 'ranger') && offensive(ability) && ability.level >= 34 && ability.level < 46) {
-    ability.damage = scaleDice(ability.damage, ability.classId === 'ranger' ? 1.75 : 1.22);
+    ability.damage = scaleDice(ability.damage, ability.classId === 'ranger' ? 1.75 : 1.32);
+  }
+  if (ability.classId === 'wizard' && offensive(ability) && ability.level >= 12 && (ability.mana ?? 0) > 4) {
+    ability.mana = Math.max(4, Math.round((ability.mana ?? 0) * 0.82));
   }
   trimCooldown(ability);
   if (ability.classId && CASTER_MANA_CLASSES.has(ability.classId) && offensive(ability) && (ability.mana ?? 0) > 4) {

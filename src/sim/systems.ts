@@ -54,6 +54,13 @@ function diceAverage(dice: Dice): number {
   return dice.n * (dice.sides + 1) / 2 + dice.bonus;
 }
 
+function scaleDiceAvg(dice: Dice, mult: number): Dice {
+  const target = diceAverage(dice) * mult;
+  const per = (dice.sides + 1) / 2;
+  const bonus = Math.max(0, Math.round(target - dice.n * per));
+  return { n: dice.n, sides: dice.sides, bonus };
+}
+
 export function weaponProfile(state: GameState, content: ContentDb): { dice: Dice; delayMs: number; attack: number; ranged: boolean; reach: number } {
   const item = state.equipment.primary ? content.items[state.equipment.primary] : undefined;
   const dice = item?.damage ?? { n: 1, sides: 4, bonus: 0 };
@@ -295,6 +302,16 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
     return;
   }
   if (kind === 'charm') {
+    const def = content.mobs[target.defId];
+    const named = Boolean(def?.named || def?.rare);
+    if (named) {
+      emit({ type: 'log', text: `${subject(target)} is named, and will not be charmed.` });
+      return;
+    }
+    if (target.level > state.level) {
+      emit({ type: 'log', text: `${subject(target)} is too high a level to charm.` });
+      return;
+    }
     if (!payCost(state, content, cost, emit)) return;
     state.cooldowns[ability.id] = ability.cooldownMs;
     for (const actor of state.actors) {
@@ -369,12 +386,14 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
   } else {
     const profile = weaponProfile(state, content);
     let dice = kind === 'backstab' ? ability.damage : ability.damage.bonus || ability.damage.sides > 4 ? ability.damage : ability.damage;
-    if (kind !== 'backstab' && ability.level >= 24) {
+    if (ability.level >= 24) {
       dice = { ...dice, bonus: dice.bonus + Math.floor(Math.max(0, state.level - 20) / 5) };
     }
-    if (backstabFront) {
-      dice = { n: dice.n, sides: dice.sides, bonus: Math.max(1, Math.round((diceAverage(dice) * 0.55) - dice.n * (dice.sides + 1) / 2)) };
-      emit({ type: 'log', text: 'You cut from the front. The angle is poorer, but the knife still lands.' });
+    if (kind === 'backstab' && backstabOpen) {
+      dice = scaleDiceAvg(dice, 1.25);
+      emit({ type: 'log', text: 'You strike from the flank. The knife bites deeper.' });
+    } else if (backstabFront) {
+      emit({ type: 'log', text: 'You cut from the front. Alone, the knife still lands clean.' });
     }
     resolveStrike(state, content, map, player, target, dice, profile.attack, true, ability.verb ?? 'strike', emit, { signature: ability.signature === true });
     emitFlourish(ability, player.x, player.y, target.x, target.y, emit);
@@ -1484,7 +1503,11 @@ export function ai(state: GameState, content: ContentDb, map: MapData, emit: Emi
     }
     if (mob.stunMs > 0) mob.stunMs = Math.max(0, mob.stunMs - TICK_MS);
     if (mob.charmMs > 0) {
+      const before = mob.charmMs;
       mob.charmMs = Math.max(0, mob.charmMs - TICK_MS);
+      if (before > 4000 && mob.charmMs <= 4000 && mob.pet) {
+        emit({ type: 'log', text: `Your hold on ${objectName(mob)} is slipping!` });
+      }
       if (mob.charmMs === 0 && mob.pet) {
         mob.pet = false;
         if (!mob.hate.some((hate) => hate.id === player.id)) mob.hate.push({ id: player.id, amount: 6 });
@@ -1792,7 +1815,8 @@ export function regen(state: GameState, content: ContentDb, map: MapData): void 
   const fighting = state.actors.some((actor) => actor.kind === 'mob' && !actor.pet && actor.alive && actor.hate.some((hate) => hate.id === player.id));
   if (fighting) state.outOfCombatMs = 0;
   else state.outOfCombatMs += TICK_MS;
-  const manaRate = postureRate(state, content, map, content.tuning.sitManaPerSec, content.tuning.standManaPerSec) * (state.flowMs > 0 ? 1.5 : 1);
+  const wizardRegen = state.classId === 'wizard' ? 1.55 : 1;
+  const manaRate = postureRate(state, content, map, content.tuning.sitManaPerSec, content.tuning.standManaPerSec) * (state.flowMs > 0 ? 1.5 : 1) * wizardRegen;
   tickResources(state, content, map, fighting, manaRate);
   regenPool(state, manaRate, () => state.mana, (value) => {
     state.mana = value;

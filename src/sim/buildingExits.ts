@@ -4,6 +4,7 @@
  * that door on walkable ground.
  */
 import { bodyBlocked } from './map';
+import { isHouseTile, isRoofFaceTile } from './rooftops';
 import type { MapData, Spawn } from './types';
 
 /** Ten home cities a new hero can bind in. */
@@ -51,6 +52,7 @@ function landingOk(city: MapData, door: Spawn, x: number, y: number): boolean {
   if (Math.hypot(x - door.x, y - door.y) > EXIT_ALIGN_PX) return false;
   if (Math.hypot(x - door.x, y - door.y) < DOOR_CLEAR_PX) return false;
   if (npcNear(city, x, y)) return false;
+  if (roofEdgeNear(city, x, y)) return false;
   return true;
 }
 
@@ -99,8 +101,29 @@ function currentLandingOk(city: MapData, door: Spawn, exit: Spawn): boolean {
   return landingOk(city, door, exit.toX, exit.toY);
 }
 
+function roofEdgeNear(city: MapData, x: number, y: number): boolean {
+  const tx = Math.floor(x / city.tileWidth);
+  const ty = Math.floor(y / city.tileWidth);
+  for (let dy = -1; dy <= 2; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = tx + dx;
+      const ny = ty + dy;
+      if (nx < 0 || ny < 0 || nx >= city.width || ny >= city.height) continue;
+      const id = city.ground[ny * city.width + nx] ?? 0;
+      if (!isRoofFaceTile(id) && !isHouseTile(id)) continue;
+      const cx = nx * city.tileWidth + city.tileWidth / 2;
+      const cy = ny * city.tileWidth + city.tileWidth / 2;
+      // The building just left sits north of the landing. Only a roof ahead of the feet clips the exit.
+      if (cy + 4 < y) continue;
+      if (Math.hypot(cx - x, cy - y) < 28) return true;
+    }
+  }
+  return false;
+}
+
 function landingClipped(city: MapData, x: number, y: number): boolean {
   if (tileCollision(city, x, y) !== 0) return true;
+  if (roofEdgeNear(city, x, y)) return true;
   return bodyBlocked(city, x, y, FOOT_RX, FOOT_RY, false);
 }
 
