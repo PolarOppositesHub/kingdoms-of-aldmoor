@@ -80,4 +80,20 @@ describe('v0.4.1 playtest fixes', () => {
     expect(hasRooftops(ill)).toBe(false);
     expect(bodyBlocked(ill, 984, 2686 + 24, 5, 3, false)).toBe(false);
   });
+
+  it('keeps both halves of a pointed dark-elf door after the city load pass', () => {
+    const ill = load('illindral');
+    let pairs = 0;
+    for (let y = 0; y < ill.height; y++) {
+      for (let x = 0; x < ill.width - 1; x++) {
+        const left = ill.ground[y * ill.width + x] ?? 0;
+        const right = ill.ground[y * ill.width + x + 1] ?? 0;
+        if (left !== 188) continue;
+        pairs += 1;
+        expect(right, `illindral door top ${x},${y}`).toBe(189);
+        expect(isDoorTile(left) && isDoorTile(right)).toBe(true);
+      }
+    }
+    expect(pairs).toBeGreaterThan(20);
+  });
 });

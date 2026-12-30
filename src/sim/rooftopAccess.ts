@@ -13,6 +13,7 @@ import {
   isRoofFaceTile,
   isRoofWalkTile,
   isRooftopTile,
+  isWallFaceTile,
   rooftopCultureOf,
   rooftopIds,
 } from './rooftops';
@@ -110,15 +111,6 @@ function nearDoor(_map: MapData, x: number, y: number): boolean {
 
 function waterish(id: number): boolean {
   return id === 6 || id === 7 || id === 8 || id === 54 || id === 53;
-}
-
-function isWallFaceTile(id: number): boolean {
-  if (id === 10 || id === 11 || id === 12 || id === 28 || id === 29 || id === 31) return true;
-  if (id >= 66 && id <= 217) {
-    const part = (id - 66) % 12;
-    return part <= 2;
-  }
-  return false;
 }
 
 function buildingMass(id: number): boolean {

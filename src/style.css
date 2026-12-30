@@ -787,6 +787,19 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
   overflow: hidden;
   box-sizing: border-box;
 }
+#app[data-layout="wide"] .util-row.is-fit > .hud-scale {
+  flex-wrap: nowrap;
+}
+@media (max-width: 430px) {
+  #app[data-layout="portrait"] .util-row.is-fit > .hud-scale {
+    gap: 2px;
+  }
+  #app[data-layout="portrait"] .util-row.is-fit > .hud-scale > button:not(.drag-handle):not(.resize-handle):not(.util-atk) {
+    flex: 1 1 calc(50% - 1px);
+    max-width: calc(50% - 1px);
+    min-width: 0;
+  }
+}
 .menu-row.is-fit > .hud-scale { display: flex; width: 100%; height: 100%; }
 .menu-row.is-fit > .hud-scale #menu-open {
   flex: 1;
@@ -930,20 +943,25 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
 }
 .scheme-btn { right: 150px; width: auto; min-width: 52px; }
 .util-row { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; width: 100%; }
+#app[data-layout="wide"] .util-row { flex-wrap: nowrap; }
 .util-row button {
   font-size: 11px;
   line-height: 1.1;
   flex: 1 1 var(--action-size, 44px);
-  min-width: var(--action-size, 44px);
+  min-width: 0;
   min-height: var(--action-size, 44px);
   height: var(--action-size, 44px);
   padding: 2px 5px;
   white-space: nowrap;
 }
 #talk {
-  min-width: 58px;
+  min-width: 44px;
   padding-left: 6px;
   padding-right: 6px;
+}
+#item {
+  flex: 1.2 1 64px;
+  min-width: 44px;
 }
 .actions[data-spells="5"] .util-row button { min-height: var(--action-size, 44px); height: var(--action-size, 44px); font-size: 11px; }
 .trade button { white-space: normal; min-width: 44px; min-height: 44px; flex: 1 1 44px; }

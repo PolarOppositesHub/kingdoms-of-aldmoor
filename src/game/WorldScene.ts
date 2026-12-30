@@ -1274,9 +1274,16 @@ export class WorldScene extends Phaser.Scene {
       const aty = Math.floor(actor.y / tw);
       if (under[aty * this.mapData.width + atx]) continue;
       const scale = actor.scale || 1;
-      const w = Math.round(22 * scale);
-      const h = Math.round(28 * scale);
-      ctx.clearRect(Math.round(actor.x - vx - w / 2), Math.round(actor.y - vy - h + 4), w, h + 10);
+      const bodyW = Math.round(22 * scale);
+      const bodyH = Math.round(28 * scale);
+      const label = this.views.get(actor.id)?.label;
+      const showName = Boolean(label?.visible && label.text);
+      const zoom = this.cam.zoom || 1;
+      const nameW = showName && label ? Math.ceil(label.width / zoom) + 8 : 0;
+      const nameH = showName && label ? Math.ceil(label.height / zoom) + 4 : 0;
+      const clearW = Math.max(bodyW, nameW);
+      const clearH = bodyH + nameH;
+      ctx.clearRect(Math.round(actor.x - vx - clearW / 2), Math.round(actor.y - vy - clearH + 4), clearW, clearH + 10);
     }
     this.walkCanvas = canvas;
     let texture = this.textures.exists('walk-overlay') ? (this.textures.get('walk-overlay') as Phaser.Textures.CanvasTexture) : null;

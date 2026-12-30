@@ -224,11 +224,34 @@ describe('HUD screenshot regression', () => {
       expect(phoneHud.mapsOverVitals, `${width}x${height} maps over vitals`).toBe(false);
       expect(phoneHud.mapsOverTracker, `${width}x${height} maps over tracker`).toBe(false);
       expect(phoneHud.clockClipped, `${width}x${height} clock clipped`).toBe(false);
+      expect(phoneHud.torchOnScreen, `${width}x${height} torch`).toBe(true);
       if (Math.min(width, height) <= 500) {
         expect(phoneHud.sitOnScreen, `${width}x${height} sit`).toBe(true);
         expect(phoneHud.itemOnScreen, `${width}x${height} item`).toBe(true);
-        expect(phoneHud.torchOnScreen, `${width}x${height} torch`).toBe(true);
       }
+      const actionClear = await page.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const hot = box('[data-hud="hotbar-a"]:not([hidden])') ?? box('[data-hud="hotbar-b"]:not([hidden])');
+        const ids = ['.util-atk', '#next', '#talk', '#item', '#torch-place'];
+        const covered: string[] = [];
+        const tops: number[] = [];
+        for (const id of ids) {
+          const el = document.querySelector(id);
+          const rect = el?.getBoundingClientRect() ?? null;
+          if (el && (getComputedStyle(el).display === 'none' || (rect && rect.width < 2))) continue;
+          if (!rect || rect.width < 2 || rect.height < 2) covered.push(`${id} missing`);
+          else {
+            tops.push(Math.round(rect.top));
+            if (hits(rect, hot)) covered.push(`${id} hotbar`);
+            if (rect.bottom > window.innerHeight + 0.5 || rect.right > window.innerWidth + 0.5) covered.push(`${id} clipped`);
+          }
+        }
+        return { covered, rows: new Set(tops).size };
+      });
+      expect(actionClear.covered, `${width}x${height} actions`).toEqual([]);
+      if (Math.min(width, height) > 500) expect(actionClear.rows, `${width}x${height} action rows`).toBe(1);
       const tracker = await page.evaluate(() => {
         const el = document.querySelector('#quest-tracker');
         if (!el) return null;
