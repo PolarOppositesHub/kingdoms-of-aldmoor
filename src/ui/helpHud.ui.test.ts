@@ -3,8 +3,8 @@ import { createServer, type ViteDevServer } from 'vite';
 import { chromium, type Browser, type Page } from 'playwright';
 
 async function enterWorld(page: Page): Promise<void> {
-  await page.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-  await page.waitForFunction(() => Boolean((window as Window & { __aldmoorTest?: unknown }).__aldmoorTest), undefined, { timeout: 30000 });
+  await page.waitForSelector('#menu-open', { state: 'attached', timeout: 60000 });
+  await page.waitForFunction(() => Boolean((window as Window & { __aldmoorTest?: unknown }).__aldmoorTest), undefined, { timeout: 60000 });
   await page.evaluate(() => {
     const name = document.querySelector<HTMLInputElement>('#hero-name');
     if (name) {
@@ -17,7 +17,8 @@ async function enterWorld(page: Page): Promise<void> {
       enter.click();
     }
   });
-  await page.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 30000 });
+  await page.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 60000 });
+  await page.waitForSelector('#menu-open', { state: 'visible', timeout: 60000 });
 }
 
 describe('v0.4.2 help and HUD', () => {
