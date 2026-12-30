@@ -15,7 +15,8 @@ import { tileColor } from './mapColors';
 import type { MapData } from './types';
 
 const zoneDir = join(process.cwd(), 'src', 'assets', 'zones');
-const CITIES = ['hoffender', 'thornhaven', 'brightforge', 'eldenmoor', 'canipure', 'bramblebrook'];
+const CITIES = ['hoffender', 'thornhaven', 'brightforge'];
+const WALKED_BACK = ['eldenmoor', 'canipure', 'bramblebrook', 'illindral', 'gloomreach', 'zasar'];
 
 function load(name: string): MapData {
   const file = name === 'hoffender' ? join(process.cwd(), 'src', 'assets', 'hoffender.tmj') : join(zoneDir, `${name}.tmj`);
@@ -260,8 +261,16 @@ describe('city rooftops and shortcuts', () => {
     expect(again.ground.some((pile) => pile.cacheId && saved.openedCaches?.includes(pile.cacheId))).toBe(false);
   });
 
-  it('opens rooftops in the other walled cities that have roofs by the walls', () => {
-    for (const zone of ['thornhaven', 'brightforge', 'eldenmoor', 'wyrmrest', 'bramblebrook']) {
+  it('walks back wooden skybridges in towns that are not watch holds or keeps', () => {
+    for (const zone of WALKED_BACK) {
+      const map = load(zone);
+      expect(hasRooftops(map), zone).toBe(false);
+      expect(map.spawns.some((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name)), zone).toBe(false);
+    }
+  }, 20000);
+
+  it('opens rooftops in the watch holds and keeps that still use them', () => {
+    for (const zone of ['thornhaven', 'brightforge', 'grokthul']) {
       const map = load(zone);
       expect(hasRooftops(map), zone).toBe(true);
       const roofLadder = map.spawns.some((spawn) => spawn.kind === 'ladder' && /roof|shortcut/.test(spawn.name));
@@ -364,7 +373,7 @@ describe('city rooftops and shortcuts', () => {
 
   it('closes standalone city roofs that do not join a rampart, catwalk, cache, or vantage', () => {
     const eldenmoor = load('eldenmoor');
-    expect(isRoofWalkTile(eldenmoor.ground[163 * eldenmoor.width + 91] ?? 0), 'Eldenmoor blue house roof').toBe(false);
+    expect(hasRooftops(eldenmoor), 'Eldenmoor rooftops walked back').toBe(false);
     expect(eldenmoor.spawns.some((spawn) => spawn.kind === 'ladder' && Math.floor(spawn.x / eldenmoor.tileWidth) === 91 && Math.floor(spawn.y / eldenmoor.tileWidth) === 167)).toBe(false);
     const hoff = load('hoffender');
     const cacheClimb = hoff.spawns.find((spawn) => {

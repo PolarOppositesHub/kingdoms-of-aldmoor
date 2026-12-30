@@ -2278,8 +2278,8 @@ function voyageHtml(state: GameState, api: GameApi): string {
       return `<li class="${warn ? 'voyage-warn' : ''}">
         <span>
           <strong>${escapeHtml(dest?.name ?? route.toPort)}</strong>
-          <small>${kind} · ${escapeHtml(fromDock)} to ${escapeHtml(toDock)} · ${route.leagues} leagues · ${price}</small>
-          <small>${escapeHtml(route.note)}</small>
+          <small>${kind} · ${escapeHtml(fromDock)} to ${escapeHtml(toDock)} · ${route.leagues} leagues</small>
+          <small>${escapeHtml(price)} · ${escapeHtml(route.note)}</small>
           ${warn ? `<small class="warn">${escapeHtml(warn)}</small>` : ''}
         </span>
         <button type="button" data-action="sail" data-route="${escapeHtml(route.id)}" ${afford ? '' : 'disabled'}>${escapeHtml(label)}</button>

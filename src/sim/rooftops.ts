@@ -87,15 +87,29 @@ export function isHouseTile(id: number): boolean {
   return (id >= 10 && id <= 44) || (id >= 66 && id <= 217) || id === 9 || id === 45;
 }
 
+/**
+ * Culture architecture is 12 tiles: wall, front, window, roof, eave, roof-north,
+ * then the six door leaves. Tiles 126–145 sit between ogre and halfling, so the
+ * later cultures do not share the first run's modulo.
+ */
+export function architecturePart(id: number): number {
+  if (id >= 66 && id <= 125) return (id - 66) % 12;
+  if (id >= 146 && id <= 217) return (id - 146) % 12;
+  return -1;
+}
+
+/** Wall, front, and window faces. */
+export function isWallFaceTile(id: number): boolean {
+  if (id === 10 || id === 11 || id === 12 || id === 28 || id === 29 || id === 31) return true;
+  const part = architecturePart(id);
+  return part >= 0 && part <= 2;
+}
+
 /** Door leaves and thresholds on houses, halls, and interior south exits. */
 export function isDoorTile(id: number): boolean {
   if (id === 13 || id === 27 || id === 30) return true;
   if (id >= 33 && id <= 44) return true;
-  if (id >= 66 && id <= 217) {
-    const part = (id - 66) % 12;
-    return part >= 6;
-  }
-  return false;
+  return architecturePart(id) >= 6;
 }
 
 export function cultureFromRampart(id: number): string {

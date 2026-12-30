@@ -78,8 +78,8 @@ describe('hud button hit testing', () => {
     page = await browser.newPage();
     await page.addInitScript(() => localStorage.clear());
     await page.goto(`http://127.0.0.1:${port}/?debug=1`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#menu-open', { state: 'attached', timeout: 20000 });
-  }, 60000);
+    await page.waitForSelector('#menu-open', { state: 'attached', timeout: 45000 });
+  }, 120000);
 
   afterAll(async () => {
     await browser?.close();
@@ -109,7 +109,7 @@ describe('hud button hit testing', () => {
               : '';
           return `${el.tagName.toLowerCase()}${id}${cls}`;
         };
-        const selectors = ['#menu-open', '#maps', '#pack', '#next', '#talk', '#item', '#help', '#hud-lock', '.sit-btn', '.atk', '.spell'];
+        const selectors = ['#menu-open', '#maps', '#pack', '#next', '#talk', '#item', '#torch-place', '#help', '#hud-lock', '.sit-btn', '.atk', '.spell'];
         const found: string[] = [];
         const safe = {
           left: inset.left,

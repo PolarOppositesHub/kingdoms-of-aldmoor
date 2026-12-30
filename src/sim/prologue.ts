@@ -5,6 +5,7 @@
 import type { ContentDb, GameState, MapData, QuestDef } from './types';
 import type { Emit } from './events';
 import { grantXp } from './systems';
+import { rewardPhrase } from './copy';
 import { blankActor, getPlayer, nextEntityId } from './state';
 import { addItem, countItem } from './bags';
 import { bodyBlocked } from './map';
@@ -442,12 +443,12 @@ function giftWeapon(state: GameState, content: ContentDb, emit: Emit): void {
   const left = addItem(state, content, weapon, 1, mods);
   const name = content.items[weapon]?.name ?? 'weapon';
   if (left > 0) {
-    emit({ type: 'log', text: `The guard holds out a ${name}, but your bags are full.` });
+    emit({ type: 'log', text: `The guard holds out ${rewardPhrase(name)}, but your bags are full.` });
     return;
   }
   const found = findGreenGift(state, weapon);
   if (found) state.rewardPrompt = { itemId: weapon, bag: found.bag, slot: found.slot };
-  emit({ type: 'log', text: `The guard presses a ${name} into your hands. It is better than the one you woke with.` });
+  emit({ type: 'log', text: `The guard presses ${rewardPhrase(name)} into your hands. It is better than the one you woke with.` });
   const guard = state.actors.find((actor) => isGateGuard(actor) && actor.alive);
   if (guard) emit({ type: 'bark', actorId: guard.id, text: `Take this ${name}. It is better than the one you woke with.` });
 }

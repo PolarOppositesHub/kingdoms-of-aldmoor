@@ -2,7 +2,7 @@ import type { MapData, Spawn } from './types';
 import { deriveSwim } from './swim';
 import { locationLabel } from './places';
 import { clearOrphanLadderTiles, relocateCrowdedWallClimbs, repairCityRamparts } from './rampartRepair';
-import { nightMouthClosed, prepareCityGates } from './cityGates';
+import { nightMouthClosed, openCityGateRoads, prepareCityGates } from './cityGates';
 import { applyCityRooftops, clearRoofCornerScraps, repairHouseWalls } from './rooftopAccess';
 import { elevatedTile, isLadderTile } from './ramparts';
 import { isRooftopTile } from './rooftops';
@@ -118,6 +118,7 @@ export function parseTiledMap(raw: TiledJson): MapData {
   relocateCrowdedWallClimbs(map);
   openHouseDoorway(map);
   markUnderpasses(map, rawGround, rawCollision);
+  openCityGateRoads(map);
   return map;
 }
 

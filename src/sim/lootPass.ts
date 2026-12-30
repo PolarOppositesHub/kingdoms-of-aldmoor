@@ -9,6 +9,7 @@ import { roll } from './formulas';
 import { rollDropStack, rarityOf } from './gear';
 import type { Emit } from './events';
 import { nextEntityId } from './state';
+import { rewardPhrase } from './copy';
 
 export const PITY_DRY_KILLS = 5;
 export const STARTING_CITY_VENDORS: Record<string, string> = {
@@ -482,7 +483,7 @@ export function rollSiegeGear(state: GameState, content: ContentDb, emit: Emit):
     });
   }
   const name = content.items[itemId]?.name ?? itemId;
-  emit({ type: 'log', text: `The watch presses a ${name} into your hands.` });
+  emit({ type: 'log', text: `The watch presses ${rewardPhrase(name)} into your hands.` });
   emit({ type: 'drop', x: 0, y: 0, rarity: rarityOf(content.items[itemId], stack.rarity), itemId, name });
   return itemId;
 }

@@ -317,6 +317,9 @@ describe('hud layout', () => {
     const narrow = actionWrapRows(120, 5);
     expect(wide).toBe(1);
     expect(narrow).toBeGreaterThan(wide);
+    expect(defaultHudBox('util', 'wide', 1280, 800).w).toBeGreaterThanOrEqual(420);
+    expect(defaultHudBox('util', 'wide', 1024, 768).w).toBeGreaterThanOrEqual(420);
+    expect(defaultHudBox('util', 'wide', 844, 390).w).toBeGreaterThanOrEqual(236);
   });
 
   it('gives the DPS meter a window and still loads a layout saved before it existed', () => {

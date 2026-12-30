@@ -67,6 +67,7 @@ import phase5Vendors from '../content/phase5-vendors.json';
 import phase5Items from '../content/phase5-items.json';
 import lootPassItems from '../content/loot-pass-items.json';
 import { applyLootPass, applyQuestGear } from './lootPass';
+import { applyBalancePass } from './balancePass';
 import { TOWN_FOLK } from '../../tools/town-folk.mjs';
 import { applyServiceTopics, cloneDialogue, folkDialogue } from './dialogueTopics';
 
@@ -139,11 +140,18 @@ export function loadContent(): ContentDb {
     chart.h = box.h;
   }
   const vendorRows = [...(merchantJson.vendors as VendorDef[]), ...(canonVendors as VendorDef[]), ...(phase2Vendors as VendorDef[]), ...(phase3Vendors as VendorDef[]), ...(phase4Vendors as VendorDef[]), ...(phase5Vendors as VendorDef[])];
+  const vendorByNpc = new Map(vendorRows.map((vendor) => [vendor.npcId, vendor]));
+  const resolveStock = (vendor: VendorDef, seen: Set<string>): VendorDef['stock'] => {
+    if (!vendor.copyFrom) return vendor.stock;
+    if (seen.has(vendor.npcId)) return vendor.stock;
+    seen.add(vendor.npcId);
+    const source = vendorByNpc.get(vendor.copyFrom);
+    if (!source) throw new Error(`${vendor.npcId} copies missing vendor ${vendor.copyFrom}`);
+    return resolveStock(source, seen).map((row) => ({ ...row }));
+  };
   const vendors: VendorDef[] = vendorRows.map((vendor) => {
     if (!vendor.copyFrom) return vendor;
-    const source = vendorRows.find((entry) => entry.npcId === vendor.copyFrom);
-    if (!source) throw new Error(`${vendor.npcId} copies missing vendor ${vendor.copyFrom}`);
-    return { ...vendor, stock: source.stock.map((row) => ({ ...row })) };
+    return { ...vendor, stock: resolveStock(vendor, new Set()) };
   }).map((vendor) => {
     if (!vendor.stock.some((row) => row.itemId === 'trail_ration')) return vendor;
     if (vendor.stock.some((row) => row.itemId === 'torch')) return vendor;
@@ -153,6 +161,8 @@ export function loadContent(): ContentDb {
   const mobs = indexById(mobRows);
   if (Object.keys(mobs).length !== mobRows.length) throw new Error('mob ids collide');
   applyLootPass({ items, mobs, merchant: { vendors }, maps, npcs: {}, dialogue: {}, abilities: {}, classes: {}, tuning: tuningJson as ContentDb['tuning'], economy: economyJson, player: playerJson, roster: rosterJson as Roster, quests: [] });
+  const abilities = indexById(abilitiesJson as AbilityDef[]);
+  applyBalancePass({ items, abilities, mobs });
   const folkNpcs: NpcDef[] = TOWN_FOLK.map((folk) => ({
     id: folk.id,
     name: folk.name,
@@ -164,7 +174,6 @@ export function loadContent(): ContentDb {
   const npcRows = [...(npcsJson as NpcDef[]), ...(southNpcs as NpcDef[]), ...(canonNpcs as NpcDef[]), ...(phase2Npcs as NpcDef[]), ...(phase3Npcs as NpcDef[]), ...(phase4Npcs as NpcDef[]), ...(phase5Npcs as NpcDef[]), ...folkNpcs];
   const npcs = indexById(npcRows);
   if (Object.keys(npcs).length !== npcRows.length) throw new Error('npc ids collide');
-  const abilities = indexById(abilitiesJson as AbilityDef[]);
   const classes = indexById(classesJson as ClassDef[]);
   for (const vendor of vendors) {
     for (const stock of vendor.stock) {

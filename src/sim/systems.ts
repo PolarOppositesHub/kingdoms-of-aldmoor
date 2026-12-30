@@ -22,19 +22,22 @@ import { notePhoneGather, notePhoneKill } from './phoneLoop';
 import { gateHailText, nearPostern, nearestCityGate, posternText } from './cityGates';
 import { combatLogNear, creditSiegeKill, holdsPeace, noteSiegeHit, playerHelped, siegeActive } from './siege';
 import { gatesClosedAt, worldHour } from './worldClock';
+import { rewardPhrase, titledName } from './copy';
+
+export { rewardPhrase };
 
 export { addItem };
 
 export function subject(actor: Actor): string {
   if (actor.kind === 'player') return 'You';
   if (actor.kind === 'npc') return actor.name;
-  return `the ${actor.name}`;
+  return titledName(actor.name, 'the');
 }
 
 export function objectName(actor: Actor): string {
   if (actor.kind === 'player') return 'you';
   if (actor.kind === 'npc') return actor.name;
-  return `the ${actor.name}`;
+  return titledName(actor.name, 'the');
 }
 
 export function isRangedGrip(grip: string | undefined): boolean {
@@ -45,6 +48,10 @@ export function isRangedGrip(grip: string | undefined): boolean {
 export function pluralItem(name: string): string {
   if (!name || name.endsWith('s')) return name;
   return `${name}s`;
+}
+
+function diceAverage(dice: Dice): number {
+  return dice.n * (dice.sides + 1) / 2 + dice.bonus;
 }
 
 export function weaponProfile(state: GameState, content: ContentDb): { dice: Dice; delayMs: number; attack: number; ranged: boolean; reach: number } {
@@ -64,7 +71,8 @@ export function weaponProfile(state: GameState, content: ContentDb): { dice: Dic
 
 function spellDice(state: GameState, ability: AbilityDef): Dice {
   const intellect = Math.floor((state.stats.int - 10) / 4);
-  return { n: ability.damage.n, sides: ability.damage.sides, bonus: ability.damage.bonus + intellect };
+  const trained = ability.level >= 24 ? Math.floor(Math.max(0, state.level - 20) / 5) : 0;
+  return { n: ability.damage.n, sides: ability.damage.sides, bonus: ability.damage.bonus + intellect + trained };
 }
 
 function undeadDice(state: GameState, ability: AbilityDef, target: Actor): Dice {
@@ -278,10 +286,10 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
     emit({ type: 'log', text: 'You have no clear line.' });
     return;
   }
-  if (kind === 'backstab' && !fromBehind(player, target)) {
-    emit({ type: 'log', text: 'They are not turned away.' });
-    return;
-  }
+  const backstabOpen =
+    kind === 'backstab' &&
+    (fromBehind(player, target) || state.sneakMs > 0 || state.evadeMs > 0 || target.stunMs > 0);
+  const backstabFront = kind === 'backstab' && !backstabOpen;
   if (ability.fromSneak && state.sneakMs <= 0) {
     emit({ type: 'log', text: `${ability.name} only lands from sneak.` });
     return;
@@ -360,7 +368,14 @@ export function performAbility(state: GameState, content: ContentDb, map: MapDat
     resolveStrike(state, content, map, player, target, ability.damage, spellAttack(state), false, ability.verb ?? 'burns', emit);
   } else {
     const profile = weaponProfile(state, content);
-    const dice = kind === 'backstab' ? ability.damage : ability.damage.bonus || ability.damage.sides > 4 ? ability.damage : ability.damage;
+    let dice = kind === 'backstab' ? ability.damage : ability.damage.bonus || ability.damage.sides > 4 ? ability.damage : ability.damage;
+    if (kind !== 'backstab' && ability.level >= 24) {
+      dice = { ...dice, bonus: dice.bonus + Math.floor(Math.max(0, state.level - 20) / 5) };
+    }
+    if (backstabFront) {
+      dice = { n: dice.n, sides: dice.sides, bonus: Math.max(1, Math.round((diceAverage(dice) * 0.55) - dice.n * (dice.sides + 1) / 2)) };
+      emit({ type: 'log', text: 'You cut from the front. The angle is poorer, but the knife still lands.' });
+    }
     resolveStrike(state, content, map, player, target, dice, profile.attack, true, ability.verb ?? 'strike', emit, { signature: ability.signature === true });
     emitFlourish(ability, player.x, player.y, target.x, target.y, emit);
   }
@@ -477,13 +492,13 @@ export function turnInPelts(state: GameState, content: ContentDb, emit: Emit, re
   if (!state.equipment[slot]) {
     state.equipment[slot] = itemId;
     refreshGear(state, content);
-    emit({ type: 'log', text: `Eirik pays you and sets a ${name} on you.` });
+    emit({ type: 'log', text: `Eirik pays you and sets ${rewardPhrase(name)} on you.` });
   } else {
     const left = addItem(state, content, itemId, 1);
     refreshGear(state, content);
     emit({
       type: 'log',
-      text: left > 0 ? `Eirik pays you. Your bags are full, so he holds the ${name}.` : `Eirik pays you and puts a ${name} in your bag.`,
+      text: left > 0 ? `Eirik pays you. Your bags are full, so he holds the ${name}.` : `Eirik pays you and puts ${rewardPhrase(name)} in your bag.`,
     });
   }
 }
@@ -697,7 +712,7 @@ export function resolveStrike(
     }
   }
   if (source.kind === 'player' && content.classes[state.classId]?.resource === 'rage') {
-    state.focus = Math.min(state.focusMax, state.focus + Math.max(1, Math.floor(damage / 2)));
+    state.focus = Math.min(state.focusMax, state.focus + Math.max(2, Math.floor(damage / 2)));
   }
   if (target.kind === 'mob') addHate(state, content, map, target, source.id, damage, emit);
   if (target.hp <= 0) finishKill(state, content, map, source, target, emit);
@@ -1667,7 +1682,7 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
         if (gained > 0) {
           const name = content.items[pile.itemId]?.name ?? 'something';
           emit({ type: 'loot', itemId: pile.itemId, qty: gained });
-          emit({ type: 'log', text: gained === 1 ? `You open a rooftop cache and take a ${name}.` : `You open a rooftop cache and take ${gained} ${pluralItem(name)}.` });
+          emit({ type: 'log', text: gained === 1 ? `You open a rooftop cache and take ${rewardPhrase(name)}.` : `You open a rooftop cache and take ${gained} ${pluralItem(name)}.` });
         }
         pile.qty = left;
         if (left > 0) {
@@ -1696,7 +1711,7 @@ export function pickups(state: GameState, content: ContentDb, emit: Emit): void 
       if (gained > 0) {
         const name = content.items[pile.itemId]?.name ?? 'something';
         emit({ type: 'loot', itemId: pile.itemId, qty: gained });
-        emit({ type: 'log', text: gained === 1 ? `You pick up a ${name}.` : `You pick up ${gained} ${name}.` });
+        emit({ type: 'log', text: gained === 1 ? `You pick up ${rewardPhrase(name)}.` : `You pick up ${gained} ${name}.` });
       }
       pile.qty = left;
       if (left > 0) {

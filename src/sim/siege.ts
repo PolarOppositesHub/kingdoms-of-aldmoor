@@ -313,9 +313,14 @@ function spawnWave(state: GameState, content: ContentDb, map: MapData, siege: Si
     }
   }
   let spawned = 0;
+  const placed: Array<{ x: number; y: number }> = [];
   for (const spot of spots) {
     if (spawned >= SIEGE_RAIDERS) break;
-    if (spawnRaider(state, content, map, spot.x, spot.y)) spawned += 1;
+    if (placed.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < 36)) continue;
+    if (spawnRaider(state, content, map, spot.x, spot.y)) {
+      placed.push(spot);
+      spawned += 1;
+    }
   }
   return spawned;
 }

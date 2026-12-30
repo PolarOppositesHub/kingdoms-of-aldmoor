@@ -7,6 +7,7 @@ import { isSwimming } from './map';
 import { rememberSale, takeBuyback } from './buyback';
 import { tradePrice } from './pricing';
 import { abandonQuest, acceptQuest, addHate, addItem, grantXp, knownAbilities, learnAbility, nearestMob, openDialogue, openInspect, performAbility, sellAllOf, slayTarget, standUp, turnInPelts, turnInQuest } from './systems';
+import { rewardPhrase } from './copy';
 import { clampZoom } from '../game/camera';
 import { applyGmPowers, disableGm, enableGm, gmGiveItem, gmResetQuests, gmSetLevel } from './gm';
 import { countItem, moveBag, moveItem, removeBag, removeOne, takeItems } from './bags';
@@ -508,7 +509,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
             return;
           }
           state.copper -= price;
-          emit({ type: 'log', text: `You buy back ${taken.qty === 1 ? `a ${item.name}` : `${taken.qty} ${item.name}`} for ${price} copper.` });
+          emit({ type: 'log', text: `You buy back ${taken.qty === 1 ? rewardPhrase(item.name) : `${taken.qty} ${item.name}`} for ${price} copper.` });
           return;
         }
         const vendor = content.merchant.vendors.find((entry) => entry.npcId === npc.defId);
@@ -587,7 +588,7 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         const paid = tradePrice({ npcId: seller?.defId ?? '', list: unit, side: 'sell', qty });
         state.copper += paid;
         rememberSale(seller?.defId ?? '', itemId, qty, unit);
-        const name = qty === 1 ? `a ${item.name}` : `${qty} ${item.name}${item.name.endsWith('s') ? '' : 's'}`;
+        const name = qty === 1 ? rewardPhrase(item.name) : `${qty} ${item.name}${item.name.endsWith('s') ? '' : 's'}`;
         emit({ type: 'log', text: `You sell ${name} for ${paid} copper.` });
         return;
       }
@@ -607,7 +608,11 @@ export function applyIntent(state: GameState, intent: Intent, content: ContentDb
         return;
       }
       case 'use': {
-        if (state.itemLockMs > 0 || state.dead) return;
+        if (state.dead) return;
+        if (state.itemLockMs > 0) {
+          emit({ type: 'log', text: 'You are still binding the last cloth.' });
+          return;
+        }
         const held = state.bags[intent.bag]?.slots[intent.slot];
         if (!held) return;
         const item = content.items[held.itemId];

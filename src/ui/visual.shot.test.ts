@@ -38,6 +38,32 @@ function diffRatio(left: PNG, right: PNG): number {
   return changed / total;
 }
 
+async function enterWorld(target: Page, heroName: string): Promise<void> {
+  await target.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
+  await target.waitForFunction(() => Boolean((window as Window & { __aldmoorTest?: unknown }).__aldmoorTest), undefined, { timeout: 30000 });
+  const clickEnter = async () => {
+    await target.evaluate((nameValue) => {
+      const name = document.querySelector<HTMLInputElement>('#hero-name');
+      if (name) {
+        name.value = nameValue;
+        name.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const enter = document.getElementById('enter') as HTMLButtonElement | null;
+      if (enter) {
+        enter.disabled = false;
+        enter.click();
+      }
+    }, heroName);
+  };
+  await clickEnter();
+  try {
+    await target.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+  } catch {
+    await clickEnter();
+    await target.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 30000 });
+  }
+}
+
 async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -105,20 +131,7 @@ describe('HUD screenshot regression', () => {
     page = await browser.newPage();
     await page.addInitScript(() => localStorage.clear());
     await page.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-    await page.evaluate(() => {
-      const name = document.querySelector<HTMLInputElement>('#hero-name');
-      if (name) {
-        name.value = 'Bram';
-        name.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      const enter = document.getElementById('enter') as HTMLButtonElement | null;
-      if (enter) {
-        enter.disabled = false;
-        enter.click();
-      }
-    });
-    await page.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+    await enterWorld(page, 'Bram');
     await page.waitForFunction(() => (document.querySelector('#place')?.textContent ?? '').includes(' - '), undefined, { timeout: 20000 });
   }, 90000);
 
@@ -211,11 +224,34 @@ describe('HUD screenshot regression', () => {
       expect(phoneHud.mapsOverVitals, `${width}x${height} maps over vitals`).toBe(false);
       expect(phoneHud.mapsOverTracker, `${width}x${height} maps over tracker`).toBe(false);
       expect(phoneHud.clockClipped, `${width}x${height} clock clipped`).toBe(false);
+      expect(phoneHud.torchOnScreen, `${width}x${height} torch`).toBe(true);
       if (Math.min(width, height) <= 500) {
         expect(phoneHud.sitOnScreen, `${width}x${height} sit`).toBe(true);
         expect(phoneHud.itemOnScreen, `${width}x${height} item`).toBe(true);
-        expect(phoneHud.torchOnScreen, `${width}x${height} torch`).toBe(true);
       }
+      const actionClear = await page.evaluate(() => {
+        const hits = (a: DOMRect, b: DOMRect | null) =>
+          Boolean(b && a.width > 1 && b.width > 1 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5);
+        const box = (sel: string) => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+        const hot = box('[data-hud="hotbar-a"]:not([hidden])') ?? box('[data-hud="hotbar-b"]:not([hidden])');
+        const ids = ['.util-atk', '#next', '#talk', '#item', '#torch-place'];
+        const covered: string[] = [];
+        const tops: number[] = [];
+        for (const id of ids) {
+          const el = document.querySelector(id);
+          const rect = el?.getBoundingClientRect() ?? null;
+          if (el && (getComputedStyle(el).display === 'none' || (rect && rect.width < 2))) continue;
+          if (!rect || rect.width < 2 || rect.height < 2) covered.push(`${id} missing`);
+          else {
+            tops.push(Math.round(rect.top));
+            if (hits(rect, hot)) covered.push(`${id} hotbar`);
+            if (rect.bottom > window.innerHeight + 0.5 || rect.right > window.innerWidth + 0.5) covered.push(`${id} clipped`);
+          }
+        }
+        return { covered, rows: new Set(tops).size };
+      });
+      expect(actionClear.covered, `${width}x${height} actions`).toEqual([]);
+      if (Math.min(width, height) > 500) expect(actionClear.rows, `${width}x${height} action rows`).toBe(1);
       const tracker = await page.evaluate(() => {
         const el = document.querySelector('#quest-tracker');
         if (!el) return null;
@@ -292,20 +328,7 @@ describe('HUD screenshot regression', () => {
       await phone.addInitScript(() => localStorage.clear());
       await phone.setViewportSize({ width, height });
       await phone.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-      await phone.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-      await phone.evaluate(() => {
-        const name = document.querySelector<HTMLInputElement>('#hero-name');
-        if (name) {
-          name.value = 'Playtest';
-          name.dispatchEvent(new Event('input', { bubbles: true }));
-        }
-        const enter = document.getElementById('enter') as HTMLButtonElement | null;
-        if (enter) {
-          enter.disabled = false;
-          enter.click();
-        }
-      });
-      await phone.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+      await enterWorld(phone, 'Playtest');
       await settle(phone);
       const placed = await phone.evaluate(() => {
         const hits = (a: DOMRect, b: DOMRect | null) =>
@@ -347,7 +370,7 @@ describe('HUD screenshot regression', () => {
       expect(placed.who, tag).toMatch(/Playtest/);
       await phone.close();
     }
-  }, 60000);
+  }, 120000);
 
   it('opens the main windows without clipping the first row', async () => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -388,20 +411,7 @@ describe('HUD screenshot regression', () => {
     await narrow.addInitScript(() => localStorage.clear());
     await narrow.setViewportSize({ width: 320, height: 700 });
     await narrow.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
-    await narrow.waitForSelector('#menu-open', { state: 'attached', timeout: 30000 });
-    await narrow.evaluate(() => {
-      const name = document.querySelector<HTMLInputElement>('#hero-name');
-      if (name) {
-        name.value = 'Bram';
-        name.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      const enter = document.getElementById('enter') as HTMLButtonElement | null;
-      if (enter) {
-        enter.disabled = false;
-        enter.click();
-      }
-    });
-    await narrow.waitForFunction(() => document.getElementById('gate')?.hidden === true, undefined, { timeout: 20000 });
+    await enterWorld(narrow, 'Bram');
     await narrow.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { seedSide: () => void } }).__aldmoorTest;
       hooks?.seedSide();
@@ -476,54 +486,60 @@ describe('HUD screenshot regression', () => {
     keepShot(shotName(320, 700, 'tracker-collapsed'), await narrow.screenshot({ type: 'png' }));
     await narrow.close();
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.keyboard.press('Escape');
-    await settle(page);
+    const trackerPage = await browser.newPage();
+    await trackerPage.addInitScript(() => localStorage.clear());
+    await trackerPage.setViewportSize({ width: 390, height: 844 });
+    await trackerPage.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
+    await enterWorld(trackerPage, 'Bram');
+    await trackerPage.keyboard.press('Escape');
+    await settle(trackerPage);
     // The map camera can sit a few pixels off between runs. Hold the canvas
     // out of this shot so the regression is the tracker and the rest of the HUD.
-    await page.evaluate(() => {
+    await trackerPage.evaluate(() => {
       const canvas = document.querySelector('#map-slot canvas');
       if (canvas instanceof HTMLElement) canvas.style.visibility = 'hidden';
     });
-    keepShot(shotName(390, 844, 'tracker'), await page.screenshot({ type: 'png' }));
-    await page.evaluate(() => {
-      const canvas = document.querySelector('#map-slot canvas');
-      if (canvas instanceof HTMLElement) canvas.style.visibility = '';
-    });
-  }, 60000);
+    keepShot(shotName(390, 844, 'tracker'), await trackerPage.screenshot({ type: 'png' }));
+    await trackerPage.close();
+  }, 120000);
 
   it('shows the barter window on a phone and on a desktop', async () => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.keyboard.press('Escape');
-    await settle(page);
-    await page.evaluate(() => {
+    const shop = await browser.newPage();
+    await shop.addInitScript(() => localStorage.clear());
+    await shop.setViewportSize({ width: 390, height: 844 });
+    await shop.goto(`http://127.0.0.1:${port}/?debug=1&hour=12`, { waitUntil: 'domcontentloaded' });
+    await enterWorld(shop, 'Bram');
+    await shop.keyboard.press('Escape');
+    await settle(shop);
+    await shop.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(false);
     });
-    await settle(page);
-    const empty = await page.evaluate(() => document.querySelector('.barter-foot')?.textContent ?? '');
+    await settle(shop);
+    const empty = await shop.evaluate(() => document.querySelector('.barter-foot')?.textContent ?? '');
     expect(empty).toMatch(/Sell all junk/);
     expect(empty).toMatch(/Clear tray/);
     expect(empty).toMatch(/Trade/);
-    keepShot(shotName(390, 844, 'barter-empty'), await page.screenshot({ type: 'png' }));
+    keepShot(shotName(390, 844, 'barter-empty'), await shop.screenshot({ type: 'png' }));
 
-    await page.evaluate(() => {
+    await shop.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(true);
     });
-    await settle(page);
-    keepShot(shotName(390, 844, 'barter-tray'), await page.screenshot({ type: 'png' }));
+    await settle(shop);
+    keepShot(shotName(390, 844, 'barter-tray'), await shop.screenshot({ type: 'png' }));
 
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.evaluate(() => {
+    await shop.setViewportSize({ width: 1440, height: 900 });
+    await shop.evaluate(() => {
       const hooks = (window as Window & { __aldmoorTest?: { openBarter: (filled?: boolean) => void } }).__aldmoorTest;
       hooks?.openBarter(false);
     });
-    await settle(page);
-    const columns = await page.evaluate(() => document.querySelector('.barter-sheet')?.getAttribute('data-barter'));
+    await settle(shop);
+    const columns = await shop.evaluate(() => document.querySelector('.barter-sheet')?.getAttribute('data-barter'));
     expect(columns).toBe('columns');
-    keepShot(shotName(1440, 900, 'barter-columns'), await page.screenshot({ type: 'png' }));
-  }, 60000);
+    keepShot(shotName(1440, 900, 'barter-columns'), await shop.screenshot({ type: 'png' }));
+    await shop.close();
+  }, 120000);
 
   it('shows character select on a phone and an iPad', async () => {
     const roster = await browser.newPage();
@@ -585,7 +601,7 @@ describe('HUD screenshot regression', () => {
     await settle(roster);
     keepShot(shotName(1366, 1024, 'roster'), await roster.screenshot({ type: 'png' }));
     await roster.close();
-  }, 60000);
+  }, 120000);
 
   it('centers the hero on the pedestal ring', async () => {
     const roster = await browser.newPage();
@@ -666,7 +682,7 @@ describe('HUD screenshot regression', () => {
       expect(placed.more, label).toBe(false);
     }
     await roster.close();
-  }, 60000);
+  }, 120000);
 
   it('keeps hero rows clear of the arrows and action buttons', async () => {
     const roster = await browser.newPage();

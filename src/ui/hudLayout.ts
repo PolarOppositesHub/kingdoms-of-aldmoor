@@ -98,7 +98,7 @@ export const HUD_DESIGN: Record<HudId, { w: number; h: number }> = {
   sit: { w: 56, h: 56 },
   maps: { w: 48, h: 156 },
   log: { w: 240, h: 72 },
-  util: { w: 210, h: 64 },
+  util: { w: 420, h: 64 },
   menu: { w: 88, h: 52 },
   dps: { w: 148, h: 64 },
   tracker: { w: 188, h: 96 },
@@ -744,7 +744,14 @@ function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, Hud
   const pad: HudBox = { x: left, y: bottom - 80, w: 80, h: 80 };
   const maps: HudBox = { x: pad.x + pad.w + g, y: bottom - 56, w: 120, h: 56 };
   const sit: HudBox = { x: Math.min(maps.x + maps.w + g, arc.x - g - 48), y: bottom - 48, w: 48, h: 48 };
-  const util: HudBox = { x: menu.x, y: menu.y + menu.h + g, w: 88, h: 52 };
+  const utilY = menu.y + menu.h + g;
+  let utilW = 244;
+  let utilX = Math.max(left, arc.x - g - utilW);
+  const utilHitsLog = utilX < log.x + log.w && utilX + utilW > log.x && utilY < log.y + log.h && utilY + 52 > log.y;
+  if (utilHitsLog) utilX = Math.max(left, log.x + log.w + g);
+  if (utilX + utilW > arc.x - g) utilW = Math.max(120, arc.x - g - utilX);
+  if (utilX + utilW > right) utilX = Math.max(left, right - utilW);
+  const util: HudBox = { x: utilX, y: utilY, w: utilW, h: 52 };
   const dps: HudBox = { x: left, y: target.y + target.h + g, w: Math.min(120, vitalsW), h: 36 };
   void hotbar;
   const tracker = placeTracker(
@@ -784,11 +791,13 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const actionMin = 44;
   const actionGap = 4;
   const actionPad = 8;
-  const oneRowW = 4 * actionMin + 3 * actionGap + actionPad;
-  const utilW = !compact ? Math.max(240, oneRowW) : Math.min(oneRowW, Math.max(96, Math.round(innerW * 0.46)));
+  const actionCount = 5;
+  const oneRowW = actionCount * actionMin + (actionCount - 1) * actionGap + actionPad;
+  // Desktop and iPad keep ATK, Next, Interact, the bandage, and Torch on one labeled row.
+  const utilW = !compact ? Math.max(420, oneRowW) : Math.min(Math.max(oneRowW, 156), Math.max(120, Math.round(innerW * 0.52)));
   const actionInner = Math.max(actionMin, utilW - actionPad);
   const actionPer = Math.max(1, Math.floor((actionInner + actionGap) / (actionMin + actionGap)));
-  const actionRows = Math.ceil(4 / actionPer);
+  const actionRows = Math.ceil(actionCount / actionPer);
   const utilH = !compact ? 72 : actionPad + actionRows * actionMin + (actionRows - 1) * actionGap;
   const logH = !compact ? 72 : short ? 64 : 72;
   const logWant = compact ? Math.max(140, Math.min(190, stackW)) : Math.min(340, Math.max(200, Math.round(frame.width * 0.26)));
@@ -934,6 +943,21 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
     within('util', Math.min(maps.x, active.x) - g - utilW, active.y - g - utilH, utilW, utilH),
     within('util', left + width + g, top, utilW, utilH),
   ]);
+  if (compact && util.h < utilH) {
+    const grown = within('util', util.x, Math.max(top, util.y + util.h - utilH), util.w, utilH);
+    if (grown && !overlapsAny(grown, taken)) {
+      util.y = grown.y;
+      util.h = grown.h;
+    } else {
+      const lifted = within('util', Math.max(left, Math.min(util.x, maps.x - g - util.w)), active.y - g - utilH, util.w, utilH);
+      if (lifted && !overlapsAny(lifted, taken)) {
+        util.x = lifted.x;
+        util.y = lifted.y;
+        util.w = lifted.w;
+        util.h = lifted.h;
+      }
+    }
+  }
   taken.push(util);
 
   const sit = place('sit', [
@@ -1098,12 +1122,13 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
   const heightRatio = gearSheet
     ? short ? 0.92 : compact ? 0.68 : 0.76
     : kind === 'maps' ? 0.96
-    : kind === 'voyage' || kind === 'book' ? (compact ? 0.86 : 0.8)
+    : kind === 'voyage' || kind === 'book' ? (compact ? 0.92 : 0.8)
+    : kind === 'dialogue' && wideShort ? 0.94
     : kind === 'settings' || kind === 'controls' ? (compact ? 0.94 : 0.74) : compact ? 0.56 : 0.68;
   const preferH = Math.round(frame.height * heightRatio);
   const roomW = Math.max(32, frame.width - margin * 2);
   const roomH = Math.max(32, frame.height - margin * 2);
-  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps'
+  const heightCap = kind === 'voyage' || kind === 'book' || kind === 'settings' || kind === 'controls' || kind === 'maps' || (kind === 'dialogue' && wideShort)
     ? Math.round(frame.height * 0.96)
     : compact ? 440 : 700;
   const w = Math.min(preferW, limits.maxW, roomW);

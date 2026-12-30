@@ -90,7 +90,6 @@ function namedHall(map: MapData | undefined): map is MapData {
   if (!map) return false;
   if (map.width >= 80) return false;
   if (map.zoneId === 'house' || map.zoneId === 'barrow') return false;
-  if (map.zoneId.startsWith('room_')) return false;
   return true;
 }
 
@@ -100,7 +99,12 @@ function currentLandingOk(city: MapData, door: Spawn, exit: Spawn): boolean {
   return landingOk(city, door, exit.toX, exit.toY);
 }
 
-/** Seat every named hall exit in the ten home cities in front of its own street door. */
+function landingClipped(city: MapData, x: number, y: number): boolean {
+  if (tileCollision(city, x, y) !== 0) return true;
+  return bodyBlocked(city, x, y, FOOT_RX, FOOT_RY, false);
+}
+
+/** Seat every named hall, house, and rented-room exit in the ten home cities in front of its own street door. */
 export function alignNamedBuildingExits(zones: Map<string, MapData> | Record<string, MapData>): number {
   const maps = mapsOf(zones);
   let moved = 0;
@@ -113,7 +117,8 @@ export function alignNamedBuildingExits(zones: Map<string, MapData> | Record<str
       if (!namedHall(hall)) continue;
       const exit = hall.spawns.find((spawn) => spawn.kind === 'door' && spawn.toZone === cityId);
       if (!exit) continue;
-      if (currentLandingOk(city, door, exit)) continue;
+      const clipped = exit.toX !== undefined && exit.toY !== undefined && landingClipped(city, exit.toX, exit.toY);
+      if (!clipped && currentLandingOk(city, door, exit)) continue;
       const spot = pickLanding(city, door);
       if (!spot) continue;
       exit.toZone = cityId;
