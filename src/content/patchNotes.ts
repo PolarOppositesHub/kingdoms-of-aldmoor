@@ -17,9 +17,21 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.4.4';
+export const PATCH_NOTES_VERSION = '0.4.5';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'responsive-hud-reset',
+    label: 'Phone HUD Reset',
+    version: 'v0.4.5',
+    date: '2026-12-31',
+    notes: [
+      'Reset puts the play HUD back on the edges of the screen you are holding, including a closed foldable, an open inner screen, and landscape.',
+      'Turning the phone or opening a foldable no longer leaves Menu, maps, Sit, and the action buttons sitting over the middle of the room.',
+      'Phone buttons stay at a compact 44-pixel size, and the action row, quest line, map buttons, and first-walk tip sit in the margin around an interior room.',
+      'A layout you dragged on one screen shape stays with that shape, so a portrait tweak does not follow you into landscape.',
+    ],
+  },
   {
     id: 'maps-session-reset',
     label: 'Maps Reopen',

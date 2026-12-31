@@ -155,6 +155,7 @@ export class WorldScene extends Phaser.Scene {
   private placeLabels: Phaser.GameObjects.Text[] = [];
   private zoom = 3;
   private zoomPersistAt = 0;
+  private viewStamp = '';
   private pinch: { dist: number; zoom: number } | null = null;
   private bolts: { dot: Phaser.GameObjects.Arc; x: number; y: number; tx: number; ty: number; t: number; speed: number }[] = [];
   private fields: { g: Phaser.GameObjects.Graphics; life: number }[] = [];
@@ -1643,6 +1644,11 @@ export class WorldScene extends Phaser.Scene {
     this.cam.useBounds = false;
     this.applyZoom();
     this.cam.setScroll(scroll.scrollX, scroll.scrollY);
+    const stamp = `${this.mapData.zoneId}:${this.zoom}:${mapW}:${mapH}:${viewW}:${viewH}`;
+    if (stamp !== this.viewStamp) {
+      this.viewStamp = stamp;
+      window.dispatchEvent(new Event('aldmoor-view'));
+    }
   }
 
   private flyCoin(x: number, y: number): void {

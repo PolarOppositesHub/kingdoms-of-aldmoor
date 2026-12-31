@@ -51,12 +51,49 @@ export function viewRect(viewW: number, viewH: number): Rect {
 }
 
 /**
+ * Rim a tight room leaves for the play HUD. Landscape phones need a band
+ * above and below the doorway. An open foldable needs a side rail and a
+ * bottom band. The room stays centered in the full view.
+ */
+export function interiorFrame(viewW: number, viewH: number): Rect {
+  const width = Math.max(1, viewW);
+  const height = Math.max(1, viewH);
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  const land = width > height;
+  let top = 0;
+  let right = 0;
+  let bottom = 0;
+  let left = 0;
+  if (short <= 500 && land) {
+    top = 68;
+    bottom = 72;
+  } else if (!land && short <= 500 && height <= 800) {
+    top = height <= 700 ? 286 : 258;
+    bottom = height <= 700 ? 196 : 176;
+  } else if (short >= 740 && short <= 840 && long <= 900) {
+    top = 124;
+    bottom = 136;
+    left = 64;
+    right = 64;
+  }
+  return {
+    x: left,
+    y: top,
+    w: Math.max(64, width - left - right),
+    h: Math.max(64, height - top - bottom),
+  };
+}
+
+/**
  * Zoom to draw. A chosen zoom is kept indoors and outdoors, then clamped
  * for this screen. With no choice, a tight room still frames itself in the view.
  */
 export function zoomForPlace(chosen: number | null, place: ZoomPlace): number {
   if (chosen == null || !Number.isFinite(chosen)) {
-    return isTightRoom(place.mapW, place.mapH) ? interiorZoom(place.mapW, place.mapH, viewRect(place.viewW, place.viewH)) : defaultZoom(place.viewW, place.viewH);
+    return isTightRoom(place.mapW, place.mapH)
+      ? interiorZoom(place.mapW, place.mapH, interiorFrame(place.viewW, place.viewH), place.viewW <= 500 && place.viewH <= 700 ? 1 : 1.25)
+      : defaultZoom(place.viewW, place.viewH);
   }
   return clampZoomForView(chosen, place.viewW, place.viewH);
 }
@@ -139,11 +176,11 @@ export function clearRect(viewW: number, viewH: number, blocks: Rect[]): Rect {
 }
 
 /** Fit a tight room into the given frame, a little inside the edges. */
-export function interiorZoom(mapW: number, mapH: number, clear: Rect): number {
+export function interiorZoom(mapW: number, mapH: number, clear: Rect, floor = 1.25): number {
   const availW = Math.max(64, clear.w - 12);
   const availH = Math.max(64, clear.h - 12);
   const zoom = Math.min(availW / mapW, availH / mapH);
-  return Math.max(1.25, Math.min(6, Math.floor(zoom * 4) / 4));
+  return Math.max(floor, Math.min(6, Math.floor(zoom * 4) / 4));
 }
 
 export interface FollowInput {

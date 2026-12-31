@@ -795,9 +795,22 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
     gap: 2px;
   }
   #app[data-layout="portrait"] .util-row.is-fit > .hud-scale > button:not(.drag-handle):not(.resize-handle):not(.util-atk) {
-    flex: 1 1 calc(50% - 1px);
+    flex: 0 0 calc(50% - 1px);
+    width: calc(50% - 1px);
     max-width: calc(50% - 1px);
     min-width: 0;
+    height: var(--action-size, 44px);
+  }
+}
+html[data-hud-density="compact"] .util-row.is-fit > .hud-scale > button:not(.drag-handle):not(.resize-handle) {
+  flex: 0 1 auto;
+  min-width: var(--action-size, 44px);
+  max-width: 76px;
+  height: var(--action-size, 44px);
+}
+@media (min-width: 501px) {
+  #app[data-layout="portrait"] .util-row.is-fit > .hud-scale {
+    flex-wrap: nowrap;
   }
 }
 .menu-row.is-fit > .hud-scale { display: flex; width: 100%; height: 100%; }
@@ -869,7 +882,7 @@ html[data-hud-lock="0"] .drag-handle { pointer-events: auto; }
   height: 100%;
 }
 @media (max-height: 500px) {
-  .corner-tools.is-fit > .hud-scale { flex-direction: row; }
+  .corner-tools.is-fit:not(.is-sized) > .hud-scale { flex-direction: column; }
 }
 .corner-tools.is-fit > .hud-scale .corner-btn {
   width: 44px;
@@ -1054,6 +1067,18 @@ html[data-hud-density="regular"] .util-row.is-fit:not(.is-sized) {
   font-size: 15px;
   pointer-events: none;
   color: var(--hud-text);
+}
+html[data-hud-density="compact"] #toast {
+  padding: 6px 8px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+@media (max-height: 700px), (max-width: 360px) {
+  #toast {
+    padding: 4px 8px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
 }
 .build-chip {
   position: fixed;
@@ -3483,14 +3508,14 @@ strong.rarity-orange, .pop-name.rarity-orange { color: #e89a3c; }
   left: 8px;
   width: 56px;
   height: 56px;
-  bottom: calc(200px + var(--sab));
+  bottom: calc(108px + var(--sab));
 }
 @media (max-width: 340px) {
   #app[data-layout="portrait"] .minimap {
     left: 8px;
     width: 52px;
     height: 52px;
-    bottom: calc(198px + var(--sab));
+    bottom: calc(104px + var(--sab));
   }
 }
 @media (max-width: 340px) {

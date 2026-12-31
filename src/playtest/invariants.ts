@@ -24,6 +24,8 @@ const HUD_SELECTORS: Array<[string, string]> = [
   ['atk', '.atk'],
   ['log', '#log'],
   ['place', '#place'],
+  ['toast', '#toast'],
+  ['minimap', '#minimap'],
 ];
 
 export async function hudOverlaps(page: Page): Promise<OverlapHit[]> {
