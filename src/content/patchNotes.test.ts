@@ -45,6 +45,8 @@ describe('patch notes chronicle', () => {
     const latest = latestPatchNote();
     expect(latest.id).toBe('responsive-hud-reset');
     expect(latest.label).toBe('Phone HUD Reset');
+    expect(PATCH_NOTES.some((note) => note.id === 'maps-session-reset')).toBe(true);
+    expect(PATCH_NOTES.some((note) => note.id === 'interior-camera')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'class-identity-and-help')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'balance-and-bridges')).toBe(true);
     expect(PATCH_NOTES.some((note) => note.id === 'loot-and-itemization')).toBe(true);
