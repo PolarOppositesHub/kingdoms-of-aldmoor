@@ -2034,6 +2034,14 @@ function openSheetIds(state: GameState, showDetail: boolean): SheetId[] {
   return ids;
 }
 
+let mapsWasOpen = false;
+
+function closeMapsSession(): void {
+  if (!mapsWasOpen) return;
+  mapsWasOpen = false;
+  noteMapsClosed();
+}
+
 function paintPanel(
   panel: HTMLElement,
   state: GameState,
@@ -2052,6 +2060,7 @@ function paintPanel(
     if (backdrop) backdrop.hidden = true;
     host.innerHTML = '';
     delete panel.dataset.kind;
+    closeMapsSession();
     return 0;
   }
   const kept = new Map<string, number>();
@@ -2099,10 +2108,7 @@ function paintPanel(
   delete panel.dataset.kind;
   host.innerHTML = parts.join('');
   if (ids.includes('maps')) paintMaps(host, state, api);
-  else if (mapsWasOpen) {
-    mapsWasOpen = false;
-    noteMapsClosed();
-  }
+  else closeMapsSession();
   for (const sheet of host.querySelectorAll<HTMLElement>('.sheet')) {
     const kind = sheet.dataset.sheet;
     if (!kind) continue;
@@ -2469,8 +2475,6 @@ function journalHtml(state: GameState, api: GameApi, abandonId: string, folds: J
   ].join('');
   return windowHtml('journal', 'Quest Journal', 'What you have sworn to do, and what you have already finished.', body);
 }
-
-let mapsWasOpen = false;
 
 function bindGearHold(panel: HTMLElement, onHold: (host: HTMLElement) => void): void {
   let timer = 0;

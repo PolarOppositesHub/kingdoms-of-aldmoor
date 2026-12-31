@@ -17,9 +17,19 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.4.3';
+export const PATCH_NOTES_VERSION = '0.4.4';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'maps-session-reset',
+    label: 'Maps Reopen',
+    version: 'v0.4.4',
+    date: '2026-12-31',
+    notes: [
+      'Closing Maps and opening it again shows the zone you are standing in, including an inn or other interior and the parent place above it.',
+      'Switching between Zone and World while Maps stays open still keeps that choice until you close the sheet.',
+    ],
+  },
   {
     id: 'interior-camera',
     label: 'Interior Camera',
