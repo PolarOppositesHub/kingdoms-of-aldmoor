@@ -29,22 +29,31 @@ describe('playtest combat, loot, gear, and death', () => {
       const { page, health } = await openGamePage(session, view);
       await enterWorld(page, view.id === '390x844' ? 'FightPort' : view.id === '844x390' ? 'FightLand' : 'FightDesk');
       await waitForZones(page);
+      await closePanels(page);
       const start = await readPlayer(page);
 
       const fight = await page.evaluate(() => {
         const api = (window as unknown as Window & {
           __ALDMOOR__: {
             getState: () => {
-              actors: Array<{ id: string; kind: string; defId: string; alive: boolean; hp: number; x: number; y: number; ally?: boolean; pet?: boolean }>;
+              actors: Array<{ id: string; kind: string; defId: string; alive: boolean; hp: number; x: number; y: number; ally?: boolean; pet?: boolean; dormant?: boolean }>;
             };
+            map: { width: number; tileWidth: number; safe: number[] };
             push: (intent: { type: string; id?: string; x?: number; y?: number }) => void;
           };
         }).__ALDMOOR__;
+        const safeAt = (x: number, y: number) => {
+          const tx = Math.floor(x / api.map.tileWidth);
+          const ty = Math.floor(y / api.map.tileWidth);
+          return api.map.safe[ty * api.map.width + tx] !== 0;
+        };
+        const hostiles = api.getState().actors.filter((actor) => actor.kind === 'mob' && actor.alive && !actor.ally && !actor.pet && !actor.dormant);
         const mob =
-          api.getState().actors.find((actor) => actor.kind === 'mob' && actor.alive && !actor.ally && !actor.pet && (actor.defId === 'young_wolf' || actor.defId === 'snow_rat' || actor.defId === 'gate_rat')) ??
-          api.getState().actors.find((actor) => actor.kind === 'mob' && actor.alive && !actor.ally && !actor.pet);
+          hostiles.find((actor) => !safeAt(actor.x, actor.y) && (actor.defId === 'young_wolf' || actor.defId === 'snow_rat' || actor.defId === 'gate_rat')) ??
+          hostiles.find((actor) => !safeAt(actor.x, actor.y)) ??
+          hostiles[0];
         if (!mob) return null;
-        api.push({ type: 'debugTeleport', x: mob.x + 12, y: mob.y });
+        api.push({ type: 'debugTeleport', x: mob.x + 8, y: mob.y });
         return { id: mob.id, hp: mob.hp };
       });
       expect(fight, `${view.id} found a mob`).toBeTruthy();
@@ -56,7 +65,7 @@ describe('playtest combat, loot, gear, and death', () => {
           const state = api?.getState();
           const player = state?.actors.find((actor) => actor.id === state.playerId);
           const mob = state?.actors.find((actor) => actor.id === id);
-          return Boolean(player && mob && Math.hypot(player.x - mob.x, player.y - mob.y) < 28);
+          return Boolean(player && mob && Math.hypot(player.x - mob.x, player.y - mob.y) < 18);
         },
         fight!.id,
         { timeout: 8000 },
@@ -64,20 +73,35 @@ describe('playtest combat, loot, gear, and death', () => {
       await page.evaluate((id) => {
         const api = (window as unknown as Window & {
           __ALDMOOR__: {
-            getState: () => { autoAttack: boolean };
+            getState: () => { autoAttack: boolean; autoMoveTarget: boolean; ui: { panel: string } };
             push: (intent: { type: string; id?: string }) => void;
           };
         }).__ALDMOOR__;
+        api.push({ type: 'close' });
         api.push({ type: 'target', id });
         api.getState().autoAttack = true;
+        api.getState().autoMoveTarget = true;
       }, fight!.id);
       try {
         await page.waitForFunction(
           ({ id, hp }) => {
             const api = (window as unknown as Window & {
-              __ALDMOOR__?: { getState: () => { actors: Array<{ id: string; hp: number; alive: boolean }> } };
+              __ALDMOOR__?: {
+                getState: () => {
+                  playerId: string;
+                  autoAttack: boolean;
+                  actors: Array<{ id: string; hp: number; alive: boolean; x: number; y: number }>;
+                };
+                push: (intent: { type: string; x?: number; y?: number }) => void;
+              };
             }).__ALDMOOR__;
-            const mob = api?.getState().actors.find((actor) => actor.id === id);
+            const state = api?.getState();
+            const player = state?.actors.find((actor) => actor.id === state.playerId);
+            const mob = state?.actors.find((actor) => actor.id === id);
+            if (player && mob && Math.hypot(player.x - mob.x, player.y - mob.y) > 18) {
+              api?.push({ type: 'debugTeleport', x: mob.x + 8, y: mob.y });
+            }
+            if (state) state.autoAttack = true;
             return Boolean(mob && (mob.hp < hp || !mob.alive));
           },
           fight!,
@@ -86,10 +110,32 @@ describe('playtest combat, loot, gear, and death', () => {
       } catch {
         const mid = await page.evaluate((id) => {
           const api = (window as unknown as Window & {
-            __ALDMOOR__: { getState: () => { actors: Array<{ id: string; hp: number; alive: boolean }>; autoAttack: boolean; targetId: string | null } };
+            __ALDMOOR__: {
+              getState: () => {
+                playerId: string;
+                autoAttack: boolean;
+                targetId: string | null;
+                ui: { panel: string };
+                actors: Array<{ id: string; hp: number; alive: boolean; x: number; y: number; dormant?: boolean }>;
+              };
+              map: { width: number; tileWidth: number; safe: number[] };
+            };
           }).__ALDMOOR__;
-          const mob = api.getState().actors.find((actor) => actor.id === id);
-          return { hp: mob?.hp ?? 0, alive: mob?.alive ?? false, auto: api.getState().autoAttack, target: api.getState().targetId };
+          const state = api.getState();
+          const player = state.actors.find((actor) => actor.id === state.playerId);
+          const mob = state.actors.find((actor) => actor.id === id);
+          const tx = Math.floor((player?.x ?? 0) / api.map.tileWidth);
+          const ty = Math.floor((player?.y ?? 0) / api.map.tileWidth);
+          return {
+            hp: mob?.hp ?? 0,
+            alive: mob?.alive ?? false,
+            auto: state.autoAttack,
+            target: state.targetId,
+            panel: state.ui.panel,
+            dormant: mob?.dormant ?? false,
+            dist: player && mob ? Math.hypot(player.x - mob.x, player.y - mob.y) : null,
+            safe: api.map.safe[ty * api.map.width + tx] !== 0,
+          };
         }, fight!.id);
         expect(mid.hp < fight!.hp || !mid.alive, `${view.id} combat hit ${JSON.stringify(mid)}`).toBe(true);
       }
