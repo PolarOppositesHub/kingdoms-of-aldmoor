@@ -78,10 +78,13 @@ One map: Hoffender, a snowy fjord hold, and the Frostmere Wilds outside its nort
 
 ```bash
 npm test
+npm run playtest
 npm run build
 ```
 
-`npm test` runs the simulation: movement, combat, trade, social wolves, and the Hoffender map load. The renderer is not imported there. Rules advance on a fixed tick with a seeded RNG, and every change a player makes is an intent (`move`, `attack`, `buy`, …). That is the seam a later co-op server can sit on. Content lives in `src/content/*.json`. The map is Tiled JSON at `src/assets/hoffender.tmj`.
+`npm test` and `npm run playtest` run the same full suite: simulation checks plus the browser playtests. The simulation covers movement, combat, trade, social wolves, and map loads on a fixed tick with a seeded RNG. Every change a player makes is an intent (`move`, `attack`, `buy`, …). That is the seam a later co-op server can sit on. Content lives in `src/content/*.json`. The map is Tiled JSON at `src/assets/hoffender.tmj`.
+
+`npm run playtest:e2e` runs only the new browser playtests in `src/playtest`. Those walk title and saves, movement, every interior, shops, combat, quests, maps, Help, and HUD health at 390×844, 844×390, and 1280×800. Bug screenshots land in `test-results/playtest/`.
 
 `node tools/build-art.mjs` redraws the original tiles, sprites, and map. `node tools/feel-check.mjs` (with `npm run preview` already running) walks the phone-sized loop in a browser.
 
