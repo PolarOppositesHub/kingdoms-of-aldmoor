@@ -10,7 +10,7 @@ export const PLAYTEST_VIEWS = [
   { id: '1280x800', width: 1280, height: 800 },
 ] as const;
 
-export type PlaytestView = (typeof PLAYTEST_VIEWS)[number];
+export type PlaytestView = { id: string; width: number; height: number };
 
 export interface HealthLog {
   consoleErrors: string[];

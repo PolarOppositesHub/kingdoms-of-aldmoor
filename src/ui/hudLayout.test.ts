@@ -718,10 +718,12 @@ describe('layout buckets and snapping', () => {
     expect(layoutBucket(1366, 1024)).toBe('tablet-landscape');
     expect(layoutBucket(1440, 900)).toBe('desktop');
     expect(hudSpotFor(old, 'vitals', 390, 844)).toEqual({ x: 12, y: 40 });
-    expect(hudSpotFor(old, 'pad', 1440, 900)).toEqual({ x: 4, y: 9 });
+    expect(hudSpotFor(old, 'pad', 844, 390)).toEqual({ x: 4, y: 9 });
+    expect(hudSpotFor(old, 'pad', 1440, 900)).toBeUndefined();
+    expect(hudSpotFor(old, 'vitals', 1024, 1366)).toBeUndefined();
     old.buckets = { 'phone-portrait': { vitals: { x: 30, y: 50 } } };
     expect(hudSpotFor(old, 'vitals', 390, 844)).toEqual({ x: 30, y: 50 });
-    expect(hudSpotFor(old, 'vitals', 1024, 1366)).toEqual({ x: 12, y: 40 });
+    expect(hudSpotFor(old, 'vitals', 1024, 1366)).toBeUndefined();
   });
 
   it('snaps a window flush to a neighbor and leaves a far window alone', () => {
@@ -733,6 +735,66 @@ describe('layout buckets and snapping', () => {
     expect(far.x).toBe(400);
     expect(far.y).toBe(300);
     expect(SNAP_PX).toBeGreaterThan(6);
+  });
+
+  it('keeps phone defaults on the rim across the recent smartphone matrix', () => {
+    const screens: Array<[number, number]> = [
+      [320, 740],
+      [360, 780],
+      [375, 667],
+      [375, 812],
+      [390, 844],
+      [393, 852],
+      [402, 874],
+      [430, 932],
+      [440, 956],
+      [667, 375],
+      [844, 390],
+      [852, 393],
+      [932, 430],
+      [712, 780],
+      [768, 840],
+      [840, 768],
+      [900, 800],
+      [1280, 800],
+    ];
+    for (const [width, height] of screens) {
+      const mode: HudMode = width / height > 0.92 ? 'wide' : 'portrait';
+      const hotbar = defaultHotbarStyle(width, height);
+      const hidden: HudId = hotbar === 'arc' ? 'hotbar-a' : 'hotbar-b';
+      const boxes = Object.fromEntries(HUD_IDS.map((id) => [id, defaultHudBox(id, mode, width, height, undefined, { hotbar })])) as Record<HudId, HudBoxOf>;
+      const visible = HUD_IDS.filter((id) => id !== hidden && id !== 'pet' && id !== 'dps' && id !== 'help');
+      for (const id of visible) {
+        const box = boxes[id];
+        expect(box.x, `${width}x${height} ${id} x`).toBeGreaterThanOrEqual(0);
+        expect(box.y, `${width}x${height} ${id} y`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.w, `${width}x${height} ${id} right`).toBeLessThanOrEqual(width);
+        expect(box.y + box.h, `${width}x${height} ${id} bottom`).toBeLessThanOrEqual(height);
+      }
+      for (let i = 0; i < visible.length; i += 1) {
+        for (let j = i + 1; j < visible.length; j += 1) {
+          expect(windowsOverlap(boxes[visible[i]], boxes[visible[j]]), `${width}x${height} ${visible[i]} overlaps ${visible[j]}`).toBe(false);
+        }
+      }
+      const play = { x: width * 0.36, y: height * 0.36, w: width * 0.28, h: height * 0.28 };
+      for (const id of ['menu', 'maps', 'sit', 'util', 'log'] as const) {
+        const box = boxes[id];
+        const cx = box.x + box.w / 2;
+        const cy = box.y + box.h / 2;
+        const centerInside = cx >= play.x && cx <= play.x + play.w && cy >= play.y && cy <= play.y + play.h;
+        expect(centerInside, `${width}x${height} ${id} center sits in the playfield`).toBe(false);
+      }
+    }
+  });
+
+  it('scales a customized phone layout when the same orientation changes size', () => {
+    const file = defaultHudLayout();
+    file.buckets = { 'phone-portrait': { menu: { x: 280, y: 120, w: 88, h: 52 } } };
+    file.bucketViews = { 'phone-portrait': { w: 390, h: 844 } };
+    const scaled = hudSpotFor(file, 'menu', 360, 780);
+    expect(scaled?.x).toBe(Math.round(280 * (360 / 390)));
+    expect(scaled?.y).toBe(Math.round(120 * (780 / 844)));
+    expect(hudSpotFor(file, 'menu', 844, 390)).toBeUndefined();
   });
 
   it('keeps the default quest tracker off the lock and help column on phones', () => {
