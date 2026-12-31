@@ -89,7 +89,15 @@ describe('playtest movement, collision, and zones', () => {
         const button = document.querySelector('#pad .dir.right');
         button?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch' }));
       });
-      await page.waitForTimeout(900);
+      await page.waitForFunction(
+        ({ x, y }) => {
+          const api = (window as unknown as Window & { __ALDMOOR__?: { getState: () => { playerId: string; actors: Array<{ id: string; x: number; y: number }> } } }).__ALDMOOR__;
+          const player = api?.getState().actors.find((actor) => actor.id === api.getState().playerId);
+          return Boolean(player && Math.hypot(player.x - x, player.y - y) > 6);
+        },
+        { x: beforePad.x, y: beforePad.y },
+        { timeout: 4000 },
+      );
       await page.evaluate(() => {
         const button = document.querySelector('#pad .dir.right');
         button?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch' }));
@@ -101,7 +109,15 @@ describe('playtest movement, collision, and zones', () => {
       const canvas = await page.locator('#map-slot canvas').boundingBox();
       expect(canvas).toBeTruthy();
       await page.mouse.click(canvas!.x + canvas!.width / 2, canvas!.y + canvas!.height / 2 + 36);
-      await page.waitForTimeout(700);
+      await page.waitForFunction(
+        ({ x, y }) => {
+          const api = (window as unknown as Window & { __ALDMOOR__?: { getState: () => { playerId: string; actors: Array<{ id: string; x: number; y: number }> } } }).__ALDMOOR__;
+          const player = api?.getState().actors.find((actor) => actor.id === api.getState().playerId);
+          return Boolean(player && Math.hypot(player.x - x, player.y - y) > 4);
+        },
+        { x: beforeTap.x, y: beforeTap.y },
+        { timeout: 4000 },
+      );
       const tapped = await readPlayer(page);
       expect(Math.hypot(tapped.x - beforeTap.x, tapped.y - beforeTap.y), `${view.id} tap-to-move`).toBeGreaterThan(4);
 
