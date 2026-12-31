@@ -59,7 +59,10 @@ export function scaleReflowWindow(el: HTMLElement, id: string): void {
   const availW = host.clientWidth - padX;
   const availH = host.clientHeight - padY;
   if (availW < 8 || availH < 8) return;
-  const grid = fitActionSize(availW, availH, buttons.length, { gap });
+  const short = Math.min(window.innerWidth, window.innerHeight);
+  const long = Math.max(window.innerWidth, window.innerHeight);
+  const compact = short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+  const grid = fitActionSize(availW, availH, buttons.length, { gap, cap: compact ? 44 : undefined });
   host.style.setProperty('--action-size', `${grid.size}px`);
   host.dataset.actionSize = String(grid.size);
   host.dataset.actionFit = grid.fits ? '1' : '0';

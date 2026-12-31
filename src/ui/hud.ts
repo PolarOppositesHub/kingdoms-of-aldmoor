@@ -1267,6 +1267,7 @@ export function mountHud(api: GameApi): void {
   const showToast = (text: string) => {
     toast.textContent = text;
     toast.hidden = false;
+    layoutCtl?.refresh();
     window.setTimeout(() => {
       if (toast.textContent === text) toast.hidden = true;
     }, 4600);

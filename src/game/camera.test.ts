@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorZoom, isTightRoom, preferStoredZoom, screenOf, viewRect, zoomBand, zoomForPlace, type Rect } from './camera';
+import { clampZoomForView, clearRect, defaultZoom, followScroll, interiorFrame, interiorZoom, isTightRoom, preferStoredZoom, screenOf, viewRect, zoomBand, zoomForPlace, type Rect } from './camera';
 import { parseZoomRecord, readCameraZoom, serializeZoomRecord, writeCameraZoom, type ZoomStore } from './zoomStore';
 
 /** HUD stacks used at the four sizes the owner plays. Portrait windows overlay the map. */
@@ -326,7 +326,12 @@ describe('camera zoom persistence', () => {
 
   it('uses the room fit and the outdoor default until the player chooses a zoom', () => {
     const clear = clearRect(phone.viewW, phone.viewH, hudBlocks(phone.viewW, phone.viewH));
-    expect(zoomForPlace(null, { ...phone, ...room, clear })).toBe(interiorZoom(room.mapW, room.mapH, viewRect(phone.viewW, phone.viewH)));
+    expect(zoomForPlace(null, { ...phone, ...room, clear })).toBe(interiorZoom(room.mapW, room.mapH, interiorFrame(phone.viewW, phone.viewH)));
+    expect(zoomForPlace(null, { viewW: 375, viewH: 667, ...room, clear })).toBe(interiorZoom(room.mapW, room.mapH, interiorFrame(375, 667), 1));
+    expect(interiorFrame(844, 390).h).toBeLessThan(390);
+    expect(interiorFrame(768, 840).w).toBeLessThan(768);
+    expect(interiorFrame(390, 844)).toEqual(viewRect(390, 844));
+    expect(interiorFrame(375, 667).y).toBeGreaterThan(200);
     expect(zoomForPlace(null, { ...phone, ...town, clear })).toBe(defaultZoom(phone.viewW, phone.viewH));
   });
 });

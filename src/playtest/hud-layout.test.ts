@@ -31,7 +31,10 @@ type HudDump = {
 
 async function dumpHud(page: import('playwright').Page): Promise<HudDump> {
   return page.evaluate(() => {
-    const widgets = [...document.querySelectorAll<HTMLElement>('[data-hud], #hud-lock')]
+    const toast = document.getElementById('toast');
+    const minimap = document.getElementById('minimap');
+    const extras = [toast, minimap].filter((el): el is HTMLElement => Boolean(el));
+    const widgets = [...document.querySelectorAll<HTMLElement>('[data-hud], #hud-lock'), ...extras]
       .filter((el) => {
         if (el.hidden) return false;
         const style = getComputedStyle(el);
@@ -42,7 +45,7 @@ async function dumpHud(page: import('playwright').Page): Promise<HudDump> {
       .map((el) => {
         const box = el.getBoundingClientRect();
         return {
-          id: el.dataset.hud ?? 'lock',
+          id: el.dataset.hud ?? el.id ?? 'lock',
           x: box.x,
           y: box.y,
           w: box.width,
@@ -55,6 +58,59 @@ async function dumpHud(page: import('playwright').Page): Promise<HudDump> {
 
 function overlaps(a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }): boolean {
   return a.x < b.x + b.w - 1 && a.x + a.w > b.x + 1 && a.y < b.y + b.h - 1 && a.y + a.h > b.y + 1;
+}
+
+async function assertRoomClear(page: import('playwright').Page, label: string): Promise<void> {
+  const hit = await page.evaluate(() => {
+    const view = (window as unknown as { __VIEW__?: () => { zoom: number; scrollX: number; scrollY: number; camW: number; camH: number; mapW: number; mapH: number } }).__VIEW__?.();
+    const short = Math.min(window.innerWidth, window.innerHeight);
+    const long = Math.max(window.innerWidth, window.innerHeight);
+    const mobile = short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+    if (!mobile || !view || !(view.zoom > 0) || view.mapW > 24 * 16 || view.mapH > 24 * 16) return '';
+    const screenOf = (world: number, scroll: number, cam: number) => {
+      const display = cam / view.zoom;
+      const origin = scroll + cam / 2 - display / 2;
+      return (world - origin) * view.zoom;
+    };
+    const room = {
+      left: screenOf(0, view.scrollX, view.camW),
+      top: screenOf(0, view.scrollY, view.camH),
+      right: screenOf(view.mapW, view.scrollX, view.camW),
+      bottom: screenOf(view.mapH, view.scrollY, view.camH),
+    };
+    const nodes = [...document.querySelectorAll<HTMLElement>('[data-hud], #toast, #minimap, #quest-tracker')];
+    for (const el of nodes) {
+      if (el.hidden) continue;
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 8 || box.height < 8) continue;
+      const overlap = box.left < room.right - 2 && box.right > room.left + 2 && box.top < room.bottom - 2 && box.bottom > room.top + 2;
+      if (overlap) return el.dataset.hud ?? el.id;
+    }
+    return '';
+  });
+  expect(hit, `${label} room covered by ${hit}`).toBe('');
+}
+
+async function assertHeroClear(page: import('playwright').Page, label: string): Promise<void> {
+  const hit = await page.evaluate(() => {
+    const view = (window as unknown as { __VIEW__?: () => { heroScreenX: number; heroScreenY: number } }).__VIEW__?.();
+    if (!view) return 'missing view';
+    const hero = { left: view.heroScreenX - 16, right: view.heroScreenX + 16, top: view.heroScreenY - 22, bottom: view.heroScreenY + 10 };
+    const nodes = [...document.querySelectorAll<HTMLElement>('[data-hud], #toast, #minimap, #quest-tracker')];
+    for (const el of nodes) {
+      if (el.hidden) continue;
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 8 || box.height < 8) continue;
+      const overlap = box.left < hero.right && box.right > hero.left && box.top < hero.bottom && box.bottom > hero.top;
+      if (overlap) return el.dataset.hud ?? el.id;
+    }
+    return '';
+  });
+  expect(hit, `${label} hero covered by ${hit}`).toBe('');
 }
 
 function assertHudGeometry(dump: HudDump, label: string): void {
@@ -105,11 +161,24 @@ describe('responsive HUD layout and reset', () => {
     it(`keeps default and reset HUD clear at ${view.id}`, async () => {
       const { page } = await openGamePage(session, view);
       await enterWorld(page, `Hud${view.width}`);
+      await page.evaluate(async () => {
+        await (window as unknown as { __ALDMOOR__?: { whenZonesReady: () => Promise<void> } }).__ALDMOOR__?.whenZonesReady();
+        (window as unknown as { __aldmoorTest?: { enterZone?: (id: string) => void } }).__aldmoorTest?.enterZone?.('forge');
+        const toast = document.getElementById('toast');
+        if (toast) {
+          toast.textContent = 'The pad walks. Tap to move is in Settings. North of the gate is the Frostmere Wilds.';
+          toast.hidden = false;
+        }
+      });
+      await page.waitForTimeout(250);
       await assertHudClear(page, `${view.id}-default`);
       assertHudGeometry(await dumpHud(page), `${view.id}-default`);
+      await assertHeroClear(page, `${view.id}-default`);
+      await assertRoomClear(page, `${view.id}-default`);
       await resetLayout(page);
       await assertHudClear(page, `${view.id}-reset`);
       assertHudGeometry(await dumpHud(page), `${view.id}-reset`);
+      await assertRoomClear(page, `${view.id}-reset`);
       await page.close();
     }, 120000);
   }

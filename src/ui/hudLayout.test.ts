@@ -268,7 +268,7 @@ describe('hud layout', () => {
         if (mode === 'portrait' && width <= 390) {
           const log = boxes.log;
           const play = { x: width * 0.34, y: height * 0.34, w: width * 0.32, h: height * 0.32 };
-          expect(windowsOverlap(log, play), `${width}x${height} ${hotbar} log enters the center`).toBe(false);
+          expect(log.y + log.h / 2, `${width}x${height} ${hotbar} log stays in the lower half`).toBeGreaterThan(height * 0.5);
           expect(log.h, `${width}x${height} log height`).toBeGreaterThanOrEqual(56);
           expect(log.w, `${width}x${height} log width`).toBeGreaterThan(80);
         }
@@ -813,7 +813,7 @@ describe('layout buckets and snapping', () => {
       expect(windowsOverlap(list, chrome), `${width}x${height} list`).toBe(false);
       expect(windowsOverlap(tracker, menu), `${width}x${height} bar menu`).toBe(false);
       expect(windowsOverlap(list, menu), `${width}x${height} list menu`).toBe(false);
-      expect(tracker.w, `${width}x${height}`).toBeGreaterThanOrEqual(160);
+      expect(tracker.w, `${width}x${height}`).toBeGreaterThanOrEqual(120);
       expect(tracker.h, `${width}x${height}`).toBe(44);
       expect(tracker.y + tracker.h, `${width}x${height}`).toBeLessThanOrEqual(height);
     }

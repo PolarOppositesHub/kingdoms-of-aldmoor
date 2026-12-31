@@ -77,7 +77,7 @@ export const HUD_LIMITS: Record<HudId, HudLimits> = {
   'hotbar-b': { minW: 96, minH: 104, maxW: 380, maxH: 420 },
   pad: { minW: 56, minH: 56, maxW: 200, maxH: 200, square: true },
   sit: { minW: 28, minH: 28, maxW: 96, maxH: 96, square: true },
-  maps: { minW: 32, minH: 56, maxW: 88, maxH: 200 },
+  maps: { minW: 32, minH: 56, maxW: 156, maxH: 200 },
   log: { minW: 88, minH: 56, maxW: 560, maxH: 280 },
   util: { minW: 88, minH: 44, maxW: 1600, maxH: 320 },
   menu: { minW: 44, minH: 44, maxW: 240, maxH: 200 },
@@ -814,35 +814,33 @@ function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, Hud
   const vitalsW = Math.min(180, Math.max(132, Math.round((right - left) * 0.22)));
   const vitals = box(left, top, vitalsW, 72);
   const target = box(left, vitals.y + vitals.h + g, vitalsW, 64);
-  const pad = box(left, bottom - 80, 80, 80);
+  const pad = box(left, bottom - 76, 76, 76);
   const arcW = Math.min(210, Math.max(168, right - left - 280));
-  const arcH = hotbar === 'arc' ? Math.min(190, Math.max(140, bottom - top - 64)) : 80;
+  const arcH = hotbar === 'arc' ? Math.min(190, Math.max(148, bottom - top - 64)) : 80;
   const hotB = box(right - (hotbar === 'arc' ? arcW : 180), bottom - (hotbar === 'arc' ? arcH : 150), hotbar === 'arc' ? arcW : 180, hotbar === 'arc' ? Math.min(arcH, bottom - top) : 150);
-  const hotA = box(right - Math.min(268, Math.max(180, right - left - 200)), bottom - 80, Math.min(268, Math.max(180, right - left - 200)), 80);
+  const hotA = box(right - Math.min(248, Math.max(180, right - left - 200)), bottom - 72, Math.min(248, Math.max(180, right - left - 200)), 72);
   const active = hotbar === 'arc' ? hotB : hotA;
   const lockX = Math.round(frame.right) - TOP_RIGHT_EXCLUSION_WIDTH - 8 - 44;
   const menu = box(Math.max(left, lockX - g - 88), top, 88, 52);
   const pet = box(target.x + target.w + g, top, Math.min(160, Math.max(96, menu.x - g - (target.x + target.w + g))), 120);
-  const logBeside = pet.x + pet.w + g;
-  const logFitsBeside = logBeside + 88 <= menu.x - g;
-  const log = logFitsBeside
-    ? box(logBeside, top, Math.min(180, menu.x - g - logBeside), 56)
-    : box(left, Math.max(target.y + target.h, pet.y + pet.h) + g, vitalsW, 56);
+  const railW = Math.min(200, Math.max(vitalsW, 140));
+  const log = box(left, Math.min(pad.y - g - 56, Math.max(target.y + target.h, pet.y + pet.h) + g + 8), railW, 56);
   const rowRoom = active.x - g - (pad.x + pad.w + g);
-  const mapsW = Math.min(120, Math.max(88, rowRoom - 48 - 120 - g * 3));
-  const bottomFits = rowRoom >= mapsW + 48 + 120 + g * 3;
-  const maps = bottomFits
-    ? box(pad.x + pad.w + g, bottom - 56, mapsW, 56)
-    : box(right - 48, menu.y + menu.h + g, 48, Math.min(120, Math.max(56, active.y - g - (menu.y + menu.h + g))));
-  const sit = bottomFits
-    ? box(maps.x + maps.w + g, bottom - 48, 48, 48)
-    : box(pad.x + pad.w + g, bottom - 48, 48, 48);
+  const mapsTop = menu.y + menu.h + g;
+  const maps = box(right - 52, mapsTop, 52, Math.max(96, Math.min(148, active.y - g - mapsTop)));
+  const sit = box(pad.x + pad.w + g, bottom - 44, 44, 44);
   const utilRoom = active.x - g - (sit.x + sit.w + g);
-  const utilW = Math.max(120, Math.min(244, utilRoom));
+  const utilW = Math.max(120, Math.min(236, utilRoom));
   const util = box(Math.max(sit.x + sit.w + g, active.x - g - utilW), bottom - 52, Math.min(utilW, active.x - g - (sit.x + sit.w + g)), 52);
-  const dps = box(Math.min(right - 120, log.x), log.y + log.h + g, 120, 36);
   const help = box(Math.max(left, lockX), top + 52, 44, 44);
-  const tracker = placeTracker([vitals, target, pet, pad, sit, maps, log, util, menu, dps, active, reserve, help], frameLeft, frameTop, frameRight, frameBottom);
+  const dpsBeside = pet.x + pet.w + g;
+  const dps = dpsBeside + 88 <= menu.x - g
+    ? box(dpsBeside, pet.y + pet.h + g, Math.min(120, menu.x - g - dpsBeside), 36)
+    : box(left, Math.min(pad.y - g - 36, Math.max(target.y + target.h, log.y + log.h) + g + 50), Math.min(120, railW), 36);
+  const trackerY = Math.max(target.y + target.h, log.y + log.h) + g;
+  const tracker = box(left, trackerY, railW, 44);
+  const trackerFits = tracker.y + tracker.h + g <= pad.y && !windowsOverlap(tracker, pad) && !windowsOverlap(tracker, log) && !windowsOverlap(tracker, target);
+  const seatedTracker = trackerFits ? tracker : box(left, Math.max(target.y + target.h + g, log.y - g - 44), railW, 44);
   return {
     vitals,
     target,
@@ -853,8 +851,8 @@ function layoutPhoneLand(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, Hud
     log: nudgeClear(log, [vitals, target, menu, reserve, help, pet, pad], frameLeft, frameTop, frameRight, frameBottom),
     util: nudgeClear(util, [pad, maps, sit, active, log], frameLeft, frameTop, frameRight, frameBottom),
     menu: nudgeClear(menu, [vitals, log, reserve, help], frameLeft, frameTop, frameRight, frameBottom),
-    dps: nudgeClear(dps, [vitals, target, pet, log, menu, tracker], frameLeft, frameTop, frameRight, frameBottom),
-    tracker,
+    dps,
+    tracker: seatedTracker,
     help,
     'hotbar-a': hotA,
     'hotbar-b': hotB,
@@ -880,12 +878,12 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
   const short = frame.height <= 700;
   const cramped = frame.height <= 520;
   const narrow = frame.width <= 360;
-  const padSize = cramped ? 72 : narrow ? 88 : short ? 96 : 104;
-  const sitSize = cramped ? 44 : 48;
+  const padSize = cramped ? 68 : narrow ? 72 : short ? 76 : 76;
+  const sitSize = 44;
   const menuW = 88;
   const menuH = 52;
-  const mapsW = 48;
-  const mapsH = cramped ? 56 : frame.height <= 640 ? 96 : short ? 132 : 156;
+  const mapsW = 52;
+  const mapsH = 148;
   const lockX = Math.round(frame.right) - TOP_RIGHT_EXCLUSION_WIDTH - 8 - 44;
   const vitalsW = Math.max(HUD_LIMITS.vitals.minW, Math.min(cramped ? 148 : 168, lockX - g - left, Math.round(frame.width * 0.46)));
   const vitalsH = cramped ? 72 : short ? 88 : 96;
@@ -895,72 +893,74 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
   const pad = box(left, bottom - padSize, padSize, padSize);
   const arcMax = Math.max(196, right - (pad.x + pad.w + g));
   const arcW = Math.min(210, Math.max(196, Math.min(arcMax, right - (pad.x + pad.w + g))));
-  const arcH = cramped ? Math.min(132, Math.max(112, bottom - top - 220)) : 190;
+  const arcH = cramped ? Math.min(132, Math.max(112, bottom - top - 220)) : 184;
   const hotB = box(right - arcW, bottom - Math.min(arcH, bottom - top), arcW, Math.min(arcH, bottom - top));
   const barW = Math.min(268, Math.max(HUD_LIMITS['hotbar-a'].minW, right - (pad.x + pad.w + g)));
   const hotA = box(right - barW, bottom - (cramped ? 72 : 88), barW, cramped ? 72 : 88);
   const active = hotbar === 'arc' ? hotB : hotA;
   const petTop = target.y + target.h + g;
-  const petRoom = Math.max(HUD_LIMITS.pet.minH, pad.y - g - petTop - (cramped ? 8 : 72));
+  const petRoom = Math.max(HUD_LIMITS.pet.minH, Math.min(pad.y, active.y) - g - petTop - (cramped ? 120 : 220));
   const pet = box(left, petTop, vitalsW, Math.min(cramped ? HUD_LIMITS.pet.minH : short ? 120 : 168, petRoom));
   const menuY = Math.max(top + 52, Math.round(frame.top) + 56);
   let menu = box(Math.min(right - menuW, Math.max(left, lockX - g - menuW)), menuY, menuW, menuH);
   if (windowsOverlap(menu, vitals) || menu.x < vitals.x + vitals.w + g) {
     menu = box(right - menuW, Math.max(menuY, vitals.y + vitals.h + g), menuW, menuH);
   }
-  let maps = box(right - mapsW, menu.y + menu.h + g, mapsW, Math.min(mapsH, Math.max(56, active.y - g - (menu.y + menu.h + g))));
-  const gapBesideHot = active.x - g - (pad.x + pad.w);
-  let sit = gapBesideHot >= sitSize + g
-    ? box(pad.x + pad.w + g, bottom - sitSize, sitSize, sitSize)
-    : box(right - sitSize, active.y - g - sitSize, sitSize, sitSize);
-  const utilW = Math.min(Math.max(140, Math.round(innerW * 0.5)), Math.max(140, right - (left + Math.round(innerW * 0.5))), innerW);
-  const utilRows = utilW >= 236 ? 1 : utilW >= 140 ? 2 : 3;
-  const utilH = utilRows === 1 ? 52 : utilRows === 2 ? 100 : 148;
-  const utilTopAnchor = sit.y < active.y ? sit.y : active.y;
-  let util = box(Math.max(left + vitalsW + g, right - utilW), utilTopAnchor - g - utilH, Math.min(utilW, right - Math.max(left + vitalsW + g, right - utilW)), utilH);
-  if (util.y < pet.y + pet.h + g && util.x < pet.x + pet.w + g) {
-    util = box(util.x, pet.y + pet.h + g, util.w, utilH);
+  const mapsCap = Math.round(frame.height * 0.3);
+  let maps = box(right - mapsW, Math.max(top + 48, Math.min(menu.y + menu.h + g, mapsCap - mapsH)), mapsW, mapsH);
+  if (windowsOverlap(maps, menu)) menu = box(Math.max(left, maps.x - g - menuW), Math.max(menuY, top + 52 + 44), menuW, menuH);
+  const dockW = Math.max(HUD_LIMITS.util.minW, active.x - g - left);
+  const utilW = Math.min(innerW, dockW, cramped ? dockW : 118);
+  const utilH = utilW >= 200 ? 52 : 96;
+  let util = box(left, pad.y - g - utilH, utilW, utilH);
+  if (windowsOverlap(util, active)) util = box(left, active.y - g - utilH, Math.min(innerW, dockW), utilH);
+  let sit = box(pad.x + pad.w + g, bottom - sitSize, sitSize, sitSize);
+  if (windowsOverlap(sit, active) || sit.x + sit.w + g > active.x) {
+    sit = box(left, pad.y - g - sitSize, sitSize, sitSize);
+    util = box(left, sit.y - g - utilH, util.w, utilH);
   }
   if (cramped) {
-    const utilTop = menu.y + menu.h + g;
-    util = box(Math.max(left, right - Math.min(utilW, innerW)), utilTop, Math.min(utilW, innerW), utilH);
-    maps = box(left, target.y + target.h + g, mapsW, 56);
-    sit = box(left + mapsW + g, maps.y, sitSize, sitSize);
+    const floor = target.y + target.h + g;
+    const ceil = Math.min(pad.y, active.y) - g;
+    const h = Math.min(utilH, Math.max(52, ceil - floor));
+    util = box(left, Math.max(floor, Math.min(ceil - h, active.y - g - h)), Math.min(innerW, dockW), h);
+    maps = box(right - mapsW, menu.y + menu.h + g, mapsW, Math.min(132, Math.max(96, active.y - g - (menu.y + menu.h + g))));
+    sit = box(Math.min(right - sitSize, pad.x + pad.w + g), bottom - sitSize, sitSize, sitSize);
+    if (windowsOverlap(sit, active) || windowsOverlap(sit, pad)) sit = box(right - sitSize, Math.max(top, maps.y + maps.h + g), sitSize, sitSize);
   }
-  const logH = cramped ? 56 : 64;
-  const logW = Math.max(HUD_LIMITS.log.minW, Math.min(180, Math.max(HUD_LIMITS.log.minW, active.x - g - left)));
-  let log = box(left, pad.y - g - logH, Math.min(logW, Math.max(HUD_LIMITS.log.minW, pad.w + 40)), logH);
-  if (cramped) log = box(left, pad.y - g - logH, Math.min(88, Math.max(HUD_LIMITS.log.minW, active.x - g - left)), logH);
+  const logH = 56;
+  const logW = Math.max(HUD_LIMITS.log.minW, Math.min(168, util.w));
+  let log = box(left, util.y - g - logH, logW, logH);
+  if (windowsOverlap(log, sit)) log = box(left, Math.min(log.y, sit.y - g - logH), logW, logH);
+  if (log.y < pet.y + pet.h + g) log = box(left, pet.y + pet.h + g, logW, logH);
+  if (windowsOverlap(log, pad) || log.y + log.h > pad.y - g) {
+    log = box(Math.min(right - logW, util.x + util.w + g), Math.max(target.y + target.h + g, util.y), Math.min(logW, Math.max(HUD_LIMITS.log.minW, maps.x - g - (util.x + util.w + g))), logH);
+  }
+  if (windowsOverlap(log, util) || windowsOverlap(log, sit)) util = box(util.x, Math.max(util.y, log.y + log.h + g), util.w, util.h);
+  if (windowsOverlap(log, util)) log = box(left, Math.max(pet.y + pet.h + g, util.y - g - logH), logW, logH);
+  if (windowsOverlap(log, util)) util = box(util.x, log.y + log.h + g, util.w, util.h);
   const reserve: HudBox = {
     x: Math.round(frame.right) - Math.min(innerW + m, TOP_RIGHT_EXCLUSION_WIDTH + 52),
     y: Math.round(frame.top),
     w: Math.min(innerW + m, TOP_RIGHT_EXCLUSION_WIDTH + 52),
     h: Math.max(TOP_RIGHT_EXCLUSION_MIN_HEIGHT, 8 + 44 + 8 + 44 + 8),
   };
-  if (!cramped) {
-    maps = nudgeClear(maps, [vitals, target, menu, reserve, util, active, sit, pet], frameLeft, frameTop, frameRight, frameBottom);
-    if (windowsOverlap(maps, util) || windowsOverlap(maps, sit) || windowsOverlap(maps, active) || windowsOverlap(maps, reserve) || maps.x + maps.w < right - 2) {
-      maps = box(right - mapsW, menu.y + menu.h + g, mapsW, Math.max(56, Math.min(mapsH, Math.max(56, active.y - g - (menu.y + menu.h + g)))));
-    }
-    if (windowsOverlap(util, menu)) {
-      util = box(util.x, menu.y + menu.h + g, util.w, util.h);
-    }
-    util = nudgeClear(util, [pad, log, active, maps, menu, sit, vitals, target], frameLeft, frameTop, frameRight, frameBottom);
-    if (windowsOverlap(util, vitals) || windowsOverlap(util, target) || util.y < target.y) {
-      util = box(Math.max(left, right - util.w), Math.max(target.y + target.h + g, active.y - g - util.h), util.w, util.h);
-    }
-    if (windowsOverlap(util, maps)) {
-      maps = { ...maps, h: Math.max(56, util.y - g - maps.y) };
-    }
-    if (windowsOverlap(util, maps)) {
-      util = box(util.x, maps.y + maps.h + g, util.w, util.h);
-    }
-    sit = nudgeClear(sit, [pad, log, active, maps, menu, util], frameLeft, frameTop, frameRight, frameBottom);
+  if (windowsOverlap(util, active) && util.w > dockW) util = { ...util, w: dockW };
+  if (windowsOverlap(util, active)) util = box(left, Math.max(top, active.y - g - util.h), Math.min(innerW, dockW), util.h);
+  if (windowsOverlap(sit, util) || windowsOverlap(sit, log) || windowsOverlap(sit, active)) {
+    sit = box(left, pad.y - g - sitSize, sitSize, sitSize);
+    if (windowsOverlap(sit, util)) util = box(left, sit.y - g - util.h, util.w, util.h);
+    if (windowsOverlap(sit, active) || windowsOverlap(sit, util)) sit = box(right - sitSize, bottom - sitSize, sitSize, sitSize);
   }
-  if (!cramped) log = nudgeClear(log, [pad, active, util, maps, pet, sit, target, vitals], frameLeft, frameTop, frameRight, frameBottom);
-  if (windowsOverlap(log, target) || windowsOverlap(log, vitals)) {
-    log = box(left, Math.min(pad.y - g - log.h, Math.max(target.y + target.h + g, pet.y + pet.h + g)), log.w, log.h);
-  }
+  if (maps.y + maps.h > Math.round(frame.height * 0.32)) maps = { ...maps, y: Math.max(top + 48, Math.round(frame.height * 0.32) - maps.h) };
+  if (windowsOverlap(maps, menu)) menu = box(Math.max(left, maps.x - g - menu.w), Math.max(menu.y, top + 52 + 44), menu.w, menu.h);
+  if (windowsOverlap(log, util)) util = { ...util, y: log.y + log.h + g };
+  if (windowsOverlap(log, util)) log = { ...log, y: Math.max(frameTop, util.y - g - log.h) };
+  if (windowsOverlap(sit, util)) sit = { ...sit, y: Math.min(frameBottom - sit.h, util.y + util.h + g) };
+  if (windowsOverlap(sit, pad) || windowsOverlap(sit, util)) sit = box(Math.min(frameRight - sit.w, pad.x + pad.w + g), frameBottom - sit.h, sit.w, sit.h);
+  if (windowsOverlap(util, pad)) util = { ...util, y: Math.max(frameTop, pad.y - g - util.h) };
+  if (windowsOverlap(util, pad) || windowsOverlap(log, util)) log = { ...log, y: Math.max(frameTop, util.y - g - log.h) };
+  util = { ...util, y: Math.min(util.y, frameBottom - util.h), x: Math.max(frameLeft, Math.min(util.x, frameRight - util.w)) };
   const dps = placeDps([vitals, target, pet, pad, sit, maps, log, util, menu, hotA, hotB, reserve], frameLeft, frameTop, frameRight, frameBottom);
   const help = box(Math.max(left, Math.min(lockX - g - 44, menu.x - g - 44)), top + 52, 44, 44);
   const tracker = placeTracker([vitals, target, pet, pad, sit, maps, log, util, menu, dps, hotA, hotB, help, reserve], frameLeft, frameTop, frameRight, frameBottom);
@@ -969,28 +969,30 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
 
 function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
+  const fold = !compact && Math.min(frame.width, frame.height) >= 740 && Math.min(frame.width, frame.height) <= 840 && Math.max(frame.width, frame.height) <= 900;
+  const snug = compact || fold;
   const short = frame.height <= 480;
   const land = frame.width > frame.height;
   if (land && compact) return layoutPhoneLand(frame, hotbar);
   if (!land && compact) return layoutPhonePortrait(frame, hotbar);
-  const m = compact ? 8 : 12;
-  const g = compact ? 6 : 10;
+  const m = snug ? 8 : 12;
+  const g = snug ? 6 : 10;
   const left = Math.round(frame.left) + m;
   const top = Math.round(frame.top) + m;
   const right = Math.round(frame.right) - m;
   const bottom = Math.round(frame.bottom) - m;
   const innerW = Math.max(0, right - left);
-  const stackW = compact
+  const stackW = snug
     ? Math.round(Math.max(168, Math.min(200, innerW * 0.5)))
     : Math.round(Math.max(220, Math.min(320, innerW * 0.24)));
-  const vitalsH = !compact ? 112 : short ? 80 : 96;
-  const targetH = !compact ? 132 : short ? 88 : 104;
-  const petH = !compact ? 230 : short ? 120 : 200;
-  const padSize = !compact ? Math.min(156, Math.max(124, Math.round(frame.height * 0.15))) : short ? 80 : 104;
-  const sitSize = !compact ? 64 : short ? 44 : 48;
-  const mapsW = short ? 96 : 48;
-  const mapsH = short ? 56 : !compact ? 168 : 156;
-  const menuW = compact ? 88 : 112;
+  const vitalsH = !snug ? 112 : short ? 80 : 88;
+  const targetH = !snug ? 132 : short ? 88 : 96;
+  const petH = !snug ? 230 : short ? 120 : 168;
+  const padSize = !snug ? Math.min(112, Math.max(96, Math.round(frame.height * 0.12))) : short ? 76 : 80;
+  const sitSize = !snug ? 48 : 44;
+  const mapsW = short ? 96 : 52;
+  const mapsH = short ? 56 : !snug ? 168 : 148;
+  const menuW = snug ? 88 : 112;
   const menuH = 52;
   const actionMin = 44;
   const actionGap = 4;
@@ -998,20 +1000,20 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   const actionCount = 5;
   const oneRowW = actionCount * actionMin + (actionCount - 1) * actionGap + actionPad;
   // Desktop and iPad keep ATK, Next, Interact, the bandage, and Torch on one labeled row.
-  const utilW = !compact ? Math.max(420, oneRowW) : Math.min(Math.max(oneRowW, 156), Math.max(120, Math.round(innerW * 0.52)));
+  const utilW = !snug ? Math.max(420, oneRowW) : Math.min(Math.max(oneRowW + 72, 280), Math.max(120, Math.round(innerW * 0.48)));
   const actionInner = Math.max(actionMin, utilW - actionPad);
   const actionPer = Math.max(1, Math.floor((actionInner + actionGap) / (actionMin + actionGap)));
   const actionRows = Math.ceil(actionCount / actionPer);
-  const utilH = !compact ? 72 : actionPad + actionRows * actionMin + (actionRows - 1) * actionGap;
-  const logH = !compact ? 72 : short ? 64 : 72;
-  const logWant = compact ? Math.max(140, Math.min(190, stackW)) : Math.min(340, Math.max(200, Math.round(frame.width * 0.26)));
-  const hotBW = Math.min(HUD_LIMITS['hotbar-b'].maxW, !compact ? 250 : short ? 128 : 210);
-  const hotBH = Math.min(HUD_LIMITS['hotbar-b'].maxH, !compact ? 250 : short ? 156 : 190);
+  const utilH = !snug ? (frame.width >= 980 ? 72 : 100) : actionPad + actionRows * actionMin + (actionRows - 1) * actionGap;
+  const logH = !snug ? 72 : short ? 56 : 56;
+  const logWant = snug ? Math.max(140, Math.min(190, stackW)) : Math.min(340, Math.max(200, Math.round(frame.width * 0.26)));
+  const hotBW = Math.min(HUD_LIMITS['hotbar-b'].maxW, !snug ? 250 : short ? 128 : 196);
+  const hotBH = Math.min(HUD_LIMITS['hotbar-b'].maxH, !snug ? 250 : short ? 156 : 168);
   const hotAW = Math.min(
     HUD_LIMITS['hotbar-a'].maxW,
-    Math.max(HUD_LIMITS['hotbar-a'].minW, !compact ? Math.round(Math.min(460, Math.max(frame.width * 0.32, 260))) : Math.round(Math.min(268, frame.width * 0.52))),
+    Math.max(HUD_LIMITS['hotbar-a'].minW, !snug ? Math.round(Math.min(460, Math.max(frame.width * 0.32, 260))) : Math.round(Math.min(248, frame.width * 0.42))),
   );
-  const hotAH = Math.min(HUD_LIMITS['hotbar-a'].maxH, !compact ? 112 : short ? 80 : 88);
+  const hotAH = Math.min(HUD_LIMITS['hotbar-a'].maxH, !snug ? 112 : short ? 72 : 80);
 
   const pad: HudBox = { x: left, y: bottom - padSize, w: padSize, h: padSize };
   const hotRoom = right - (pad.x + pad.w + g);
@@ -1140,14 +1142,17 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   ]);
   taken.push(maps);
 
+  const bottomUtilW = Math.max(HUD_LIMITS.util.minW, active.x - g - (pad.x + pad.w + g));
   const util = place('util', [
+    frame.height >= frame.width ? within('util', pad.x + pad.w + g, Math.max(bottom - utilH, Math.round(frame.height * 0.88)), Math.min(utilW, bottomUtilW), utilH) : null,
+    frame.height >= frame.width ? within('util', pad.x + pad.w + g, bottom - utilH, Math.min(utilW, bottomUtilW), utilH) : null,
     within('util', right - utilW, active.y - g - utilH, utilW, utilH),
     within('util', menu.x - g - utilW, top, utilW, utilH),
     within('util', right - utilW, maps.y + maps.h + g, utilW, utilH),
     within('util', Math.min(maps.x, active.x) - g - utilW, active.y - g - utilH, utilW, utilH),
     within('util', left + width + g, top, utilW, utilH),
   ]);
-  if (compact && util.h < utilH) {
+  if (snug && util.h < utilH) {
     const grown = within('util', util.x, Math.max(top, util.y + util.h - utilH), util.w, utilH);
     if (grown && !overlapsAny(grown, taken)) {
       util.y = grown.y;
@@ -1165,9 +1170,10 @@ function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
   taken.push(util);
 
   const sit = place('sit', [
-    within('sit', right - sitSize, util.y - g - sitSize, sitSize, sitSize),
-    within('sit', active.x - g - sitSize, bottom - sitSize, sitSize, sitSize),
     within('sit', pad.x + pad.w + g, bottom - sitSize, sitSize, sitSize),
+    within('sit', util.x + util.w + g, bottom - sitSize, sitSize, sitSize),
+    within('sit', active.x - g - sitSize, bottom - sitSize, sitSize, sitSize),
+    within('sit', right - sitSize, util.y - g - sitSize, sitSize, sitSize),
     within('sit', active.x - g - sitSize, active.y - g - sitSize, sitSize, sitSize),
     within('sit', util.x - g - sitSize, util.y, sitSize, sitSize),
     within('sit', right - sitSize, maps.y + maps.h + g, sitSize, sitSize),
@@ -1213,6 +1219,14 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
   // screen should not save them a hole the quest line cannot use.
   const idle = new Set<HudId>(['pet', 'dps', 'help']);
   const occupied = HUD_IDS.filter((id) => id !== 'tracker' && id !== hidden && !idle.has(id)).map((id) => defaultHudBox(id, mode, viewWidth, viewHeight, inset, fit));
+  const frame = safeFrame(viewWidth, viewHeight, inset);
+  const laid = layoutHud(frame, style).tracker;
+  const targetBox = defaultHudBox('target', mode, viewWidth, viewHeight, inset, fit);
+  const portraitBand = viewHeight > viewWidth && Math.min(viewWidth, viewHeight) <= 500
+    ? { x: inset.left + 8, y: targetBox.y + targetBox.h + 6, w: Math.min(240, viewWidth - inset.left - inset.right - 72), h: 44 }
+    : null;
+  if (portraitBand && !occupied.some((box) => windowsOverlap(portraitBand, box))) return portraitBand;
+  if (!occupied.some((box) => windowsOverlap(laid, box))) return laid;
   return placeTracker(occupied, inset.left, inset.top, viewWidth - inset.right, viewHeight - inset.bottom);
 }
 
@@ -1508,7 +1522,9 @@ function paintLock(locked: boolean): void {
 
 function paintDensity(viewWidth: number, viewHeight: number): void {
   const frame = safeFrame(viewWidth, viewHeight, insets());
-  const compact = frame.height <= 760 || frame.width <= 384;
+  const short = Math.min(frame.width, frame.height);
+  const long = Math.max(frame.width, frame.height);
+  const compact = short <= 500 || (short >= 740 && short <= 840 && long <= 900);
   const roomy = frame.width >= 414 && frame.height >= 900;
   document.documentElement.dataset.hudDensity = compact ? 'compact' : roomy ? 'roomy' : 'regular';
 }
@@ -1662,6 +1678,434 @@ function paintExclusionChrome(width: number, height: number, edge: HudInset): vo
   ].join(';');
 }
 
+/** Park the first-walk tip in a free margin so it never covers actions, the minimap, or the log. */
+function seatToast(viewWidth: number, viewHeight: number, inset: HudInset): void {
+  const toast = document.getElementById('toast');
+  if (!toast || toast.hidden) return;
+  const blockers: HudBox[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>('[data-hud], #hud-lock, #minimap, .hud-failsafe')) {
+    if (el.hidden || getComputedStyle(el).display === 'none') continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) continue;
+    blockers.push({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
+  }
+  const menu = document.querySelector<HTMLElement>('[data-hud="menu"]');
+  const menuLeft = menu && !menu.hidden ? menu.getBoundingClientRect().left : viewWidth - inset.right - 8;
+  const width = Math.min(220, Math.max(160, Math.min(viewWidth - inset.left - inset.right - 16, menuLeft - inset.left - 14)));
+  toast.style.width = `${Math.round(width)}px`;
+  toast.style.margin = '0';
+  const shortPhone = viewHeight <= 700 || viewWidth <= 360;
+  const height = shortPhone ? 40 : Math.min(68, Math.max(44, toast.scrollHeight || 56));
+  const left = inset.left + 8;
+  const top = inset.top + 8;
+  const right = viewWidth - inset.right - 8;
+  const bottom = viewHeight - inset.bottom - 8;
+  const tracker = document.querySelector<HTMLElement>('[data-hud="tracker"], #quest-tracker');
+  const vitals = document.querySelector<HTMLElement>('[data-hud="vitals"]');
+  const log = document.querySelector<HTMLElement>('[data-hud="log"]');
+  const util = document.querySelector<HTMLElement>('[data-hud="util"]');
+  const vitalsBottom = vitals && !vitals.hidden ? vitals.getBoundingClientRect().bottom : top;
+  const trackerBox = tracker && !tracker.hidden ? tracker.getBoundingClientRect() : null;
+  const belowTop = Math.max(vitalsBottom, trackerBox ? trackerBox.bottom : top) + 6;
+  const underVitals = vitalsBottom + 6;
+  const dockTop = Math.min(
+    log && !log.hidden ? log.getBoundingClientRect().top : bottom,
+    util && !util.hidden ? util.getBoundingClientRect().top : bottom,
+  );
+  const land = viewWidth > viewHeight;
+  const tipW = land ? Math.min(176, width) : width;
+  const tipH = Math.min(height, land ? 56 : 64);
+  const candidates: HudBox[] = [
+    { x: left, y: underVitals, w: tipW, h: tipH },
+    { x: left, y: belowTop, w: tipW, h: tipH },
+    trackerBox ? { x: Math.max(left, trackerBox.left), y: Math.max(top, trackerBox.bottom + 6), w: tipW, h: Math.min(tipH, 52) } : null,
+    trackerBox ? { x: Math.max(left, trackerBox.left), y: Math.max(top, Math.min(trackerBox.bottom + 6, viewHeight - tipH - 8)), w: Math.min(tipW, trackerBox.width), h: Math.min(tipH, 48) } : null,
+    trackerBox ? { x: Math.max(left, Math.min(trackerBox.right + 6, right - tipW)), y: Math.max(top, trackerBox.top), w: tipW, h: Math.min(tipH, 52) } : null,
+    { x: left, y: land ? top + 76 : top + 100, w: tipW, h: tipH },
+    { x: left, y: Math.max(top, dockTop - tipH - 6), w: Math.min(tipW, Math.round(viewWidth * 0.46)), h: tipH },
+    { x: left, y: top + 112, w: width, h: tipH },
+    { x: Math.max(left, right - width), y: top + 108, w: width, h: tipH },
+  ].filter((box): box is HudBox => box !== null);
+  const fits = (box: HudBox) =>
+    box.x >= left - 1 && box.y >= top - 1 && box.x + box.w <= right + 1 && box.y + box.h <= bottom + 1 && !blockers.some((other) => windowsOverlap(box, other));
+  const trackerEl = document.querySelector<HTMLElement>('[data-hud="tracker"]');
+  const slot = { x: left, y: underVitals, w: tipW, h: tipH };
+  const slotHits = blockers.filter((other) => windowsOverlap(slot, other));
+  const trackerOnly = Boolean(
+    trackerBox
+    && slotHits.length > 0
+    && slotHits.every((other) => Math.abs(other.x - trackerBox.x) < 2 && Math.abs(other.y - trackerBox.y) < 2),
+  );
+  if (!land && trackerEl && trackerBox && (fits(slot) || trackerOnly) && slot.y + slot.h + 6 + trackerBox.height < viewHeight * 0.42) {
+    if (trackerOnly) {
+      trackerEl.style.top = `${Math.round(slot.y + slot.h + 6)}px`;
+      const moved = trackerEl.getBoundingClientRect();
+      const clash = blockers.some((other) => (Math.abs(other.x - trackerBox.x) >= 2 || Math.abs(other.y - trackerBox.y) >= 2) && windowsOverlap({ x: moved.x, y: moved.y, w: moved.width, h: moved.height }, other));
+      if (clash) trackerEl.style.top = `${Math.round(trackerBox.y)}px`;
+      else {
+        toast.style.left = `${Math.round(slot.x)}px`;
+        toast.style.top = `${Math.round(Math.min(slot.y, trackerEl.getBoundingClientRect().top - slot.h - 6))}px`;
+        toast.style.right = 'auto';
+        toast.style.bottom = 'auto';
+        toast.style.width = `${Math.round(slot.w)}px`;
+        toast.style.maxHeight = `${Math.round(slot.h)}px`;
+        toast.style.overflow = 'hidden';
+        toast.style.transform = 'none';
+        separateToastFromTracker(toast, top, bottom);
+        return;
+      }
+    }
+  }
+  const roomTop = (() => {
+    const view = (window as unknown as { __VIEW__?: () => { scrollY: number; camH: number; zoom: number; mapH: number } }).__VIEW__?.();
+    if (!view || !(view.zoom > 0)) return viewHeight;
+    const display = view.camH / view.zoom;
+    const origin = view.scrollY + view.camH / 2 - display / 2;
+    return (0 - origin) * view.zoom;
+  })();
+  const fitting = candidates.filter(fits).sort((a, b) => {
+    const aRoom = a.y + a.h > roomTop + 2 ? 1 : 0;
+    const bRoom = b.y + b.h > roomTop + 2 ? 1 : 0;
+    if (aRoom !== bRoom) return aRoom - bRoom;
+    return a.y - b.y || a.x - b.x;
+  });
+  let chosen = fitting[0] ?? null;
+  if (!chosen) {
+    const bands = [top, Math.max(top, dockTop - tipH - 6), Math.round(viewHeight * 0.28)];
+    for (const startY of bands) {
+      for (let y = startY; y + tipH <= bottom && !chosen; y += 8) {
+        for (let x = left; x + tipW <= right; x += 8) {
+          const box = { x, y, w: tipW, h: tipH };
+          if (fits(box)) {
+            chosen = box;
+            break;
+          }
+        }
+        if (startY !== top && y > startY + 48) break;
+      }
+    }
+  }
+  const box = chosen ?? { x: left, y: top + 108, w: width, h: tipH };
+  toast.style.left = `${Math.round(box.x)}px`;
+  toast.style.top = `${Math.round(box.y)}px`;
+  toast.style.right = 'auto';
+  toast.style.bottom = 'auto';
+  toast.style.width = `${Math.round(box.w)}px`;
+  toast.style.maxHeight = `${Math.round(box.h)}px`;
+  toast.style.overflow = 'hidden';
+  toast.style.transform = 'none';
+  separateToastFromTracker(toast, top, bottom);
+}
+
+function separateToastFromTracker(toast: HTMLElement, top: number, bottom: number): void {
+  const trackerNow = document.querySelector<HTMLElement>('[data-hud="tracker"]');
+  if (!trackerNow || trackerNow.hidden) return;
+  const tip = toast.getBoundingClientRect();
+  const quest = trackerNow.getBoundingClientRect();
+  const sharesX = tip.left < quest.right - 1 && tip.right > quest.left + 1;
+  const closeY = tip.top < quest.bottom + 4 && tip.bottom > quest.top - 4;
+  if (!sharesX || !closeY) return;
+  const above = quest.top - tip.height - 6;
+  const vitalsNow = document.querySelector<HTMLElement>('[data-hud="vitals"]');
+  const floor = vitalsNow && !vitalsNow.hidden ? vitalsNow.getBoundingClientRect().bottom + 4 : top;
+  if (above >= floor) toast.style.top = `${Math.round(above)}px`;
+  else if (quest.bottom + 6 + tip.height <= bottom + 1) toast.style.top = `${Math.round(quest.bottom + 6)}px`;
+  else trackerNow.style.top = `${Math.round(tip.bottom + 6)}px`;
+}
+
+function hitsRect(box: HudBox, rect: DOMRect): boolean {
+  return box.x < rect.right && box.x + box.w > rect.left && box.y < rect.bottom && box.y + box.h > rect.top;
+}
+
+/** Keep the round minimap in the bottom margin, clear of the pad and the action buttons. */
+function seatMinimap(): void {
+  const minimap = document.getElementById('minimap');
+  const pad = document.querySelector<HTMLElement>('[data-hud="pad"]');
+  if (!minimap || !pad || getComputedStyle(minimap).display === 'none') return;
+  const size = window.innerWidth <= 400 ? 40 : 56;
+  minimap.style.width = `${size}px`;
+  minimap.style.height = `${size}px`;
+  const gap = 6;
+  const edge = insets();
+  const viewW = window.innerWidth - edge.right;
+  const viewH = window.innerHeight - edge.bottom;
+  const blockers = [...document.querySelectorAll<HTMLElement>('[data-hud="util"], [data-hud="log"], [data-hud="hotbar-a"], [data-hud="hotbar-b"], [data-hud="maps"], #toast')]
+    .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
+    .map((el) => el.getBoundingClientRect());
+  const padBox = pad.getBoundingClientRect();
+  const sitNow = document.querySelector<HTMLElement>('[data-hud="sit"]');
+  const sitBox = sitNow && !sitNow.hidden ? sitNow.getBoundingClientRect() : null;
+  const fits = (box: HudBox) =>
+    box.x >= 4 && box.y >= 4 && box.x + box.w <= viewW - 4 && box.y + box.h <= viewH - 4
+    && !hitsRect(box, padBox)
+    && !(sitBoxNow && hitsRect(box, sitBoxNow))
+    && !blockers.some((other) => hitsRect(box, other));
+  if (sitNow && sitBox && sitBox.left < padBox.right + size + gap * 2) {
+    const hotLeft = Math.min(viewW, ...blockers.filter((rect) => rect.bottom > viewH - padBox.height - 24).map((rect) => rect.left));
+    if (padBox.right + gap + size + gap >= hotLeft) {
+      const utilBox = blockers.find((rect) => rect.top < padBox.top && rect.left <= padBox.left + 4);
+      const seats = [
+        { x: (utilBox?.right ?? padBox.right) + gap, y: Math.max(8, padBox.top - sitBox.height - gap) },
+        { x: padBox.right + gap, y: Math.max(8, padBox.top - sitBox.height - gap) },
+        { x: Math.min(viewW - sitBox.width - 8, hotLeft + gap), y: viewH - sitBox.height - 8 },
+      ];
+      const clear = seats.find((seat) => {
+        const box = { x: seat.x, y: seat.y, w: sitBox.width, h: sitBox.height };
+        if (box.x < 4 || box.x + box.w > viewW - 4 || box.y < 4) return false;
+        if (hitsRect(box, padBox)) return false;
+        return !blockers.some((other) => hitsRect(box, other));
+      });
+      if (clear) {
+        sitNow.style.left = `${Math.round(clear.x)}px`;
+        sitNow.style.top = `${Math.round(clear.y)}px`;
+      }
+    }
+  }
+  const sitBoxNow = sitNow && !sitNow.hidden ? sitNow.getBoundingClientRect() : null;
+  const beside = sitBoxNow && sitBoxNow.left >= padBox.right - 2 ? sitBoxNow.right : padBox.right;
+  const spots: HudBox[] = [
+    { x: beside + gap, y: viewH - size - 8, w: size, h: size },
+    { x: padBox.right + gap, y: viewH - size - 8, w: size, h: size },
+    { x: beside + gap, y: Math.max(8, (sitBox?.top ?? padBox.top) - size - gap), w: size, h: size },
+    { x: padBox.right + gap, y: Math.max(8, padBox.top - size - gap), w: size, h: size },
+    { x: 8, y: viewH - size - 8, w: size, h: size },
+    { x: padBox.left, y: Math.max(8, padBox.top - size - gap), w: size, h: size },
+    { x: padBox.right + gap, y: Math.max(8, padBox.bottom - size), w: size, h: size },
+  ];
+  let chosen = spots.find(fits) ?? null;
+  if (!chosen && spots[1] && hitsRect(spots[1], padBox)) {
+    const nextLeft = spots[1].x + size + gap;
+    const hotLeft = Math.min(viewW, ...blockers.filter((rect) => rect.bottom > viewH - padBox.height - 24).map((rect) => rect.left));
+    if (fits({ ...spots[1], x: spots[1].x }) === false && nextLeft + padBox.width + 4 < hotLeft) {
+      const shifted = { x: nextLeft, y: padBox.top, w: padBox.width, h: padBox.height };
+      if (!blockers.some((other) => hitsRect(shifted, other))) {
+        pad.style.left = `${Math.round(nextLeft)}px`;
+        chosen = spots[1];
+      }
+    }
+  }
+  if (!chosen) {
+    const low = Math.max(8, viewH - size - 96);
+    for (let y = viewH - size - 8; y >= low && !chosen; y -= 8) {
+      for (let x = 8; x + size <= viewW - 8; x += 8) {
+        const spot = { x, y, w: size, h: size };
+        if (fits(spot)) {
+          chosen = spot;
+          break;
+        }
+      }
+    }
+  }
+  if (!chosen) {
+    for (let y = viewH - size - 8; y >= 8 && !chosen; y -= 8) {
+      for (let x = 8; x + size <= viewW - 8; x += 8) {
+        const spot = { x, y, w: size, h: size };
+        if (fits(spot)) {
+          chosen = spot;
+          break;
+        }
+      }
+    }
+  }
+  const box = chosen ?? { x: Math.round(padBox.right + gap), y: Math.round(viewH - size - 8), w: size, h: size };
+  if (!chosen && blockers.some((other) => hitsRect(box, other))) {
+    box.x = Math.round(Math.max(8, padBox.left));
+    box.y = Math.round(Math.max(8, padBox.top - size - gap));
+  }
+  minimap.style.left = `${Math.round(box.x)}px`;
+  minimap.style.top = `${Math.round(box.y)}px`;
+  minimap.style.bottom = 'auto';
+  if (box.y < viewH - size - 16) {
+    const lowY = viewH - size - 8;
+    for (let x = 8; x + size <= viewW - 8; x += 8) {
+      const low = { x, y: lowY, w: size, h: size };
+      const sitNowBox = sitNow && !sitNow.hidden ? sitNow.getBoundingClientRect() : null;
+      if (low.x >= 4 && !hitsRect(low, pad.getBoundingClientRect()) && !(sitNowBox && hitsRect(low, sitNowBox)) && !blockers.some((other) => hitsRect(low, other))) {
+        minimap.style.left = `${Math.round(low.x)}px`;
+        minimap.style.top = `${Math.round(low.y)}px`;
+        break;
+      }
+    }
+  }
+  const padNow = pad.getBoundingClientRect();
+  const sit = document.querySelector<HTMLElement>('[data-hud="sit"]');
+  if (sit && !sit.hidden) {
+    const sitBox = sit.getBoundingClientRect();
+    const mapBox = minimap.getBoundingClientRect();
+    const padHit = sitBox.left < padNow.right && sitBox.right > padNow.left && sitBox.top < padNow.bottom && sitBox.bottom > padNow.top;
+    const mapHit = sitBox.left < mapBox.right && sitBox.right > mapBox.left && sitBox.top < mapBox.bottom && sitBox.bottom > mapBox.top;
+    if (padHit || mapHit) {
+      const obstacles = [...document.querySelectorAll<HTMLElement>('[data-hud="hotbar-a"], [data-hud="hotbar-b"], [data-hud="util"], [data-hud="log"], #toast')]
+        .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
+        .map((el) => el.getBoundingClientRect());
+      const seats = [
+        { x: Math.max(padNow.right, mapBox.right) + gap, y: viewH - sitBox.height - 8 },
+        { x: padNow.right + gap, y: Math.max(8, padNow.top - sitBox.height - gap) },
+        { x: mapBox.right + gap, y: Math.max(8, mapBox.top - sitBox.height - gap) },
+        { x: Math.max(8, padNow.left), y: Math.max(8, padNow.top - sitBox.height - gap) },
+      ];
+      const clear = seats.find((seat) => {
+        const box = { x: seat.x, y: seat.y, w: sitBox.width, h: sitBox.height };
+        if (box.x < 4 || box.y < 4 || box.x + box.w > viewW - 4 || box.y + box.h > viewH - 4) return false;
+        if (hitsRect(box, padNow) || hitsRect(box, mapBox)) return false;
+        return !obstacles.some((other) => hitsRect(box, other));
+      });
+      if (clear && clear.y >= viewH - 120) {
+        sit.style.left = `${Math.round(clear.x)}px`;
+        sit.style.top = `${Math.round(clear.y)}px`;
+      } else {
+        for (let y = viewH - sitBox.height - 8; y >= 8; y -= 8) {
+          let placed = false;
+          for (let x = 8; x + sitBox.width <= viewW - 8; x += 8) {
+            const seat = { x, y, w: sitBox.width, h: sitBox.height };
+            if (hitsRect(seat, padNow) || hitsRect(seat, mapBox)) continue;
+            if (obstacles.some((other) => hitsRect(seat, other))) continue;
+            sit.style.left = `${Math.round(x)}px`;
+            sit.style.top = `${Math.round(y)}px`;
+            placed = true;
+            break;
+          }
+          if (placed) break;
+        }
+      }
+    }
+  }
+  const sitEnd = document.querySelector<HTMLElement>('[data-hud="sit"]');
+  if (sitEnd && !sitEnd.hidden && sitEnd.getBoundingClientRect().top < viewH - 120) {
+    const sitBox = sitEnd.getBoundingClientRect();
+    const padNow = pad.getBoundingClientRect();
+    const mapBox = minimap.getBoundingClientRect();
+    const obstacles = [...document.querySelectorAll<HTMLElement>('[data-hud="hotbar-a"], [data-hud="hotbar-b"], [data-hud="util"], [data-hud="log"], #toast')]
+      .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
+      .map((el) => el.getBoundingClientRect());
+    for (let y = viewH - sitBox.height - 8; y >= viewH - 120; y -= 8) {
+      let placed = false;
+      for (let x = 8; x + sitBox.width <= viewW - 8; x += 8) {
+        const seat = { x, y, w: sitBox.width, h: sitBox.height };
+        if (hitsRect(seat, padNow) || hitsRect(seat, mapBox)) continue;
+        if (obstacles.some((other) => hitsRect(seat, other))) continue;
+        sitEnd.style.left = `${Math.round(x)}px`;
+        sitEnd.style.top = `${Math.round(y)}px`;
+        placed = true;
+        break;
+      }
+      if (placed) break;
+    }
+  }
+}
+
+type ViewDump = {
+  zoom: number;
+  scrollX: number;
+  scrollY: number;
+  camW: number;
+  camH: number;
+  mapW: number;
+  mapH: number;
+};
+
+function roomScreenRect(): HudBox | null {
+  const view = (window as unknown as { __VIEW__?: () => ViewDump }).__VIEW__?.();
+  if (!view || !(view.zoom > 0) || view.mapW > 24 * 16 || view.mapH > 24 * 16) return null;
+  const screenOf = (world: number, scroll: number, cam: number) => {
+    const display = cam / view.zoom;
+    const origin = scroll + cam / 2 - display / 2;
+    return (world - origin) * view.zoom;
+  };
+  const left = screenOf(0, view.scrollX, view.camW);
+  const top = screenOf(0, view.scrollY, view.camH);
+  const right = screenOf(view.mapW, view.scrollX, view.camW);
+  const bottom = screenOf(view.mapH, view.scrollY, view.camH);
+  if (!(right > left + 8) || !(bottom > top + 8)) return null;
+  return { x: left, y: top, w: right - left, h: bottom - top };
+}
+
+function boxHitsRoom(box: HudBox, room: HudBox): boolean {
+  return box.x < room.x + room.w - 2 && box.x + box.w > room.x + 2 && box.y < room.y + room.h - 2 && box.y + box.h > room.y + 2;
+}
+
+function mobileRoomRim(width: number, height: number): boolean {
+  const short = Math.min(width, height);
+  const long = Math.max(width, height);
+  return short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+}
+
+/** Slide a default window into the rim around a letterboxed interior room. */
+function seatClearOfRoom(file: HudLayoutFile, width: number, height: number): void {
+  if (!mobileRoomRim(width, height)) return;
+  const room = roomScreenRect();
+  if (!room) return;
+  const nodes = [...document.querySelectorAll<HTMLElement>('[data-hud], #toast, #minimap, #hud-lock')];
+  const blockers = (self: HTMLElement): HudBox[] =>
+    nodes.flatMap((el) => {
+      if (el === self || el.hidden || getComputedStyle(el).display === 'none') return [];
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 8 || rect.height < 8) return [];
+      return [{ x: rect.x, y: rect.y, w: rect.width, h: rect.height }];
+    });
+  for (const el of nodes) {
+    if (el.id === 'hud-lock' || el.hidden || getComputedStyle(el).display === 'none') continue;
+    const id = el.dataset.hud;
+    if (id && isHudId(id) && hudSpotFor(file, id, width, height)) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) continue;
+    const current = { x: rect.x, y: rect.y, w: rect.width, h: rect.height };
+    if (!boxHitsRoom(current, room)) continue;
+    const others = blockers(el);
+    const fits = (box: HudBox) =>
+      box.x >= 0 && box.y >= 0 && box.x + box.w <= width + 1 && box.y + box.h <= height + 1
+      && !boxHitsRoom(box, room)
+      && !others.some((other) => windowsOverlap(box, other));
+    let chosen: HudBox | null = null;
+    let best = Infinity;
+    for (let y = 4; y + current.h <= height - 4; y += 6) {
+      for (let x = 4; x + current.w <= width - 4; x += 6) {
+        const box = { x, y, w: current.w, h: current.h };
+        if (!fits(box)) continue;
+        const dist = Math.abs(box.x - current.x) + Math.abs(box.y - current.y);
+        if (dist < best) {
+          best = dist;
+          chosen = box;
+        }
+      }
+    }
+    if (!chosen && current.h > 40) {
+      for (let h = current.h - 4; h >= 36 && !chosen; h -= 4) {
+        const slim = { ...current, h };
+        for (let y = 4; y + slim.h <= height - 4 && !chosen; y += 6) {
+          for (let x = 4; x + slim.w <= width - 4; x += 6) {
+            const box = { x, y, w: slim.w, h: slim.h };
+            if (!fits(box)) continue;
+            chosen = box;
+          }
+        }
+      }
+      if (chosen) {
+        el.style.height = `${Math.round(chosen.h)}px`;
+        el.style.maxHeight = `${Math.round(chosen.h)}px`;
+      }
+    }
+    if (!chosen && el.id === 'toast' && current.h > 36) {
+      const slim = { ...current, h: 36, w: Math.min(current.w, width - 16) };
+      for (let y = 4; y + slim.h <= height - 4 && !chosen; y += 6) {
+        for (let x = 4; x + slim.w <= width - 4; x += 6) {
+          const box = { x, y, w: slim.w, h: slim.h };
+          if (!fits(box)) continue;
+          chosen = box;
+          break;
+        }
+      }
+      if (chosen) el.style.height = `${Math.round(chosen.h)}px`;
+    }
+    if (!chosen) continue;
+    el.style.left = `${Math.round(chosen.x)}px`;
+    el.style.top = `${Math.round(chosen.y)}px`;
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    if (el.id === 'toast') el.style.maxHeight = `${Math.round(chosen.h)}px`;
+  }
+}
+
 function paintLockWidget(file: HudLayoutFile, width: number, height: number, edge: HudInset): void {
   const el = document.querySelector<HTMLElement>('.hud-failsafe');
   if (!el) return;
@@ -1702,12 +2146,20 @@ function applyFile(file: HudLayoutFile): void {
   }
   if (trackerEl) {
     const spot = hudSpotFor(file, 'tracker', width, height);
+    const laid = defaultHudBox('tracker', current, width, height, edge, style);
+    const targetHidden = document.getElementById('target-box')?.hidden === true;
+    const reseat = !spot && (shown.some((other) => windowsOverlap(laid, other)) || (targetHidden && height >= width));
     const box = spot
       ? resolveHudBox('tracker', spot, current, width, height, edge, style)
-      : placeTracker(shown, edge.left, edge.top, width - edge.right, height - edge.bottom);
+      : reseat
+        ? placeTracker(shown, edge.left, edge.top, width - edge.right, height - edge.bottom)
+        : laid;
     paintWidget(trackerEl, box, Boolean(spot), Boolean(spot?.w || spot?.h));
   }
   paintLockWidget(file, width, height, edge);
+  seatToast(width, height, edge);
+  seatMinimap();
+  seatClearOfRoom(file, width, height);
   for (const sheet of document.querySelectorAll<HTMLElement>('[data-sheet]')) {
     const kind = sheet.dataset.sheet;
     if (!kind || !isSheetId(kind)) continue;
@@ -1733,6 +2185,15 @@ function paintSheet(sheet: HTMLElement, kind: SheetId, file: HudLayoutFile, widt
   sheet.style.maxHeight = 'none';
   if (kind === 'bags') fitBagsWindow(sheet, box.h);
   else sheet.style.height = `${box.h}px`;
+  const painted = sheet.getBoundingClientRect();
+  const floor = height - finiteInset(edge.bottom);
+  if (painted.bottom > floor + 0.5) {
+    const shift = painted.bottom - floor;
+    const top = Math.max(finiteInset(edge.top), painted.top - shift);
+    sheet.style.top = `${Math.round(top)}px`;
+    const next = sheet.getBoundingClientRect();
+    if (next.bottom > floor + 0.5) sheet.style.height = `${Math.max(32, Math.round(floor - next.top))}px`;
+  }
 }
 
 /** The bag grid only draws the rows on this page. The window hugs that grid, including when a pager sits in the header. */
@@ -2003,6 +2464,7 @@ export function bindHudLayout(): HudLayoutCtl {
   };
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
+  window.addEventListener('aldmoor-view', onResize);
   window.visualViewport?.addEventListener('resize', onResize);
 
   applyFile(file);
