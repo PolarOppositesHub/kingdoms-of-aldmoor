@@ -63,6 +63,8 @@ export type HudLayoutFile = {
   sheetBuckets?: Partial<Record<LayoutBucket, Partial<Record<SheetId, SheetSpot>>>>;
   /** Padlock position. Missing means the default corner, clear of the status bar. */
   lock?: Partial<Record<LayoutBucket, HudSpot>>;
+  /** Minimap position. Missing means the default seat beside the movement pad. */
+  minimap?: Partial<Record<LayoutBucket, HudSpot>>;
   /** Viewport size when that screen class was last customized. Used to scale spots after a resize. */
   bucketViews?: Partial<Record<LayoutBucket, { w: number; h: number }>>;
 };
@@ -146,16 +148,21 @@ const RESIZE_LABEL: Record<HudId, string> = {
 };
 
 export function defaultHudLayout(): HudLayoutFile {
-  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {}, windows: [], bagPage: 0, buckets: {}, sheetBuckets: {}, lock: {}, bucketViews: {} };
+  return { v: 1, locked: true, portrait: {}, wide: {}, sheets: {}, windows: [], bagPage: 0, buckets: {}, sheetBuckets: {}, lock: {}, minimap: {}, bucketViews: {} };
 }
 
 const LAYOUT_BUCKETS: readonly LayoutBucket[] = ['phone-portrait', 'phone-landscape', 'tablet-portrait', 'tablet-landscape', 'desktop'];
+
+/** Portrait phones and closed foldables. Wider than a classic handset, still too narrow for a one-row action bar beside the hotbar. */
+export function widePortraitPhone(viewWidth: number, viewHeight: number): boolean {
+  return viewHeight > viewWidth && viewWidth <= 640 && viewHeight <= 1100;
+}
 
 export function layoutBucket(viewWidth: number, viewHeight: number): LayoutBucket {
   const short = Math.min(viewWidth, viewHeight);
   const long = Math.max(viewWidth, viewHeight);
   const wide = viewHeight > 0 && viewWidth / viewHeight > 0.92;
-  if (short <= 500) return wide ? 'phone-landscape' : 'phone-portrait';
+  if (short <= 500 || widePortraitPhone(viewWidth, viewHeight)) return wide ? 'phone-landscape' : 'phone-portrait';
   if (!wide) return 'tablet-portrait';
   // A wide tablet is closer to square than a desktop monitor.
   if (short > 0 && long / short >= 1.45) return 'desktop';
@@ -181,6 +188,61 @@ function scaleSpot(spot: HudSpot, fromW: number, fromH: number, toW: number, toH
   return next;
 }
 
+function spotSpan(id: HudId, spot: HudSpot): { right: number; bottom: number } {
+  return {
+    right: spot.x + (spot.w ?? HUD_DESIGN[id].w),
+    bottom: spot.y + (spot.h ?? HUD_DESIGN[id].h),
+  };
+}
+
+/** Guess the screen a pixel layout was saved on from the far edge of its windows. */
+export function inferSavedView(spots: Partial<Record<HudId, HudSpot>> | undefined): { w: number; h: number } | null {
+  if (!spots) return null;
+  let right = 0;
+  let bottom = 0;
+  let any = false;
+  for (const id of HUD_IDS) {
+    const spot = spots[id];
+    if (!spot) continue;
+    any = true;
+    const span = spotSpan(id, spot);
+    right = Math.max(right, span.right);
+    bottom = Math.max(bottom, span.bottom);
+  }
+  if (!any || right < 32 || bottom < 32) return null;
+  return { w: Math.round(right + 8), h: Math.round(bottom + 8) };
+}
+
+function layoutHuggedRight(spots: Partial<Record<HudId, HudSpot>> | undefined, inferredW: number): boolean {
+  if (!spots) return false;
+  const ids: HudId[] = ['maps', 'hotbar-b', 'hotbar-a', 'menu'];
+  return ids.some((id) => {
+    const spot = spots[id];
+    if (!spot) return false;
+    return inferredW - spotSpan(id, spot).right <= 24;
+  });
+}
+
+/**
+ * Pixel spots saved before the viewport was recorded. Stretch them when that
+ * old rim is clearly a smaller screen, so Menu, maps, and the hotbar do not
+ * stay stranded short of the live right edge.
+ */
+function scaleUnscopedSpot(
+  spot: HudSpot,
+  spots: Partial<Record<HudId, HudSpot>> | undefined,
+  viewWidth: number,
+  viewHeight: number,
+): HudSpot {
+  const inferred = inferSavedView(spots);
+  if (!inferred) return spot;
+  const widthClose = Math.abs(inferred.w - viewWidth) <= 16;
+  const heightClose = Math.abs(inferred.h - viewHeight) <= 16;
+  if (widthClose && heightClose) return spot;
+  if (!widthClose && !layoutHuggedRight(spots, inferred.w)) return spot;
+  return scaleSpot(spot, inferred.w, inferred.h, viewWidth, viewHeight);
+}
+
 function legacySpotFits(spot: HudSpot, id: HudId, viewWidth: number, viewHeight: number): boolean {
   const w = spot.w ?? HUD_DESIGN[id].w;
   const h = spot.h ?? HUD_DESIGN[id].h;
@@ -196,15 +258,21 @@ export function hudSpotFor(file: HudLayoutFile, id: HudId, viewWidth: number, vi
   const own = file.buckets?.[bucket]?.[id];
   if (own) {
     const saved = file.bucketViews?.[bucket];
-    return saved ? scaleSpot(own, saved.w, saved.h, viewWidth, viewHeight) : own;
+    const scaled = saved
+      ? scaleSpot(own, saved.w, saved.h, viewWidth, viewHeight)
+      : scaleUnscopedSpot(own, file.buckets?.[bucket], viewWidth, viewHeight);
+    return scaled;
   }
   // Phone layouts from before the bucket split still load, but only on a phone
-  // of the same orientation, and only when the saved pixels still fit. A tablet
-  // or foldable inner screen must not inherit those phone coordinates.
+  // of the same orientation. Stretch them onto the live screen when they were
+  // saved against a narrower rim, then drop any spot that still cannot fit.
+  // A tablet or foldable inner screen must not inherit those phone coordinates.
   if (!phoneBucket(bucket)) return undefined;
   const legacy = file[bucketMode(bucket)][id];
-  if (!legacy || !legacySpotFits(legacy, id, viewWidth, viewHeight)) return undefined;
-  return legacy;
+  if (!legacy) return undefined;
+  const scaled = scaleUnscopedSpot(legacy, file[bucketMode(bucket)], viewWidth, viewHeight);
+  if (!legacySpotFits(scaled, id, viewWidth, viewHeight)) return undefined;
+  return scaled;
 }
 
 export function sheetSpotFor(file: HudLayoutFile, kind: SheetId, viewWidth: number, viewHeight: number): SheetSpot | undefined {
@@ -216,16 +284,29 @@ export function sheetSpotFor(file: HudLayoutFile, kind: SheetId, viewWidth: numb
 }
 
 export function playSize(): { width: number; height: number } {
+  const viewport = typeof window !== 'undefined' ? window.visualViewport : null;
+  const innerW = typeof window !== 'undefined' ? window.innerWidth : 0;
+  const innerH = typeof window !== 'undefined' ? window.innerHeight : 0;
+  const vvW = viewport?.width ?? innerW;
+  const vvH = viewport?.height ?? innerH;
+  let appW = 0;
+  let appH = 0;
   if (typeof document !== 'undefined') {
     const app = document.getElementById('app');
-    if (app && app.clientWidth > 0 && app.clientHeight > 0) {
-      return { width: Math.round(app.clientWidth), height: Math.round(app.clientHeight) };
+    if (app) {
+      appW = app.clientWidth;
+      appH = app.clientHeight;
     }
+    const rootW = document.documentElement.clientWidth;
+    // Width follows the live window. An undersized #app must not leave a dead
+    // strip on the right of a wide portrait or foldable screen.
+    const width = Math.max(appW, vvW, innerW, rootW);
+    // Height stays with the visible playfield so a keyboard does not push the
+    // HUD below the fold.
+    const height = appH > 0 ? appH : Math.max(vvH, innerH);
+    if (width > 0 && height > 0) return { width: Math.round(width), height: Math.round(height) };
   }
-  const viewport = typeof window !== 'undefined' ? window.visualViewport : null;
-  const width = viewport?.width ?? (typeof window !== 'undefined' ? window.innerWidth : 0);
-  const height = viewport?.height ?? (typeof window !== 'undefined' ? window.innerHeight : 0);
-  return { width: Math.round(width), height: Math.round(height) };
+  return { width: Math.round(Math.max(vvW, innerW)), height: Math.round(vvH || innerH) };
 }
 
 /** Drop saved spots and sizes. The lock stays where the player left it. */
@@ -377,6 +458,7 @@ export function parseHudLayout(raw: string | null): HudLayoutFile {
     fresh.buckets = readBuckets(parsed.buckets);
     fresh.sheetBuckets = readSheetBuckets(parsed.sheetBuckets);
     fresh.lock = readLock(parsed.lock);
+    fresh.minimap = readLock(parsed.minimap);
     fresh.bucketViews = readBucketViews(parsed.bucketViews);
     return fresh;
   } catch {
@@ -589,6 +671,7 @@ function safeFrame(viewWidth: number, viewHeight: number, inset: HudInset) {
 export function defaultHotbarStyle(viewWidth: number, viewHeight: number): 'bar' | 'arc' {
   const shortSide = Math.min(viewWidth, viewHeight);
   const longSide = Math.max(viewWidth, viewHeight);
+  if (widePortraitPhone(viewWidth, viewHeight)) return 'arc';
   return shortSide <= 500 && longSide <= 1000 ? 'arc' : 'bar';
 }
 
@@ -910,7 +993,8 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
   let maps = box(right - mapsW, Math.max(top + 48, Math.min(menu.y + menu.h + g, mapsCap - mapsH)), mapsW, mapsH);
   if (windowsOverlap(maps, menu)) menu = box(Math.max(left, maps.x - g - menuW), Math.max(menuY, top + 52 + 44), menuW, menuH);
   const dockW = Math.max(HUD_LIMITS.util.minW, active.x - g - left);
-  const utilW = Math.min(innerW, dockW, cramped ? dockW : 118);
+  const widePhone = frame.width > 430 && frame.width <= 640;
+  const utilW = Math.min(innerW, dockW, cramped ? dockW : widePhone ? 168 : 118);
   const utilH = utilW >= 200 ? 52 : 96;
   let util = box(left, pad.y - g - utilH, utilW, utilH);
   if (windowsOverlap(util, active)) util = box(left, active.y - g - utilH, Math.min(innerW, dockW), utilH);
@@ -968,7 +1052,7 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
 }
 
 function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
-  const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
+  const compact = (Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000) || widePortraitPhone(frame.width, frame.height);
   const fold = !compact && Math.min(frame.width, frame.height) >= 740 && Math.min(frame.width, frame.height) <= 840 && Math.max(frame.width, frame.height) <= 900;
   const snug = compact || fold;
   const short = frame.height <= 480;
@@ -1222,7 +1306,7 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
   const frame = safeFrame(viewWidth, viewHeight, inset);
   const laid = layoutHud(frame, style).tracker;
   const targetBox = defaultHudBox('target', mode, viewWidth, viewHeight, inset, fit);
-  const portraitBand = viewHeight > viewWidth && Math.min(viewWidth, viewHeight) <= 500
+  const portraitBand = viewHeight > viewWidth && (Math.min(viewWidth, viewHeight) <= 500 || widePortraitPhone(viewWidth, viewHeight))
     ? { x: inset.left + 8, y: targetBox.y + targetBox.h + 6, w: Math.min(240, viewWidth - inset.left - inset.right - 72), h: 44 }
     : null;
   if (portraitBand && !occupied.some((box) => windowsOverlap(portraitBand, box))) return portraitBand;
@@ -1333,7 +1417,7 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
   }
   const frame = safeFrame(viewWidth, viewHeight, frameInset);
   const limits = sheetLimits(kind);
-  const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
+  const compact = (Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000) || widePortraitPhone(frame.width, frame.height);
   const margin = compact ? 8 : 20;
   const wideShort = frame.width > frame.height && frame.height <= 520;
   const preferW = kind === 'settings' && wideShort
@@ -1524,7 +1608,7 @@ function paintDensity(viewWidth: number, viewHeight: number): void {
   const frame = safeFrame(viewWidth, viewHeight, insets());
   const short = Math.min(frame.width, frame.height);
   const long = Math.max(frame.width, frame.height);
-  const compact = short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+  const compact = short <= 500 || widePortraitPhone(viewWidth, viewHeight) || (short >= 740 && short <= 840 && long <= 900);
   const roomy = frame.width >= 414 && frame.height >= 900;
   document.documentElement.dataset.hudDensity = compact ? 'compact' : roomy ? 'roomy' : 'regular';
 }
@@ -1691,11 +1775,15 @@ function seatToast(viewWidth: number, viewHeight: number, inset: HudInset): void
   }
   const menu = document.querySelector<HTMLElement>('[data-hud="menu"]');
   const menuLeft = menu && !menu.hidden ? menu.getBoundingClientRect().left : viewWidth - inset.right - 8;
-  const width = Math.min(220, Math.max(160, Math.min(viewWidth - inset.left - inset.right - 16, menuLeft - inset.left - 14)));
+  const width = Math.min(220, Math.max(120, Math.min(viewWidth - inset.left - inset.right - 16, menuLeft - inset.left - 14)));
   toast.style.width = `${Math.round(width)}px`;
   toast.style.margin = '0';
+  toast.style.height = 'auto';
+  toast.style.maxHeight = 'none';
+  toast.style.overflow = 'visible';
+  const measured = Math.max(36, Math.ceil(toast.scrollHeight || 56));
   const shortPhone = viewHeight <= 700 || viewWidth <= 360;
-  const height = shortPhone ? 40 : Math.min(68, Math.max(44, toast.scrollHeight || 56));
+  const capped = shortPhone ? 40 : Math.min(68, Math.max(44, measured));
   const left = inset.left + 8;
   const top = inset.top + 8;
   const right = viewWidth - inset.right - 8;
@@ -1714,87 +1802,61 @@ function seatToast(viewWidth: number, viewHeight: number, inset: HudInset): void
   );
   const land = viewWidth > viewHeight;
   const tipW = land ? Math.min(176, width) : width;
-  const tipH = Math.min(height, land ? 56 : 64);
-  const candidates: HudBox[] = [
-    { x: left, y: underVitals, w: tipW, h: tipH },
-    { x: left, y: belowTop, w: tipW, h: tipH },
-    trackerBox ? { x: Math.max(left, trackerBox.left), y: Math.max(top, trackerBox.bottom + 6), w: tipW, h: Math.min(tipH, 52) } : null,
-    trackerBox ? { x: Math.max(left, trackerBox.left), y: Math.max(top, Math.min(trackerBox.bottom + 6, viewHeight - tipH - 8)), w: Math.min(tipW, trackerBox.width), h: Math.min(tipH, 48) } : null,
-    trackerBox ? { x: Math.max(left, Math.min(trackerBox.right + 6, right - tipW)), y: Math.max(top, trackerBox.top), w: tipW, h: Math.min(tipH, 52) } : null,
-    { x: left, y: land ? top + 76 : top + 100, w: tipW, h: tipH },
-    { x: left, y: Math.max(top, dockTop - tipH - 6), w: Math.min(tipW, Math.round(viewWidth * 0.46)), h: tipH },
-    { x: left, y: top + 112, w: width, h: tipH },
-    { x: Math.max(left, right - width), y: top + 108, w: width, h: tipH },
-  ].filter((box): box is HudBox => box !== null);
-  const fits = (box: HudBox) =>
-    box.x >= left - 1 && box.y >= top - 1 && box.x + box.w <= right + 1 && box.y + box.h <= bottom + 1 && !blockers.some((other) => windowsOverlap(box, other));
-  const trackerEl = document.querySelector<HTMLElement>('[data-hud="tracker"]');
-  const slot = { x: left, y: underVitals, w: tipW, h: tipH };
-  const slotHits = blockers.filter((other) => windowsOverlap(slot, other));
-  const trackerOnly = Boolean(
-    trackerBox
-    && slotHits.length > 0
-    && slotHits.every((other) => Math.abs(other.x - trackerBox.x) < 2 && Math.abs(other.y - trackerBox.y) < 2),
-  );
-  if (!land && trackerEl && trackerBox && (fits(slot) || trackerOnly) && slot.y + slot.h + 6 + trackerBox.height < viewHeight * 0.42) {
-    if (trackerOnly) {
-      trackerEl.style.top = `${Math.round(slot.y + slot.h + 6)}px`;
-      const moved = trackerEl.getBoundingClientRect();
-      const clash = blockers.some((other) => (Math.abs(other.x - trackerBox.x) >= 2 || Math.abs(other.y - trackerBox.y) >= 2) && windowsOverlap({ x: moved.x, y: moved.y, w: moved.width, h: moved.height }, other));
-      if (clash) trackerEl.style.top = `${Math.round(trackerBox.y)}px`;
-      else {
-        toast.style.left = `${Math.round(slot.x)}px`;
-        toast.style.top = `${Math.round(Math.min(slot.y, trackerEl.getBoundingClientRect().top - slot.h - 6))}px`;
-        toast.style.right = 'auto';
-        toast.style.bottom = 'auto';
-        toast.style.width = `${Math.round(slot.w)}px`;
-        toast.style.maxHeight = `${Math.round(slot.h)}px`;
-        toast.style.overflow = 'hidden';
-        toast.style.transform = 'none';
-        separateToastFromTracker(toast, top, bottom);
-        return;
-      }
-    }
-  }
-  const roomTop = (() => {
-    const view = (window as unknown as { __VIEW__?: () => { scrollY: number; camH: number; zoom: number; mapH: number } }).__VIEW__?.();
-    if (!view || !(view.zoom > 0)) return viewHeight;
-    const display = view.camH / view.zoom;
-    const origin = view.scrollY + view.camH / 2 - display / 2;
-    return (0 - origin) * view.zoom;
-  })();
-  const fitting = candidates.filter(fits).sort((a, b) => {
-    const aRoom = a.y + a.h > roomTop + 2 ? 1 : 0;
-    const bRoom = b.y + b.h > roomTop + 2 ? 1 : 0;
-    if (aRoom !== bRoom) return aRoom - bRoom;
-    return a.y - b.y || a.x - b.x;
-  });
-  let chosen = fitting[0] ?? null;
-  if (!chosen) {
+  const place = (tipH: number): HudBox | null => {
+    const candidates: HudBox[] = [
+      { x: left, y: underVitals, w: tipW, h: tipH },
+      { x: left, y: belowTop, w: tipW, h: tipH },
+      trackerBox ? { x: Math.max(left, trackerBox.left), y: Math.max(top, trackerBox.bottom + 8), w: tipW, h: tipH } : null,
+      trackerBox ? { x: Math.max(left, trackerBox.left), y: Math.max(top, Math.min(trackerBox.bottom + 8, viewHeight - tipH - 8)), w: Math.min(tipW, trackerBox.width), h: tipH } : null,
+      trackerBox ? { x: Math.max(left, Math.min(trackerBox.right + 8, right - tipW)), y: Math.max(top, trackerBox.top), w: tipW, h: tipH } : null,
+      { x: left, y: land ? top + 76 : top + 100, w: tipW, h: tipH },
+      { x: left, y: Math.max(top, dockTop - tipH - 6), w: Math.min(tipW, Math.round(viewWidth * 0.46)), h: tipH },
+      { x: left, y: top + 112, w: width, h: tipH },
+      { x: Math.max(left, right - width), y: top + 108, w: width, h: tipH },
+    ].filter((box): box is HudBox => box !== null);
+    const room = roomScreenRect();
+    const fits = (box: HudBox) =>
+      box.x >= left - 1 && box.y >= top - 1 && box.x + box.w <= right + 1 && box.y + box.h <= bottom + 1
+      && !blockers.some((other) => windowsOverlap(box, other))
+      && !(room && windowsOverlap(box, room));
+    const roomTop = room ? room.y : viewHeight;
+    const fitting = candidates.filter(fits).sort((a, b) => {
+      const aRoom = a.y + a.h > roomTop + 2 ? 1 : 0;
+      const bRoom = b.y + b.h > roomTop + 2 ? 1 : 0;
+      if (aRoom !== bRoom) return aRoom - bRoom;
+      return a.y - b.y || a.x - b.x;
+    });
+    if (fitting[0]) return fitting[0];
     const bands = [top, Math.max(top, dockTop - tipH - 6), Math.round(viewHeight * 0.28)];
     for (const startY of bands) {
-      for (let y = startY; y + tipH <= bottom && !chosen; y += 8) {
+      for (let y = startY; y + tipH <= bottom; y += 8) {
         for (let x = left; x + tipW <= right; x += 8) {
           const box = { x, y, w: tipW, h: tipH };
-          if (fits(box)) {
-            chosen = box;
-            break;
-          }
+          if (fits(box)) return box;
         }
         if (startY !== top && y > startY + 48) break;
       }
     }
-  }
-  const box = chosen ?? { x: left, y: top + 108, w: width, h: tipH };
+    return null;
+  };
+  const fullH = Math.min(measured, Math.max(36, bottom - top));
+  const cappedH = Math.min(capped, land ? 56 : 64);
+  const box = place(fullH) ?? place(cappedH) ?? { x: left, y: Math.max(top + 8, vitalsBottom + 6), w: tipW, h: cappedH };
   toast.style.left = `${Math.round(box.x)}px`;
   toast.style.top = `${Math.round(box.y)}px`;
   toast.style.right = 'auto';
   toast.style.bottom = 'auto';
   toast.style.width = `${Math.round(box.w)}px`;
-  toast.style.maxHeight = `${Math.round(box.h)}px`;
-  toast.style.overflow = 'hidden';
+  toast.style.maxHeight = `${Math.round(Math.max(box.h, box.h >= measured ? measured : box.h))}px`;
+  toast.style.overflow = measured > box.h + 1 ? 'hidden' : 'visible';
   toast.style.transform = 'none';
   separateToastFromTracker(toast, top, bottom);
+  const room = roomScreenRect();
+  const placed = toast.getBoundingClientRect();
+  if (room && windowsOverlap({ x: placed.left, y: placed.top, w: placed.width, h: placed.height }, room)) {
+    const lifted = room.y - placed.height - 6;
+    if (lifted >= Math.max(top, vitalsBottom + 6)) toast.style.top = `${Math.round(lifted)}px`;
+  }
 }
 
 function separateToastFromTracker(toast: HTMLElement, top: number, bottom: number): void {
@@ -1803,32 +1865,58 @@ function separateToastFromTracker(toast: HTMLElement, top: number, bottom: numbe
   const tip = toast.getBoundingClientRect();
   const quest = trackerNow.getBoundingClientRect();
   const sharesX = tip.left < quest.right - 1 && tip.right > quest.left + 1;
-  const closeY = tip.top < quest.bottom + 4 && tip.bottom > quest.top - 4;
+  const closeY = tip.top < quest.bottom + 8 && tip.bottom > quest.top - 8;
   if (!sharesX || !closeY) return;
-  const above = quest.top - tip.height - 6;
+  const above = quest.top - tip.height - 8;
   const vitalsNow = document.querySelector<HTMLElement>('[data-hud="vitals"]');
-  const floor = vitalsNow && !vitalsNow.hidden ? vitalsNow.getBoundingClientRect().bottom + 4 : top;
+  const floor = vitalsNow && !vitalsNow.hidden ? vitalsNow.getBoundingClientRect().bottom + 6 : top;
   if (above >= floor) toast.style.top = `${Math.round(above)}px`;
-  else if (quest.bottom + 6 + tip.height <= bottom + 1) toast.style.top = `${Math.round(quest.bottom + 6)}px`;
-  else trackerNow.style.top = `${Math.round(tip.bottom + 6)}px`;
+  else if (quest.bottom + 8 + tip.height <= bottom + 1) toast.style.top = `${Math.round(quest.bottom + 8)}px`;
+  else trackerNow.style.top = `${Math.round(tip.bottom + 8)}px`;
 }
 
 function hitsRect(box: HudBox, rect: DOMRect): boolean {
   return box.x < rect.right && box.x + box.w > rect.left && box.y < rect.bottom && box.y + box.h > rect.top;
 }
 
+const MINIMAP_LIMITS: HudLimits = { minW: 32, minH: 32, maxW: 96, maxH: 96, square: true };
+
+function minimapSize(viewWidth: number): number {
+  return viewWidth <= 400 ? 40 : 56;
+}
+
+function savedMinimapSpot(file: HudLayoutFile, width: number, height: number): HudSpot | undefined {
+  const bucket = layoutBucket(width, height);
+  const raw = file.minimap?.[bucket];
+  if (!raw) return undefined;
+  return scaledChromeSpot(file, raw, width, height);
+}
+
 /** Keep the round minimap in the bottom margin, clear of the pad and the action buttons. */
-function seatMinimap(): void {
+function seatMinimap(file: HudLayoutFile): void {
   const minimap = document.getElementById('minimap');
   const pad = document.querySelector<HTMLElement>('[data-hud="pad"]');
   if (!minimap || !pad || getComputedStyle(minimap).display === 'none') return;
-  const size = window.innerWidth <= 400 ? 40 : 56;
+  const { width, height } = viewSize();
+  const size = minimapSize(width);
   minimap.style.width = `${size}px`;
   minimap.style.height = `${size}px`;
-  const gap = 6;
   const edge = insets();
-  const viewW = window.innerWidth - edge.right;
-  const viewH = window.innerHeight - edge.bottom;
+  const placed = savedMinimapSpot(file, width, height);
+  const unlocked = document.documentElement.dataset.hudLock === '0';
+  if (placed) {
+    const box = clampHudBox({ x: placed.x, y: placed.y, w: placed.w ?? size, h: placed.h ?? size }, MINIMAP_LIMITS, width, height, edge);
+    minimap.style.left = `${box.x}px`;
+    minimap.style.top = `${box.y}px`;
+    minimap.style.right = 'auto';
+    minimap.style.bottom = 'auto';
+    minimap.style.width = `${box.w}px`;
+    minimap.style.height = `${box.h}px`;
+    return;
+  }
+  const gap = 6;
+  const viewW = width - edge.right;
+  const viewH = height - edge.bottom;
   const blockers = [...document.querySelectorAll<HTMLElement>('[data-hud="util"], [data-hud="log"], [data-hud="hotbar-a"], [data-hud="hotbar-b"], [data-hud="maps"], #toast')]
     .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
     .map((el) => el.getBoundingClientRect());
@@ -1840,7 +1928,9 @@ function seatMinimap(): void {
     && !hitsRect(box, padBox)
     && !(sitBoxNow && hitsRect(box, sitBoxNow))
     && !blockers.some((other) => hitsRect(box, other));
-  if (sitNow && sitBox && sitBox.left < padBox.right + size + gap * 2) {
+  const sitSpot = hudSpotFor(file, 'sit', width, height);
+  const keepSit = unlocked || Boolean(sitSpot);
+  if (!keepSit && sitNow && sitBox && sitBox.left < padBox.right + size + gap * 2) {
     const hotLeft = Math.min(viewW, ...blockers.filter((rect) => rect.bottom > viewH - padBox.height - 24).map((rect) => rect.left));
     if (padBox.right + gap + size + gap >= hotLeft) {
       const utilBox = blockers.find((rect) => rect.top < padBox.top && rect.left <= padBox.left + 4);
@@ -1929,7 +2019,7 @@ function seatMinimap(): void {
   }
   const padNow = pad.getBoundingClientRect();
   const sit = document.querySelector<HTMLElement>('[data-hud="sit"]');
-  if (sit && !sit.hidden) {
+  if (!keepSit && sit && !sit.hidden) {
     const sitBox = sit.getBoundingClientRect();
     const mapBox = minimap.getBoundingClientRect();
     const padHit = sitBox.left < padNow.right && sitBox.right > padNow.left && sitBox.top < padNow.bottom && sitBox.bottom > padNow.top;
@@ -1971,7 +2061,7 @@ function seatMinimap(): void {
     }
   }
   const sitEnd = document.querySelector<HTMLElement>('[data-hud="sit"]');
-  if (sitEnd && !sitEnd.hidden && sitEnd.getBoundingClientRect().top < viewH - 120) {
+  if (!keepSit && sitEnd && !sitEnd.hidden && sitEnd.getBoundingClientRect().top < viewH - 120) {
     const sitBox = sitEnd.getBoundingClientRect();
     const padNow = pad.getBoundingClientRect();
     const mapBox = minimap.getBoundingClientRect();
@@ -2027,7 +2117,7 @@ function boxHitsRoom(box: HudBox, room: HudBox): boolean {
 function mobileRoomRim(width: number, height: number): boolean {
   const short = Math.min(width, height);
   const long = Math.max(width, height);
-  return short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+  return short <= 500 || widePortraitPhone(width, height) || (short >= 740 && short <= 840 && long <= 900);
 }
 
 /** Slide a default window into the rim around a letterboxed interior room. */
@@ -2045,6 +2135,7 @@ function seatClearOfRoom(file: HudLayoutFile, width: number, height: number): vo
     });
   for (const el of nodes) {
     if (el.id === 'hud-lock' || el.hidden || getComputedStyle(el).display === 'none') continue;
+    if (el.id === 'minimap' && savedMinimapSpot(file, width, height)) continue;
     const id = el.dataset.hud;
     if (id && isHudId(id) && hudSpotFor(file, id, width, height)) continue;
     const rect = el.getBoundingClientRect();
@@ -2106,11 +2197,20 @@ function seatClearOfRoom(file: HudLayoutFile, width: number, height: number): vo
   }
 }
 
+function scaledChromeSpot(file: HudLayoutFile, spot: HudSpot, width: number, height: number): HudSpot {
+  const bucket = layoutBucket(width, height);
+  const saved = file.bucketViews?.[bucket];
+  if (saved) return scaleSpot(spot, saved.w, saved.h, width, height);
+  const spots = file.buckets?.[bucket] ?? (phoneBucket(bucket) ? file[bucketMode(bucket)] : undefined);
+  return scaleUnscopedSpot(spot, spots, width, height);
+}
+
 function paintLockWidget(file: HudLayoutFile, width: number, height: number, edge: HudInset): void {
   const el = document.querySelector<HTMLElement>('.hud-failsafe');
   if (!el) return;
   const bucket = layoutBucket(width, height);
-  const saved = file.lock?.[bucket];
+  const raw = file.lock?.[bucket];
+  const saved = raw ? scaledChromeSpot(file, raw, width, height) : undefined;
   const box = saved
     ? clampHudBox({ x: saved.x, y: saved.y, w: saved.w ?? 76, h: saved.h ?? 100 }, LOCK_LIMITS, width, height, edge)
     : defaultLockBox(width, height, edge);
@@ -2158,7 +2258,7 @@ function applyFile(file: HudLayoutFile): void {
   }
   paintLockWidget(file, width, height, edge);
   seatToast(width, height, edge);
-  seatMinimap();
+  seatMinimap(file);
   seatClearOfRoom(file, width, height);
   for (const sheet of document.querySelectorAll<HTMLElement>('[data-sheet]')) {
     const kind = sheet.dataset.sheet;
@@ -2263,6 +2363,7 @@ export function bindHudLayout(): HudLayoutCtl {
     };
     const snapped = snapHudBox(point, neighborBoxes(current.id), width, height);
     if (current.id === 'lock') return clampHudBox(snapped, LOCK_LIMITS, width, height, edge);
+    if (current.id === 'minimap') return clampHudBox(snapped, MINIMAP_LIMITS, width, height, edge);
     if (current.sheet && isSheetId(current.id)) return clampSheetMove(current.id, snapped, width, height, edge);
     const clamped = clampHudPoint(snapped.x, snapped.y, snapped.w, snapped.h, width, height, edge);
     return { ...clamped, w: snapped.w, h: snapped.h };
@@ -2305,6 +2406,17 @@ export function bindHudLayout(): HudLayoutCtl {
       lock.style.height = `${box.h}px`;
       return;
     }
+    if (current.id === 'minimap') {
+      const minimap = document.getElementById('minimap');
+      if (!minimap) return;
+      minimap.style.left = `${box.x}px`;
+      minimap.style.top = `${box.y}px`;
+      minimap.style.right = 'auto';
+      minimap.style.bottom = 'auto';
+      minimap.style.width = `${box.w}px`;
+      minimap.style.height = `${box.h}px`;
+      return;
+    }
     const widget = widgets().find((el) => el.dataset.hud === current.id);
     if (!widget) return;
     const { width, height } = viewSize();
@@ -2319,6 +2431,10 @@ export function bindHudLayout(): HudLayoutCtl {
     const bucket = layoutBucket(width, height);
     if (current.id === 'lock') {
       next.lock = { ...next.lock, [bucket]: { x: box.x, y: box.y, w: box.w, h: box.h } };
+      next.bucketViews = { ...next.bucketViews, [bucket]: { w: width, h: height } };
+    } else if (current.id === 'minimap') {
+      next.minimap = { ...next.minimap, [bucket]: { x: box.x, y: box.y, w: box.w, h: box.h } };
+      next.bucketViews = { ...next.bucketViews, [bucket]: { w: width, h: height } };
     } else if (current.sheet && isSheetId(current.id)) {
       const prev = sheetSpotFor(next, current.id, width, height);
       next.sheetBuckets = {
@@ -2352,6 +2468,28 @@ export function bindHudLayout(): HudLayoutCtl {
       if (event.button !== 0 || gesture) return;
       const target = event.target as HTMLElement | null;
       if (!target) return;
+      const minimapHost = target.closest<HTMLElement>('#minimap');
+      if (minimapHost && !file.locked && getComputedStyle(minimapHost).display !== 'none') {
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = minimapHost.getBoundingClientRect();
+        gesture = {
+          kind: 'move',
+          id: 'minimap',
+          sheet: false,
+          pointer: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+          originX: rect.left,
+          originY: rect.top,
+          w: rect.width,
+          h: rect.height,
+          moved: false,
+          grip: false,
+        };
+        minimapHost.setPointerCapture(event.pointerId);
+        return;
+      }
       const lockHost = target.closest<HTMLElement>('.hud-failsafe');
       if (lockHost && target.closest('.drag-handle') && !file.locked) {
         event.preventDefault();
@@ -2486,7 +2624,6 @@ export function bindHudLayout(): HudLayoutCtl {
     observer.observe(gate, { attributes: true, attributeFilter: ['hidden'] });
     syncPlayLayout();
   }
-
   return {
     isLocked: () => store().locked,
     setLocked: (locked: boolean) => {

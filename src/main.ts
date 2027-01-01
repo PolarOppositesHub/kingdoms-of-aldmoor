@@ -36,7 +36,7 @@ function applyLayout(): void {
   const viewport = window.visualViewport;
   const layoutHeight = window.innerHeight;
   const height = Math.round(viewport?.height ?? layoutHeight);
-  const width = Math.round(viewport?.width ?? window.innerWidth);
+  const width = Math.round(Math.max(viewport?.width ?? 0, window.innerWidth, document.documentElement.clientWidth));
   const offsetTop = viewport?.offsetTop ?? 0;
   const keyboard = Math.max(0, Math.round(layoutHeight - height - offsetTop));
   // Keep the playfield on the visible viewport. A later mismatch between the

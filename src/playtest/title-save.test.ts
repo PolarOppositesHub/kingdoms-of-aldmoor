@@ -35,7 +35,7 @@ describe('playtest title, new game, and saves', () => {
       ]);
       await page.click('#title-notes-btn');
       await page.waitForSelector('#notes-screen:not([hidden])');
-      expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.4\.5/);
+      expect(await page.locator('.notes-entry.is-latest').textContent()).toMatch(/v0\.4\.6/);
       await page.click('#notes-back');
       await page.click('#title-settings-btn');
       await page.waitForSelector('#settings-screen:not([hidden])');
