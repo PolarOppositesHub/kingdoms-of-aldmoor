@@ -3503,6 +3503,13 @@ strong.rarity-orange, .pop-name.rarity-orange { color: #e89a3c; }
   background: transparent;
   z-index: 2;
 }
+html[data-hud-lock="0"] #minimap {
+  pointer-events: auto;
+  cursor: grab;
+  outline: 2px dashed var(--gold);
+  outline-offset: 3px;
+  touch-action: none;
+}
 #app[data-layout="portrait"] .minimap {
   display: block;
   left: 8px;

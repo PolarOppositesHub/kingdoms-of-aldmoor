@@ -17,9 +17,21 @@ export interface PatchNote {
 }
 
 /** Package version this chronicle currently describes. */
-export const PATCH_NOTES_VERSION = '0.4.5';
+export const PATCH_NOTES_VERSION = '0.4.6';
 
 export const PATCH_NOTES: readonly PatchNote[] = [
+  {
+    id: 'wide-portrait-hud-edge',
+    label: 'Wide Phone HUD',
+    version: 'v0.4.6',
+    date: '2026-12-31',
+    notes: [
+      'Menu, maps, the lock, the hotbar, and the attack button stay on the right edge of a wide portrait or foldable screen.',
+      'A layout saved on a narrower phone stretches onto the screen you are holding now, instead of leaving an empty strip on the right.',
+      'Unlock the layout to drag Sit anywhere on the screen, and to move the minimap. Reset puts both back.',
+      'The first-walk tip shows its full last line, and it stays clear of the quest tracker.',
+    ],
+  },
   {
     id: 'responsive-hud-reset',
     label: 'Phone HUD Reset',

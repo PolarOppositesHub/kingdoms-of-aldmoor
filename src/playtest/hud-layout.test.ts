@@ -16,6 +16,9 @@ const HUD_VIEWS = [
   { id: '393x852', width: 393, height: 852 },
   { id: '430x932', width: 430, height: 932 },
   { id: '440x956', width: 440, height: 956 },
+  { id: '480x720', width: 480, height: 720 },
+  { id: '540x810', width: 540, height: 810 },
+  { id: '600x900', width: 600, height: 900 },
   { id: '844x390', width: 844, height: 390 },
   { id: '932x430', width: 932, height: 430 },
   { id: '768x840', width: 768, height: 840 },
@@ -169,6 +172,7 @@ describe('responsive HUD layout and reset', () => {
           toast.textContent = 'The pad walks. Tap to move is in Settings. North of the gate is the Frostmere Wilds.';
           toast.hidden = false;
         }
+        window.dispatchEvent(new Event('aldmoor-view'));
       });
       await page.waitForTimeout(250);
       await assertHudClear(page, `${view.id}-default`);
@@ -204,4 +208,118 @@ describe('responsive HUD layout and reset', () => {
     assertHudGeometry(await dumpHud(page), 'fold-outer-reset');
     await page.close();
   }, 150000);
+
+  for (const view of [
+    { id: '480x720', width: 480, height: 720 },
+    { id: '540x810', width: 540, height: 810 },
+  ] as const) {
+    it(`keeps right-anchored HUD controls on the right edge at ${view.id}`, async () => {
+      const { page } = await openGamePage(session, view);
+      await enterWorld(page, `Edge${view.width}`);
+      const report = await page.evaluate(() => {
+        const width = window.innerWidth;
+        const ids = ['menu', 'maps', 'hotbar-a', 'hotbar-b'] as const;
+        const boxes = ids.flatMap((id) => {
+          const el = document.querySelector<HTMLElement>(`[data-hud="${id}"]`);
+          if (!el || el.hidden || getComputedStyle(el).display === 'none') return [];
+          const box = el.getBoundingClientRect();
+          return [{ id, right: box.right, gap: width - box.right }];
+        });
+        const lock = document.querySelector('.hud-failsafe')?.getBoundingClientRect();
+        return {
+          width,
+          boxes,
+          lockGap: lock ? width - lock.right : width,
+          rightMost: Math.max(0, ...boxes.map((box) => box.right), lock?.right ?? 0),
+        };
+      });
+      const dead = report.width - report.rightMost;
+      expect(dead, `${view.id} dead strip ${dead}px`).toBeLessThanOrEqual(report.width * 0.15);
+      expect(dead, `${view.id} right-anchored controls sit near the edge`).toBeLessThanOrEqual(24);
+      const maps = report.boxes.find((box) => box.id === 'maps');
+      const hot = report.boxes.find((box) => box.id === 'hotbar-b') ?? report.boxes.find((box) => box.id === 'hotbar-a');
+      expect(maps, `${view.id} maps`).toBeTruthy();
+      expect(hot, `${view.id} hotbar`).toBeTruthy();
+      expect(maps!.gap, `${view.id} maps gap`).toBeLessThanOrEqual(24);
+      expect(hot!.gap, `${view.id} hotbar gap`).toBeLessThanOrEqual(24);
+      await page.close();
+    }, 120000);
+  }
+
+  it('stretches a saved narrow phone layout onto a wider portrait screen', async () => {
+    const { page } = await openGamePage(session, { id: '500x750', width: 500, height: 750 });
+    await page.evaluate(() => {
+      localStorage.setItem('aldmoor-hud-layout', JSON.stringify({
+        v: 1,
+        locked: true,
+        portrait: {
+          menu: { x: 236, y: 104, w: 88, h: 52 },
+          maps: { x: 330, y: 105, w: 52, h: 148 },
+          'hotbar-b': { x: 172, y: 560, w: 210, h: 184 },
+        },
+        wide: {},
+        sheets: {},
+      }));
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await enterWorld(page, 'Staleedge');
+    const maps = await page.locator('[data-hud="maps"]').boundingBox();
+    const hot = await page.locator('[data-hud="hotbar-b"]').boundingBox();
+    expect(maps).toBeTruthy();
+    expect(hot).toBeTruthy();
+    expect(maps!.x + maps!.width, 'maps reach the live right edge').toBeGreaterThanOrEqual(500 - 24);
+    expect(hot!.x + hot!.width, 'hotbar reaches the live right edge').toBeGreaterThanOrEqual(500 - 24);
+    await page.close();
+  }, 120000);
+
+  it('lets Sit stay where it was dropped, including near the right edge', async () => {
+    const { page } = await openGamePage(session, { id: '390x844', width: 390, height: 844 });
+    await enterWorld(page, 'Sitdrop');
+    await page.click('#hud-lock');
+    await page.waitForTimeout(120);
+    const sit = page.locator('[data-hud="sit"]');
+    const before = await sit.boundingBox();
+    expect(before).toBeTruthy();
+    const targetX = 390 - 52;
+    const targetY = 360;
+    await page.mouse.move(before!.x + before!.width / 2, before!.y + before!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(targetX, targetY, { steps: 16 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    const after = await sit.boundingBox();
+    expect(after).toBeTruthy();
+    expect(Math.abs(after!.x + after!.width / 2 - targetX), 'sit x stays near the drop').toBeLessThan(36);
+    expect(Math.abs(after!.y + after!.height / 2 - targetY), 'sit y stays near the drop').toBeLessThan(36);
+    expect(after!.y, 'sit does not snap back to the bottom').toBeLessThan(700);
+    await page.close();
+  }, 120000);
+
+  it('lets the minimap move while the layout is unlocked and resets it', async () => {
+    const { page } = await openGamePage(session, { id: '390x844', width: 390, height: 844 });
+    await enterWorld(page, 'Minimapdrag');
+    const mini = page.locator('#minimap');
+    await expect.poll(async () => mini.evaluate((el) => getComputedStyle(el).display)).not.toBe('none');
+    const start = await mini.boundingBox();
+    expect(start).toBeTruthy();
+    await page.click('#hud-lock');
+    await page.waitForTimeout(120);
+    await page.mouse.move(start!.x + start!.width / 2, start!.y + start!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(220, 300, { steps: 16 });
+    await page.mouse.up();
+    await page.waitForTimeout(200);
+    const moved = await mini.boundingBox();
+    expect(moved).toBeTruthy();
+    expect(Math.abs(moved!.x - start!.x) + Math.abs(moved!.y - start!.y), 'minimap moved').toBeGreaterThan(40);
+    expect(Math.abs(moved!.x + moved!.width / 2 - 220), 'minimap x').toBeLessThan(40);
+    expect(Math.abs(moved!.y + moved!.height / 2 - 300), 'minimap y').toBeLessThan(40);
+    await page.click('#hud-reset');
+    await page.waitForTimeout(160);
+    const reset = await mini.boundingBox();
+    expect(reset).toBeTruthy();
+    expect(Math.abs(reset!.x - start!.x), 'reset minimap x').toBeLessThan(24);
+    expect(Math.abs(reset!.y - start!.y), 'reset minimap y').toBeLessThan(24);
+    await page.close();
+  }, 120000);
 });
