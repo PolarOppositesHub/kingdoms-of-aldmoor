@@ -153,11 +153,16 @@ export function defaultHudLayout(): HudLayoutFile {
 
 const LAYOUT_BUCKETS: readonly LayoutBucket[] = ['phone-portrait', 'phone-landscape', 'tablet-portrait', 'tablet-landscape', 'desktop'];
 
+/** Portrait phones and closed foldables. Wider than a classic handset, still too narrow for a one-row action bar beside the hotbar. */
+export function widePortraitPhone(viewWidth: number, viewHeight: number): boolean {
+  return viewHeight > viewWidth && viewWidth <= 640 && viewHeight <= 1100;
+}
+
 export function layoutBucket(viewWidth: number, viewHeight: number): LayoutBucket {
   const short = Math.min(viewWidth, viewHeight);
   const long = Math.max(viewWidth, viewHeight);
   const wide = viewHeight > 0 && viewWidth / viewHeight > 0.92;
-  if (short <= 500) return wide ? 'phone-landscape' : 'phone-portrait';
+  if (short <= 500 || widePortraitPhone(viewWidth, viewHeight)) return wide ? 'phone-landscape' : 'phone-portrait';
   if (!wide) return 'tablet-portrait';
   // A wide tablet is closer to square than a desktop monitor.
   if (short > 0 && long / short >= 1.45) return 'desktop';
@@ -666,6 +671,7 @@ function safeFrame(viewWidth: number, viewHeight: number, inset: HudInset) {
 export function defaultHotbarStyle(viewWidth: number, viewHeight: number): 'bar' | 'arc' {
   const shortSide = Math.min(viewWidth, viewHeight);
   const longSide = Math.max(viewWidth, viewHeight);
+  if (widePortraitPhone(viewWidth, viewHeight)) return 'arc';
   return shortSide <= 500 && longSide <= 1000 ? 'arc' : 'bar';
 }
 
@@ -987,7 +993,8 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
   let maps = box(right - mapsW, Math.max(top + 48, Math.min(menu.y + menu.h + g, mapsCap - mapsH)), mapsW, mapsH);
   if (windowsOverlap(maps, menu)) menu = box(Math.max(left, maps.x - g - menuW), Math.max(menuY, top + 52 + 44), menuW, menuH);
   const dockW = Math.max(HUD_LIMITS.util.minW, active.x - g - left);
-  const utilW = Math.min(innerW, dockW, cramped ? dockW : 118);
+  const widePhone = frame.width > 430 && frame.width <= 640;
+  const utilW = Math.min(innerW, dockW, cramped ? dockW : widePhone ? 168 : 118);
   const utilH = utilW >= 200 ? 52 : 96;
   let util = box(left, pad.y - g - utilH, utilW, utilH);
   if (windowsOverlap(util, active)) util = box(left, active.y - g - utilH, Math.min(innerW, dockW), utilH);
@@ -1045,7 +1052,7 @@ function layoutPhonePortrait(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId,
 }
 
 function layoutHud(frame: Frame, hotbar: 'bar' | 'arc'): Record<HudId, HudBox> {
-  const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
+  const compact = (Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000) || widePortraitPhone(frame.width, frame.height);
   const fold = !compact && Math.min(frame.width, frame.height) >= 740 && Math.min(frame.width, frame.height) <= 840 && Math.max(frame.width, frame.height) <= 900;
   const snug = compact || fold;
   const short = frame.height <= 480;
@@ -1299,7 +1306,7 @@ function trackerDefault(viewWidth: number, viewHeight: number, inset: HudInset, 
   const frame = safeFrame(viewWidth, viewHeight, inset);
   const laid = layoutHud(frame, style).tracker;
   const targetBox = defaultHudBox('target', mode, viewWidth, viewHeight, inset, fit);
-  const portraitBand = viewHeight > viewWidth && Math.min(viewWidth, viewHeight) <= 500
+  const portraitBand = viewHeight > viewWidth && (Math.min(viewWidth, viewHeight) <= 500 || widePortraitPhone(viewWidth, viewHeight))
     ? { x: inset.left + 8, y: targetBox.y + targetBox.h + 6, w: Math.min(240, viewWidth - inset.left - inset.right - 72), h: 44 }
     : null;
   if (portraitBand && !occupied.some((box) => windowsOverlap(portraitBand, box))) return portraitBand;
@@ -1410,7 +1417,7 @@ export function defaultSheetBox(kind: SheetId, viewWidth: number, viewHeight: nu
   }
   const frame = safeFrame(viewWidth, viewHeight, frameInset);
   const limits = sheetLimits(kind);
-  const compact = Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000;
+  const compact = (Math.min(frame.width, frame.height) <= 500 && Math.max(frame.width, frame.height) <= 1000) || widePortraitPhone(frame.width, frame.height);
   const margin = compact ? 8 : 20;
   const wideShort = frame.width > frame.height && frame.height <= 520;
   const preferW = kind === 'settings' && wideShort
@@ -1601,7 +1608,7 @@ function paintDensity(viewWidth: number, viewHeight: number): void {
   const frame = safeFrame(viewWidth, viewHeight, insets());
   const short = Math.min(frame.width, frame.height);
   const long = Math.max(frame.width, frame.height);
-  const compact = short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+  const compact = short <= 500 || widePortraitPhone(viewWidth, viewHeight) || (short >= 740 && short <= 840 && long <= 900);
   const roomy = frame.width >= 414 && frame.height >= 900;
   document.documentElement.dataset.hudDensity = compact ? 'compact' : roomy ? 'roomy' : 'regular';
 }
@@ -2110,7 +2117,7 @@ function boxHitsRoom(box: HudBox, room: HudBox): boolean {
 function mobileRoomRim(width: number, height: number): boolean {
   const short = Math.min(width, height);
   const long = Math.max(width, height);
-  return short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+  return short <= 500 || widePortraitPhone(width, height) || (short >= 740 && short <= 840 && long <= 900);
 }
 
 /** Slide a default window into the rim around a letterboxed interior room. */

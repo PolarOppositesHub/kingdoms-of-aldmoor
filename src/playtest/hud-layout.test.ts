@@ -68,7 +68,7 @@ async function assertRoomClear(page: import('playwright').Page, label: string): 
     const view = (window as unknown as { __VIEW__?: () => { zoom: number; scrollX: number; scrollY: number; camW: number; camH: number; mapW: number; mapH: number } }).__VIEW__?.();
     const short = Math.min(window.innerWidth, window.innerHeight);
     const long = Math.max(window.innerWidth, window.innerHeight);
-    const mobile = short <= 500 || (short >= 740 && short <= 840 && long <= 900);
+    const mobile = short <= 500 || (window.innerHeight >= window.innerWidth && window.innerWidth <= 640) || (short >= 740 && short <= 840 && long <= 900);
     if (!mobile || !view || !(view.zoom > 0) || view.mapW > 24 * 16 || view.mapH > 24 * 16) return '';
     const screenOf = (world: number, scroll: number, cam: number) => {
       const display = cam / view.zoom;
@@ -242,6 +242,71 @@ describe('responsive HUD layout and reset', () => {
       expect(hot, `${view.id} hotbar`).toBeTruthy();
       expect(maps!.gap, `${view.id} maps gap`).toBeLessThanOrEqual(24);
       expect(hot!.gap, `${view.id} hotbar gap`).toBeLessThanOrEqual(24);
+      await page.close();
+    }, 120000);
+
+    it(`keeps action buttons readable and clear of the hotbar at ${view.id}`, async () => {
+      const { page } = await openGamePage(session, view);
+      await enterWorld(page, `Acts${view.width}`);
+      const report = await page.evaluate(() => {
+        const visible = (el: Element | null) => {
+          if (!(el instanceof HTMLElement) || el.hidden) return null;
+          const style = getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden') return null;
+          const box = el.getBoundingClientRect();
+          if (box.width < 2 || box.height < 2) return null;
+          return { el, box };
+        };
+        const hot = visible(document.querySelector('[data-hud="hotbar-b"]')) ?? visible(document.querySelector('[data-hud="hotbar-a"]'));
+        const pad = visible(document.querySelector('[data-hud="pad"]'));
+        const util = visible(document.querySelector('[data-hud="util"]'));
+        const names: Array<[string, string]> = [
+          ['Next', '#next'],
+          ['Interact', '#talk'],
+          ['wool bandage', '#item'],
+          ['Torch', '#torch-place'],
+          ['ATK', '[data-hud="util"] .util-atk, .primary-atk, .atk'],
+        ];
+        const overlaps = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        const buttons = names.map(([name, sel]) => {
+          const hit = [...document.querySelectorAll(sel)].map((el) => visible(el)).find((row) => row) ?? null;
+          if (!hit) return { name, missing: true, text: '', w: 0, h: 0, clipped: true, hitsHot: false, hitsPad: false };
+          const text = (hit.el.textContent ?? '').replace(/\s+/g, ' ').trim();
+          return {
+            name,
+            missing: false,
+            text,
+            w: hit.box.width,
+            h: hit.box.height,
+            clipped: hit.el.scrollWidth > hit.el.clientWidth + 1,
+            hitsHot: Boolean(hot && overlaps(hit.box, hot.box) && !hot.el.contains(hit.el)),
+            hitsPad: Boolean(pad && overlaps(hit.box, pad.box)),
+          };
+        });
+        return {
+          hot: hot ? { right: hot.box.right } : null,
+          utilOverlapsHot: Boolean(util && hot && overlaps(util.box, hot.box)),
+          utilOverlapsPad: Boolean(util && pad && overlaps(util.box, pad.box)),
+          buttons,
+        };
+      });
+      expect(report.hot, `${view.id} hotbar`).toBeTruthy();
+      expect(report.hot!.right, `${view.id} hotbar right edge`).toBeGreaterThanOrEqual(view.width - 24);
+      expect(report.utilOverlapsHot, `${view.id} actions overlap hotbar`).toBe(false);
+      expect(report.utilOverlapsPad, `${view.id} actions overlap pad`).toBe(false);
+      for (const button of report.buttons) {
+        expect(button.missing, `${view.id} ${button.name} missing`).toBe(false);
+        if (button.missing) continue;
+        expect(button.w, `${view.id} ${button.name} width`).toBeGreaterThanOrEqual(52);
+        expect(button.h, `${view.id} ${button.name} height`).toBeGreaterThanOrEqual(40);
+        expect(button.clipped, `${view.id} ${button.name} clipped "${button.text}"`).toBe(false);
+        expect(button.hitsHot, `${view.id} ${button.name} overlaps hotbar`).toBe(false);
+        expect(button.hitsPad, `${view.id} ${button.name} overlaps pad`).toBe(false);
+        if (button.name !== 'ATK') {
+          expect(button.text.toLowerCase(), `${view.id} ${button.name} label`).toContain(button.name.toLowerCase().split(' ')[0]!);
+        }
+      }
       await page.close();
     }, 120000);
   }

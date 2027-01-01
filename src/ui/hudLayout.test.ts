@@ -213,6 +213,10 @@ describe('hud layout', () => {
     expect(defaultHotbarStyle(844, 390)).toBe('arc');
     expect(defaultHotbarStyle(430, 932)).toBe('arc');
     expect(defaultHotbarStyle(320, 700)).toBe('arc');
+    expect(defaultHotbarStyle(480, 720)).toBe('arc');
+    expect(defaultHotbarStyle(540, 810)).toBe('arc');
+    expect(defaultHotbarStyle(600, 900)).toBe('arc');
+    expect(defaultHotbarStyle(768, 840)).toBe('bar');
     expect(defaultHotbarStyle(1024, 1366)).toBe('bar');
     expect(defaultHotbarStyle(1366, 1024)).toBe('bar');
     expect(defaultHotbarStyle(1280, 800)).toBe('bar');
@@ -230,6 +234,9 @@ describe('hud layout', () => {
       [375, 667, 'portrait'],
       [390, 844, 'portrait'],
       [430, 932, 'portrait'],
+      [480, 720, 'portrait'],
+      [540, 810, 'portrait'],
+      [600, 900, 'portrait'],
       [667, 375, 'wide'],
       [844, 390, 'wide'],
       [932, 430, 'wide'],
@@ -813,8 +820,12 @@ describe('layout buckets and snapping', () => {
     expect((maps!.x + (maps!.w ?? 52))).toBeGreaterThanOrEqual(500 - 16);
     expect(hot).toBeTruthy();
     expect(hot!.x + (hot!.w ?? 210)).toBeGreaterThanOrEqual(500 - 16);
-    expect(layoutBucket(540, 810)).toBe('tablet-portrait');
-    expect(hudSpotFor(file, 'maps', 540, 810)).toBeUndefined();
+    expect(layoutBucket(540, 810)).toBe('phone-portrait');
+    expect(layoutBucket(640, 960)).toBe('phone-portrait');
+    expect(layoutBucket(650, 980)).toBe('tablet-portrait');
+    const wideMaps = hudSpotFor(file, 'maps', 540, 810);
+    expect(wideMaps).toBeTruthy();
+    expect(wideMaps!.x + (wideMaps!.w ?? 52)).toBeGreaterThanOrEqual(540 - 16);
   });
 
   it('keeps the default quest tracker off the lock and help column on phones', () => {

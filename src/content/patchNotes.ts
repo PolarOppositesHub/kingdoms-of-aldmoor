@@ -30,6 +30,7 @@ export const PATCH_NOTES: readonly PatchNote[] = [
       'A layout saved on a narrower phone stretches onto the screen you are holding now, instead of leaving an empty strip on the right.',
       'Unlock the layout to drag Sit anywhere on the screen, and to move the minimap. Reset puts both back.',
       'The first-walk tip shows its full last line, and it stays clear of the quest tracker.',
+      'On a wide portrait phone the action buttons stay in a readable grid above the movement pad, and the skill wheel stays on the right edge.',
     ],
   },
   {
